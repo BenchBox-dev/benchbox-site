@@ -25,7 +25,7 @@ bundle validator reads the same fields when your pull request is validated
 | `vendor_notice` | `--vendor-notice-date YYYY-MM-DD` and `--vendor-notice-ref <reference>` | The date and a reference (message id, ticket or link) for what you sent the vendor. |
 | `self_run` | `--self-run` | An attestation that you ran the benchmark yourself. |
 
-Three outcomes matter:
+Four outcomes matter:
 
 - **Refusal.** A `free` or `trial` `plan_tier`, or any entry in
   `preview_features`, with no `vendor_permission`, is an error: `benchbox
@@ -35,11 +35,25 @@ Three outcomes matter:
   error, as is a malformed `vendor_notice` (it needs a `sent_on` date in
   `YYYY-MM-DD` form and a non-empty `reference`) or a `plan_tier` outside the
   four values above.
-- **Warning.** A missing `vendor_notice` on a platform that needs one, a
-  missing `self_run` attestation on BigQuery, and a missing `plan_tier` on a
-  platform with tier or preview conditions are warnings. They do not block the
-  package, but they mean the condition is not recorded, so treat each as a
-  step you still owe.
+- **Required fields on BigQuery, Snowflake and Databricks.** For a submission
+  dated on or after 2026-11-18, `plan_tier` (`paid`, `free` or `trial`;
+  `unspecified` does not count), `vendor_notice` and `self_run` must all be
+  recorded, and `self_run` must be true. A missing one is an error, not a
+  warning, and the message names each missing field with the option that sets
+  it. The date is the later of the manifest's `submitted_at`, which
+  `benchbox submit` writes, and the run time recorded in the bundle. A
+  manifest that `benchbox submit` wrote and that has lost `submitted_at` is
+  never treated as older.
+- **Pre-policy.** A BigQuery, Snowflake or Databricks result dated before
+  2026-11-18 that does not record these fields is not refused. The validator
+  reports it as `pre_policy`: published before vendor-condition checks. The
+  results already published when the checks began carry this label. It
+  exempts only the three required fields, so every refusal above still
+  applies.
+- **Warning.** A missing `vendor_notice` or `plan_tier` on Redshift, Athena,
+  ClickHouse Cloud or MotherDuck is a warning. It does not block the package,
+  but it means the condition is not recorded, so treat it as a step you still
+  owe.
 - **Not checked.** The checks read only what you record. A run on a free
   tier that you declare as `paid`, or a Preview feature you leave out of
   `preview_features`, passes. The checks cannot see which plan or features a
@@ -59,10 +73,11 @@ Terms: Google Cloud Service Specific Terms, General Service Terms section 7.
 
 | Condition | Met by |
 | --- | --- |
-| Tests you run yourself. Not on behalf of a hyperscale cloud provider without consent. | Automated: `self_run`, set with `--self-run`. `self_run: false` refuses; a missing value warns. |
+| Tests you run yourself. Not on behalf of a hyperscale cloud provider without consent. | Automated: `self_run`, set with `--self-run`. `self_run: false` refuses. A missing value refuses for a submission dated on or after 2026-11-18. |
 | The disclosure includes what is needed to replicate the tests. | The bundle's recorded configuration and query text. |
 | Reciprocity: Google may benchmark the customer's public products in return. | Manual step: no check exists. By publishing under these terms you accept that Google may do the same to your public products. |
 | Consent when running on behalf of a hyperscale cloud provider. | Manual step: obtain Google's consent before running. `--self-run` is true only when you ran the test yourself, so do not set it for a run done for a hyperscale provider without that consent. |
+| Record the notice sent to Google, `plan_tier` and `vendor_notice`. | Automated: for a submission dated on or after 2026-11-18, `--plan-tier`, `--vendor-notice-date` and `--vendor-notice-ref` are required, and a missing one refuses. |
 
 ## Redshift and Athena
 
@@ -82,8 +97,9 @@ Terms: Acceptable Use Policy section IV.
 
 | Condition | Met by |
 | --- | --- |
-| Results are shared with Snowflake reasonably in advance of publishing. | Manual step: send the results to Snowflake before you open the pull request, then record `vendor_notice`. The check confirms that a dated reference is recorded; a missing one warns. It does not judge whether the notice came reasonably in advance, so check that the `sent_on` date leaves enough time. |
+| Results are shared with Snowflake reasonably in advance of publishing. | Manual step: send the results to Snowflake before you open the pull request, then record `vendor_notice`. The check confirms that a dated reference is recorded; a missing one refuses for a submission dated on or after 2026-11-18. It does not judge whether the notice came reasonably in advance, so check that the `sent_on` date leaves enough time. |
 | The disclosure includes what is needed to replicate the test. | The bundle's recorded configuration and query text. |
+| Record `plan_tier` and `self_run`. | Automated: for a submission dated on or after 2026-11-18, `--plan-tier` and `--self-run` are required, and a missing one refuses. |
 | Preview results need Snowflake's written approval. | Automated: `preview_features` with `vendor_permission`. Preview features without permission refuse. Manual step: obtain the written approval first. |
 
 ## Databricks
@@ -96,6 +112,7 @@ Terms: Acceptable Use Policy and the Free Edition Acceptable Use Policy.
 | Reciprocity. | Manual step: no check exists. Publishing under these terms accepts that Databricks may do the same. |
 | Beta services are excluded. | Automated: declare any Beta or Preview feature with `--preview-feature`; a Databricks result that lists one is refused even with `--vendor-permission`, because permission does not lift this exclusion. Manual step: do not run published Databricks benchmarks on Beta services. |
 | Free Edition results need Databricks' express permission. | Automated: `plan_tier` of `free` with `vendor_permission`. A free tier without permission refuses. Manual step: obtain the express permission first. |
+| Record `plan_tier`, `vendor_notice` and `self_run`. | Automated: for a submission dated on or after 2026-11-18, `--plan-tier`, `--vendor-notice-date`, `--vendor-notice-ref` and `--self-run` are required, and a missing one refuses. Manual step: send the notice to Databricks before you record it. |
 
 Accepted risk: AUP item 7(b) restricts bulk export of metadata that Databricks
 generates. The project owner accepted this for the platform timings in public
