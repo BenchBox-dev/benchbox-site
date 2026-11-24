@@ -198,11 +198,31 @@ export interface BenchmarkSummary {
   ranking: RankingConfig | null;
 }
 
+export interface MedianRun {
+  result_id: string;
+  short_id: string | null;
+  run_date: string;
+  ranked: boolean;
+  ranking_exclusion_reason: string | null;
+  score: number | null;
+}
+
+export interface MetaMedian {
+  comparison_version: string;
+  run_count: number;
+  spread: number | null;
+  rank: number | null;
+  total_in_cohort: number;
+  ranking_exclusion_reason: string | null;
+  runs: MedianRun[];
+}
+
 export interface MetaRank {
   rank: number;
   total: number;
   metric_value?: number | null;
   speedup_vs_best?: number | null;
+  median?: MetaMedian;
 }
 
 export interface MetaPlatform {
@@ -211,6 +231,7 @@ export interface MetaPlatform {
   variant_label?: string | null;
   platform: string;
   ranks: Record<string, MetaRank>;
+  medians?: Record<string, MetaMedian>;
   avg_rank: number | null;
   n_cohorts: number;
 }
@@ -256,6 +277,7 @@ export interface MetaLeaderboard {
   generated_at: string;
   cohorts: MetaCohort[];
   platforms: MetaPlatform[];
+  median_ranks?: boolean;
 }
 
 export type SortDirection = "asc" | "desc";

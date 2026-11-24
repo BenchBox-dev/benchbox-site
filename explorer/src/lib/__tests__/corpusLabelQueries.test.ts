@@ -15,6 +15,7 @@ const LABELLED_ROW = {
   corpus_class: "power_only",
   corpus_lanes: '["power_only"]',
   corpus_labels: '["Derived from TPC-H, not an official TPC result", "Power test only"]',
+  comparison_identity: "example-engine v1.2.0",
   comparison_version: "1.2.0",
   observed_engine: null,
   row_count_evidence_label: "row counts not checked",

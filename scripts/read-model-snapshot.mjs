@@ -45,6 +45,7 @@ export function readContract(contractFile) {
   const contract = JSON.parse(readFileSync(contractFile, "utf8"));
   if (!Number.isInteger(contract.read_model_version)) throw new Error(`${contractFile} has no integer read_model_version`);
   if (!contract.tables?.results?.added_columns) throw new Error(`${contractFile} adds no columns to results`);
+  if (!contract.tables?.benchmark_rankings?.added_columns) throw new Error(`${contractFile} adds no columns to benchmark_rankings`);
   return contract;
 }
 
@@ -52,11 +53,12 @@ export function exampleRowIds(contract) {
   return contract.rows.results.map((row) => row.result_id);
 }
 
-export async function buildSnapshot({ sourceFile, outputFile, contractFile, assignments }) {
+export async function buildSnapshot({ sourceFile, outputFile, contractFile, assignments, extend }) {
   const contract = readContract(contractFile);
   const columns = contract.tables.results.added_columns;
   const names = columns.map((column) => column.name);
   const examples = new Map(contract.rows.results.map((row) => [row.result_id, row]));
+  const rankingExamples = new Map(contract.rows.benchmark_rankings.map((row) => [row.result_id, row]));
   const db = await openBindings();
   db.registerFileBuffer(WORK, new Uint8Array(readFileSync(sourceFile)));
   const conn = db.connect();
@@ -77,6 +79,14 @@ export async function buildSnapshot({ sourceFile, outputFile, contractFile, assi
           ` comparison_identity = variant_id || ' (${DEFAULT_COMPARISON_VERSION})',` +
           ` comparison_version = '${DEFAULT_COMPARISON_VERSION}', version_is_release = FALSE`,
       );
+      for (const column of contract.tables.benchmark_rankings.added_columns) {
+        conn.query(`ALTER TABLE benchmark_rankings ADD COLUMN ${column.name} ${column.type}`);
+      }
+      conn.query(
+        "UPDATE benchmark_rankings SET cohort_key = benchmark || '/sf' || regexp_replace(CAST(scale_factor AS VARCHAR), '\\.0$', '')" +
+          " || '/' || phase || coalesce('/streams=' || stream_count, ''), lane = NULL," +
+          ` comparison_version = '${DEFAULT_COMPARISON_VERSION}'`,
+      );
     } else {
       conn.query("UPDATE results SET corpus_labels = '[]', row_count_evidence_label = NULL, iteration_label = NULL");
     }
@@ -88,6 +98,10 @@ export async function buildSnapshot({ sourceFile, outputFile, contractFile, assi
       conn.query(`UPDATE results SET ${sets} WHERE result_id = ${quote(resultId)}`);
       const updated = conn.query(`SELECT count(*) AS n FROM results WHERE result_id = ${quote(resultId)}`).toArray()[0].toJSON().n;
       if (Number(updated) !== 1) throw new Error(`result ${resultId} is not in the source snapshot`);
+      conn.query(
+        `UPDATE benchmark_rankings SET lane = ${quote(rankingExamples.get(exampleId)?.lane ?? null)},` +
+          ` comparison_version = ${quote(example.comparison_version)} WHERE result_id = ${quote(resultId)}`,
+      );
     }
     if (!widenedAlready) {
       const detail = conn.query("SELECT sql FROM duckdb_views() WHERE view_name = 'result_detail_metrics'").toArray()[0].toJSON().sql;
@@ -113,11 +127,12 @@ export async function buildSnapshot({ sourceFile, outputFile, contractFile, assi
         conn.query(`SELECT platform_id FROM results WHERE result_id = ${quote(resultId)}`).toArray()[0].toJSON().platform_id,
       ]),
     );
+    const extended = extend ? extend(conn, chosen) : undefined;
     conn.query("CHECKPOINT target");
     conn.query("USE memory");
     conn.query("DETACH target");
     writeFileSync(outputFile, db.copyFileToBuffer(WORK));
-    return { readModelVersion: contract.read_model_version, assigned: chosen, platforms };
+    return { readModelVersion: contract.read_model_version, assigned: chosen, platforms, extended };
   } finally {
     conn.close();
   }
@@ -135,4 +150,179 @@ export function pickRankedSingles(conn, { benchmark, scaleFactor, testType, coun
     .map((row) => row.toJSON().result_id);
   if (rows.length < count) throw new Error(`the source snapshot has ${rows.length} single-run platforms in the cohort, ${count} needed`);
   return rows.slice(0, count);
+}
+
+const VERSION_MATRIX = {
+  platformId: "fixture-engine",
+  platform: "Fixture Engine",
+  lane: "power_only",
+  settings: [
+    { variantId: "fixture-engine", label: "Fixture Engine", medians: [1000, 1300], leaderboardRank: 2 },
+    { variantId: "fixture-engine^setting-b", label: "Fixture Engine (setting B)", medians: [900, 1500], leaderboardRank: 1 },
+    { variantId: "fixture-engine^setting-c", label: "Fixture Engine (setting C)", medians: [1100, 1200], leaderboardRank: 3 },
+  ],
+  versions: [
+    { version: "1.0.0", runDate: "2026-08-20" },
+    { version: "1.1.0", runDate: "2026-08-28" },
+  ],
+};
+
+const BELOW_MINIMUM = {
+  platformId: "fixture-solo-engine",
+  platform: "Fixture Solo Engine",
+  lane: "subscale",
+  version: "2.0.0",
+  runDate: "2026-08-28",
+  median: 800,
+  token: "fe100000",
+};
+
+function cloneResult(conn, sourceId, values) {
+  const tables = conn
+    .query(
+      "SELECT table_name, list(column_name) AS columns FROM duckdb_columns()" +
+        " WHERE database_name = current_database() AND table_name <> 'result_lane_scores'" +
+        " AND table_name IN (SELECT table_name FROM duckdb_tables() WHERE database_name = current_database())" +
+        " GROUP BY table_name HAVING list_contains(list(column_name), 'result_id')",
+    )
+    .toArray()
+    .map((row) => row.toJSON());
+  for (const { table_name: table, columns } of tables) {
+    const present = new Set(columns.toArray());
+    const replace = Object.entries(values)
+      .filter(([column]) => present.has(column))
+      .map(([column, value]) => `${quote(value)} AS ${column}`);
+    conn.query(`INSERT INTO ${table} SELECT * REPLACE (${replace.join(", ")}) FROM ${table} WHERE result_id = ${quote(sourceId)}`);
+  }
+}
+
+function fixtureSource(conn, sourceId) {
+  const source = conn
+    .query(
+      "SELECT br.cohort_key, cm.cohort_key AS leaderboard_cohort_key, br.benchmark, br.scale_factor" +
+        ` FROM benchmark_rankings br LEFT JOIN cohort_metadata cm USING (result_id) WHERE br.result_id = ${quote(sourceId)}`,
+    )
+    .toArray()[0]
+    ?.toJSON();
+  if (!source) throw new Error(`result ${sourceId} is in no ranking`);
+  return { ...source, id: sourceId };
+}
+
+function addFixtureRun(conn, source, { token, platformId, platform, variantId, label, runDate, version, lane, score }) {
+  const resultId = `${source.benchmark}-${platformId}-sf${Number(source.scale_factor)}-${runDate.replace(/-/g, "")}-${token}`;
+  cloneResult(conn, source.id, {
+    result_id: resultId,
+    short_id: token,
+    platform_id: platformId,
+    platform,
+    variant_id: variantId,
+    variant_label: label,
+    run_date: runDate,
+    platform_version: version,
+    comparison_version: version,
+    comparison_identity: `${variantId} v${version}`,
+    version_is_release: true,
+    lane,
+    power_score: score,
+    metric_value: score,
+  });
+  conn.query(insertSql("result_lane_scores", ["result_id", "lane", "score", "score_source"], {
+    result_id: resultId,
+    lane,
+    score,
+    score_source: "power_at_size_from_timings",
+  }));
+  return resultId;
+}
+
+function addMedian(conn, row) {
+  conn.query(insertSql("identity_medians", Object.keys(row), row));
+}
+
+export function addVersionMatrixFixture(conn, sourceId) {
+  const source = fixtureSource(conn, sourceId);
+  const newest = VERSION_MATRIX.versions.length - 1;
+  const runs = [];
+  VERSION_MATRIX.settings.forEach((setting, settingIndex) => {
+    VERSION_MATRIX.versions.forEach(({ version, runDate }, versionIndex) => {
+      const median = setting.medians[versionIndex];
+      const runCount = settingIndex === 0 && versionIndex === newest ? 2 : 1;
+      const scores = runCount === 1 ? [median] : [median * 0.95, median * 1.05];
+      scores.forEach((score, runIndex) => {
+        const resultId = addFixtureRun(conn, source, {
+          token: `fe00${settingIndex}${versionIndex}${runIndex}0`,
+          platformId: VERSION_MATRIX.platformId,
+          platform: VERSION_MATRIX.platform,
+          variantId: setting.variantId,
+          label: setting.label,
+          runDate,
+          version,
+          lane: VERSION_MATRIX.lane,
+          score,
+        });
+        runs.push({ resultId, variantId: setting.variantId, version, runDate });
+      });
+      addMedian(conn, {
+        cohort_key: source.cohort_key,
+        lane: VERSION_MATRIX.lane,
+        platform_id: VERSION_MATRIX.platformId,
+        variant_id: setting.variantId,
+        comparison_version: version,
+        version_is_release: true,
+        run_count: runCount,
+        median_score: median,
+        spread: runCount === 1 ? 0 : 0.1,
+        is_leaderboard_version: versionIndex === newest,
+        rank: versionIndex === newest ? setting.leaderboardRank : null,
+        total_in_cohort: VERSION_MATRIX.settings.length,
+        ranking_exclusion_reason: versionIndex === newest ? null : "not_leaderboard_version",
+      });
+    });
+  });
+  return {
+    platformId: VERSION_MATRIX.platformId,
+    cohortKey: source.cohort_key,
+    leaderboardCohortKey: source.leaderboard_cohort_key,
+    ranks: Object.fromEntries(VERSION_MATRIX.settings.map((setting) => [setting.variantId, setting.leaderboardRank])),
+    settings: VERSION_MATRIX.settings.map((setting) => setting.label),
+    versions: VERSION_MATRIX.versions.map((entry) => entry.version),
+    runs,
+  };
+}
+
+export function addBelowMinimumFixture(conn, sourceId) {
+  const source = fixtureSource(conn, sourceId);
+  const resultId = addFixtureRun(conn, source, {
+    token: BELOW_MINIMUM.token,
+    platformId: BELOW_MINIMUM.platformId,
+    platform: BELOW_MINIMUM.platform,
+    variantId: BELOW_MINIMUM.platformId,
+    label: BELOW_MINIMUM.platform,
+    runDate: BELOW_MINIMUM.runDate,
+    version: BELOW_MINIMUM.version,
+    lane: BELOW_MINIMUM.lane,
+    score: BELOW_MINIMUM.median,
+  });
+  addMedian(conn, {
+    cohort_key: source.cohort_key,
+    lane: BELOW_MINIMUM.lane,
+    platform_id: BELOW_MINIMUM.platformId,
+    variant_id: BELOW_MINIMUM.platformId,
+    comparison_version: BELOW_MINIMUM.version,
+    version_is_release: true,
+    run_count: 1,
+    median_score: BELOW_MINIMUM.median,
+    spread: 0,
+    is_leaderboard_version: true,
+    rank: null,
+    total_in_cohort: 1,
+    ranking_exclusion_reason: "below_cohort_minimum",
+  });
+  return {
+    variantId: BELOW_MINIMUM.platformId,
+    label: BELOW_MINIMUM.platform,
+    leaderboardCohortKey: source.leaderboard_cohort_key,
+    reason: "below_cohort_minimum",
+    resultId,
+  };
 }

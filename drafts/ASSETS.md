@@ -42,3 +42,21 @@ are expected: the image is cropped to its content (862 px wide instead of
 the 1050 px window the published copy was captured at), and bar segments
 are shaded slightly differently because a different ANSI-to-HTML
 converter renders them. The published image was left unchanged.
+
+## Capturing a Results Explorer version chart
+
+The version chart on a platform page is drawn at a fixed 1120 by 560 CSS
+pixels on desktop widths, with its title, labels and legend inside the
+figure. `explorer/e2e/captures/version-chart.spec.ts` captures it at that
+size at twice the pixel density (2240 by 1120 PNG). Build the Explorer
+against the inputs that carry the runs, then run, from `explorer/`:
+
+```sh
+E2E_FIXTURE_DIR=<directory with results.duckdb and bundles/> \
+VERSION_CHART_CAPTURE=<output directory> \
+VERSION_CHART_ROUTES="/results/p/<platform>/?version_cohort=<benchmark>%2Fsf<scale>%2F<phase>" \
+npx playwright test --project=chromium --workers=1 e2e/captures/version-chart.spec.ts
+```
+
+`VERSION_CHART_ROUTES` takes several routes separated by commas. The
+capture fails if the figure is not exactly the fixed size or has no labels.
