@@ -1,4 +1,4 @@
-import { corpusLabelTexts } from "@/lib/corpusLabels";
+import { corpusLabelTexts, sharedCorpusLabelTexts } from "@/lib/corpusLabels";
 import type { CorpusLabelState } from "@/lib/useCorpusLabels";
 
 function LabelItems({ texts, testId, label, resultId, className }: { texts: readonly string[]; testId: string; label: string; resultId?: string; className: string }) {
@@ -43,6 +43,23 @@ export function CorpusLabelList({
   return <LabelItems texts={texts} testId={testId} label="Corpus labels" resultId={resultId} className={className} />;
 }
 
+export function CommonCorpusLabelList({
+  state,
+  resultIds,
+  testId,
+  class: className = "",
+}: {
+  state: CorpusLabelState;
+  resultIds: readonly string[];
+  testId: string;
+  class?: string;
+}) {
+  if (state.status !== "ready") return null;
+  const shared = sharedCorpusLabelTexts(state.labels, resultIds);
+  if (shared.length === 0) return null;
+  return <LabelItems texts={shared} testId={testId} label="Labels every run here carries" className={className} />;
+}
+
 export function SharedCorpusLabelList({
   state,
   resultIds,
@@ -55,8 +72,7 @@ export function SharedCorpusLabelList({
   class?: string;
 }) {
   if (state.status !== "ready" || resultIds.length === 0) return null;
-  const [first = [], ...rest] = resultIds.map((id) => corpusLabelTexts(state.labels.get(id)));
-  const shared = first.filter((text) => rest.every((texts) => texts.includes(text)));
+  const shared = sharedCorpusLabelTexts(state.labels, resultIds);
   if (shared.length === 0) return null;
   return (
     <div class={`flex flex-wrap items-center gap-2 text-xs text-[var(--bb-fg-muted)] ${className}`} role="note" data-testid={`${testId}-note`}>

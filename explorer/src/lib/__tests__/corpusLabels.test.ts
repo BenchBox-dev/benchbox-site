@@ -72,7 +72,7 @@ describe("parseCorpusLabels", () => {
 describe("corpusLabelTexts", () => {
   it("lists the derived wording, the class in words, the row-count label and the iteration label in order", () => {
     expect(corpusLabelTexts(parseCorpusLabels(exampleRow("example-pre-release")))).toEqual([
-      "Derived from TPC-H, not an official TPC result",
+      "Derived from TPC-H. These results do not comply with the TPC-H Specification and must not be compared with official TPC-H results.",
       "Power test only",
       "Row counts not checked",
       "Single iteration",
@@ -81,11 +81,11 @@ describe("corpusLabelTexts", () => {
 
   it("leaves out the labels a result does not carry", () => {
     expect(corpusLabelTexts(parseCorpusLabels(exampleRow("example-ranked-release")))).toEqual([
-      "Derived from TPC-H, not an official TPC result",
+      "Derived from TPC-H. These results do not comply with the TPC-H Specification and must not be compared with official TPC-H results.",
       "Power test only",
     ]);
     expect(corpusLabelTexts(parseCorpusLabels(exampleRow("example-version-not-recorded")))).toEqual([
-      "Derived from TPC-DS, not an official TPC result",
+      "Derived from TPC-DS. These results do not comply with the TPC-DS Specification and must not be compared with official TPC-DS results.",
       "Partial run: not every required phase ran",
       "Row counts not checked",
     ]);

@@ -11,17 +11,19 @@ interface Assignments {
   fixtures: Record<string, string>;
   fixturePlatforms: Record<string, string>;
   fixtureUnlabelled: string;
+  fixtureVersionMatrix: { runs: unknown[] };
+  fixtureBelowMinimum: { resultId: string };
 }
 
 const assignments: Assignments | null = existsSync(ASSIGNMENTS_FILE)
   ? (JSON.parse(readFileSync(ASSIGNMENTS_FILE, "utf8")) as Assignments)
   : null;
 
-const DERIVED = "Derived from TPC-H, not an official TPC result";
+const DERIVED = "Derived from TPC-H. These results do not comply with the TPC-H Specification and must not be compared with official TPC-H results.";
 const CLASS_POWER_ONLY = "Power test only";
 const ROW_COUNTS = "Row counts not checked";
 const ITERATION = "Single iteration";
-const DERIVED_DS = "Derived from TPC-DS, not an official TPC result";
+const DERIVED_DS = "Derived from TPC-DS. These results do not comply with the TPC-DS Specification and must not be compared with official TPC-DS results.";
 const CLASS_PARTIAL = "Partial run: not every required phase ran";
 
 const ALL_TEXTS = [DERIVED, CLASS_POWER_ONLY, ROW_COUNTS, ITERATION, DERIVED_DS, CLASS_PARTIAL];
@@ -76,7 +78,8 @@ test.describe("read-model 21 corpus labels", () => {
     await page.goto("/results/tpch/");
     await waitForShell(page);
     await expectSurface(page, (id) => `benchmark-list-corpus-labels-${id}`);
-    await expect(page.locator('ul[data-testid^="benchmark-list-corpus-labels-"]')).toHaveCount(3);
+    const fixtureRuns = [...assignments!.fixtureVersionMatrix.runs, assignments!.fixtureBelowMinimum].length;
+    await expect(page.locator('ul[data-testid^="benchmark-list-corpus-labels-"]')).toHaveCount(3 + fixtureRuns);
   });
 
   test("the result detail page shows the labels in its summary and in its receipt", async ({ page }) => {
@@ -126,6 +129,7 @@ test.describe("read-model 21 corpus labels", () => {
   test("the meta-leaderboard shows the labels in the cell of each labelled run", async ({ page }) => {
     await page.goto("/results/compare/");
     await waitForShell(page);
+    await page.getByRole("button", { name: /published results but nothing ranked — Show them/ }).click();
     await expectSurface(page, (id) => `meta-corpus-labels-${id}`);
   });
 

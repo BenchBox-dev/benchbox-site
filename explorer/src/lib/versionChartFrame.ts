@@ -1,0 +1,2 @@
+export const VERSION_CHART_WIDTH = 1120;
+export const VERSION_CHART_HEIGHT = 560;

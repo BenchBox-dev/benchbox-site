@@ -339,6 +339,8 @@ export interface CohortMetadataRow {
   primary_metric: string;
   primary_order: "asc" | "desc";
   platform_id: string;
+  variant_id?: string | null;
+  variant_label?: string | null;
   platform: string;
   result_id: string;
   short_id: string;
@@ -1455,6 +1457,8 @@ async function loadMetaLeaderboardData(): Promise<MetaLeaderboard | null> {
     }
     cohort.platforms!.push({
       platform_id: row.platform_id,
+      variant_id: row.variant_id,
+      variant_label: row.variant_label,
       platform: row.platform,
       result_id: row.result_id,
       rank: row.rank,
@@ -1473,41 +1477,42 @@ async function loadMetaLeaderboardData(): Promise<MetaLeaderboard | null> {
     });
 
     if (row.rank === null) continue;
-    const pairKey = `${row.platform_id}\u0000${row.cohort_key}`;
+    const pairKey = `${row.variant_id || row.platform_id}\u0000${row.cohort_key}`;
     const prev = bestByPair.get(pairKey);
     if (prev === undefined || (prev.rank !== null && row.rank < prev.rank)) {
       bestByPair.set(pairKey, row);
     }
   }
 
-  const ranksByPlatform = new Map<string, Record<string, MetaRank>>();
+  const ranksByVariant = new Map<string, Record<string, MetaRank>>();
   for (const [pairKey, row] of bestByPair) {
-    const pid = pairKey.split("\u0000")[0]!;
-    let ranks = ranksByPlatform.get(pid);
-    if (!ranks) {
-      ranks = {};
-      ranksByPlatform.set(pid, ranks);
-    }
+    const variantId = pairKey.split("\u0000")[0]!;
+    const ranks = ranksByVariant.get(variantId) ?? {};
     ranks[row.cohort_key] = {
       rank: row.rank!,
       total: row.cohort_ranked_count,
       metric_value: row.metric_value,
       speedup_vs_best: row.speedup_vs_best,
     };
+    ranksByVariant.set(variantId, ranks);
   }
 
-  const platformRowsById = new Map(platformRows.map((row) => [row.platform_id, row]));
-  const platformNamesById = new Map(cohortRows.map((row) => [row.platform_id, row.platform]));
-  const platformIds = new Set([...platformRowsById.keys(), ...platformNamesById.keys()]);
-  const platforms: MetaPlatform[] = [...platformIds].map((platformId) => {
-    const row = platformRowsById.get(platformId);
-    const ranks = ranksByPlatform.get(platformId) ?? {};
+  const coreRows = new Map(platformRows.map((row) => [row.variant_id || row.platform_id, row]));
+  const evidenceRows = new Map(cohortRows.map((row) => [row.variant_id || row.platform_id, row]));
+  const variantIds = new Set([...coreRows.keys(), ...evidenceRows.keys()]);
+  const platforms: MetaPlatform[] = [...variantIds].map((variantId) => {
+    const core = coreRows.get(variantId);
+    const evidence = evidenceRows.get(variantId);
+    const ranks = ranksByVariant.get(variantId) ?? {};
+    const platform = core?.platform ?? evidence?.platform ?? variantId;
     return {
-      platform_id: platformId,
-      platform: row?.platform ?? platformNamesById.get(platformId) ?? platformId,
+      platform_id: core?.platform_id ?? evidence?.platform_id ?? variantId,
+      variant_id: variantId,
+      variant_label: core?.variant_label || evidence?.variant_label || platform,
+      platform,
       ranks,
-      avg_rank: row?.avg_rank ?? null,
-      n_cohorts: row?.n_cohorts ?? Object.keys(ranks).length,
+      avg_rank: core?.avg_rank ?? null,
+      n_cohorts: core?.n_cohorts ?? Object.keys(ranks).length,
     };
   });
 
