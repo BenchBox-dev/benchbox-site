@@ -1,6 +1,22 @@
 import { corpusLabelTexts } from "@/lib/corpusLabels";
 import type { CorpusLabelState } from "@/lib/useCorpusLabels";
 
+function LabelItems({ texts, testId, label, resultId, className }: { texts: readonly string[]; testId: string; label: string; resultId?: string; className: string }) {
+  return (
+    <ul class={`flex flex-wrap gap-1 ${className}`} data-testid={testId} data-result-id={resultId} aria-label={label}>
+      {texts.map((text) => (
+        <li
+          key={text}
+          class="inline-flex items-center rounded border border-[var(--bb-data-border)] bg-[var(--bb-surface-data-muted)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--bb-data-fg-muted)]"
+          data-testid={`${testId}-item`}
+        >
+          {text}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function CorpusLabelList({
   state,
   resultId,
@@ -24,17 +40,28 @@ export function CorpusLabelList({
   }
   const texts = corpusLabelTexts(state.labels.get(resultId));
   if (texts.length === 0) return null;
+  return <LabelItems texts={texts} testId={testId} label="Corpus labels" resultId={resultId} className={className} />;
+}
+
+export function SharedCorpusLabelList({
+  state,
+  resultIds,
+  testId,
+  class: className = "",
+}: {
+  state: CorpusLabelState;
+  resultIds: readonly string[];
+  testId: string;
+  class?: string;
+}) {
+  if (state.status !== "ready" || resultIds.length === 0) return null;
+  const [first = [], ...rest] = resultIds.map((id) => corpusLabelTexts(state.labels.get(id)));
+  const shared = first.filter((text) => rest.every((texts) => texts.includes(text)));
+  if (shared.length === 0) return null;
   return (
-    <ul class={`flex flex-wrap gap-1 ${className}`} data-testid={testId} data-result-id={resultId} aria-label="Corpus labels">
-      {texts.map((text) => (
-        <li
-          key={text}
-          class="inline-flex items-center rounded border border-[var(--bb-data-border)] bg-[var(--bb-surface-data-muted)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--bb-data-fg-muted)]"
-          data-testid={`${testId}-item`}
-        >
-          {text}
-        </li>
-      ))}
-    </ul>
+    <div class={`flex flex-wrap items-center gap-2 text-xs text-[var(--bb-fg-muted)] ${className}`} role="note" data-testid={`${testId}-note`}>
+      <span>Every result here:</span>
+      <LabelItems texts={shared} testId={testId} label="Labels every result here carries" className="" />
+    </div>
   );
 }

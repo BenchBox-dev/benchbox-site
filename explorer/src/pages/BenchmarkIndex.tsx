@@ -5,7 +5,7 @@ import { route } from "preact-router";
 import type { BenchmarkSummary, PlatformRow, SortDirection, SortState } from "@/types";
 import type { ResultRow } from "@/lib/duckdbQueries";
 import { getBenchmarkSummaryFromDuckDB, listBenchmarksWithPublicResults, listResults } from "@/lib/duckdbQueries";
-import { BENCHMARK_LABELS, humanizeBenchmark, isKnownBenchmark, fmtScore, fmtGeomean, errMsg, complianceLabel } from "@/utils";
+import { BENCHMARK_LABELS, humanizeBenchmark, isKnownBenchmark, fmtScore, fmtGeomean, errMsg } from "@/utils";
 import { facetsToWhereClause, useFacetState, type DateWindowFacet, type ExplorerFacetKey, type FacetState } from "@/lib/facetModel";
 import { hasActiveFacets, matchesFacetRow, singleFacetValue } from "@/lib/facetMatching";
 import { singleValueFilterReason } from "@/lib/cohortFilterReason";
@@ -41,8 +41,8 @@ import { CompareCta, isCompareAllAvailable } from "@/components/CompareCta";
 import { CompareTray } from "@/components/CompareTray";
 import { TrayAnnouncer } from "@/components/TrayAnnouncer";
 import { RunDateChip } from "@/components/RunAge";
-import { DerivedResultsNotice, SubscaleCohortNotice } from "@/components/SubscaleNotice";
-import { DERIVED_POWER_NOTE, isDerivedPowerScore } from "@/lib/subscale";
+import { DerivedResultsNotice } from "@/components/DerivedResultsNotice";
+import { DERIVED_POWER_NOTE, isDerivedPowerScore } from "@/lib/powerScoreSource";
 import { NotFound } from "@/pages/NotFound";
 import { useDocumentTitle } from "@/lib/useDocumentTitle";
 import {
@@ -61,7 +61,7 @@ import { formatScaleFactor } from "@/lib/metricFormatters";
 import { clientHardwareTitle, isManagedCloudRun } from "@/lib/clientHardware";
 import { platformVersionDisplay } from "@/lib/versionLabel";
 import { RunIdentityLabel } from "@/components/DataTable";
-import { CorpusLabelList } from "@/components/CorpusLabelList";
+import { CorpusLabelList, SharedCorpusLabelList } from "@/components/CorpusLabelList";
 import { useCorpusLabels, type CorpusLabelState } from "@/lib/useCorpusLabels";
 import { formatSelectedCount } from "@/lib/copyFormatters";
 import { groupCohortRows, limitCohortGroups, type CohortGroupBy } from "@/lib/queryFilters";
@@ -313,6 +313,7 @@ export function BenchmarkIndex({ benchmark = "" }: BenchmarkIndexProps) {
   }, []);
 
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const corpusLabels = useCorpusLabels();
 
   const [resultsRetryToken, setResultsRetryToken] = useState(0);
 
@@ -820,7 +821,12 @@ export function BenchmarkIndex({ benchmark = "" }: BenchmarkIndexProps) {
       />
 
       {filteredSummary && (
-        <SubscaleCohortNotice benchmark={filteredSummary.benchmark} scaleFactor={filteredSummary.scale_factor} />
+        <SharedCorpusLabelList
+          state={corpusLabels}
+          resultIds={filteredSummary.platforms.map((platform) => platform.result_id)}
+          testId="benchmark-cohort-corpus-labels"
+          class="mb-4"
+        />
       )}
 
       <DerivedResultsNotice benchmark={filteredSummary?.benchmark ?? benchmark} />
@@ -1462,11 +1468,6 @@ function BenchmarkRow({
           class="block max-w-[20rem] truncate no-underline"
           title={platformVersionTitle(entry)}
         />
-        {entry.compliance_class && entry.compliance_class !== "official" && (
-          <span class="ml-2 text-xs text-[var(--bb-data-fg-subtle)]" data-testid={`benchmark-list-compliance-${entry.result_id}`}>
-            {complianceLabel(entry.compliance_class)}
-          </span>
-        )}
         <CorpusLabelList
           state={corpusLabels}
           resultId={entry.result_id}

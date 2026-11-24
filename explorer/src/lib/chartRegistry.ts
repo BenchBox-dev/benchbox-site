@@ -410,7 +410,6 @@ function detailToPlatformRow(detail: DetailResult): PlatformRow {
     cluster_size: detail.cluster_size,
     storage_format: detail.storage_format,
     storage_tier: detail.storage_tier,
-    compliance_class: detail.compliance_class,
     percentile_stats: null,
     phase_durations: null,
     timings: Object.fromEntries(detail.display_timings.map((timing) => [timing.query_id, timing.display_ms])),

@@ -67,7 +67,6 @@ function makePlatformRow(overrides: Partial<PlatformRow> = {}): PlatformRow {
     cluster_size: overrides.cluster_size ?? null,
     storage_format: overrides.storage_format ?? null,
     storage_tier: overrides.storage_tier ?? null,
-    compliance_class: overrides.compliance_class ?? null,
     percentile_stats: overrides.percentile_stats ?? PERCENTILES,
     phase_durations: overrides.phase_durations ?? { load: 1.2, power: 3.4 },
     timings,
@@ -186,7 +185,6 @@ function makeDetail(overrides: Partial<DetailResult> = {}): DetailResult {
     cluster_size: overrides.cluster_size ?? null,
     storage_format: overrides.storage_format ?? null,
     storage_tier: overrides.storage_tier ?? null,
-    compliance_class: overrides.compliance_class ?? null,
   };
 }
 

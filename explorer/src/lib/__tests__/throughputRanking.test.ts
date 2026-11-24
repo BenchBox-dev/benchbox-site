@@ -47,7 +47,6 @@ function platformRow(overrides: Partial<PlatformRow> = {}): PlatformRow {
     display_geomean_ms: 2509.5,
     sample_geomean_ms: 2509.5,
     cost_usd: null,
-    compliance_class: "official",
     percentile_stats: null,
     phase_durations: null,
     timings: {},
@@ -96,7 +95,6 @@ function detailResult(overrides: Partial<DetailResult> = {}): DetailResult {
     tuning_hash: null,
     test_type: "throughput",
     validation_status: "passed",
-    compliance_class: "official",
     cost_usd: null,
     ...overrides,
   };

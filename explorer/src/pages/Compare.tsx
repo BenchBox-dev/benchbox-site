@@ -80,10 +80,11 @@ import { Select } from "@/components/Select";
 import { StatusBadge } from "@/components/StatusBadge";
 import { ProvenanceLegend } from "@/components/ProvenanceLegend";
 import { useDocumentTitle } from "@/lib/useDocumentTitle";
-import { DerivedResultsNotice, SubscaleBadge } from "@/components/SubscaleNotice";
+import { DerivedResultsNotice } from "@/components/DerivedResultsNotice";
 import { CompareCorpusLabels } from "@/components/CompareCorpusLabels";
 import { useCorpusLabels } from "@/lib/useCorpusLabels";
-import { DERIVED_POWER_NOTE, derivedTpcName, isDerivedPowerScore, isSubscaleTpc, subscaleCohortNote, subscaleTpcName } from "@/lib/subscale";
+import { DERIVED_POWER_NOTE, isDerivedPowerScore } from "@/lib/powerScoreSource";
+import { derivedTpcName } from "@/lib/tpcDisclaimer";
 import {
   planCompareIds,
   recoverCompareResults,
@@ -538,13 +539,8 @@ export function Compare({ url }: CompareProps) {
     displayGeomeanMs: r.display_geomean_ms,
     totalDurationS: r.total_duration_s,
     driverVersion: r.driver_version,
-    subscale: isSubscaleTpc(r.benchmark, r.scale_factor),
     derivedPower: isDerivedPowerScore(r.power_score_source),
   }));
-  const anySubscale = rowData.some((r) => r.subscale);
-  const subscaleName = resolvedResults
-    .map((r) => subscaleTpcName(r.benchmark, r.scale_factor))
-    .find((name): name is string => name !== null);
   const derivedBenchmark = resolvedResults.map((r) => r.benchmark).find((name) => derivedTpcName(name) !== null);
   const runColorSlots = assignRunColorSlots(
     resolvedResults.map((r) => ({ result_id: r.result_id, platform_id: r.platform_id, platform: r.platform })),
@@ -579,17 +575,6 @@ export function Compare({ url }: CompareProps) {
         }
 
       />
-
-      {anySubscale && subscaleName && (
-        <div
-          class="mb-6 flex flex-wrap items-center gap-2 rounded-lg border border-[var(--bb-tone-warning-border)] bg-[var(--bb-tone-warning-bg)] px-4 py-3 text-sm text-[var(--bb-tone-warning-fg)]"
-          role="note"
-          data-testid="compare-subscale-notice"
-        >
-          <SubscaleBadge />
-          <span>{subscaleCohortNote(subscaleName)}</span>
-        </div>
-      )}
 
       <DerivedResultsNotice benchmark={derivedBenchmark} testId="compare-derived-results-notice" />
       <CompareCorpusLabels results={results} state={corpusLabels} />
@@ -755,7 +740,6 @@ export function Compare({ url }: CompareProps) {
                       fastest
                     </StatusBadge>
                   )}
-                  {r.subscale && <SubscaleBadge testId={`compare-subscale-badge-${r.resultId}`} />}
                 </div>
               </div>
               <p class="mb-3 text-xs text-[var(--bb-data-fg-muted)]">

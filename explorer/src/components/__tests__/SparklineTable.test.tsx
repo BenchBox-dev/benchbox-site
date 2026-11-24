@@ -30,7 +30,6 @@ function makePlatform(overrides: Partial<PlatformRow> = {}): PlatformRow {
     display_geomean_ms: 150,
     sample_geomean_ms: 150,
     cost_usd: null,
-    compliance_class: null,
     percentile_stats: { p50: 100, p90: 200, p95: 250, p99: 300 },
     phase_durations: null,
     timings,

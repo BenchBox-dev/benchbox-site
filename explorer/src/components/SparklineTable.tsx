@@ -12,7 +12,6 @@ import {
 } from "@/lib/displayEligibility";
 import { formatCompactLatencyMs, formatPowerScore } from "@/lib/metricFormatters";
 import { formatRunIdentitiesForCohort } from "@/lib/runIdentity";
-import { isSubscaleTpc, powerScoreTitle } from "@/lib/subscale";
 
 interface Props {
   summary: BenchmarkSummary;
@@ -50,7 +49,7 @@ export function SparklineTable({ summary, colorIndexFor }: Props) {
   const scoreLabel =
     scoreMetric === "throughput_at_size"
       ? "Throughput@Size"
-      : powerScoreTitle(isSubscaleTpc(summary.benchmark, summary.scale_factor));
+      : "Power@Size";
   const showPower =
     metric !== "display_geomean_ms" && platforms.some((p) => isRankable(p) && primaryMetricValue(p, scoreMetric) !== null);
   const showP99 = platforms.some((p) => isTimingDisplayable(p) && p.percentile_stats !== null);

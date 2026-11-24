@@ -4,6 +4,7 @@ import { gunzipSync } from "node:zlib";
 import * as pagefind from "pagefind";
 import { parse } from "parse5";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { loadCorpusLabels } from "@/lib/corpusLabelQueries";
 import { getBenchmarkRanking, listResults } from "@/lib/duckdbQueries";
 import { indexSite, SEARCH_SECTIONS } from "../scripts/pagefind-index.mjs";
 import { closeResultsSnapshot, openResultsSnapshot } from "../src/lib/results-db.ts";
@@ -56,14 +57,19 @@ describe.skipIf(site === undefined)("built result summary pages", () => {
   beforeAll(async () => {
     await openResultsSnapshot(snapshotFile());
     const manifest = bundleManifest();
-    summary = await buildResultsSummary(await listResults(undefined, { includeHardware: true }), getBenchmarkRanking, {
-      coreSha: manifest.core_sha,
-      corpusSha: manifest.corpus_sha,
-      packageVersion: manifest.package_version,
-      producedAt: manifest.produced_at ?? null,
-      snapshotSha256: fileSha256(snapshotFile()),
-      readModelVersion: 18,
-    });
+    summary = await buildResultsSummary(
+      await listResults(undefined, { includeHardware: true }),
+      getBenchmarkRanking,
+      {
+        coreSha: manifest.core_sha,
+        corpusSha: manifest.corpus_sha,
+        packageVersion: manifest.package_version,
+        producedAt: manifest.produced_at ?? null,
+        snapshotSha256: fileSha256(snapshotFile()),
+        readModelVersion: 18,
+      },
+      await loadCorpusLabels(),
+    );
   });
 
   afterAll(() => closeResultsSnapshot());
@@ -97,7 +103,8 @@ describe.skipIf(site === undefined)("built result summary pages", () => {
     const rows = tableRows(readFileSync(path.join(site!, "result-summaries", "platforms", `${platform.id}.html`), "utf-8"));
     for (const run of [...platform.ranked, ...platform.excluded]) {
       const row = rows.find((candidate) => candidate.receipt === run.receiptHref);
-      expect(row?.cells, run.resultId).toEqual([run.benchmarkLabel, run.scale, run.phase, run.version ?? "—", run.runDate.slice(0, 10), run.score, run.geomean, run.rankingStatus, run.environment, run.tuningMode, run.trustLabel]);
+      const benchmarkCell = run.benchmarkLabel + (run.corpusLabels ?? []).join("");
+      expect(row?.cells, run.resultId).toEqual([benchmarkCell, run.scale, run.phase, run.version ?? "—", run.runDate.slice(0, 10), run.score, run.geomean, run.rankingStatus, run.environment, run.tuningMode, run.trustLabel]);
     }
   });
 

@@ -2,26 +2,17 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import {
-  CORPUS_CLASSES,
-  CORPUS_LABEL_COLUMNS,
-  CORPUS_LANES,
-  CorpusLabelError,
-  corpusLabelTexts,
-  parseCorpusLabels,
-} from "@/lib/corpusLabels";
+import { CORPUS_COLUMNS, CorpusLabelError, corpusLabelTexts, parseCorpusLabels } from "@/lib/corpusLabels";
 
 const FIXTURE_DIR = resolve(process.cwd(), "test-fixtures", "next-read-model");
 
-interface FixtureColumn {
-  name: string;
-  allowed_values?: string[];
-}
-
 interface Contract {
   read_model_version: number;
-  tables: { results: { added_columns: FixtureColumn[] } };
-  rows: { results: Record<string, unknown>[] };
+  tables: { results: { added_columns: { name: string }[] } };
+  rows: {
+    results: Record<string, unknown>[];
+    result_lane_scores: { result_id: string; lane: string; score: number | null }[];
+  };
 }
 
 const contract = JSON.parse(readFileSync(resolve(FIXTURE_DIR, "next_read_model_contract.json"), "utf8")) as Contract;
@@ -30,6 +21,10 @@ function exampleRow(resultId: string): Record<string, unknown> {
   const row = contract.rows.results.find((candidate) => candidate.result_id === resultId);
   if (!row) throw new Error(`the contract fixture has no row ${resultId}`);
   return row;
+}
+
+function exampleScores(resultId: string) {
+  return contract.rows.result_lane_scores.filter((score) => score.result_id === resultId).map(({ lane, score }) => ({ lane, score }));
 }
 
 describe("next read-model contract fixture", () => {
@@ -66,17 +61,30 @@ describe("next read-model contract fixture", () => {
 
   it("adds every column the site reads", () => {
     const added = contract.tables.results.added_columns.map((column) => column.name);
-    for (const column of CORPUS_LABEL_COLUMNS) expect(added).toContain(column);
+    for (const column of CORPUS_COLUMNS) expect(added).toContain(column);
   });
 
-  it("allows exactly the classes and lanes the site validates", () => {
-    const byName = new Map(contract.tables.results.added_columns.map((column) => [column.name, column]));
-    expect([...CORPUS_CLASSES].sort()).toEqual([...(byName.get("corpus_class")!.allowed_values ?? [])].sort());
-    expect([...CORPUS_LANES].sort()).toEqual([...(byName.get("corpus_lanes")!.allowed_values ?? [])].sort());
+  it("parses every example row with its lane scores", () => {
+    for (const row of contract.rows.results) expect(() => parseCorpusLabels(row, exampleScores(String(row.result_id)))).not.toThrow();
+  });
+});
+
+describe("parseCorpusLabels", () => {
+  it("keeps the lanes and their scores in the order the rule lists them", () => {
+    const labels = parseCorpusLabels(exampleRow("example-version-not-recorded"), exampleScores("example-version-not-recorded").reverse());
+    expect(labels.lanes).toEqual(["power_only", "throughput"]);
+    expect(labels.laneScores).toEqual([
+      { lane: "power_only", score: 310.25 },
+      { lane: "throughput", score: 2210.0 },
+    ]);
   });
 
-  it("parses every example row", () => {
-    for (const row of contract.rows.results) expect(() => parseCorpusLabels(row)).not.toThrow();
+  it("carries the comparison version and the engine that ran as recorded", () => {
+    expect(parseCorpusLabels(exampleRow("example-ranked-release"))).toMatchObject({ comparisonVersion: "1.2.0", observedEngine: "example-engine" });
+    expect(parseCorpusLabels(exampleRow("example-version-not-recorded"))).toMatchObject({
+      comparisonVersion: "version not recorded",
+      observedEngine: null,
+    });
   });
 });
 
@@ -116,14 +124,14 @@ describe("parseCorpusLabels refuses what the contract forbids", () => {
   const valid = exampleRow("example-pre-release");
 
   it.each([
-    ["an unknown class", { corpus_class: "official" }],
-    ["a missing class", { corpus_class: null }],
-    ["an unknown lane", { corpus_lanes: '["everything"]' }],
     ["lanes that are not JSON", { corpus_lanes: "power_only" }],
     ["lanes that are not an array", { corpus_lanes: '{"a":1}' }],
+    ["an empty lane", { corpus_lanes: '[""]' }],
     ["labels that are not an array", { corpus_labels: '"Power test only"' }],
     ["an empty label sentence", { corpus_labels: '[""]' }],
     ["a non-text label sentence", { corpus_labels: "[1]" }],
+    ["a missing comparison version", { comparison_version: null }],
+    ["a blank observed engine", { observed_engine: " " }],
     ["a blank row-count label", { row_count_evidence_label: " " }],
     ["a blank iteration label", { iteration_label: "" }],
   ])("%s", (_, override) => {

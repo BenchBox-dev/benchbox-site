@@ -149,7 +149,6 @@ export interface ResultRow extends CostDeploymentFields {
   test_type: string | null;
   validation_status: string | null;
   cost_usd: number | null;
-  compliance_class: string | null;
   power_score_source?: string | null;
   benchmark_support_status?: string | null;
   is_ranking_eligible: boolean;
@@ -245,7 +244,6 @@ export interface BenchmarkRankingRow extends CostDeploymentFields {
   tuning_mode: string | null;
   tuning_hash: string | null;
   execution_mode: string | null;
-  compliance_class: string | null;
   run_date: string;
   is_ranking_eligible: boolean;
   has_display_timing: boolean;
@@ -320,7 +318,6 @@ export interface PlatformIndexRowRow extends CostDeploymentFields {
   tuning_mode: string | null;
   tuning_validation_status?: string | null;
   execution_mode: string | null;
-  compliance_class: string | null;
   cost_usd: number | null;
   primary_metric: string;
   arch?: string | null;
@@ -451,7 +448,6 @@ const RESULT_COLUMNS = [
   "cluster_size",
   "storage_format",
   "storage_tier",
-  "compliance_class",
   "is_ranking_eligible",
   "has_plans",
   "plans_published",
@@ -535,7 +531,6 @@ const RESULT_DETAIL_METRICS_COLUMNS = [
   "cluster_size",
   "storage_format",
   "storage_tier",
-  "compliance_class",
   "has_plans",
   "plans_published",
   "has_tuning",
@@ -607,7 +602,6 @@ const BENCHMARK_RANKING_COLUMNS = [
   "br.tuning_mode",
   "br.tuning_hash",
   "br.execution_mode",
-  "br.compliance_class",
   "br.run_date",
   "br.is_ranking_eligible",
   "br.has_display_timing",
@@ -1069,7 +1063,6 @@ export function detailResultFromWideRow(
     cluster_size: wide.cluster_size,
     storage_format: wide.storage_format,
     storage_tier: wide.storage_tier,
-    compliance_class: wide.compliance_class,
     physical_mechanisms:
       wide.physical_mechanisms === null || wide.physical_mechanisms === undefined
         ? undefined
@@ -1274,7 +1267,6 @@ async function loadBenchmarkSummaryFromDuckDB(
       cloud_region: row.cloud_region,
       instance_or_warehouse: row.instance_or_warehouse,
       storage_format: row.storage_format,
-      compliance_class: row.compliance_class,
       percentile_stats: percentileStats,
       phase_durations: phaseDurationsByResult.get(row.result_id) ?? null,
       timings,
@@ -1352,7 +1344,6 @@ function platformIndexSql(withCombined: boolean): string {
     " r.tuning_mode," +
     " r.tuning_validation_status," +
     " r.execution_mode," +
-    " r.compliance_class," +
     " r.cost_usd," +
     " r.normalized_cost_usd," +
     " r.cost_model_version," +
