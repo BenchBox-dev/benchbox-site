@@ -19,11 +19,11 @@ BenchBox accepts scale factors from 0.01 to 100000, and each benchmark has a sho
 | Smoke | Scale factor 0.01 is the smallest size and is the one the benchmark pages recommend for development, unit tests and quick smoke runs. | [TPC-H](../benchmarks/tpc-h.md), [Vector search](../benchmarks/vector-search.md) |
 | Regression | Use a small scale factor, for example TPC-H at a small scale, so runs are fast. | [Benchmarks overview](../benchmarks/index.md) |
 | Comparison | Compare results only at the same scale factor, and only when the other facts listed under [When two results are comparable](#when-two-results-are-comparable) match. | [Understanding results](../tutorials/understanding-results.md), [Comparing platforms](../tutorials/comparing-platforms.md) |
-| Publication | Only results with `compliance_class=official` can be submitted; the unofficial classes are refused. | [Contributing results](../contributing-results.md) |
+| Publication | Results at a standard scale can be submitted whatever phases ran; TPC-H and TPC-DS results below scale factor 1 are refused. | [Contributing results](../contributing-results.md) |
 
-TPC-H and TPC-DS runs below scale factor 1 are recorded as `unofficial_subscale`, and runs that are not standard are recorded as `unofficial_nonstandard` ([Subscale ranking policy](../development/adr/adr-subscale-tpc-ranking-policy.md)). The `official` class marks BenchBox's scale-factor and seed gate; it is not a TPC audit, certification or compliance claim ([Contributing results](../contributing-results.md)).
+BenchBox derives the class of a TPC-H or TPC-DS result from the facts in the result file; a run below scale factor 1 is `subscale`, and a run at a non-standard scale is `nonstandard_scale` ([Ranking and labels](#ranking-and-labels)). The class derived from the facts is not a TPC audit, certification or compliance claim ([Contributing results](../contributing-results.md)).
 
-Observed with BenchBox 0.5.0: a TPC-H run at `--scale 0.01` records `compliance_class=unofficial_subscale`, and `benchbox submit` refuses it with "Only results with compliance_class=official may be submitted."
+A TPC-H run at `--scale 0.01` is a subscale result, and `benchbox submit` refuses it with "Submission refused: compliance_class=unofficial_subscale" and exit code 1.
 
 The benchmark pages carry their own size tables for each benchmark; use the page for the benchmark you run.
 
@@ -111,11 +111,11 @@ Run on a dedicated machine or instance, not a shared laptop under load ([Contrib
 
 > Derived from TPC-H. These results do not comply with the TPC-H Specification and must not be compared with official TPC-H results.
 
-**Official and unofficial.** `--official` marks the run metadata; it is not a claim of TPC compliance ([TPC-H official guide](../guides/tpc/tpc-h-official-guide.md)). Results below scale factor 1 are unofficial subscale results; `benchbox submit` and `benchbox publish` refuse them, so no official TPC metric can be produced from a subscale bundle ([Subscale ranking policy](../development/adr/adr-subscale-tpc-ranking-policy.md)).
+**Official and unofficial.** `--official` marks the run metadata; it is not a claim of TPC compliance ([TPC-H official guide](../guides/tpc/tpc-h-official-guide.md)). `benchbox submit` and `benchbox publish` accept power-only, throughput-only, partial, full-specification and non-standard-scale results, and results of other benchmarks, the same way the maintainer path does. They refuse TPC-H and TPC-DS results below scale factor 1, so no official TPC metric can be produced from a subscale bundle ([Subscale ranking policy](../development/adr/adr-subscale-tpc-ranking-policy.md)).
 
 **Licence terms.** TPC query templates and source specifications are subject to the TPC End User License Agreement, and complete copies accompany the bundled tool sources under `_sources/` in the BenchBox repository. Review the TPC's terms and policies before you publish results commercially ([TPC trademarks](../benchmarks/tpc-trademarks.md)). The agreement's public-disclosure clause reads, in part: "any other use of the Software, provided that any performance results must be clearly identified as not being comparable to TPC Benchmark Results unless specifically authorized by TPC" ([TPC-H EULA](../../_sources/tpc-h/EULA.txt)). BenchBox is an independent, beta project ([Disclaimer](../../DISCLAIMER.md)); nothing on this page is a legal opinion.
 
-**Subscale labels travel with the number.** A screenshot or a quoted number can lose its label, so the subscale label is shown on every surface that shows a subscale result: "Subscale · Unofficial" ([Subscale ranking policy](../development/adr/adr-subscale-tpc-ranking-policy.md)).
+**Labels travel with the number.** A screenshot or a quoted number can lose its label, so the derived wording and the class are shown on every surface that shows a ranked TPC result, including subscale ones ([Subscale ranking policy](../development/adr/adr-subscale-tpc-ranking-policy.md)).
 
 ## How to cite a published result
 
@@ -123,9 +123,27 @@ Cite a result by its `public_result_id`, the only identifier that is stable acro
 
 A cited result is fixed to a named snapshot and carries the snapshot's SHA-256 and date, so analysis does not change after publication. Do not type the values by hand: print the block with `npm run results:cite -w website -- <result id>` in the site repository ([Results embeds](../design/results-embeds.md)). A result withdrawn from the snapshot cannot be cited ([Results embeds](../design/results-embeds.md)).
 
-## Subscale ranking decision
+## Ranking and labels
 
-TPC-H and TPC-DS runs below scale factor 1 are recorded as `unofficial_subscale` results and stay ranked by Power@Size, in their own cohort. Only non-standard runs are excluded from ranking: non-standard runs at scale factor 1 and above remain unranked ([Subscale ranking policy](../development/adr/adr-subscale-tpc-ranking-policy.md), decisions 1 and 7).
+BenchBox derives a result's class from facts recorded in the result file: which phases ran, the throughput stream results, the scale factor and the benchmark. The `benchmark.compliance_class` field the writer stores is information only; nothing decides from it ([Subscale ranking policy](../development/adr/adr-subscale-tpc-ranking-policy.md)). For TPC-H and TPC-DS:
+
+| Facts | Class | Ranking lane | Score |
+|---|---|---|---|
+| Power, throughput and refresh phases, with at least the minimum number of streams, at a standard scale | `full_spec` | Combined | QphH or QphDS, and Power@Size |
+| Power and throughput, but no refresh or too few streams | `partial` | Both the power-only and the throughput cohorts | Computed from query timings |
+| Power and refresh, no throughput | `partial` | Power-only | Power@Size from query timings only; refresh is excluded |
+| Power only | `power_only` | Power-only | Power@Size from query timings |
+| Throughput only | `throughput_only` | Throughput | Computed from query timings |
+| Scale factor below 1 | `subscale` | Subscale cohort | Power@Size from query timings |
+| Any benchmark at a non-standard scale | `nonstandard_scale` | None | Timings only |
+
+A result with no timed phase, such as a load-only run, is not a result. Results gated off by a gateway route, a known defect or failed validation are shown but not ranked.
+
+Every ranked TPC row carries the wording "Derived from TPC-H, not an official TPC result" (or TPC-DS) and the class in plain words, for example "Power test only" or "Throughput test only". The wording also applies to TPC-H Skew, TPC-Havoc, Data Vault and TPC-DS OBT. A result with no per-query row-count evidence stays ranked and is labelled "Row counts not checked". A run with fewer than three measured iterations stays ranked and is labelled "single iteration".
+
+Subscale results stay ranked by Power@Size in their own cohort and carry the label "Scale below the TPC minimum" alongside the derived wording ([Subscale ranking policy](../development/adr/adr-subscale-tpc-ranking-policy.md)).
+
+"Open local result" in the Explorer shows what the file records, marked "as recorded by the BenchBox version that wrote it, not checked".
 
 ## Open questions
 

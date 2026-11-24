@@ -25,23 +25,39 @@ uv run -- benchbox run --platform duckdb --benchmark tpch --official --scale 1 -
 
 The result JSON is written to `benchmark_runs/results/`.
 
-`benchbox submit` refuses a TPC-H or TPC-DS result whose `compliance_class` is not
-`official`, and a default `benchbox run` never records `official`:
+`benchbox submit` accepts a result whatever phases it ran, as long as the scale
+factor is standard. BenchBox derives the result's class from the facts in the
+result file (phases that ran, throughput stream results, scale factor and
+benchmark); the `benchmark.compliance_class` value the writer stores is
+information only, and nothing decides from it. For TPC-H and TPC-DS:
 
-- A run below scale factor 1 is `unofficial_subscale`, so `--scale 0.01` produces a
-  result that `submit` refuses.
-- A run at scale factor 1 or above is `unofficial_nonstandard` unless it came from
-  `benchbox run --official`, which needs an official scale factor and a `--seed`.
-  TPC-H official scale factors are 1, 10, 30, 100, 300, 1000, 3000, 10000, 30000
-  and 100000; TPC-DS has the same list without 30. `--official` also refuses a
-  partial run and a query subset. TPC-H needs the power and throughput phases, the
-  refresh functions and `--streams` of at least the minimum for the scale (2 at
-  scale factor 1, 3 at 10, 4 at 30, 5 at 100). TPC-DS needs the load, power,
-  throughput and maintenance phases and an even `--streams` of at least 4.
+- A power-only, throughput-only or partial run (for example power and throughput
+  with no refresh) at scale factor 1 or above is accepted and ranked in a
+  labelled lane. A power-and-throughput run enters both the power-only and the
+  throughput cohorts.
+- A full specification run (power, throughput and refresh with at least the
+  minimum streams) is accepted and ranked in the combined lane.
+- A run at a non-standard scale factor is accepted and not ranked.
+- A run below scale factor 1 is a subscale result, so `--scale 0.01` produces a
+  result that `submit` refuses. Subscale results can still be ranked in their own
+  cohort when a maintainer publishes them.
 
-Benchmarks without a TPC compliance class, such as SSB, are not subject to that
-check. See the [TPC-H official guide](guides/tpc/tpc-h-official-guide.md) for
-official runs.
+`benchbox run --official` still needs an official scale factor and a `--seed`.
+TPC-H official scale factors are 1, 10, 30, 100, 300, 1000, 3000, 10000, 30000
+and 100000; TPC-DS has the same list without 30. `--official` also refuses a
+partial run and a query subset. TPC-H needs the power and throughput phases, the
+refresh functions and `--streams` of at least the minimum for the scale (2 at
+scale factor 1, 3 at 10, 4 at 30, 5 at 100). TPC-DS needs the load, power,
+throughput and maintenance phases and an even `--streams` of at least 4. A run
+that skips some phases is not an error for `submit`; it is labelled with the
+class in plain words, for example "Power test only" or "Throughput test only".
+
+Every ranked TPC row carries "Derived from TPC-H, not an official TPC result"
+(or TPC-DS) and its class. A result with no per-query row-count evidence stays
+ranked and is labelled "Row counts not checked", and a run with fewer than three
+measured iterations stays ranked and is labelled "single iteration". Other
+benchmarks, such as SSB, are ranked in their own lane without a TPC class. See
+the [TPC-H official guide](guides/tpc/tpc-h-official-guide.md) for official runs.
 
 One optional companion file may be written next to the result JSON. Add
 `--capture-plans` on supported platforms to create `<result>.plans.json`;
@@ -156,7 +172,7 @@ When your PR is opened, the **Validate Submission** workflow runs automatically.
 - **Sanity checks** - no all-zero timings, no negative durations, valid platform/benchmark names
 - **Cache evidence** - a recorded session cache-control receipt must confirm the cache is disabled; on Snowflake/Redshift a bundle declaring an enabled result cache without a disabling receipt is refused; all-SUCCESS runs with zero rows everywhere are flagged
 - **Timing plausibility (warnings only)** - `timing-plateau` (implausibly tight per-query band), `small-scale-floor` (tiny data answered slowly), `scale-invariant` (timings flat across a 10x scale span), and informational `floor-outlier` (fastest query far above the peer median). Warnings never fail validation; sub-millisecond rows are timer noise and excluded from the evidence
-- **Compliance gate** - unofficial `compliance_class` values are refused; only `official` may be submitted. Maintainers validating their own corpus bundles can opt in to one exemption with `scripts/validate_submission.py --trust-internal-source` (library: `validate_bundles(..., trust_internal_source=True)`): a bundle whose own manifest sidecar names it in `bundle_file` and carries `result_source: internal` may then carry `unofficial_nonstandard`, `unofficial_subscale` or a gateway-routed run, because subscale and non-standard corpus runs can never be `official`. The flag is off by default and the submission CI never passes it, so a community PR cannot self-declare its way past the rule; bundles with no sidecar, or with `community` or `vendor` as the source, stay refused even with the flag, and the trusted-mirror lane still skips the rule. The `official` class marks BenchBox's scale-factor and seed gate; it is not a TPC audit, certification or compliance claim. TPC-derived results are labelled "Derived from <benchmark>" and do not comply with the TPC specification
+- **Scale gate** - TPC-H and TPC-DS results below scale factor 1, and gateway-routed runs, are refused; power-only, throughput-only, partial, full specification and non-standard-scale results are accepted, as are other benchmarks. The gate reads the facts in the bundle, not the stored `benchmark.compliance_class`, which is information only. Maintainers validating their own corpus bundles can opt in to one exemption with `scripts/validate_submission.py --trust-internal-source` (library: `validate_bundles(..., trust_internal_source=True)`): a bundle whose own manifest sidecar names it in `bundle_file` and carries `result_source: internal` may then be a subscale or gateway-routed run. The flag is off by default and the submission CI never passes it, so a community PR cannot self-declare its way past the rule; bundles with no sidecar, or with `community` or `vendor` as the source, stay refused even with the flag, and the trusted-mirror lane still skips the rule. The derived class is not a TPC audit, certification or compliance claim. TPC-derived results are labelled "Derived from <benchmark>" and do not comply with the TPC specification
 - **Query-set coverage** - the normalized query IDs must cover the benchmark's canonical query set (e.g. TPC-H Q1–Q22 in any Q-prefixed, bare, or padded spelling); the benchmark id is matched case-insensitively
 - **Cost provenance** - direct cost totals require `normalized_cost` provenance; totals alongside `cost_status: unavailable` are refused
 - **Metadata extraction** - a summary comment is posted on the PR showing what the submission adds
