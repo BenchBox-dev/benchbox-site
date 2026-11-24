@@ -54,7 +54,7 @@ import { StackedPhase } from "@/components/StackedPhase";
 import { CDFChart } from "@/components/CDFChart";
 import { RankTable } from "@/components/RankTable";
 import { EmptyState } from "@/components/EmptyState";
-import { isDerivedPowerScore, isSubscaleTpc, powerScoreTitle } from "@/lib/subscale";
+import { isDerivedPowerScore } from "@/lib/powerScoreSource";
 
 interface Props {
   context: Extract<ChartContext, { kind: "summary" }>;
@@ -149,7 +149,7 @@ export function SummaryMetricTable({
   const scoreMetric = rankingScoreMetric(primaryMetric);
   const scoreName =
     scoreMetric === "power_score"
-      ? powerScoreTitle(isSubscaleTpc(summary.benchmark, summary.scale_factor))
+      ? "Power@Size"
       : primaryMetricLabel(scoreMetric);
   const secondaryMetrics = secondaryScoreMetrics(primaryMetric);
   const powerRows = summary.platforms.filter(

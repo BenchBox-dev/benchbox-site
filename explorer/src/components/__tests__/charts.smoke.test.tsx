@@ -42,7 +42,6 @@ function makePlatform(
     display_geomean_ms: 12,
     sample_geomean_ms: 12,
     cost_usd: null,
-    compliance_class: null,
     percentile_stats: null,
     phase_durations: null,
     timings,
@@ -533,7 +532,7 @@ describe("PowerBar", () => {
     expect(midIdx).toBeLessThan(lowIdx);
   });
 
-  it("labels subscale Power@Size as unofficial and marks derived scores", () => {
+  it("marks derived Power@Size scores", () => {
     const summary = makeSummary({
       scale_factor: 0.01,
       platforms: [
@@ -542,7 +541,6 @@ describe("PowerBar", () => {
     });
     const { container } = render(<PowerBar summary={summary} />);
 
-    expect(container.textContent).toContain("Power@Size (subscale, unofficial) - higher is better");
     expect(container.querySelector("title")?.textContent ?? "").toContain("(derived from query timings)");
   });
 

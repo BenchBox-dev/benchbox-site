@@ -40,10 +40,9 @@ import { stringSerde, useUrlState } from "@/lib/useUrlState";
 import { useDocumentTitle } from "@/lib/useDocumentTitle";
 import { useOptionalPickingState } from "@/lib/pickingState";
 import { formatTimingExclusion } from "@/lib/displayEligibility";
-import { DerivedResultsNotice, SubscaleBadge } from "@/components/SubscaleNotice";
-import { CorpusLabelList } from "@/components/CorpusLabelList";
+import { DerivedResultsNotice } from "@/components/DerivedResultsNotice";
+import { CorpusLabelList, SharedCorpusLabelList } from "@/components/CorpusLabelList";
 import { useCorpusLabels } from "@/lib/useCorpusLabels";
-import { isSubscaleTpc, subscaleCohortNote, subscaleTpcName } from "@/lib/subscale";
 import {
   buildCompareUrl,
   MAX_COMPARE_SELECTIONS,
@@ -1334,17 +1333,13 @@ function LeaderboardComparePicker({
           <h2 class="text-sm font-semibold text-[var(--bb-fg-primary)]">
             {formatBenchmarkLabel(cohort.benchmark)} SF {cohort.scaleFactor} · {cohort.phase}
             {cohort.phase === "throughput" && cohort.streamCount !== null ? ` · ${cohort.streamCount} streams` : ""}
-            {isSubscaleTpc(cohort.benchmark, cohort.scaleFactor) && (
-              <span class="ml-2 align-middle">
-                <SubscaleBadge testId="leaderboard-cohort-subscale-badge" />
-              </span>
-            )}
           </h2>
-          {subscaleTpcName(cohort.benchmark, cohort.scaleFactor) && (
-            <p class="mt-1 text-xs text-[var(--bb-fg-muted)]" data-testid="leaderboard-cohort-subscale-note">
-              {subscaleCohortNote(subscaleTpcName(cohort.benchmark, cohort.scaleFactor) as string)}
-            </p>
-          )}
+          <SharedCorpusLabelList
+            state={corpusLabels}
+            resultIds={cohort.results.map((result) => result.result_id)}
+            testId="leaderboard-cohort-corpus-labels"
+            class="mt-1"
+          />
           <div class="mt-1">
             <DerivedResultsNotice benchmark={cohort.benchmark} testId="leaderboard-cohort-derived-notice" />
           </div>
