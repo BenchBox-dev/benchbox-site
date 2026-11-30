@@ -662,23 +662,16 @@ describe("TimeSeries", () => {
     expect(points[1]?.querySelector("title")?.textContent).not.toContain("1111aaaa");
   });
 
-  it("plots same-day runs at one date position, each linked to its receipt", () => {
+  it("plots the same-day median once and links to both receipts", () => {
     const entries = [
-      makeEntry({ result_id: "tpch-duckdb-sf0.01-20260403-1111aaaa", run_date: "2026-04-03", display_geomean_ms: 15 }),
+      makeEntry({ result_id: "tpch-duckdb-sf0.01-20260403-1111aaaa", run_date: "2026-04-03", display_geomean_ms: 16 }),
       makeEntry({ result_id: "tpch-duckdb-sf0.01-20260403-2222bbbb", run_date: "2026-04-03", display_geomean_ms: 12 }),
       makeEntry({ result_id: "tpch-duckdb-sf0.01-20260404-3333cccc", run_date: "2026-04-04", display_geomean_ms: 10 }),
     ];
     const { container } = render(<TimeSeries entries={entries} />);
-    const point = (id: string) => container.querySelector(`circle[data-result-id="${id}"]`);
-
-    expect(container.querySelectorAll("circle[data-result-id]")).toHaveLength(3);
-    expect(point("tpch-duckdb-sf0.01-20260403-1111aaaa")?.getAttribute("cx")).toBe(
-      point("tpch-duckdb-sf0.01-20260403-2222bbbb")?.getAttribute("cx"),
-    );
-    expect(point("tpch-duckdb-sf0.01-20260403-1111aaaa")?.getAttribute("cx")).not.toBe(
-      point("tpch-duckdb-sf0.01-20260404-3333cccc")?.getAttribute("cx"),
-    );
-    expect(point("tpch-duckdb-sf0.01-20260403-2222bbbb")?.querySelector("title")?.textContent).toContain("one of 2 runs that day");
+    const point = container.querySelector('circle[data-run-count="2"]');
+    expect(container.querySelectorAll("circle")).toHaveLength(2);
+    expect(point?.querySelector("title")?.textContent).toContain("median of 2 runs: 14 ms");
     expect(container.querySelector('a[href="/results/r/tpch-duckdb-sf0.01-20260403-1111aaaa#run-receipt"]')).toBeTruthy();
     expect(container.querySelector('a[href="/results/r/tpch-duckdb-sf0.01-20260403-2222bbbb#run-receipt"]')).toBeTruthy();
     expect(container.querySelector('[data-testid="time-series-same-day-note"]')).not.toBeNull();
@@ -692,7 +685,7 @@ describe("TimeSeries", () => {
     const { container } = render(<TimeSeries entries={entries} />);
 
     expect(container.textContent).not.toContain("Not enough");
-    expect(container.querySelectorAll("circle[data-result-id]")).toHaveLength(2);
+    expect(container.querySelectorAll('circle[data-run-count="2"]')).toHaveLength(1);
   });
 
   it("keeps point titles unique when platform display names repeat", () => {

@@ -127,18 +127,19 @@ test.describe("median rows, version view and trend by identity", () => {
     await waitForDataElement(page, page.getByRole("region", { name: "Run receipt" }));
   });
 
-  test("the trend view keeps both runs of one day for the same identity", async ({ page }) => {
+  test("the trend view aggregates same-day runs and links each receipt", async ({ page }) => {
     const m = matrix!;
     await page.goto(`/results/p/${m.platformId}/`);
     await waitForShell(page);
     const card = await openAnalysisCard(page, "trends");
     const ids = sameDayRuns(m);
     expect(ids).toHaveLength(2);
+    await expect(card.locator(`circle[data-run-count="${ids.length}"]`)).toHaveCount(1);
+    const dayRuns = card.getByTestId("time-series-day-runs");
+    await dayRuns.locator("summary").click();
     for (const resultId of ids) {
-      await expect(card.locator(`circle[data-result-id="${resultId}"]`)).toHaveCount(1);
+      await expect(dayRuns.locator(`a[href="/results/r/${resultId}#run-receipt"]`)).toBeVisible();
     }
-    const cx = await Promise.all(ids.map((id) => card.locator(`circle[data-result-id="${id}"]`).getAttribute("cx")));
-    expect(cx[0]).toBe(cx[1]);
     await expect(card.getByTestId("time-series-same-day-note")).toBeVisible();
   });
 });

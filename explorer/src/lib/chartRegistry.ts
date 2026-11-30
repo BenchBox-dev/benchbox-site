@@ -16,6 +16,7 @@ export interface ChartHistoricalEntry {
   scale_factor: number;
   platform: string;
   platform_id: string;
+  tuning_mode?: string | null;
   run_date: string;
   power_score: number | null;
   throughput_at_size?: number | null;

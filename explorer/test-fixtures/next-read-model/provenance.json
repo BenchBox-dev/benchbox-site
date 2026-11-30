@@ -1,7 +1,7 @@
 {
   "source_repository": "BenchBox-dev/BenchBox",
   "source_path": "tests/fixtures/explorer_read_model/next_read_model_contract.json",
-  "core_commit": "2296abddea",
+  "core_commit": "48d8a5f4931f258d372b15715bf497a39f80329e",
   "read_model_version": 21,
-  "sha256": "c3c4a6808ad551efe71db61641a6bbc2db16f07a96556f19d64230efa706a05e"
+  "sha256": "43fcba655e2dc3e50e02b40f0ef2d80b933a67ff921e077708b8a6d555fbd38a"
 }

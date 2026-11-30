@@ -17,6 +17,7 @@ function median(variantId: string, variantLabel: string, version: string, score:
     platform: "Engine",
     variant_id: variantId,
     variant_label: variantLabel,
+    tuning_mode: "notuning",
     comparison_version: version,
     version_is_release: true,
     run_count: score === null ? 0 : 3,
@@ -59,6 +60,16 @@ describe("VersionChart", () => {
       expect([...line.querySelectorAll("circle")].map((point) => point.getAttribute("data-version"))).toEqual(["1.0.0", "1.1.0"]);
     }
     expect(within(chart).getAllByTestId("version-chart-version").map((node) => node.textContent)).toEqual(["1.0.0", "1.1.0"]);
+  });
+
+  it("does not join the tuned and untuned scores into one version line", () => {
+    const rows = MATRIX.slice(0, 2);
+    const { getByTestId } = renderChart([...rows, ...rows.map((row) => ({ ...row, tuning_mode: "tuned" }))]);
+    const series = within(getByTestId("version-chart")).getAllByTestId("version-chart-series");
+    expect(series.map((line) => [line.getAttribute("data-series"), line.querySelectorAll("circle").length])).toEqual([
+      ["Engine", 2],
+      ["Engine · Tuned", 2],
+    ]);
   });
 
   it("keeps the title, the class labels and the legend inside the fixed-size figure", () => {

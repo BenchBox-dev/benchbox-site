@@ -1,6 +1,6 @@
 import { paletteColor } from "@/lib/chartTheme";
 import { primaryMetricHigherIsBetter, primaryMetricLabel, type PrimaryMetric } from "@/lib/displayEligibility";
-import { compareVersions, formatMedianScore, formatSpread, type IdentityMedian } from "@/lib/identityMedians";
+import { compareVersions, formatMedianScore, formatSpread, medianSettingLabel, type IdentityMedian } from "@/lib/identityMedians";
 import { useElementSize } from "@/lib/useElementSize";
 import { VERSION_CHART_HEIGHT, VERSION_CHART_WIDTH } from "@/lib/versionChartFrame";
 
@@ -73,10 +73,10 @@ export function VersionChart({ title, subtitle, labels, metric, medians }: Props
   const lanes = new Set(medians.map((median) => median.lane));
   const seriesByKey = new Map<string, Series>();
   for (const median of medians) {
-    const key = `${median.variant_id}\u0000${median.lane}`;
+    const key = [median.variant_id, median.tuning_mode, median.lane].join("\u0000");
     const series = seriesByKey.get(key) ?? {
       key,
-      label: lanes.size > 1 ? `${median.variant_label} (${median.lane.replace(/_/g, " ")} lane)` : median.variant_label,
+      label: lanes.size > 1 ? `${medianSettingLabel(median)} (${median.lane.replace(/_/g, " ")} lane)` : medianSettingLabel(median),
       color: paletteColor(seriesByKey.size),
       points: [],
     };

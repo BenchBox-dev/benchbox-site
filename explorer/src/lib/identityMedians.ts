@@ -1,4 +1,5 @@
 import { hasCorpusReadModel } from "@/lib/corpusLabelQueries";
+import { formatTuningMode } from "@/lib/displayLabels";
 import { getMetaLeaderboardData, memoizedSnapshotQueryRows } from "@/lib/duckdbQueries";
 import { formatLatencyMs, formatScoreMetric } from "@/lib/metricFormatters";
 import { normalizePrimaryMetric, primaryMetricHigherIsBetter, type PrimaryMetric } from "@/lib/displayEligibility";
@@ -16,6 +17,7 @@ export interface IdentityMedian {
   platform: string;
   variant_id: string;
   variant_label: string;
+  tuning_mode: string;
   comparison_version: string;
   version_is_release: boolean;
   run_count: number;
@@ -40,6 +42,7 @@ export interface MedianMemberRow {
   lane: string;
   platform_id: string;
   variant_id: string;
+  tuning_mode: string;
   comparison_version: string;
   version_is_release: boolean;
   run_count: number;
@@ -69,20 +72,21 @@ WITH cohorts AS (
   GROUP BY br.cohort_key
 ),
 members AS (
-  SELECT br.cohort_key, br.lane, br.variant_id, br.comparison_version,
+  SELECT br.cohort_key, br.lane, br.variant_id, br.tuning_mode, br.comparison_version,
     br.result_id, br.short_id, br.run_date, br.platform, br.variant_label, br.is_ranking_eligible,
     br.ranking_exclusion_reason AS run_exclusion_reason, ls.score AS run_score
   FROM bench.benchmark_rankings br
   LEFT JOIN bench.result_lane_scores ls USING (result_id, lane)
 )
 SELECT im.cohort_key, c.leaderboard_cohort_key, c.benchmark, c.scale_factor, c.phase, c.stream_count, c.primary_metric,
-  im.lane, im.platform_id, im.variant_id, im.comparison_version, im.version_is_release, im.run_count, im.median_score,
+  im.lane, im.platform_id, im.variant_id, im.tuning_mode, im.comparison_version, im.version_is_release, im.run_count,
+  im.median_score,
   im.spread, im.is_leaderboard_version, im.rank, im.total_in_cohort, im.ranking_exclusion_reason,
   x.result_id, x.short_id, x.run_date, x.platform, x.variant_label, x.is_ranking_eligible, x.run_exclusion_reason, x.run_score
 FROM bench.identity_medians im
 JOIN cohorts c USING (cohort_key)
-LEFT JOIN members x USING (cohort_key, lane, variant_id, comparison_version)
-ORDER BY im.cohort_key, im.variant_id, im.comparison_version, im.lane, x.run_date, x.result_id`;
+LEFT JOIN members x USING (cohort_key, lane, variant_id, tuning_mode, comparison_version)
+ORDER BY im.cohort_key, im.variant_id, im.tuning_mode, im.comparison_version, im.lane, x.run_date, x.result_id`;
 
 function nullableNumber(value: number | null): number | null {
   return value === null ? null : Number(value);
@@ -91,7 +95,7 @@ function nullableNumber(value: number | null): number | null {
 export function groupIdentityMedians(rows: readonly MedianMemberRow[]): IdentityMedian[] {
   const medians = new Map<string, IdentityMedian>();
   for (const row of rows) {
-    const key = [row.cohort_key, row.lane, row.variant_id, row.comparison_version].join("\u0000");
+    const key = [row.cohort_key, row.lane, row.variant_id, row.tuning_mode, row.comparison_version].join("\u0000");
     let median = medians.get(key);
     if (median === undefined) {
       median = {
@@ -106,6 +110,7 @@ export function groupIdentityMedians(rows: readonly MedianMemberRow[]): Identity
         platform: row.platform ?? row.platform_id,
         variant_id: row.variant_id,
         variant_label: row.variant_label ?? row.platform ?? row.variant_id,
+        tuning_mode: row.tuning_mode,
         comparison_version: row.comparison_version,
         version_is_release: Boolean(row.version_is_release),
         run_count: Number(row.run_count),
@@ -140,9 +145,25 @@ export async function loadIdentityMedians(): Promise<IdentityMedian[] | null> {
   return groupIdentityMedians(rows);
 }
 
+const UNTUNED = "notuning";
+
+export function medianSettingLabel(median: IdentityMedian): string {
+  return median.tuning_mode === UNTUNED
+    ? median.variant_label
+    : `${median.variant_label} · ${formatTuningMode(median.tuning_mode)}`;
+}
+
 function leaderboardPreference(median: IdentityMedian): number {
   if (median.rank !== null) return 0;
   return median.is_leaderboard_version ? 1 : 2;
+}
+
+function compareLeaderboardMedians(a: IdentityMedian, b: IdentityMedian): number {
+  return (
+    leaderboardPreference(a) - leaderboardPreference(b) ||
+    Number(a.tuning_mode !== UNTUNED) - Number(b.tuning_mode !== UNTUNED) ||
+    a.tuning_mode.localeCompare(b.tuning_mode)
+  );
 }
 
 function rankingKey(median: Pick<IdentityMedian, "cohort_key" | "lane">): string {
@@ -184,7 +205,7 @@ export function withMedianStandings(meta: MetaLeaderboard, medians: readonly Ide
     if (cohortKey === null || !cohortKeys.has(cohortKey)) continue;
     const byCohort = chosen.get(median.variant_id) ?? new Map<string, IdentityMedian>();
     const current = byCohort.get(cohortKey);
-    if (current === undefined || leaderboardPreference(median) < leaderboardPreference(current)) byCohort.set(cohortKey, median);
+    if (current === undefined || compareLeaderboardMedians(median, current) < 0) byCohort.set(cohortKey, median);
     chosen.set(median.variant_id, byCohort);
   }
   return {

@@ -3,6 +3,8 @@ import { useElementSize } from "@/lib/useElementSize";
 import { axisLabelAnchor, chartFrame } from "@/lib/chartFrame";
 import { assignRunColorSlots, paletteColor } from "@/lib/chartTheme";
 import { primaryMetricHigherIsBetter, primaryMetricLabel, primaryMetricValue, type PrimaryMetric } from "@/lib/displayEligibility";
+import { formatTuningMode } from "@/lib/displayLabels";
+import { median } from "@/lib/measurementBasis";
 import { formatLatencyMs, formatScoreMetric, formatLatencyAxisLabels } from "@/lib/metricFormatters";
 import { formatRunDateWithAge } from "@/lib/runAge";
 import { resultIdentityAriaLabel, resultReceiptHref, visibleResultIdForRow } from "@/lib/resultLinks";
@@ -20,7 +22,8 @@ interface Props {
 }
 
 interface SeriesPoint {
-  entry: ChartHistoricalEntry;
+  date: string;
+  entries: ChartHistoricalEntry[];
   value: number;
   title: string;
 }
@@ -42,42 +45,48 @@ export function TimeSeries({ entries, primaryMetric }: Props) {
   const higherIsBetter = primaryMetricHigherIsBetter(metric);
 
   const seenIds = new Set<string>();
-  const byIdentity = new Map<string, { label: string; platformId: string; points: SeriesPoint[] }>();
+  const byIdentity = new Map<string, { label: string; platformId: string; runs: number; days: Map<string, { entry: ChartHistoricalEntry; value: number }[]> }>();
   for (const entry of entries) {
     if (seenIds.has(entry.result_id)) continue;
     seenIds.add(entry.result_id);
     const value = primaryMetricValue(entry, metric);
     if (value === null) continue;
     const identity = corpusLabels.labels.get(entry.result_id)?.comparisonIdentity;
-    const key = identity ?? entry.platform_id;
-    const series = byIdentity.get(key) ?? { label: identity ?? entry.platform, platformId: entry.platform_id, points: [] };
-    series.points.push({ entry, value, title: "" });
-    byIdentity.set(key, series);
+    const tuningMode = entry.tuning_mode ?? "notuning";
+    const key = `${identity ?? entry.platform_id}\u0000${tuningMode}`;
+    let series = byIdentity.get(key);
+    if (!series) {
+      const baseLabel = identity ?? entry.platform;
+      const label = tuningMode === "notuning" ? baseLabel : `${baseLabel} · ${formatTuningMode(tuningMode)}`;
+      series = { label, platformId: entry.platform_id, runs: 0, days: new Map() };
+      byIdentity.set(key, series);
+    }
+    const runs = series.days.get(entry.run_date) ?? [];
+    runs.push({ entry, value });
+    series.days.set(entry.run_date, runs);
+    series.runs++;
   }
-  const trendable = [...byIdentity].filter(([, series]) => series.points.length >= 2);
+  const trendable = [...byIdentity].filter(([, series]) => series.runs >= 2);
   const slotByKey = assignRunColorSlots(
     trendable.map(([key, series]) => ({ result_id: key, platform_id: series.platformId, platform: series.label })),
   );
-  const allSeries: Series[] = trendable.map(([key, series], index) => {
-    const runsByDate = new Map<string, number>();
-    for (const point of series.points) runsByDate.set(point.entry.run_date, (runsByDate.get(point.entry.run_date) ?? 0) + 1);
-    return {
-      key,
-      label: series.label,
-      color: paletteColor(slotByKey.get(key) ?? index),
-      points: [...series.points]
-        .sort((a, b) => a.entry.run_date.localeCompare(b.entry.run_date) || a.value - b.value)
-        .map((point) => {
-          const sameDay = runsByDate.get(point.entry.run_date) ?? 1;
-          return {
-            ...point,
-            title: `${series.label} · ${formatRunDateWithAge(point.entry.run_date)} · public ID ${visibleResultIdForRow(point.entry)}: ${formatMetricValue(point.value, metric)}${
-              sameDay > 1 ? ` (one of ${sameDay} runs that day)` : ""
-            }`,
-          };
-        }),
-    };
-  });
+  const allSeries: Series[] = trendable.map(([key, series], index) => ({
+    key,
+    label: series.label,
+    color: paletteColor(slotByKey.get(key) ?? index),
+    points: [...series.days].sort(([a], [b]) => a.localeCompare(b)).map(([date, runs]) => {
+      const value = median(runs.map((run) => run.value))!;
+      const label = runs.length === 1
+        ? `public ID ${visibleResultIdForRow(runs[0]!.entry)}`
+        : `median of ${runs.length} runs`;
+      return {
+        date,
+        entries: runs.map((run) => run.entry),
+        value,
+        title: `${series.label} · ${formatRunDateWithAge(date)} · ${label}: ${formatMetricValue(value, metric)}`,
+      };
+    }),
+  }));
 
   if (allSeries.length === 0) {
     return (
@@ -87,7 +96,7 @@ export function TimeSeries({ entries, primaryMetric }: Props) {
     );
   }
 
-  const allDates = [...new Set(allSeries.flatMap((s) => s.points.map((p) => p.entry.run_date)))].sort();
+  const allDates = [...new Set(allSeries.flatMap((s) => s.points.map((p) => p.date)))].sort();
   const dateIndex = new Map<string, number>(allDates.map((d, i) => [d, i]));
   const allValues = allSeries.flatMap((s) => s.points.map((p) => p.value));
   const minVal = Math.min(...allValues);
@@ -155,25 +164,32 @@ export function TimeSeries({ entries, primaryMetric }: Props) {
 
         {allSeries.map((s) => {
           const d = s.points
-            .map((p, i) => `${i === 0 ? "M" : "L"}${xFor(p.entry.run_date).toFixed(1)},${yFor(p.value).toFixed(1)}`)
+            .map((p, i) => `${i === 0 ? "M" : "L"}${xFor(p.date).toFixed(1)},${yFor(p.value).toFixed(1)}`)
             .join(" ");
           return (
             <g key={s.key} data-testid="time-series-series" data-series={s.label}>
               <path d={d} stroke={s.color} stroke-width={2} fill="none" stroke-linejoin="round" />
-              {s.points.map((p) => (
-                <a key={p.entry.result_id} href={resultReceiptHref(p.entry)} aria-label={resultIdentityAriaLabel(p.entry, "receipt")}>
+              {s.points.map((p) => {
+                const entry = p.entries.length === 1 ? p.entries[0]! : null;
+                const dot = (
                   <circle
-                    data-result-id={p.entry.result_id}
+                    data-result-id={entry?.result_id}
+                    data-run-count={p.entries.length}
                     aria-label={p.title}
-                    cx={xFor(p.entry.run_date)}
+                    cx={xFor(p.date)}
                     cy={yFor(p.value)}
                     r={3}
                     fill={s.color}
                   >
                     <title>{p.title}</title>
                   </circle>
-                </a>
-              ))}
+                );
+                return entry ? (
+                  <a key={p.date} href={resultReceiptHref(entry)} aria-label={resultIdentityAriaLabel(entry, "receipt")}>
+                    {dot}
+                  </a>
+                ) : <g key={p.date}>{dot}</g>;
+              })}
             </g>
           );
         })}
@@ -209,10 +225,24 @@ export function TimeSeries({ entries, primaryMetric }: Props) {
           </span>
         ))}
       </div>
-      {allSeries.some((s) => new Set(s.points.map((p) => p.entry.run_date)).size < s.points.length) && (
-        <p class="mt-1 text-xs text-[var(--bb-data-fg-muted)]" data-testid="time-series-same-day-note">
-          Runs on the same day share one date position; the line passes through each of them.
-        </p>
+      {allSeries.some((s) => s.points.some((p) => p.entries.length > 1)) && (
+        <div class="mt-1 text-xs text-[var(--bb-data-fg-muted)]" data-testid="time-series-same-day-note">
+          <p>Each point shows the median for one day and identity.</p>
+          {allSeries.flatMap((s) => s.points.filter((p) => p.entries.length > 1).map((p) => (
+            <details key={`${s.key}\u0000${p.date}`} data-testid="time-series-day-runs">
+              <summary class="cursor-pointer">{s.label} · {p.date} · {p.entries.length} runs</summary>
+              <ul>
+                {p.entries.map((entry) => (
+                  <li key={entry.result_id}>
+                    <a href={resultReceiptHref(entry)} aria-label={resultIdentityAriaLabel(entry, "receipt")}>
+                      {visibleResultIdForRow(entry)}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )))}
+        </div>
       )}
     </div>
   );

@@ -10,6 +10,7 @@ import {
   formatMedianScore,
   formatSpread,
   loadIdentityMedians,
+  medianSettingLabel,
   SPREAD_DEFINITION,
   type IdentityMedian,
 } from "@/lib/identityMedians";
@@ -108,8 +109,8 @@ export function VersionView({ platformId }: { platformId: string }) {
           </thead>
           <tbody class="divide-y divide-[var(--bb-data-border)]">
             {cohort.medians.map((median) => (
-              <tr key={`${median.variant_id}-${median.lane}-${median.comparison_version}`} data-testid="version-row" data-version={median.comparison_version}>
-                <td class="table-td font-medium text-[var(--bb-data-fg-primary)]">{median.variant_label}</td>
+              <tr key={[median.variant_id, median.lane, median.tuning_mode, median.comparison_version].join("\u0000")} data-testid="version-row" data-version={median.comparison_version}>
+                <td class="table-td font-medium text-[var(--bb-data-fg-primary)]">{medianSettingLabel(median)}</td>
                 <td class="table-td font-mono">
                   {median.comparison_version}
                   {!median.version_is_release && <span class="ml-2 font-sans text-xs text-[var(--bb-data-fg-muted)]">pre-release</span>}
@@ -130,7 +131,7 @@ export function VersionView({ platformId }: { platformId: string }) {
                   ) : (
                     <MedianRunLinks
                       runs={median.runs}
-                      label={`Runs behind the ${median.variant_label} ${median.comparison_version} median`}
+                      label={`Runs behind the ${medianSettingLabel(median)} ${median.comparison_version} median`}
                       testId="version-row-runs"
                     />
                   )}

@@ -10,6 +10,8 @@ const IDENTITIES: Record<string, string> = {
   "b-2": "engine v1.1.0",
   "c-1": "engine^streaming v1.1.0",
   "c-2": "engine^streaming v1.1.0",
+  "d-1": "engine v1.1.0",
+  "d-2": "engine v1.1.0",
 };
 
 vi.mock("@/lib/corpusLabelQueries", () => ({
@@ -58,19 +60,22 @@ describe("TimeSeries keyed by comparison identity", () => {
           entry("b-2", "2026-04-01", 16),
           entry("c-1", "2026-04-01", 9),
           entry("c-2", "2026-04-02", 10),
+          { ...entry("d-1", "2026-04-01", 5), tuning_mode: "tuned" },
+          { ...entry("d-2", "2026-04-02", 6), tuning_mode: "tuned" },
         ]}
       />,
     );
 
-    await waitFor(() => expect(container.querySelectorAll('[data-testid="time-series-series"]')).toHaveLength(3));
+    await waitFor(() => expect(container.querySelectorAll('[data-testid="time-series-series"]')).toHaveLength(4));
     const series = [...container.querySelectorAll('[data-testid="time-series-series"]')].map((node) => ({
       label: node.getAttribute("data-series"),
-      ids: [...node.querySelectorAll("circle[data-result-id]")].map((circle) => circle.getAttribute("data-result-id")),
+      counts: [...node.querySelectorAll("circle")].map((circle) => Number(circle.getAttribute("data-run-count"))),
     }));
     expect(series).toEqual([
-      { label: "engine v1.0.0", ids: ["a-1", "a-2"] },
-      { label: "engine v1.1.0", ids: ["b-1", "b-2"] },
-      { label: "engine^streaming v1.1.0", ids: ["c-1", "c-2"] },
+      { label: "engine v1.0.0", counts: [1, 1] },
+      { label: "engine v1.1.0", counts: [2] },
+      { label: "engine^streaming v1.1.0", counts: [1, 1] },
+      { label: "engine v1.1.0 · Tuned", counts: [1, 1] },
     ]);
   });
 });
