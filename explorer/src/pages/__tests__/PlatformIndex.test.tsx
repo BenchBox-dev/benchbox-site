@@ -978,7 +978,7 @@ describe("PlatformIndex - sortable table headers", () => {
     expect(ssbTrend.querySelector('[data-result-id="r-tpch-a"]')).toBeNull();
   });
 
-  it("keeps same-day runs in the trend chart and links each one", async () => {
+  it("plots one point per day in the trend chart and links each run", async () => {
     vi.mocked(getPlatformIndexRows).mockResolvedValue([
       makeRow({
         result_id: "tpch-duckdb-sf0.01-20260403-1111aaaa",
@@ -1018,12 +1018,13 @@ describe("PlatformIndex - sortable table headers", () => {
 
     const trend = screen.getByTestId("trend-cohort-tpch-sf0.01-standard-display_geomean_ms");
     expect(within(trend).getByRole("img", { name: "Geomean latency trend over time" })).toBeTruthy();
+    expect(trend.querySelectorAll("circle")).toHaveLength(2);
+    expect(trend.querySelector('circle[data-run-count="2"]')).toBeTruthy();
     for (const id of [
       "tpch-duckdb-sf0.01-20260403-1111aaaa",
       "tpch-duckdb-sf0.01-20260403-2222bbbb",
       "tpch-duckdb-sf0.01-20260404-3333cccc",
     ]) {
-      expect(trend.querySelector(`circle[data-result-id="${id}"]`)).toBeTruthy();
       expect(trend.querySelector(`a[href="/results/r/${id}#run-receipt"]`)).toBeTruthy();
     }
   });
