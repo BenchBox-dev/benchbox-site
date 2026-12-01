@@ -42,7 +42,7 @@ describe("next read-model contract fixture", () => {
 
   it("keys identity medians by tuning mode", () => {
     const fixture = JSON.parse(readFileSync(resolve(FIXTURE_DIR, "next_read_model_contract.json"), "utf8")) as {
-      tables: { identity_medians: { primary_key: string[]; columns: (FixtureColumn & { type: string; nullable: boolean })[] } };
+      tables: { identity_medians: { primary_key: string[]; columns: { name: string; type: string; nullable: boolean }[] } };
       rows: { identity_medians: Record<string, unknown>[]; benchmark_rankings: Record<string, unknown>[] };
     };
     const medians = fixture.tables.identity_medians;
