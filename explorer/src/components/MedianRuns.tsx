@@ -13,10 +13,20 @@ export function MedianSummary({ median, testId, class: className = "" }: { media
   );
 }
 
-export function MedianRunLinks({ runs, label, testId }: { runs: readonly MedianRun[]; label: string; testId: string }) {
+export function MedianRunLinks({
+  runs,
+  label,
+  testId,
+  class: className = "",
+}: {
+  runs: readonly MedianRun[];
+  label: string;
+  testId: string;
+  class?: string;
+}) {
   if (runs.length === 0) return null;
   return (
-    <details data-testid={testId} class="text-left font-sans" onClick={(event) => event.stopPropagation()}>
+    <details data-testid={testId} class={`text-left font-sans ${className}`} onClick={(event) => event.stopPropagation()}>
       <summary class="cursor-pointer text-[11px] font-medium text-[var(--bb-accent-hover)]">
         {runs.length === 1 ? "1 run" : `${runs.length} runs`}
       </summary>

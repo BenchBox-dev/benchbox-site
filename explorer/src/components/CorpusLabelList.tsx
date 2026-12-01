@@ -51,14 +51,17 @@ export function CommonCorpusLabelList({
   resultIds,
   testId,
   class: className = "",
+  cohortResultIds = [],
 }: {
   state: CorpusLabelState;
   resultIds: readonly string[];
   testId: string;
   class?: string;
+  cohortResultIds?: readonly string[];
 }) {
   if (state.status !== "ready") return null;
-  const shared = sharedCorpusLabelTexts(state.labels, resultIds);
+  const cohortShared = sharedCorpusLabelTexts(state.labels, cohortResultIds);
+  const shared = sharedCorpusLabelTexts(state.labels, resultIds).filter((text) => !cohortShared.includes(text));
   if (shared.length === 0) return null;
   return <LabelItems texts={shared} testId={testId} label="Labels every run here carries" className={className} />;
 }

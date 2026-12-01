@@ -77,6 +77,7 @@ const SORT_TITLES: Record<MetaLeaderboardSort, string> = {
 };
 const MISSING_COHORT_TITLE = `No published run for this ranking. ${COVERAGE_POLICY_COPY}`;
 const MEDIAN_NOT_RANKED = "This median is not ranked.";
+const NO_MEDIAN_SCORE = "no_median_score";
 const PLATFORM_RENDER_LIMIT = 25;
 const PLATFORM_RENDER_INCREMENT = 200;
 
@@ -111,6 +112,16 @@ export function MetaLeaderboard({
     }
     return mins;
   }, [cohorts, mode, platforms]);
+  const cohortRunIds = useMemo(
+    () =>
+      new Map(
+        cohorts.map((cohort) => [
+          cohort.key,
+          platforms.flatMap((platform) => cellRunIdsOf(metaLeaderboardCellState(platform, cohort))),
+        ]),
+      ),
+    [cohorts, platforms],
+  );
 
   const sortedPlatforms = useMemo(
     () =>
@@ -396,13 +407,8 @@ export function MetaLeaderboard({
                     const lightness = shadeMetric !== null ? lightnessForCell(shadeMetric, minInCol) : null;
                     const active = focusPos.row === rowIdx && focusPos.col === colIdx;
                     const receiptState = cellState.kind !== "missing" ? cellState : null;
-                    const median =
-                      cellState.kind === "ranked" ? cellState.rank.median : cellState.kind === "unranked" ? cellState.median : undefined;
-                    const cellRunIds = median
-                      ? median.runs.map((run) => run.result_id)
-                      : receiptState?.result
-                        ? [receiptState.result.result_id]
-                        : [];
+                    const median = cellMedian(cellState);
+                    const cellRunIds = cellRunIdsOf(cellState);
                     const newestRunId = cellRunIds.at(-1);
                     const metadata = newestRunId ? resultMetadataById?.get(newestRunId) : undefined;
                     const runAge = formatRunAge(metadata?.run_date);
@@ -460,16 +466,33 @@ export function MetaLeaderboard({
                         )}
                         {median && (
                           <div class="mt-0.5 font-sans text-[10px] font-normal text-[var(--bb-data-fg-muted)]">
-                            <MedianSummary median={median} testId={`meta-median-${variantKeyOf(platform)}-${cohort.key}`} class="block" />
-                            <span class="block">{median.comparison_version}</span>
-                            {median.rank === null && (
+                            <span class="block">
+                              <MedianSummary median={median} testId={`meta-median-${variantKeyOf(platform)}-${cohort.key}`} />
+                              {" · "}
+                              <span>{median.comparison_version}</span>
+                              {metadata && cellRunIds.length === 1 && (
+                                <>
+                                  {" · "}
+                                  <RunDateChip runDate={metadata.run_date} />
+                                </>
+                              )}
+                              {median.runs.length > 1 && (
+                                <MedianRunLinks
+                                  runs={median.runs}
+                                  label={`Runs behind the ${variantLabelOf(platform)} median for ${cohort.label}`}
+                                  testId={`meta-median-runs-${variantKeyOf(platform)}-${cohort.key}`}
+                                  class="ml-1 inline-block align-top"
+                                />
+                              )}
+                            </span>
+                            {cellState.kind === "unranked" && (
                               <span class="block whitespace-normal" data-testid={`meta-median-exclusion-${variantKeyOf(platform)}-${cohort.key}`}>
-                                {formatTimingExclusion(median.ranking_exclusion_reason, MEDIAN_NOT_RANKED)}
+                                {cellState.reason}
                               </span>
                             )}
                           </div>
                         )}
-                        {metadata && cellState.kind !== "missing" && cellRunIds.length === 1 && (
+                        {!median && metadata && cellState.kind !== "missing" && cellRunIds.length === 1 && (
                           <div class="mt-0.5 text-[10px] font-normal text-[var(--bb-data-fg-muted)]">
                             <RunDateChip runDate={metadata.run_date} />
                           </div>
@@ -503,7 +526,7 @@ export function MetaLeaderboard({
                             resultId={cellRunIds[0]!}
                             testId={`meta-corpus-labels-${cellRunIds[0]}`}
                             class="mt-0.5 justify-center whitespace-normal font-sans"
-                            cohortResultIds={(cohort.platforms ?? []).map((entry) => entry.result_id)}
+                            cohortResultIds={cohortRunIds.get(cohort.key)}
                           />
                         )}
                         {cellRunIds.length > 1 && (
@@ -512,13 +535,7 @@ export function MetaLeaderboard({
                             resultIds={cellRunIds}
                             testId={`meta-corpus-labels-${variantKeyOf(platform)}-${cohort.key}`}
                             class="mt-0.5 justify-center whitespace-normal font-sans"
-                          />
-                        )}
-                        {median && median.runs.length > 1 && (
-                          <MedianRunLinks
-                            runs={median.runs}
-                            label={`Runs behind the ${variantLabelOf(platform)} median for ${cohort.label}`}
-                            testId={`meta-median-runs-${variantKeyOf(platform)}-${cohort.key}`}
+                            cohortResultIds={cohortRunIds.get(cohort.key)}
                           />
                         )}
                       </td>
@@ -550,7 +567,7 @@ export function MetaLeaderboard({
           <SharedCorpusLabelList
             key={cohort.key}
             state={corpusLabels}
-            resultIds={(cohort.platforms ?? []).map((platform) => platform.result_id)}
+            resultIds={cohortRunIds.get(cohort.key) ?? []}
             testId={`meta-cohort-corpus-labels-${cohort.key}`}
             heading={`Every ${cohort.label} result`}
             class="px-3 pb-2"
@@ -681,6 +698,18 @@ function findCohortPlatform(cohort: MetaCohort, platformId: string): MetaCohortP
   return rows.find((row) => row.rank !== null) ?? rows[0];
 }
 
+function cellMedian(state: MetaLeaderboardCellState): MetaMedian | undefined {
+  if (state.kind === "ranked") return state.rank.median;
+  return state.kind === "unranked" ? state.median : undefined;
+}
+
+function cellRunIdsOf(state: MetaLeaderboardCellState): string[] {
+  if (state.kind === "missing") return [];
+  const median = cellMedian(state);
+  if (median) return median.runs.map((run) => run.result_id);
+  return state.result ? [state.result.result_id] : [];
+}
+
 function metaLeaderboardCellState(platform: MetaPlatform, cohort: MetaCohort): MetaLeaderboardCellState {
   const result = findCohortPlatform(cohort, variantKeyOf(platform));
   const rank = platform.ranks[cohort.key];
@@ -688,12 +717,14 @@ function metaLeaderboardCellState(platform: MetaPlatform, cohort: MetaCohort): M
     const median = platform.medians[cohort.key];
     if (rank) return { kind: "ranked", rank, result };
     if (median) {
+      const runState = unrankedRunState(result, cohort);
+      const runExplains = median.ranking_exclusion_reason === NO_MEDIAN_SCORE && runState.kind === "unranked" && runState.label === "Excluded";
       return {
         kind: "unranked",
         result,
         median,
         label: "Excluded",
-        reason: formatTimingExclusion(median.ranking_exclusion_reason, MEDIAN_NOT_RANKED),
+        reason: runExplains ? runState.reason : formatTimingExclusion(median.ranking_exclusion_reason, MEDIAN_NOT_RANKED),
       };
     }
     return unrankedRunState(result, cohort);
