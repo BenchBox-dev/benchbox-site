@@ -601,9 +601,9 @@ describe("measurement basis resolution for comparison", () => {
       has_display_timing: false,
       valid_query_count: 0,
       missing_query_count: 2,
-      display_exclusion_reason: "no_display_timings",
-      comparison_exclusion_reason: "no_comparable_timings",
-      ranking_exclusion_reason: "no_rankable_timings",
+      display_exclusion_reason: "missing_timings",
+      comparison_exclusion_reason: "missing_timings",
+      ranking_exclusion_reason: "missing_timings",
       display_timings: [
         {
           query_id: "Q1",
@@ -658,6 +658,13 @@ describe("measurement basis resolution for comparison", () => {
     expect(resolved2[0]!.valid_query_count).toBe(2);
     expect(resolved2[0]!.comparison_exclusion_reason).toBeNull();
     expect(resolved2[0]!.ranking_exclusion_reason).toBeNull();
+
+    const excludedByPublication = resolveResultsForBasis([{ ...rawRun2, ranking_exclusion_reason: "known_defective_data" }], {
+      passes: WARMUP,
+      statistic: "median",
+    });
+    expect(excludedByPublication[0]!.comparison_exclusion_reason).toBeNull();
+    expect(excludedByPublication[0]!.ranking_exclusion_reason).toBe("known_defective_data");
   });
 
   it("recomputes zero_timing_count and sets zero_timings_only for alternate basis", () => {
@@ -668,9 +675,9 @@ describe("measurement basis resolution for comparison", () => {
       valid_query_count: 0,
       missing_query_count: 1,
       zero_timing_count: 0,
-      display_exclusion_reason: "no_display_timings",
-      comparison_exclusion_reason: "no_comparable_timings",
-      ranking_exclusion_reason: "no_rankable_timings",
+      display_exclusion_reason: "missing_timings",
+      comparison_exclusion_reason: "missing_timings",
+      ranking_exclusion_reason: "missing_timings",
       display_timings: [
         {
           query_id: "Q1",

@@ -167,7 +167,7 @@ function rankingLine(row: BenchmarkRankingRow, context: ResultRow | undefined, a
   const metric = normalizePrimaryMetric(row.primary_metric);
   const value = primaryMetricValue(row, metric);
   return {
-    ...runContext({ ...row, ...context, trust_label: row.trust_label, tuning_mode: row.tuning_mode }),
+    ...runContext({ ...row, ...context, trust_label: row.trust_label, tuning_mode: context ? context.tuning_mode : row.tuning_mode }),
     metric,
     rank: row.rank,
     platformId: row.platform_id,

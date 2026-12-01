@@ -34,7 +34,7 @@ export interface CompareEvidenceSummary {
 }
 
 const EXCLUSION_LABELS: Record<string, string> = {
-  compliance_not_rankable: "This result does not meet the requirements for ranking.",
+  below_cohort_minimum: "Fewer than two engine settings have a median in this ranking, so none is ranked.",
   combined_refresh_not_clean: "A refresh or maintenance step failed, so this combined result is not ranked.",
   combined_throughput_not_clean: "A throughput stream did not complete cleanly, so this combined result is not ranked.",
   display_metric_unavailable: "Display timing is unavailable.",
@@ -51,14 +51,15 @@ const EXCLUSION_LABELS: Record<string, string> = {
   no_comparable_results: "No comparable results are available.",
   no_display_timing: "Display timing is unavailable.",
   no_rankable_results: "No results meet the requirements for ranking.",
+  no_median_score: "No ranked run gives this engine setting a median score.",
   no_valid_display_timing: "No valid display timing is available.",
   incomplete_throughput_streams: "Throughput streams are not numbered 1..S or do not cover every query.",
   non_positive_primary_metric: "Primary metric is not positive.",
   non_positive_timing: "Timing is not positive.",
+  not_leaderboard_version: "Only the newest released version is ranked; this median is for another version.",
   partial_query_coverage: "Result has partial query coverage.",
   stream_count_mismatch: "Recorded throughput stream count does not match the configured count.",
   trust_not_rankable: "Results from this source are not included in rankings.",
-  unofficial_compliance: "Non-standard runs are unofficial and are not ranked.",
   tuning_not_applied: "Custom tuning was requested, but the run recorded no applied settings.",
   validation_not_clean: "Validation status excludes this result from ranking.",
   visibility_not_comparable: "Visibility policy excludes this result from comparison.",

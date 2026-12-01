@@ -80,6 +80,7 @@ import { platformVersionDisplay } from "@/lib/versionLabel";
 import { PageHeader } from "@/components/PageHeader";
 import type { SortState } from "@/types";
 import { useDocumentTitle } from "@/lib/useDocumentTitle";
+import { VersionView } from "@/components/VersionView";
 import { formatRunIdentitiesForCohort } from "@/lib/runIdentity";
 import {
   groupCohortRows,
@@ -1140,6 +1141,8 @@ export function PlatformIndex({ platform = "" }: PlatformIndexProps) {
           onClear={() => setSelected(new Set())}
         />
       )}
+
+      {requestedRows[0] && <VersionView platformId={requestedRows[0].platform_id} />}
 
       <section id="platform-section-analysis" class="mt-8 scroll-mt-24" aria-labelledby="platform-heading-analysis">
         <h2 id="platform-heading-analysis" class="mb-3 text-lg font-semibold text-[var(--bb-data-fg-primary)]">

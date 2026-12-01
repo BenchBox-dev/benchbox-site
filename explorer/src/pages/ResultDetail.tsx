@@ -46,7 +46,7 @@ import { RunDateChip } from "@/components/RunAge";
 import { PageHeader } from "@/components/PageHeader";
 import { useLocalResultState } from "@/lib/localResultState";
 import { LocalResultPicker } from "@/components/LocalResultPicker";
-import { isDerivedPowerScore, isSubscaleTpc, powerScoreTitle } from "@/lib/subscale";
+import { isDerivedPowerScore } from "@/lib/powerScoreSource";
 
 interface ResultDetailProps extends RoutableProps {
   resultId?: string;
@@ -254,7 +254,7 @@ export function ResultDetail({ resultId = "", source = "public" }: ResultDetailP
   const isPowerMetric = primaryMetric === "power_score";
   const primaryMetricName = isPowerMetric
     ? [
-        isSubscaleTpc(detail.benchmark, detail.scale_factor) ? powerScoreTitle(true) : primaryMetricLabel(primaryMetric),
+        primaryMetricLabel(primaryMetric),
         ...(isDerivedPowerScore(detail.power_score_source) ? ["derived from query timings"] : []),
       ].join(" · ")
     : primaryMetricLabel(primaryMetric);
@@ -276,6 +276,9 @@ export function ResultDetail({ resultId = "", source = "public" }: ResultDetailP
           <p class="mt-1">
             Viewing <span class="font-medium">{localResultState.preview?.fileName}</span> in this browser tab. This result
             has not been uploaded, reviewed, or added to the public rankings.
+          </p>
+          <p class="mt-1" data-testid="local-result-as-recorded">
+            Everything on this page is what the file says, as recorded by the BenchBox version that wrote it, not checked.
           </p>
         </aside>
       )}

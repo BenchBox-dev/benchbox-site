@@ -24,6 +24,13 @@ test.describe("local result preview", () => {
     await expect(page).toHaveURL(/\/results\/local\/local-[0-9a-f]{12}$/);
     const main = page.getByRole("main");
     await expect(main.getByTestId("local-result-banner")).toContainText("has not been uploaded");
+    await expect(main.getByTestId("local-result-as-recorded")).toHaveText(
+      "Everything on this page is what the file says, as recorded by the BenchBox version that wrote it, not checked.",
+    );
+    const receipt = main.getByRole("region", { name: "Run receipt" });
+    await expect(receipt.getByText("Not eligible", { exact: true })).toBeVisible();
+    await expect(receipt.getByText("Ranked in", { exact: true })).toHaveCount(0);
+    await expect(main.getByTestId("detail-corpus-labels")).toHaveCount(0);
     await expect(main.getByRole("heading", { name: /TPC-H result: DuckDB/ })).toBeVisible();
     await expect(main.locator('[data-role="trust"]')).toContainText("Local");
     await expect(main.getByText("Local Run", { exact: true }).first()).toBeVisible();

@@ -150,7 +150,6 @@ export interface ResultRow extends CostDeploymentFields, HardwareFields {
   test_type: string | null;
   validation_status: string | null;
   cost_usd: number | null;
-  compliance_class: string | null;
   power_score_source?: string | null;
   benchmark_support_status?: string | null;
   is_ranking_eligible: boolean;
@@ -246,7 +245,6 @@ export interface BenchmarkRankingRow extends CostDeploymentFields {
   tuning_mode: string | null;
   tuning_hash: string | null;
   execution_mode: string | null;
-  compliance_class: string | null;
   run_date: string;
   is_ranking_eligible: boolean;
   has_display_timing: boolean;
@@ -321,7 +319,6 @@ export interface PlatformIndexRowRow extends CostDeploymentFields {
   tuning_mode: string | null;
   tuning_validation_status?: string | null;
   execution_mode: string | null;
-  compliance_class: string | null;
   cost_usd: number | null;
   primary_metric: string;
   arch?: string | null;
@@ -343,6 +340,8 @@ export interface CohortMetadataRow {
   primary_metric: string;
   primary_order: "asc" | "desc";
   platform_id: string;
+  variant_id?: string | null;
+  variant_label?: string | null;
   platform: string;
   result_id: string;
   short_id: string;
@@ -452,7 +451,6 @@ const RESULT_COLUMNS = [
   "cluster_size",
   "storage_format",
   "storage_tier",
-  "compliance_class",
   "is_ranking_eligible",
   "has_plans",
   "plans_published",
@@ -536,7 +534,6 @@ const RESULT_DETAIL_METRICS_COLUMNS = [
   "cluster_size",
   "storage_format",
   "storage_tier",
-  "compliance_class",
   "has_plans",
   "plans_published",
   "has_tuning",
@@ -608,7 +605,6 @@ const BENCHMARK_RANKING_COLUMNS = [
   "br.tuning_mode",
   "br.tuning_hash",
   "br.execution_mode",
-  "br.compliance_class",
   "br.run_date",
   "br.is_ranking_eligible",
   "br.has_display_timing",
@@ -1110,7 +1106,6 @@ export function detailResultFromWideRow(
     cluster_size: wide.cluster_size,
     storage_format: wide.storage_format,
     storage_tier: wide.storage_tier,
-    compliance_class: wide.compliance_class,
     physical_mechanisms:
       wide.physical_mechanisms === null || wide.physical_mechanisms === undefined
         ? undefined
@@ -1315,7 +1310,6 @@ async function loadBenchmarkSummaryFromDuckDB(
       cloud_region: row.cloud_region,
       instance_or_warehouse: row.instance_or_warehouse,
       storage_format: row.storage_format,
-      compliance_class: row.compliance_class,
       percentile_stats: percentileStats,
       phase_durations: phaseDurationsByResult.get(row.result_id) ?? null,
       timings,
@@ -1393,7 +1387,6 @@ function platformIndexSql(withCombined: boolean): string {
     " r.tuning_mode," +
     " r.tuning_validation_status," +
     " r.execution_mode," +
-    " r.compliance_class," +
     " r.cost_usd," +
     " r.normalized_cost_usd," +
     " r.cost_model_version," +
@@ -1505,6 +1498,8 @@ async function loadMetaLeaderboardData(): Promise<MetaLeaderboard | null> {
     }
     cohort.platforms!.push({
       platform_id: row.platform_id,
+      variant_id: row.variant_id,
+      variant_label: row.variant_label,
       platform: row.platform,
       result_id: row.result_id,
       rank: row.rank,
@@ -1523,41 +1518,42 @@ async function loadMetaLeaderboardData(): Promise<MetaLeaderboard | null> {
     });
 
     if (row.rank === null) continue;
-    const pairKey = `${row.platform_id}\u0000${row.cohort_key}`;
+    const pairKey = `${row.variant_id || row.platform_id}\u0000${row.cohort_key}`;
     const prev = bestByPair.get(pairKey);
     if (prev === undefined || (prev.rank !== null && row.rank < prev.rank)) {
       bestByPair.set(pairKey, row);
     }
   }
 
-  const ranksByPlatform = new Map<string, Record<string, MetaRank>>();
+  const ranksByVariant = new Map<string, Record<string, MetaRank>>();
   for (const [pairKey, row] of bestByPair) {
-    const pid = pairKey.split("\u0000")[0]!;
-    let ranks = ranksByPlatform.get(pid);
-    if (!ranks) {
-      ranks = {};
-      ranksByPlatform.set(pid, ranks);
-    }
+    const variantId = pairKey.split("\u0000")[0]!;
+    const ranks = ranksByVariant.get(variantId) ?? {};
     ranks[row.cohort_key] = {
       rank: row.rank!,
       total: row.cohort_ranked_count,
       metric_value: row.metric_value,
       speedup_vs_best: row.speedup_vs_best,
     };
+    ranksByVariant.set(variantId, ranks);
   }
 
-  const platformRowsById = new Map(platformRows.map((row) => [row.platform_id, row]));
-  const platformNamesById = new Map(cohortRows.map((row) => [row.platform_id, row.platform]));
-  const platformIds = new Set([...platformRowsById.keys(), ...platformNamesById.keys()]);
-  const platforms: MetaPlatform[] = [...platformIds].map((platformId) => {
-    const row = platformRowsById.get(platformId);
-    const ranks = ranksByPlatform.get(platformId) ?? {};
+  const coreRows = new Map(platformRows.map((row) => [row.variant_id || row.platform_id, row]));
+  const evidenceRows = new Map(cohortRows.map((row) => [row.variant_id || row.platform_id, row]));
+  const variantIds = new Set([...coreRows.keys(), ...evidenceRows.keys()]);
+  const platforms: MetaPlatform[] = [...variantIds].map((variantId) => {
+    const core = coreRows.get(variantId);
+    const evidence = evidenceRows.get(variantId);
+    const ranks = ranksByVariant.get(variantId) ?? {};
+    const platform = core?.platform ?? evidence?.platform ?? variantId;
     return {
-      platform_id: platformId,
-      platform: row?.platform ?? platformNamesById.get(platformId) ?? platformId,
+      platform_id: core?.platform_id ?? evidence?.platform_id ?? variantId,
+      variant_id: variantId,
+      variant_label: core?.variant_label || evidence?.variant_label || platform,
+      platform,
       ranks,
-      avg_rank: row?.avg_rank ?? null,
-      n_cohorts: row?.n_cohorts ?? Object.keys(ranks).length,
+      avg_rank: core?.avg_rank ?? null,
+      n_cohorts: core?.n_cohorts ?? Object.keys(ranks).length,
     };
   });
 

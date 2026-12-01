@@ -62,7 +62,6 @@ function makeSummary(overrides: SummaryFixtureOverrides = {}): BenchmarkSummary 
         ...TIMING_ELIGIBLE,
         power_score: 3000,
         display_geomean_ms: 10,
-        compliance_class: null,
         sample_geomean_ms: 12,
         cost_usd: null,
         percentile_stats: null,
@@ -87,7 +86,6 @@ function makeSummary(overrides: SummaryFixtureOverrides = {}): BenchmarkSummary 
         ...TIMING_ELIGIBLE,
         power_score: 800,
         display_geomean_ms: 100,
-        compliance_class: null,
         sample_geomean_ms: 120,
         cost_usd: null,
         percentile_stats: null,
@@ -203,45 +201,25 @@ describe("QueryHeatmap rendering", () => {
     );
   });
 
-  it("renders a nameable compliance marker instead of inline parenthetical text", () => {
-    const noncompliantSummary = makeSummary({
+  it("renders a nameable ranking-exclusion marker instead of inline parenthetical text", () => {
+    const excludedSummary = makeSummary({
       platforms: [
         {
           ...makeSummary().platforms[0]!,
-          result_id: "platform-noncompliant",
+          result_id: "platform-excluded",
           is_ranking_eligible: false,
-          ranking_exclusion_reason: "compliance_not_rankable",
-          compliance_class: "unofficial_subscale",
+          ranking_exclusion_reason: "validation_not_clean",
         },
       ],
     });
-    render(<QueryHeatmap summary={noncompliantSummary} />);
-    const marker = screen.getByTestId("heatmap-compliance-marker-platform-noncompliant");
+    render(<QueryHeatmap summary={excludedSummary} />);
+    const marker = screen.getByTestId("heatmap-compliance-marker-platform-excluded");
     expect(marker.textContent).toBe("*");
     expect(marker.getAttribute("role")).toBe("img");
     expect(marker.getAttribute("tabindex")).toBe("0");
-    expect(marker.getAttribute("title")).toContain("does not meet the requirements for ranking");
-    expect(marker.getAttribute("aria-label")).toContain("does not meet the requirements for ranking");
-    expect(screen.getAllByRole("img", { name: "This result does not meet the requirements for ranking." })).toHaveLength(2);
-    expect(screen.queryByText("(subscale)")).toBeNull();
-  });
-
-  it("labels a ranked subscale row", () => {
-    const subscaleSummary = makeSummary({
-      platforms: [
-        {
-          ...makeSummary().platforms[0]!,
-          result_id: "platform-subscale",
-          compliance_class: "unofficial_subscale",
-        },
-      ],
-    });
-    render(<QueryHeatmap summary={subscaleSummary} />);
-
-    const marker = screen.getByTestId("heatmap-subscale-marker-platform-subscale");
-    expect(marker.textContent).toBe("subscale");
-    expect(marker.getAttribute("title")).toBe("Subscale · Unofficial");
-    expect(screen.queryByTestId("heatmap-compliance-marker-platform-subscale")).toBeNull();
+    expect(marker.getAttribute("title")).toContain("Validation status excludes this result from ranking");
+    expect(marker.getAttribute("aria-label")).toContain("Validation status excludes this result from ranking");
+    expect(screen.getAllByRole("img", { name: "Validation status excludes this result from ranking." })).toHaveLength(2);
   });
 
   it("links the platform name to its receipt and shows validation status without a disclosure", () => {
@@ -553,7 +531,6 @@ describe("QueryHeatmap rendering", () => {
           comparison_exclusion_reason: "insufficient_valid_timings",
           power_score: 3000,
           display_geomean_ms: 10,
-          compliance_class: null,
           sample_geomean_ms: 12,
           cost_usd: null,
           percentile_stats: null,
@@ -588,7 +565,6 @@ describe("QueryHeatmap rendering", () => {
           ...TIMING_ELIGIBLE,
           power_score: 3000,
           display_geomean_ms: 10,
-          compliance_class: null,
           sample_geomean_ms: 12,
           cost_usd: null,
           percentile_stats: null,
@@ -627,7 +603,6 @@ describe("QueryHeatmap rendering", () => {
           ranking_exclusion_reason: "trust_not_rankable",
           power_score: 9999,
           display_geomean_ms: 1,
-          compliance_class: null,
           sample_geomean_ms: 1,
           cost_usd: null,
           percentile_stats: null,
@@ -650,7 +625,6 @@ describe("QueryHeatmap rendering", () => {
           ...TIMING_ELIGIBLE,
           power_score: 100,
           display_geomean_ms: 100,
-          compliance_class: null,
           sample_geomean_ms: 100,
           cost_usd: null,
           percentile_stats: null,

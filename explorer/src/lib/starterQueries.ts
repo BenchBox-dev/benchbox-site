@@ -163,14 +163,15 @@ WHERE is_ranking_eligible = TRUE
 ORDER BY benchmark, scale_factor, display_geomean_ms ASC NULLS LAST;`,
   },
   {
-    id: "compliance_class_mix",
+    id: "corpus_class_mix",
     category: "trust_and_tuning",
-    label: "Compliance class mix per benchmark",
-    description: "Breakdown of compliance_class values per benchmark - spots rankings dominated by unofficial runs.",
-    sql: `SELECT benchmark, COALESCE(compliance_class, 'unclassified') AS compliance_class,
-       COUNT(*) AS runs
+    label: "Class mix per benchmark",
+    description: "Results per benchmark and class as the corpus rule derives it, with how many of them are ranked.",
+    sql: `SELECT benchmark, corpus_class,
+       COUNT(*) AS runs,
+       COUNT(*) FILTER (WHERE corpus_lanes <> '[]') AS ranked
 FROM bench.results
-GROUP BY benchmark, compliance_class
+GROUP BY benchmark, corpus_class
 ORDER BY benchmark, runs DESC;`,
   },
   {

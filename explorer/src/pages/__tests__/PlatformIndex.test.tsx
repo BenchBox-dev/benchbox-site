@@ -57,7 +57,6 @@ function makeRow(overrides: Partial<PlatformIndexRowRow> = {}): PlatformIndexRow
     validation_status: "exact",
     tuning_mode: null,
     execution_mode: null,
-    compliance_class: null,
     cost_usd: null,
     normalized_cost_usd: null,
     cost_status: "not_applicable_local",
@@ -979,7 +978,7 @@ describe("PlatformIndex - sortable table headers", () => {
     expect(ssbTrend.querySelector('[data-result-id="r-tpch-a"]')).toBeNull();
   });
 
-  it("suppresses duplicate same-day trend charts and links the underlying runs", async () => {
+  it("plots one point per day in the trend chart and links each run", async () => {
     vi.mocked(getPlatformIndexRows).mockResolvedValue([
       makeRow({
         result_id: "tpch-duckdb-sf0.01-20260403-1111aaaa",
@@ -1018,16 +1017,16 @@ describe("PlatformIndex - sortable table headers", () => {
     openTrendsCard();
 
     const trend = screen.getByTestId("trend-cohort-tpch-sf0.01-standard-display_geomean_ms");
-    const duplicateState = within(trend).getByTestId("time-series-duplicate-day");
-    expect(screen.queryByRole("img", { name: "Geomean latency trend over time" })).toBeNull();
-    expect(duplicateState.textContent).toContain("cannot be ordered in this trend");
-    expect(duplicateState.textContent).toContain("same-day runs");
-    expect(duplicateState.textContent).toContain("Public ID 1111aaaa");
-    expect(duplicateState.textContent).toContain("Public ID 2222bbbb");
-    expect(duplicateState.querySelector('a[href="/results/r/tpch-duckdb-sf0.01-20260403-1111aaaa"]')).toBeTruthy();
-    expect(
-      duplicateState.querySelector('a[href="/results/r/tpch-duckdb-sf0.01-20260403-2222bbbb#run-receipt"]'),
-    ).toBeTruthy();
+    expect(within(trend).getByRole("img", { name: "Geomean latency trend over time" })).toBeTruthy();
+    expect(trend.querySelectorAll("circle")).toHaveLength(2);
+    expect(trend.querySelector('circle[data-run-count="2"]')).toBeTruthy();
+    for (const id of [
+      "tpch-duckdb-sf0.01-20260403-1111aaaa",
+      "tpch-duckdb-sf0.01-20260403-2222bbbb",
+      "tpch-duckdb-sf0.01-20260404-3333cccc",
+    ]) {
+      expect(trend.querySelector(`a[href="/results/r/${id}#run-receipt"]`)).toBeTruthy();
+    }
   });
 
   it("replaces one- and two-observation trends with grammatical sparse-data states", async () => {

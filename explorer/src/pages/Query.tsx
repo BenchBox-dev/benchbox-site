@@ -66,9 +66,23 @@ import {
 } from "@/lib/compareExclusionReasons";
 import { formatSelectedCount } from "@/lib/copyFormatters";
 import { SITE_ORIGIN } from "@/components/siteOrigin";
-import { exportColumnsWithCompliance, withComplianceCaption } from "@/lib/subscale";
+import { corpusLabelTexts, type CorpusLabels } from "@/lib/corpusLabels";
 
 const EMPTY_STRING_ARRAY: string[] = [];
+
+function exportColumnsWithScoreSource(visibleColumns: readonly string[]): string[] {
+  const columns = [...visibleColumns];
+  if (columns.includes("power_score") && !columns.includes("power_score_source")) columns.push("power_score_source");
+  return columns;
+}
+
+function exportQueryColumns(exportColumns: string[]): string[] {
+  return exportColumns.includes("result_id") ? exportColumns : [...exportColumns, "result_id"];
+}
+
+function labelledExportRow(row: ResultRow, exportColumns: string[], labels: ReadonlyMap<string, CorpusLabels>): ResultRow {
+  return { ...projectVisibleRow(row, exportColumns), corpus_labels: corpusLabelTexts(labels.get(String(row.result_id))).join("; ") };
+}
 
 interface FacetBucket {
   value: string;
@@ -719,9 +733,9 @@ export function Query({ url }: QueryProps) {
   async function downloadJson() {
     setDownloadError(null);
     try {
-      const exportColumns = exportColumnsWithCompliance(visibleColumns);
+      const exportColumns = exportColumnsWithScoreSource(visibleColumns);
       const query = buildQueryResultExportQuery(
-        buildSelectQuery(activeFilters, exportColumns, sort, rowLimit),
+        buildSelectQuery(activeFilters, exportQueryColumns(exportColumns), sort, rowLimit),
         searchText,
       );
       const exportRows = await queryRows<ResultRow>(query.sql, query.params, DUCKDB_USER_QUERY_TIMEOUT_MS);
@@ -729,7 +743,7 @@ export function Query({ url }: QueryProps) {
       const blob = new Blob(
         [
           JSON.stringify(
-            exportRows.map((row) => withComplianceCaption(projectVisibleRow(row, exportColumns))),
+            exportRows.map((row) => labelledExportRow(row, exportColumns, corpusLabels.labels)),
             null,
             2,
           ),
@@ -755,9 +769,9 @@ export function Query({ url }: QueryProps) {
 
   async function downloadCsv() {
     const exportName = `benchbox-query-export-${Date.now()}.csv`;
-    const exportColumns = exportColumnsWithCompliance(visibleColumns);
+    const exportColumns = exportColumnsWithScoreSource(visibleColumns);
     const selectQuery = buildQueryResultExportQuery(
-      buildSelectQuery(activeFilters, exportColumns, sort, rowLimit),
+      buildSelectQuery(activeFilters, exportQueryColumns(exportColumns), sort, rowLimit),
       searchText,
     );
 
@@ -765,7 +779,12 @@ export function Query({ url }: QueryProps) {
     try {
       const exportRows = await queryRows<ResultRow>(selectQuery.sql, selectQuery.params, DUCKDB_USER_QUERY_TIMEOUT_MS);
       const blob = new Blob(
-        [serializeCsv(exportRows.map(withComplianceCaption), [...exportColumns, "compliance_note"])],
+        [
+          serializeCsv(
+            exportRows.map((row) => labelledExportRow(row, exportColumns, corpusLabels.labels)),
+            [...exportColumns, "corpus_labels"],
+          ),
+        ],
         { type: "text/csv;charset=utf-8" },
       );
       const url = URL.createObjectURL(blob);
