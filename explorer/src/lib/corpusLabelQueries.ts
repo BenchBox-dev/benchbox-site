@@ -5,11 +5,15 @@ const CORPUS_READ_MODEL_VERSION = 21;
 
 const parsed = new WeakMap<object, ReadonlyMap<string, CorpusLabels>>();
 
-export async function loadCorpusLabels(): Promise<ReadonlyMap<string, CorpusLabels>> {
+export async function hasCorpusReadModel(): Promise<boolean> {
   const [metadata] = await memoizedSnapshotQueryRows<{ read_model_version: number }>("corpus-read-model", {
     sql: "SELECT read_model_version FROM bench.metadata LIMIT 1",
   });
-  if (Number(metadata?.read_model_version ?? 0) < CORPUS_READ_MODEL_VERSION) return new Map();
+  return Number(metadata?.read_model_version ?? 0) >= CORPUS_READ_MODEL_VERSION;
+}
+
+export async function loadCorpusLabels(): Promise<ReadonlyMap<string, CorpusLabels>> {
+  if (!(await hasCorpusReadModel())) return new Map();
   const [rows, scoreRows] = await Promise.all([
     memoizedSnapshotQueryRows<Record<string, unknown>>("corpus-labels", {
       sql: `SELECT result_id, ${CORPUS_COLUMNS.join(", ")} FROM bench.results`,

@@ -408,6 +408,34 @@ The explorer must not display a ranked table that mixes `public-curated` and
 contains only `public-self-reported` results, the view renders as a browse list,
 not a ranked table.
 
+### 3.5 Median Rows, Versions and Trends
+
+With read model 21, the core pipeline publishes one median row per cohort,
+lane, platform setting (variant), tuning mode and comparison version: the median of each
+query's time across that identity's ranked runs, scored the way a single run is
+scored, with the number of ranked runs and the spread of their run-level scores
+(highest minus lowest, as a share of the median). Each median row also carries
+its rank among the newest released medians of its cohort and lane, the number
+of those medians, and, when it has no rank, the reason: it is not the newest
+released version, it has no median score, or fewer than two medians share its
+cohort and lane. Each run row carries the cohort key, lane, platform setting,
+tuning mode and comparison version that join it to its median row. The Explorer
+shows the published medians and ranks without recomputing them.
+
+- **Leaderboard.** Each platform setting has its own row. A cell shows the
+  median of the newest released version, its rank, its run count, its spread
+  and its version, and lists every run behind it with a link to its receipt. A
+  median without a rank states the reason in words. A ranked untuned median takes
+  precedence over a tuned median for the same platform setting.
+- **Versions.** A platform's page has a version view for every ranking in which
+  the platform has more than one version: a chart of the median by version with
+  one line per engine setting and tuning mode, and a table that links every run. The chart
+  keeps its title, labels and legend inside a figure of a fixed size, 1120 by
+  560 CSS pixels at desktop widths, so it can be captured as an image.
+- **Trends.** A trend line follows one comparison identity and tuning mode.
+  Each point shows the median of that day's run scores. The runs behind a
+  shared point are listed with their receipt links.
+
 ---
 
 ## 4. Privacy, Redaction, and Retention

@@ -11,6 +11,8 @@ interface Assignments {
   fixtures: Record<string, string>;
   fixturePlatforms: Record<string, string>;
   fixtureUnlabelled: string;
+  fixtureVersionMatrix: { runs: unknown[] };
+  fixtureBelowMinimum: { resultId: string };
 }
 
 const assignments: Assignments | null = existsSync(ASSIGNMENTS_FILE)
@@ -76,7 +78,8 @@ test.describe("read-model 21 corpus labels", () => {
     await page.goto("/results/tpch/");
     await waitForShell(page);
     await expectSurface(page, (id) => `benchmark-list-corpus-labels-${id}`);
-    await expect(page.locator('ul[data-testid^="benchmark-list-corpus-labels-"]')).toHaveCount(3);
+    const fixtureRuns = [...assignments!.fixtureVersionMatrix.runs, assignments!.fixtureBelowMinimum].length;
+    await expect(page.locator('ul[data-testid^="benchmark-list-corpus-labels-"]')).toHaveCount(3 + fixtureRuns);
   });
 
   test("the result detail page shows the labels in its summary and in its receipt", async ({ page }) => {
@@ -126,6 +129,7 @@ test.describe("read-model 21 corpus labels", () => {
   test("the meta-leaderboard shows the labels in the cell of each labelled run", async ({ page }) => {
     await page.goto("/results/compare/");
     await waitForShell(page);
+    await page.getByRole("button", { name: /published results but nothing ranked — Show them/ }).click();
     await expectSurface(page, (id) => `meta-corpus-labels-${id}`);
   });
 

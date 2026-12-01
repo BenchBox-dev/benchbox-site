@@ -3,6 +3,7 @@ import { fmtScore } from "@/utils";
 export const CORPUS_COLUMNS = [
   "corpus_lanes",
   "corpus_labels",
+  "comparison_identity",
   "comparison_version",
   "observed_engine",
   "row_count_evidence_label",
@@ -18,6 +19,7 @@ export interface CorpusLabels {
   lanes: string[];
   laneScores: LaneScore[];
   sentences: string[];
+  comparisonIdentity: string;
   comparisonVersion: string;
   observedEngine: string | null;
   rowCounts: string | null;
@@ -63,6 +65,7 @@ export function parseCorpusLabels(row: Record<string, unknown>, laneScores: read
     lanes,
     laneScores: lanes.flatMap((lane) => laneScores.filter((score) => score.lane === lane)),
     sentences: textArray(resultId, "corpus_labels", row.corpus_labels),
+    comparisonIdentity: requiredText(resultId, "comparison_identity", row.comparison_identity),
     comparisonVersion: requiredText(resultId, "comparison_version", row.comparison_version),
     observedEngine: optionalText(resultId, "observed_engine", row.observed_engine),
     rowCounts: optionalText(resultId, "row_count_evidence_label", row.row_count_evidence_label),
@@ -83,6 +86,11 @@ export function corpusLabelTexts(labels: CorpusLabels | undefined): string[] {
     if (!texts.some((existing) => existing.toLowerCase() === text.toLowerCase())) texts.push(text);
   }
   return texts;
+}
+
+export function sharedCorpusLabelTexts(labels: ReadonlyMap<string, CorpusLabels>, resultIds: readonly string[]): string[] {
+  const [first = [], ...rest] = resultIds.map((id) => corpusLabelTexts(labels.get(id)));
+  return first.filter((text) => rest.every((texts) => texts.includes(text)));
 }
 
 export function rankedInTexts(labels: CorpusLabels): string[] {

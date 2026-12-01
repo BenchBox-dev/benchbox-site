@@ -893,6 +893,7 @@ describe("RunReceipt corpus outcome", () => {
       { lane: "throughput", score: null },
     ],
     sentences: ["Derived from TPC-DS, not an official TPC result", "Partial run: not every required phase ran"],
+    comparisonIdentity: "example-service (version not recorded)",
     comparisonVersion: "version not recorded",
     observedEngine: "example-engine-columnar",
     rowCounts: null,

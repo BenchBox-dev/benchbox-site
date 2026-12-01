@@ -931,4 +931,83 @@ describe("MetaLeaderboard", () => {
       "/results/r/polars-tpch-r1#run-receipt",
     );
   });
+
+  function medianRuns(ids: readonly string[]) {
+    return ids.map((resultId, index) => ({
+      result_id: resultId,
+      short_id: null,
+      run_date: `2026-11-0${index === 2 ? 2 : 1}`,
+      ranked: true,
+      ranking_exclusion_reason: null,
+      score: 10,
+    }));
+  }
+
+  it("shows a median cell's run count and spread and links every run behind it", () => {
+    const runs = ["tpch-engine-sf1-20261101-aaaa1111", "tpch-engine-sf1-20261101-bbbb2222", "tpch-engine-sf1-20261102-cccc3333"];
+    const median = {
+      comparison_version: "1.1.0",
+      run_count: 3,
+      spread: 0.12,
+      rank: 1,
+      total_in_cohort: 2,
+      ranking_exclusion_reason: null,
+      runs: medianRuns(runs),
+    };
+    const data: MetaLeaderboardData = {
+      ...DATA,
+      median_ranks: true,
+      platforms: [
+        {
+          ...DATA.platforms[0]!,
+          ranks: { "clickbench-sf0.1-power": { rank: 1, total: 2, metric_value: 10, speedup_vs_best: 1, median } },
+          medians: { "clickbench-sf0.1-power": median },
+        },
+        DATA.platforms[1]!,
+      ],
+    };
+
+    render(<MetaLeaderboard data={data} mode="times" onModeChange={vi.fn()} />);
+
+    expect(screen.getByTestId("meta-median-duckdb-clickbench-sf0.1-power").textContent).toBe(
+      "median of 3 ranked runs · spread 12%",
+    );
+    const list = screen.getByTestId("meta-median-runs-duckdb-clickbench-sf0.1-power");
+    expect([...list.querySelectorAll("a")].map((link) => link.getAttribute("href"))).toEqual(
+      runs.map((resultId) => `/results/r/${resultId}#run-receipt`),
+    );
+    expect(screen.getByText("1.1.0")).toBeTruthy();
+    expect(screen.getByTestId("meta-median-explanation")).toBeTruthy();
+  });
+
+  it("shows why a median below the ranking's minimum has no rank instead of a run's own rank", () => {
+    const median = {
+      comparison_version: "3.0.0",
+      run_count: 1,
+      spread: 0,
+      rank: null,
+      total_in_cohort: 1,
+      ranking_exclusion_reason: "below_cohort_minimum",
+      runs: medianRuns(["r2"]),
+    };
+    const data: MetaLeaderboardData = {
+      ...DATA,
+      median_ranks: true,
+      platforms: [
+        { ...DATA.platforms[0]!, ranks: {}, medians: {}, avg_rank: null, n_cohorts: 0 },
+        { ...DATA.platforms[1]!, ranks: {}, medians: { "clickbench-sf0.1-power": median }, avg_rank: null, n_cohorts: 0 },
+      ],
+    };
+
+    render(<MetaLeaderboard data={data} mode="ranks" onModeChange={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: /published results but nothing ranked/ }));
+
+    expect(screen.getByTestId("meta-median-exclusion-sqlite-clickbench-sf0.1-power").textContent).toBe(
+      "Fewer than two engine settings have a median in this ranking, so none is ranked.",
+    );
+    const cell = screen.getByTestId("meta-median-sqlite-clickbench-sf0.1-power").closest("td")!;
+    expect(cell.textContent).toContain("Excluded");
+    expect(cell.textContent).not.toMatch(/\d+\s*\/\s*\d+/);
+    expect(cell.getAttribute("aria-label")).toContain("Fewer than two engine settings have a median in this ranking");
+  });
 });

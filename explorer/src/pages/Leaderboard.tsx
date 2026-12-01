@@ -12,7 +12,8 @@ import type {
   MetaRank,
 } from "@/types";
 import type { ResultRow } from "@/lib/duckdbQueries";
-import { getMetaLeaderboardData, listResults } from "@/lib/duckdbQueries";
+import { listResults } from "@/lib/duckdbQueries";
+import { getLeaderboardData } from "@/lib/identityMedians";
 import { humanizeBenchmark, errMsg } from "@/utils";
 import { canonicalBenchmarkSlug, canonicalPhase, formatBenchmarkLabel } from "@/lib/displayLabels";
 import { MetaLeaderboardSkeleton, SkeletonBlock } from "@/components/LoadingSpinner";
@@ -179,7 +180,7 @@ export function Leaderboard({ notice = null }: LeaderboardProps) {
     let cancelled = false;
     setMetaLeaderboardLoaded(false);
     markExplorerPerformance(EXPLORER_PERFORMANCE_MARKS.HOME_LEADERBOARD_DATA_START, { once: true });
-    getMetaLeaderboardData()
+    getLeaderboardData()
       .then((data) => {
         if (!cancelled) {
           markExplorerPerformance(EXPLORER_PERFORMANCE_MARKS.HOME_LEADERBOARD_DATA_READY, {
@@ -282,8 +283,23 @@ export function Leaderboard({ notice = null }: LeaderboardProps) {
     );
     const platforms = metaLeaderboard.platforms
       .map((platform) => {
+        const sourceMedians = platform.medians;
+        const medians = sourceMedians && Object.fromEntries(
+          visibleCohorts.flatMap((cohort) => {
+            const median = sourceMedians[cohort.key];
+            const visible = median?.runs.some((run) => {
+              const result = resultById.get(run.result_id);
+              return result !== undefined && matchesFacetRow(result, facets);
+            });
+            return median && visible ? [[cohort.key, median] as const] : [];
+          }),
+        );
         const ranks = Object.fromEntries(
           visibleCohorts.flatMap((cohort) => {
+            if (medians) {
+              const standing = platform.ranks[cohort.key];
+              return standing && medians[cohort.key] ? [[cohort.key, standing] as const] : [];
+            }
             const rows = cohortPlatformIndex.get(cohort.key)?.get(variantKeyOf(platform)) ?? [];
             const rankedRows = rows
               .filter((row) => {
@@ -310,6 +326,7 @@ export function Leaderboard({ notice = null }: LeaderboardProps) {
         return {
           ...platform,
           ranks,
+          medians,
           avg_rank: avgRank,
           n_cohorts: rankValues.length,
         } satisfies MetaPlatform;
