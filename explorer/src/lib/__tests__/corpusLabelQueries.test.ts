@@ -6,21 +6,30 @@ vi.mock("@/db", () => ({
 
 import { queryRows } from "@/db";
 import { loadCorpusLabels } from "@/lib/corpusLabelQueries";
-import { CORPUS_LABEL_COLUMNS } from "@/lib/corpusLabels";
 import { clearDuckdbQueryCachesForTests } from "@/lib/duckdbQueries";
 
 const mockedQueryRows = vi.mocked(queryRows);
-
-const COLUMN_ROWS = CORPUS_LABEL_COLUMNS.map((column_name) => ({ column_name }));
 
 const LABELLED_ROW = {
   result_id: "r-1",
   corpus_class: "power_only",
   corpus_lanes: '["power_only"]',
   corpus_labels: '["Derived from TPC-H, not an official TPC result", "Power test only"]',
+  comparison_identity: "example-engine v1.2.0",
+  comparison_version: "1.2.0",
+  observed_engine: null,
   row_count_evidence_label: "row counts not checked",
   iteration_label: "single iteration",
 };
+
+function answer(byTable: { metadata: unknown[]; results?: unknown[]; scores?: unknown[] }) {
+  mockedQueryRows.mockImplementation(async (sql: string) => {
+    if (sql.includes("bench.metadata")) return byTable.metadata;
+    if (sql.includes("bench.result_lane_scores")) return byTable.scores ?? [];
+    if (sql.includes("bench.results")) return byTable.results ?? [];
+    throw new Error(`unexpected query ${sql}`);
+  });
+}
 
 beforeEach(() => {
   mockedQueryRows.mockReset();
@@ -28,33 +37,33 @@ beforeEach(() => {
 });
 
 describe("loadCorpusLabels", () => {
-  it("reads nothing from a snapshot whose results table has no corpus columns", async () => {
-    mockedQueryRows.mockResolvedValueOnce([]).mockResolvedValueOnce([{ read_model_version: 20 }]);
+  it("reads nothing more from a snapshot older than read-model 21", async () => {
+    answer({ metadata: [{ read_model_version: 20 }] });
     expect((await loadCorpusLabels()).size).toBe(0);
-    expect(mockedQueryRows).toHaveBeenCalledTimes(2);
-    expect(String(mockedQueryRows.mock.calls[0]![0])).toContain("duckdb_columns()");
+    expect(mockedQueryRows).toHaveBeenCalledTimes(1);
   });
 
-  it("refuses a read-model 21 snapshot that has none of the columns", async () => {
-    mockedQueryRows.mockResolvedValueOnce([]).mockResolvedValueOnce([{ read_model_version: 21 }]);
-    await expect(loadCorpusLabels()).rejects.toThrow(/none of the corpus label columns/);
-  });
-
-  it("parses the labels of every result when the columns are present", async () => {
-    mockedQueryRows.mockResolvedValueOnce(COLUMN_ROWS).mockResolvedValueOnce([LABELLED_ROW]);
+  it("parses the labels and lane scores of every result", async () => {
+    answer({
+      metadata: [{ read_model_version: 21 }],
+      results: [LABELLED_ROW],
+      scores: [{ result_id: "r-1", lane: "power_only", score: 1520.5 }],
+    });
     const labels = await loadCorpusLabels();
-    expect(labels.get("r-1")?.corpusClass).toBe("power_only");
+    expect(labels.get("r-1")?.laneScores).toEqual([{ lane: "power_only", score: 1520.5 }]);
     expect(labels.get("r-1")?.iteration).toBe("single iteration");
-    expect(String(mockedQueryRows.mock.calls[1]![0])).toContain("FROM bench.results");
   });
 
-  it("refuses a snapshot that carries only some of the columns", async () => {
-    mockedQueryRows.mockResolvedValueOnce(COLUMN_ROWS.slice(0, 2));
-    await expect(loadCorpusLabels()).rejects.toThrow(/only part of the corpus label columns/);
+  it("refuses a read-model 21 snapshot whose results table lacks the columns", async () => {
+    mockedQueryRows.mockImplementation(async (sql: string) => {
+      if (sql.includes("bench.metadata")) return [{ read_model_version: 21 }];
+      throw new Error('Binder Error: Referenced column "corpus_lanes" not found');
+    });
+    await expect(loadCorpusLabels()).rejects.toThrow(/corpus_lanes/);
   });
 
   it("refuses a row the contract forbids", async () => {
-    mockedQueryRows.mockResolvedValueOnce(COLUMN_ROWS).mockResolvedValueOnce([{ ...LABELLED_ROW, corpus_class: "official" }]);
-    await expect(loadCorpusLabels()).rejects.toThrow(/corpus_class/);
+    answer({ metadata: [{ read_model_version: 21 }], results: [{ ...LABELLED_ROW, corpus_lanes: "power_only" }] });
+    await expect(loadCorpusLabels()).rejects.toThrow(/corpus_lanes/);
   });
 });

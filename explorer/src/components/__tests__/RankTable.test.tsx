@@ -51,7 +51,6 @@ function platformRow(overrides: Partial<PlatformRow> & Pick<PlatformRow, "result
     display_geomean_ms: 12,
     sample_geomean_ms: 12,
     cost_usd: null,
-    compliance_class: null,
     percentile_stats: null,
     phase_durations: null,
     timing_eligibility: Object.fromEntries(
@@ -106,7 +105,6 @@ function detailResult(resultId: string, platform: string, timings: Record<string
     tuning_hash: null,
     test_type: null,
     validation_status: null,
-    compliance_class: null,
     cost_usd: null,
   };
 }

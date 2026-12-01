@@ -134,12 +134,16 @@ uv run -- benchbox results --submitted
 
 ## Results that `submit` refuses
 
-Both destinations refuse a result whose `compliance_class` is `unofficial_subscale` or `unofficial_nonstandard`, with exit code 1 and the message `Submission refused: compliance_class=<class>`. For TPC-H and TPC-DS that means:
+`submit` reads the facts recorded in the result file, not the stored `benchmark.compliance_class`, which is information only. Both destinations refuse a TPC-H or TPC-DS result below scale factor 1 (`--scale 0.01`, for example) and a result routed through a gateway. The command prints `Submission refused: compliance_class=unofficial_subscale` (a gateway-routed run prints `unofficial_nonstandard`) and exits with code 1.
 
-- Any run below scale factor 1 (`--scale 0.01`, for example) is `unofficial_subscale`.
-- A run at scale factor 1 or above is `unofficial_nonstandard` unless `benchbox run --official` produced it, at an official scale factor with a `--seed`. `--official` also refuses partial runs, query subsets and too few streams; see [Contributing Benchmark Results](../../contributing-results.md) for what each benchmark needs.
+Everything else at a standard scale is accepted the same way the maintainer path accepts it:
 
-Benchmarks that have no TPC compliance class, such as SSB, are not subject to this check. `--dry-run` applies it too, so a refusal shows before anything is packaged or uploaded.
+- Power-only, throughput-only and partial TPC-H and TPC-DS runs (for example power and throughput with no refresh). They are ranked in a labelled lane and carry the class in plain words, such as "Power test only" or "Throughput test only", with "Derived from TPC-H, not an official TPC result" (or TPC-DS).
+- Full specification TPC-H and TPC-DS runs: power, throughput and refresh with at least the minimum number of streams.
+- Runs at a non-standard scale factor. They are accepted and not ranked.
+- Benchmarks with no TPC class, such as SSB.
+
+A result with no per-query row-count evidence is still accepted and ranked, labelled "Row counts not checked". A run with fewer than three measured iterations is labelled "single iteration". `--official` on `benchbox run` is separate: it refuses partial runs, query subsets and too few streams; see [Contributing Benchmark Results](../../contributing-results.md) for what each benchmark needs. `--dry-run` applies the refusal too, so it shows before anything is packaged or uploaded.
 
 ## `submit` vs `publish`
 

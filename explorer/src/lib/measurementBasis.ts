@@ -522,6 +522,17 @@ export function sharedQueryGeomeans(
   };
 }
 
+const BASIS_DERIVED_RANKING_EXCLUSIONS = new Set([
+  "no_queries",
+  "zero_timings_only",
+  "missing_timings",
+  "no_valid_display_timing",
+  "insufficient_valid_queries",
+  "insufficient_query_coverage",
+  "missing_primary_metric",
+  "non_positive_primary_metric",
+]);
+
 export function resolveResultsForBasis(
   results: readonly DetailResult[],
   basis: MeasurementBasis,
@@ -627,16 +638,7 @@ export function resolveResultsForBasis(
         comparisonExclusionReason = null;
       }
 
-      const independentRankingExclusions = new Set([
-        "visibility_not_rankable",
-        "trust_not_rankable",
-        "unofficial_compliance",
-        "compliance_not_rankable",
-        "failed_queries",
-        "validation_not_clean",
-        "hidden_result",
-      ]);
-      if (r.ranking_exclusion_reason && independentRankingExclusions.has(r.ranking_exclusion_reason)) {
+      if (r.ranking_exclusion_reason && !BASIS_DERIVED_RANKING_EXCLUSIONS.has(r.ranking_exclusion_reason)) {
         rankingExclusionReason = r.ranking_exclusion_reason;
       } else if (comparisonExclusionReason !== null) {
         rankingExclusionReason = comparisonExclusionReason;

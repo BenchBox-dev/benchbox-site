@@ -61,7 +61,6 @@ function makeDetail(overrides: Partial<DetailResult> = {}): DetailResult {
     test_type: null,
     validation_status: null,
     cost_usd: null,
-    compliance_class: null,
     ...overrides,
   };
 }
