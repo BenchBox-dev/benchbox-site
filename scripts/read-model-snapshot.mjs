@@ -77,6 +77,8 @@ export async function buildSnapshot({ sourceFile, outputFile, contractFile, assi
           ` comparison_identity = variant_id || ' (${DEFAULT_COMPARISON_VERSION})',` +
           ` comparison_version = '${DEFAULT_COMPARISON_VERSION}', version_is_release = FALSE`,
       );
+    } else {
+      conn.query("UPDATE results SET corpus_labels = '[]', row_count_evidence_label = NULL, iteration_label = NULL");
     }
     const chosen = typeof assignments === "function" ? assignments(conn) : assignments;
     for (const [resultId, exampleId] of Object.entries(chosen)) {
