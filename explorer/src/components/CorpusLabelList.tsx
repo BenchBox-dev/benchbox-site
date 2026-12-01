@@ -17,18 +17,26 @@ function LabelItems({ texts, testId, label, resultId, className }: { texts: read
   );
 }
 
+function sharedTexts(state: CorpusLabelState, resultIds: readonly string[]): string[] {
+  if (state.status !== "ready" || resultIds.length === 0) return [];
+  const [first = [], ...rest] = resultIds.map((id) => corpusLabelTexts(state.labels.get(id)));
+  return first.filter((text) => rest.every((texts) => texts.includes(text)));
+}
+
 export function CorpusLabelList({
   state,
   resultId,
   testId = "corpus-labels",
   class: className = "",
   reportFailure = false,
+  cohortResultIds = [],
 }: {
   state: CorpusLabelState;
   resultId: string;
   testId?: string;
   class?: string;
   reportFailure?: boolean;
+  cohortResultIds?: readonly string[];
 }) {
   if (state.status === "failed" && !reportFailure) return null;
   if (state.status === "failed") {
@@ -38,7 +46,8 @@ export function CorpusLabelList({
       </p>
     );
   }
-  const texts = corpusLabelTexts(state.labels.get(resultId));
+  const shared = sharedTexts(state, cohortResultIds);
+  const texts = corpusLabelTexts(state.labels.get(resultId)).filter((text) => !shared.includes(text));
   if (texts.length === 0) return null;
   return <LabelItems texts={texts} testId={testId} label="Corpus labels" resultId={resultId} className={className} />;
 }
@@ -47,20 +56,20 @@ export function SharedCorpusLabelList({
   state,
   resultIds,
   testId,
+  heading = "Every result here",
   class: className = "",
 }: {
   state: CorpusLabelState;
   resultIds: readonly string[];
   testId: string;
+  heading?: string;
   class?: string;
 }) {
-  if (state.status !== "ready" || resultIds.length === 0) return null;
-  const [first = [], ...rest] = resultIds.map((id) => corpusLabelTexts(state.labels.get(id)));
-  const shared = first.filter((text) => rest.every((texts) => texts.includes(text)));
+  const shared = sharedTexts(state, resultIds);
   if (shared.length === 0) return null;
   return (
     <div class={`flex flex-wrap items-center gap-2 text-xs text-[var(--bb-fg-muted)] ${className}`} role="note" data-testid={`${testId}-note`}>
-      <span>Every result here:</span>
+      <span>{heading}:</span>
       <LabelItems texts={shared} testId={testId} label="Labels every result here carries" className="" />
     </div>
   );

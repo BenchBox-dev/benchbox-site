@@ -335,12 +335,6 @@ export function MetaLeaderboard({
                         class="flex flex-col gap-0.5 no-underline text-[var(--bb-data-fg-muted)] hover:text-[var(--bb-accent-hover)]"
                       >
                         <span class="font-semibold text-[var(--bb-data-fg-primary)]">{cohort.label}</span>
-                        <SharedCorpusLabelList
-                          state={corpusLabels}
-                          resultIds={(cohort.platforms ?? []).map((platform) => platform.result_id)}
-                          testId={`meta-cohort-corpus-labels-${cohort.key}`}
-                          class="whitespace-normal font-sans normal-case tracking-normal"
-                        />
                         <span class="text-[10px] font-normal normal-case tracking-normal text-[var(--bb-data-fg-subtle)]">
                           {cohortMetricSublabel(cohort)}
                         </span>
@@ -493,6 +487,7 @@ export function MetaLeaderboard({
                             resultId={receiptState.result.result_id}
                             testId={`meta-corpus-labels-${receiptState.result.result_id}`}
                             class="mt-0.5 justify-center whitespace-normal font-sans"
+                            cohortResultIds={(cohort.platforms ?? []).map((entry) => entry.result_id)}
                           />
                         )}
                       </td>
@@ -520,6 +515,16 @@ export function MetaLeaderboard({
             </tbody>
           </table>
         </div>
+        {cohorts.map((cohort) => (
+          <SharedCorpusLabelList
+            key={cohort.key}
+            state={corpusLabels}
+            resultIds={(cohort.platforms ?? []).map((platform) => platform.result_id)}
+            testId={`meta-cohort-corpus-labels-${cohort.key}`}
+            heading={`Every ${cohort.label} result`}
+            class="px-3 pb-2"
+          />
+        ))}
         {collapsedPlatforms.length > 0 && (
           <div class="border-t border-[var(--bb-data-border)] bg-[var(--bb-surface-data-muted)] px-4 py-3 text-center">
             <button
