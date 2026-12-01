@@ -15,13 +15,12 @@ import { formatAverageRank, formatCoverage, formatRank, formatSpeedup, MISSING_V
 import { fmtGeomean, fmtScoreCompact, fmtScoreExact } from "@/utils";
 import { TrustBadge, ValidationBadge } from "@/components/TrustBadge";
 import { FundingChip } from "@/components/FundingChip";
-import { CorpusLabelList } from "@/components/CorpusLabelList";
+import { CorpusLabelList, SharedCorpusLabelList } from "@/components/CorpusLabelList";
 import { useCorpusLabels } from "@/lib/useCorpusLabels";
 import { formatPhaseWithStreams, parseOverrideRules } from "@/lib/displayLabels";
 import { SegmentedControl } from "@/components/SegmentedControl";
 import { TableScrollHint } from "@/components/TableScrollHint";
 import { formatRunAge } from "@/lib/runAge";
-import { SUBSCALE_BADGE, subscaleCohortNote, subscaleTpcName } from "@/lib/subscale";
 import {
   EXPLORER_PERFORMANCE_MARKS,
   EXPLORER_PERFORMANCE_MEASURES,
@@ -336,15 +335,6 @@ export function MetaLeaderboard({
                         class="flex flex-col gap-0.5 no-underline text-[var(--bb-data-fg-muted)] hover:text-[var(--bb-accent-hover)]"
                       >
                         <span class="font-semibold text-[var(--bb-data-fg-primary)]">{cohort.label}</span>
-                        {subscaleTpcName(cohort.benchmark, cohort.scale_factor) && (
-                          <span
-                            class="text-[10px] font-medium normal-case tracking-normal text-[var(--bb-tone-warning-fg)]"
-                            title={subscaleCohortNote(subscaleTpcName(cohort.benchmark, cohort.scale_factor) as string)}
-                            data-testid={`meta-cohort-subscale-${cohort.key}`}
-                          >
-                            {SUBSCALE_BADGE}
-                          </span>
-                        )}
                         <span class="text-[10px] font-normal normal-case tracking-normal text-[var(--bb-data-fg-subtle)]">
                           {cohortMetricSublabel(cohort)}
                         </span>
@@ -497,6 +487,7 @@ export function MetaLeaderboard({
                             resultId={receiptState.result.result_id}
                             testId={`meta-corpus-labels-${receiptState.result.result_id}`}
                             class="mt-0.5 justify-center whitespace-normal font-sans"
+                            cohortResultIds={(cohort.platforms ?? []).map((entry) => entry.result_id)}
                           />
                         )}
                       </td>
@@ -524,6 +515,16 @@ export function MetaLeaderboard({
             </tbody>
           </table>
         </div>
+        {cohorts.map((cohort) => (
+          <SharedCorpusLabelList
+            key={cohort.key}
+            state={corpusLabels}
+            resultIds={(cohort.platforms ?? []).map((platform) => platform.result_id)}
+            testId={`meta-cohort-corpus-labels-${cohort.key}`}
+            heading={`Every ${cohort.label} result`}
+            class="px-3 pb-2"
+          />
+        ))}
         {collapsedPlatforms.length > 0 && (
           <div class="border-t border-[var(--bb-data-border)] bg-[var(--bb-surface-data-muted)] px-4 py-3 text-center">
             <button

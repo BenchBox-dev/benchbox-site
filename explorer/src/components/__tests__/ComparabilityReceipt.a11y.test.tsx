@@ -42,7 +42,6 @@ function makeDetail(overrides: Partial<DetailResult> = {}): DetailResult {
     tuning_hash: null,
     test_type: "power",
     validation_status: "exact",
-    compliance_class: null,
     cost_usd: null,
     normalized_cost_usd: null,
     cost_model_version: "2026.05.0",

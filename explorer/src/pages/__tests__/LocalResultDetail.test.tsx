@@ -68,7 +68,6 @@ function localDetail(): DetailResult {
     test_type: "power",
     validation_status: "passed",
     cost_usd: null,
-    compliance_class: null,
   };
 }
 

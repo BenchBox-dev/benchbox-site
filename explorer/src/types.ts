@@ -125,7 +125,7 @@ export interface DetailResult extends CostDeploymentFields, CombinedCohortFields
   test_type: string | null;
   validation_status: string | null;
   cost_usd: number | null;
-  compliance_class: string | null;
+  recorded_compliance_class?: string | null;
   physical_mechanisms?: string[];
   physical_rendering_id?: string | null;
   client_region?: string | null;
@@ -177,7 +177,6 @@ export interface PlatformRow extends CostDeploymentFields, CombinedCohortFields 
   display_geomean_ms: number | null;
   sample_geomean_ms: number | null;
   cost_usd: number | null;
-  compliance_class: string | null;
   percentile_stats: PercentileStats | null;
   phase_durations: Record<string, number> | null;
   timings: Record<string, number | null>;

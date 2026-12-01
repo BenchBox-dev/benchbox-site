@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { parse } from "parse5";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { derivedTpcName } from "@/lib/subscale";
+import { derivedTpcName } from "@/lib/tpcDisclaimer";
 import { listResults, type ResultRow } from "@/lib/duckdbQueries";
 import { closeResultsSnapshot, openResultsSnapshot } from "../src/lib/results-db.ts";
 import { receiptPath, renderReceiptMain, renderReceiptPage } from "../src/lib/result-receipts.ts";

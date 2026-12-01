@@ -77,6 +77,8 @@ export async function buildSnapshot({ sourceFile, outputFile, contractFile, assi
           ` comparison_identity = variant_id || ' (${DEFAULT_COMPARISON_VERSION})',` +
           ` comparison_version = '${DEFAULT_COMPARISON_VERSION}', version_is_release = FALSE`,
       );
+    } else {
+      conn.query("UPDATE results SET corpus_labels = '[]', row_count_evidence_label = NULL, iteration_label = NULL");
     }
     const chosen = typeof assignments === "function" ? assignments(conn) : assignments;
     for (const [resultId, exampleId] of Object.entries(chosen)) {
@@ -96,13 +98,14 @@ export async function buildSnapshot({ sourceFile, outputFile, contractFile, assi
       for (const table of ["result_lane_scores", "identity_medians"]) {
         conn.query(tableSql(table, contract.tables[table]));
       }
-      const exampleTarget = new Map(Object.entries(chosen).map(([resultId, exampleId]) => [exampleId, resultId]));
-      for (const row of contract.rows.result_lane_scores) {
-        const resultId = exampleTarget.get(row.result_id);
-        if (resultId !== undefined) conn.query(insertSql("result_lane_scores", Object.keys(row), { ...row, result_id: resultId }));
-      }
       for (const row of contract.rows.identity_medians) conn.query(insertSql("identity_medians", Object.keys(row), row));
       conn.query(`UPDATE metadata SET read_model_version = ${contract.read_model_version}`);
+    }
+    const exampleTarget = new Map(Object.entries(chosen).map(([resultId, exampleId]) => [exampleId, resultId]));
+    for (const resultId of exampleTarget.values()) conn.query(`DELETE FROM result_lane_scores WHERE result_id = ${quote(resultId)}`);
+    for (const row of contract.rows.result_lane_scores) {
+      const resultId = exampleTarget.get(row.result_id);
+      if (resultId !== undefined) conn.query(insertSql("result_lane_scores", Object.keys(row), { ...row, result_id: resultId }));
     }
     const platforms = Object.fromEntries(
       Object.keys(chosen).map((resultId) => [
