@@ -164,6 +164,37 @@ query_14a = tpcds.get_query("14a", seed=42)
 query_14b = tpcds.get_query("14b", seed=42)
 ```
 
+### Data and Query Generators
+
+By default, BenchBox generates TPC-DS data and queries with the
+`benchbox-datagen` library on every platform that has a `benchbox-datagen`
+wheel: CPython on macOS arm64 and x86_64, Linux x86_64 and aarch64, and
+Windows x86_64 and arm64. Other platforms use the bundled TPC tools.
+
+- `--datagen-backend legacy` on `benchbox run` or `benchbox datagen` selects
+  the bundled TPC tools (`dsdgen` and `dsqgen`) instead.
+- `--official` runs use the legacy tools. An `--official` run without
+  `--datagen-backend` resolves to `legacy` automatically; `--official` with
+  an explicit `--datagen-backend native` is refused.
+- Native runs do not use the TPC-supplied `dsqgen` (TPC-DS clauses 4.1.2 and 4.3.1), so they are
+  TPC-derived rather than specification-compliant official TPC executions.
+  The conformance corpus (`tests/fixtures/tpc_query_corpus` in the BenchBox
+  repository) is the evidence that the native queries match the TPC tools. It
+  proves equivalence only for the seeds, streams and templates it records,
+  and it does not show that the native generator is the TPC-supplied tool.
+- Refresh sets (data maintenance) are not native yet. A default TPC-DS run
+  that includes the `maintenance` phase uses `legacy`; an explicit native run
+  that needs refresh sets fails with "TPC-DS refresh sets are not native yet".
+  Runs below scale factor 0.01 and runs with data organization (sorting,
+  partitioning, clustering) also default to `legacy`.
+- On Linux with glibc older than 2.28 (for example CentOS 7), there is no
+  usable `benchbox-datagen` wheel: `pip install benchbox` falls back to the
+  source distribution, which needs a Rust toolchain. Install a Rust toolchain,
+  move to glibc 2.28 or newer (or a musl Python), or install `benchbox` with
+  `--no-deps` plus its other dependencies and run with
+  `--datagen-backend legacy`. The default backend resolves to `legacy` on such
+  a host.
+
 ### Data Generation with C Tools
 
 ```python
@@ -176,7 +207,7 @@ for table_name in tpcds.get_available_tables():
     print(f"{table_name}: {table_path} ({table_path.stat().st_size} bytes)")
 ```
 
-TPC-DS data generation requires the official C tools (`dsdgen` and `dsqgen`). The loop checks the generated files.
+By default `generate_data()` uses `benchbox-datagen`; the official C tools (`dsdgen` and `dsqgen`) are used by the legacy backend and by `--official` runs. The loop checks the generated files.
 
 ### Stream Generation and Testing
 
@@ -570,7 +601,7 @@ complex_results = benchmark.benchmark_query_set(complex_queries)
 
 ### Data Generation
 
-1. **Use official C tools** - TPC-DS requires dsdgen/dsqgen for compliance
+1. **Use the official C tools for official runs** - `--official` runs use dsdgen/dsqgen; the default native backend is TPC-derived
 2. **Parallel generation** - Use multiple processes for large scale factors
 3. **Validate completeness** - Ensure all 24 tables are generated
 4. **Check file formats** - Verify pipe-delimited format and encoding
@@ -600,7 +631,7 @@ cd _sources/tpc-ds/tools
 make
 ```
 
-Ensure the TPC-DS C tools are compiled and available.
+Ensure the TPC-DS C tools are compiled and available. They are needed only for the legacy backend and `--official` runs; see [Data and Query Generators](#data-and-query-generators).
 
 #### Issue: Out of disk space during generation
 
