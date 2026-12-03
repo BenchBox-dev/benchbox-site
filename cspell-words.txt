@@ -395,6 +395,8 @@ mktemp
 mktsegment
 MLAZ
 mmap
+mmddhhmmss
+mmddhhmmsss
 modelcontextprotocol
 modin
 monetdb
