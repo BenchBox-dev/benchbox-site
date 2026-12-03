@@ -557,7 +557,8 @@
             "omission_tiers": {"type": "object", "additionalProperties": {"type": "string"}},
             "security_scoped_required": {"$ref": "#/$defs/sortedStrings"},
             "tool_cli_counterparts": {"type": "object", "additionalProperties": {"type": "string"}},
-            "omitted_cli_families": {"type": "object", "additionalProperties": {"type": "string"}}
+            "omitted_cli_families": {"type": "object", "additionalProperties": {"type": "string"}},
+            "removed_cli_options": {"$ref": "#/$defs/sortedStrings"}
           }
         }
       }
