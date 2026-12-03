@@ -72,10 +72,10 @@ uv add benchbox
 
 ## Quick Start
 
-Run the official TPC-H benchmark with the CLI. `--official` marks the run metadata; it is not a claim of TPC compliance, and QphH@Size requires the additional refresh evidence described below. `--official` refuses a partial run: it needs a `--seed`, the power and throughput phases, the refresh functions, and `--streams` of at least the minimum for the scale (2 at scale factor 1, 3 at 10, 4 at 30, 5 at 100).
+Run the official TPC-H benchmark with the CLI. `--official` marks the run metadata; it is not a claim of TPC compliance, and QphH@Size requires the additional refresh evidence described below. `--official` refuses a partial run: it needs the power and throughput phases, the refresh functions, and `--streams` of at least the minimum for the scale (2 at scale factor 1, 3 at 10, 4 at 30, 5 at 100). It derives the query seed from the load end time and refuses `--seed`, runs the power test immediately after the load with no warm-up, and performs two performance runs, reporting the one with the lower QphH@Size.
 
 ```bash
-benchbox run --official --platform duckdb --benchmark tpch --scale 1 --seed 42 \
+benchbox run --official --platform duckdb --benchmark tpch --scale 1 \
   --phases power,throughput --streams 2 --benchmark-option tpch_refresh_functions=true \
   --output ./official_data
 ```

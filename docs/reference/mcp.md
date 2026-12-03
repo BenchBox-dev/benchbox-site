@@ -445,7 +445,7 @@ the same three categories as above.
 | `--no-progress` | Omitted | interaction-scoped | Progress bars are terminal presentation; MCP returns structured JSON. |
 | `--quiet` | Omitted | interaction-scoped | Console verbosity control; MCP already suppresses console output. |
 | `--verbose` | Omitted | interaction-scoped | Console verbosity control; MCP response detail is governed by tool schemas. |
-| `--official` | Omitted | not-yet-demanded | TPC official mode is a bounded boolean; it additionally requires `--seed`, so both promote together. |
+| `--official` | Omitted | not-yet-demanded | TPC official mode is a bounded boolean; it derives its seed from the load end time and refuses `--seed`. |
 | `--compression` | Omitted | not-yet-demanded | Bounded codec enum; no client demand yet. |
 | `--table-format` | Omitted | not-yet-demanded | Bounded table-format spec; no client demand yet. |
 | `--presort` | Omitted | not-yet-demanded | Bounded pre-sort enum; no client demand yet. |

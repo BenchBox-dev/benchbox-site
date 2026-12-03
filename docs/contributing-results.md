@@ -19,7 +19,7 @@ Install the platform extra first in your project environment (for example,
 `uv add benchbox --extra duckdb`).
 
 ```bash
-uv run -- benchbox run --platform duckdb --benchmark tpch --official --scale 1 --seed 42 \
+uv run -- benchbox run --platform duckdb --benchmark tpch --official --scale 1 \
   --phases power,throughput --streams 2 --benchmark-option tpch_refresh_functions=true
 ```
 
@@ -42,7 +42,7 @@ information only, and nothing decides from it. For TPC-H and TPC-DS:
   result that `submit` refuses. Subscale results can still be ranked in their own
   cohort when a maintainer publishes them.
 
-`benchbox run --official` still needs an official scale factor and a `--seed`.
+`benchbox run --official` still needs an official scale factor. It derives the query seed from the load end time and refuses `--seed`.
 TPC-H official scale factors are 1, 10, 30, 100, 300, 1000, 3000, 10000, 30000
 and 100000; TPC-DS has the same list without 30. `--official` also refuses a
 partial run and a query subset. TPC-H needs the power and throughput phases, the
