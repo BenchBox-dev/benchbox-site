@@ -4,14 +4,14 @@
       "path": "DISCLAIMER.md",
       "kind": "file",
       "sources": [
-        "docs/concepts/benchmark-methodology.md:116"
+        "docs/concepts/benchmark-methodology.md:120"
       ]
     },
     {
       "path": "README.md",
       "kind": "file",
       "sources": [
-        "docs/concepts/benchmark-methodology.md:78"
+        "docs/concepts/benchmark-methodology.md:82"
       ]
     },
     {
@@ -25,7 +25,7 @@
       "path": "_sources/tpc-h/EULA.txt",
       "kind": "file",
       "sources": [
-        "docs/concepts/benchmark-methodology.md:116"
+        "docs/concepts/benchmark-methodology.md:120"
       ]
     },
     {
