@@ -1,10 +1,25 @@
 import type { DetailResult, Environment, QueryDisplayTiming, QueryTiming } from "@/types";
 import { canonicalPhase } from "@/lib/displayLabels";
 import type { PrimaryMetric } from "@/lib/displayEligibility";
+import { result_schema_version as currentResultSchemaVersion } from "../../../release-pin/doc-contracts.json";
 
 export const MAX_LOCAL_RESULT_BYTES = 10 * 1024 * 1024;
 
-const SUPPORTED_SCHEMA_VERSIONS = new Set(["2.0", "2.1", "2.2", "2.3", "2.4"]);
+
+function supportedSchemaVersions(current: string): string[] {
+  const match = /^2\.(0|[1-9]\d*)$/.exec(current);
+  if (!match) throw new Error(`Pinned result schema version ${JSON.stringify(current)} is not a 2.x version.`);
+  return Array.from({ length: Number(match[1]) + 1 }, (_, minor) => `2.${minor}`);
+}
+
+export const SUPPORTED_RESULT_SCHEMA_VERSIONS: readonly string[] = supportedSchemaVersions(currentResultSchemaVersion);
+const SUPPORTED_SCHEMA_VERSIONS = new Set(SUPPORTED_RESULT_SCHEMA_VERSIONS);
+
+function describeSupportedVersions(versions: readonly string[]): string {
+  if (versions.length < 3) return versions.join(" and ");
+  return `${versions.slice(0, -1).join(", ")}, and ${versions[versions.length - 1]}`;
+}
+
 const PASS_STATUSES = new Set(["SUCCESS", "PASS", "pass", "success"]);
 const NON_FAILED_QUERY_ROW_STATUSES = new Set(["SUCCESS", "SKIPPED"]);
 const EXECUTION_RUN_TYPES = new Set(["measurement", "warmup"]);
@@ -98,7 +113,7 @@ export async function parseLocalResultText(text: string, fileName = "local-resul
   const version = requiredString(versionValue, "result_schema_version");
   if (!SUPPORTED_SCHEMA_VERSIONS.has(version)) {
     throw new LocalResultImportError(
-      `Schema ${version} is not supported. Local preview accepts BenchBox result schemas 2.0, 2.1, 2.2, 2.3, and 2.4.`,
+      `Schema ${version} is not supported. Local preview accepts BenchBox result schemas ${describeSupportedVersions(SUPPORTED_RESULT_SCHEMA_VERSIONS)}.`,
     );
   }
 
