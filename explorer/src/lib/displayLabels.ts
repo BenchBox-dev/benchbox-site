@@ -234,6 +234,21 @@ export function formatPhaseWithStreams(phase: string, streamCount: number | null
   return `${phase} (${streamCount} ${streamCount === 1 ? "stream" : "streams"})`;
 }
 
+export function formatWorkloadRevision(raw: string | null | undefined): string {
+  const normalized = (raw ?? "").trim();
+  return normalized === "" ? "Default" : normalized;
+}
+
+export function formatCohortPhaseLabel(
+  phase: string,
+  streamCount: number | null | undefined,
+  workloadRevision: string | null | undefined = null,
+): string {
+  const base = formatPhaseWithStreams(phase, streamCount);
+  const revision = (workloadRevision ?? "").trim();
+  return revision === "" ? base : `${base} · ${revision}`;
+}
+
 export function formatBenchmarkLabel(slug: string): string {
   if (slug === "star_schema") return "SSB (historical source)";
   return humanizeBenchmark(slug);
