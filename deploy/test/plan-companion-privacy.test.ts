@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync } from "node:fs";
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import {
   KNOWN_ROOTS,
@@ -213,4 +214,38 @@ test("the deploy gate report fails on an unsafe companion and carries configured
   const rooted = site({ [BUNDLE]: companion({ plan_text: "/srv/runs/a/x" }) });
   assert.equal(runGates({ ...base, siteDir: rooted }).results.privacy.status, "pass");
   assert.equal(runGates({ ...base, siteDir: rooted, privatePathRoots: ["/srv/runs/a"] }).results.privacy.status, "fail");
+});
+
+function withInputs(contracts: string | null, check: () => void): void {
+  const inputs = mkdtempSync(path.join(tmpdir(), "privacy-inputs-"));
+  const previous = process.env.SITE_INPUTS;
+  if (contracts !== null) writeFileSync(path.join(inputs, "doc-contracts.json"), contracts);
+  process.env.SITE_INPUTS = inputs;
+  try {
+    check();
+  } finally {
+    if (previous === undefined) delete process.env.SITE_INPUTS;
+    else process.env.SITE_INPUTS = previous;
+    rmSync(inputs, { recursive: true, force: true });
+  }
+}
+
+test("a deploy fails the privacy gate when the path privacy contract is missing", () => {
+  const base = { target: "rehearsal", corpusSha: "c".repeat(40), uiVersion: 1, snapshotVersion: 1, allowance: [], originAllowlist: [], extraHosts: [], candidateCanonical: null, deployed: null, siteDir: site({ "a.html": "<p>clean</p>" }) };
+  const cases: [string | null, RegExp][] = [
+    [null, /Path privacy drift check cannot run: Path privacy contract is missing at .*doc-contracts\.json/],
+    ['{"mcp":{}}', /Path privacy drift check cannot run: doc-contracts\.json at .* does not define path_privacy/],
+  ];
+  for (const [contracts, message] of cases) {
+    withInputs(contracts, () => {
+      for (const mode of ["deploy", "redeploy"] as const) {
+        const privacy = runGates({ ...base, mode }).results.privacy;
+        assert.equal(privacy.status, "fail", mode);
+        assert.ok(privacy.findings?.some((finding) => message.test(finding)), `${mode}: ${privacy.findings}`);
+      }
+      const restored = runGates({ ...base, mode: "rollback" }).results.privacy;
+      assert.equal(restored.status, "pass");
+      assert.match(restored.detail, /path privacy drift not checked for a restored artifact/);
+    });
+  }
 });
