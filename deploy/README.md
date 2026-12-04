@@ -48,8 +48,8 @@ The gate also compares that detector with the `path_privacy` contract in the
 bundle's `doc-contracts.json` and fails on any difference. A deploy or
 redeploy whose bundle has no `doc-contracts.json`, or one without
 `path_privacy`, fails the gate. A rollback fetches no bundle, so it skips this
-comparison and says so in the gate result; the restored artifact passed it
-when it was first deployed.
+comparison and says so in the gate result; the secret, credential and
+local-path scans still run on the restored artifact.
 
 `SITE_PRIVATE_PATH_ROOTS` adds run-specific data or output directories to
 reject, separated like `PATH` entries. A finding names the file and the field,
