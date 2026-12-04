@@ -4,7 +4,7 @@
     "A unit test covers the new branch",
     "No cost figure is plotted for such rows"
   ],
-  "context": "Found by an independent review of the site page docs/platforms/snowflake-gateways.md against core v0.5.1 (91d357a); each claim was re-verified by a second reviewer.",
+  "context": "Found by an independent review of the site page docs/platforms/snowflake-gateways.md against core v0.5.1 (91d357a); each claim was re-verified by a second reviewer.\n\nRe-verified 2026-12-04 on main: explorer/src/lib/costDisplay.ts:60-71 still has no not_comparable_gateway branch, and nothing in explorer/src or website/src handles that status. Core counterpart: gateway-run-internal-cost-total-ungated (core tracker).",
   "description": "explorer/src/lib/costDisplay.ts:60-71 (costStatusLabel, costStatusShortLabel) has branches for not_applicable_local, estimated and unavailable only, so a gateway bundle shows 'Not recorded'. Trusted internal gateway bundles are allowed (docs/contributing-results.md), and for them the cost is deliberately not comparable, not missing.",
   "links": [
     "explorer/src/lib/costDisplay.ts",
@@ -18,6 +18,14 @@
       "op": "create",
       "op_id": "d229baf010cf47198e638eb3907129ff",
       "session_id": "2d465df13b314e26b89253d19db23908"
+    },
+    {
+      "actor": "mcp:omp:joe@joe-mac-mini.local:d32900a2db6cbad6a2ec1da5",
+      "at": "2026-12-04T13:49:30Z",
+      "client": "omp",
+      "op": "update",
+      "op_id": "a2e6d3483aa24b1aa30d63b0eb2f7a59",
+      "session_id": "e48b5e94577a47b8af6f5bb403fe4dd9"
     }
   ]
 }
