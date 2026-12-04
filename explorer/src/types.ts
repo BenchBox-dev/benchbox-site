@@ -192,6 +192,7 @@ export interface BenchmarkSummary {
   scale_factor: number;
   phase: string;
   stream_count?: number | null;
+  workload_revision?: string | null;
   query_ids: string[];
   platforms: PlatformRow[];
   cell_reduction: string;
