@@ -83,6 +83,7 @@ const MIXED_RESULTS = [
 
 function mockSnapshot(sql: string, params?: unknown[]): unknown[] {
   if (sql.includes("SELECT DISTINCT CASE WHEN benchmark")) return [{ benchmark: "clickbench" }];
+  if (sql.includes("AND power_sequence IS NOT NULL")) return [];
   if (sql.includes("FROM bench.corpus_labels") || sql.includes("SELECT read_model_version FROM bench.metadata")) {
     return [{ read_model_version: 23 }];
   }
@@ -242,7 +243,7 @@ describe("BenchmarkIndex workload revision cohorts", () => {
     expect((workloadSelect as HTMLSelectElement).value).toBe("q43-limit-10-offset-1000");
     await waitFor(() => {
       const rankingCalls = mockedQueryRows.mock.calls.filter(([sql]) =>
-        String(sql).includes("FROM bench.benchmark_rankings"),
+        String(sql).includes("FROM bench.benchmark_rankings br"),
       );
       expect(rankingCalls.length).toBeGreaterThan(0);
       expect(rankingCalls.every(([, params]) => Array.isArray(params) && params.includes("q43-limit-10-offset-1000"))).toBe(

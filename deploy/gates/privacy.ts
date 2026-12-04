@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { filesUnder } from "./files.ts";
-import { findPathLeaks, pathPrivacyDrift, tryLoadPathPrivacyContract, type PathPrivacyContract } from "./local-paths.ts";
+import { findPathLeaks, loadPathPrivacyContract, pathPrivacyDrift, type PathPrivacyContract } from "./local-paths.ts";
 import { fail, pass, type GateResult } from "./types.ts";
 
 const PATTERNS: { description: string; pattern: RegExp }[] = [
@@ -40,12 +40,18 @@ export function planCompanionFindings(text: string, roots: string[] = []): strin
   return fields.length === 0 ? [] : [`Detected local filesystem path in plans companion field(s): ${fields.join(", ")}`];
 }
 
-export function privacyGate(siteDir: string, roots: string[] = [], contract?: PathPrivacyContract): GateResult {
+export function privacyGate(siteDir: string, roots: string[] = [], contract?: PathPrivacyContract | null): GateResult {
   const findings: string[] = [];
-  const c = contract ?? tryLoadPathPrivacyContract();
-  if (c) {
-    const drift = pathPrivacyDrift(c);
-    for (const d of drift) findings.push(`Path privacy gate drifted from doc-contracts.json: ${d}`);
+  let checked = contract;
+  if (checked === undefined) {
+    try {
+      checked = loadPathPrivacyContract();
+    } catch (error) {
+      findings.push(`Path privacy drift check cannot run: ${(error as Error).message}`);
+    }
+  }
+  if (checked) {
+    for (const d of pathPrivacyDrift(checked)) findings.push(`Path privacy gate drifted from doc-contracts.json: ${d}`);
   }
   for (const file of filesUnder(siteDir).filter((name) => SCANNED.test(name))) {
     const text = readFileSync(path.join(siteDir, file), "utf8");
@@ -53,5 +59,6 @@ export function privacyGate(siteDir: string, roots: string[] = [], contract?: Pa
     if (PLANS_COMPANION.test(file)) found.push(...planCompanionFindings(text, roots));
     for (const finding of found) findings.push(`${file}: ${finding}`);
   }
-  return findings.length === 0 ? pass("no secrets, credentials or local paths in the artifact") : fail(`${findings.length} privacy findings`, findings);
+  if (findings.length > 0) return fail(`${findings.length} privacy findings`, findings);
+  return pass(contract === null ? "no secrets, credentials or local paths in the artifact; path privacy drift not checked for a restored artifact" : "no secrets, credentials or local paths in the artifact");
 }

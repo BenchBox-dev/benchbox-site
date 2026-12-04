@@ -1,4 +1,5 @@
 import { formatScaleFactor } from "@/lib/metricFormatters";
+import { SEQUENCE_URL_KEY, SPEC_SEQUENCE, isSpecSequenceCohortKey } from "@/lib/powerSequence";
 import { CompareCta, isCompareAllAvailable } from "@/components/CompareCta";
 import { PageHeader } from "@/components/PageHeader";
 import { ProvenanceLegend } from "@/components/ProvenanceLegend";
@@ -449,6 +450,7 @@ export function Leaderboard({ notice = null }: LeaderboardProps) {
       params.set("streams", String(cohort.stream_count));
     }
     appendFacetParams(params, facets, new Set(["benchmark", "scale_factor", "phase", "stream_count"]));
+    if (isSpecSequenceCohortKey(cohort.key)) params.set(SEQUENCE_URL_KEY, SPEC_SEQUENCE);
     const query = params.toString();
     return `/results/${cohort.benchmark}/${query ? `?${query}` : ""}`;
   }

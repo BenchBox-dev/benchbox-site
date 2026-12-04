@@ -1,4 +1,5 @@
 import { queryRows } from "@/db";
+import { isSpecSequenceCohortKey, withSpecSequenceLabel, type PowerSequence } from "@/lib/powerSequence";
 import type { BuiltQuery } from "@/lib/queryFilters";
 import { canonicalPhaseSql, type FacetWhereClause } from "@/lib/facetModel";
 import { canonicalBenchmarkSlug } from "@/lib/displayLabels";
@@ -672,6 +673,7 @@ export function clearDuckdbQueryCachesForTests() {
   snapshotQueryCache.clear();
   combinedColumnsAvailable = null;
   workloadRevisionColumnAvailable = null;
+  powerSequenceAvailable = null;
 }
 
 const COMBINED_COLUMN_NAMES = ["qphh_at_size", "qphds_at_size", "load_scope", "transactional_steps"] as const;
@@ -1136,35 +1138,85 @@ function workloadRevisionClause(column: string, workloadRevision: string | null)
     : { sql: ` AND ${column} = ?`, params: [workloadRevision] };
 }
 
+let powerSequenceAvailable: boolean | null = null;
+
+function isMissingPowerSequenceError(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error);
+  return /Binder Error/i.test(message) && message.includes("power_sequence");
+}
+
+function powerSequenceClause(column: string, sequence: PowerSequence, available: boolean): { sql: string; params: string[] } {
+  if (!available) return { sql: "", params: [] };
+  return sequence === null
+    ? { sql: ` AND ${column} IS NULL`, params: [] }
+    : { sql: ` AND ${column} = ?`, params: [sequence] };
+}
+
+async function withPowerSequence<T>(sequence: PowerSequence, run: (available: boolean) => Promise<T[]>): Promise<T[]> {
+  if (powerSequenceAvailable === false) return sequence === null ? run(false) : [];
+  try {
+    const rows = await run(true);
+    powerSequenceAvailable = true;
+    return rows;
+  } catch (error) {
+    if (!isMissingPowerSequenceError(error)) throw error;
+    powerSequenceAvailable = false;
+  }
+  return sequence === null ? run(false) : [];
+}
+
 export async function getBenchmarkMatrixCells(
   benchmark: string,
   scaleFactor: number,
   phase: string,
   streamCount: number | null = null,
+  sequence: PowerSequence = null,
   workloadRevision: string | null = null,
 ): Promise<BenchmarkMatrixCellRow[]> {
   benchmark = canonicalBenchmarkSlug(benchmark);
   const normalizedRevision = normalizeWorkloadRevision(workloadRevision);
   const streams = streamCountClause("stream_count", streamCount);
-  return queryWithOptionalColumns<BenchmarkMatrixCellRow>(
-    { workloadRevision: true },
-    ({ workloadRevision: hasWorkloadRevision }) => {
-      if (!hasWorkloadRevision && normalizedRevision !== null) return null;
-      const revision = hasWorkloadRevision
-        ? workloadRevisionClause("workload_revision", normalizedRevision)
-        : { sql: "", params: [] };
-      return {
-        sql:
-          "SELECT benchmark, scale_factor, phase, result_id, platform_id, query_id, display_ms," +
-          " is_valid_display_timing, timing_exclusion_reason, stream_count" +
-          (hasWorkloadRevision ? ", workload_revision" : "") +
-          " FROM bench.benchmark_matrix_cells" +
-          ` WHERE benchmark = ? AND scale_factor = ? AND phase = ?${streams.sql}${revision.sql}` +
-          " ORDER BY platform_id, query_id",
-        params: [benchmark, scaleFactor, phase, ...streams.params, ...revision.params],
-      };
-    },
-  );
+  return withPowerSequence(sequence, (available) => {
+    const seq = powerSequenceClause("power_sequence", sequence, available);
+    return queryWithOptionalColumns<BenchmarkMatrixCellRow>(
+      { workloadRevision: true },
+      ({ workloadRevision: hasWorkloadRevision }) => {
+        if (!hasWorkloadRevision && normalizedRevision !== null) return null;
+        const revision = hasWorkloadRevision
+          ? workloadRevisionClause("workload_revision", normalizedRevision)
+          : { sql: "", params: [] };
+        return {
+          sql:
+            "SELECT benchmark, scale_factor, phase, result_id, platform_id, query_id, display_ms," +
+            " is_valid_display_timing, timing_exclusion_reason, stream_count" +
+            (hasWorkloadRevision ? ", workload_revision" : "") +
+            " FROM bench.benchmark_matrix_cells" +
+            ` WHERE benchmark = ? AND scale_factor = ? AND phase = ?${streams.sql}${seq.sql}${revision.sql}` +
+            " ORDER BY platform_id, query_id",
+          params: [benchmark, scaleFactor, phase, ...streams.params, ...seq.params, ...revision.params],
+        };
+      },
+    );
+  });
+}
+
+export async function listSpecSequenceResultIds(benchmark: string): Promise<string[]> {
+  benchmark = canonicalBenchmarkSlug(benchmark);
+  return memoizedSnapshotQuery(`spec-sequence-result-ids:${benchmark}`, async () => {
+    if (powerSequenceAvailable === false) return [];
+    try {
+      const rows = await queryRows<{ result_id: string }>(
+        "SELECT DISTINCT result_id FROM bench.benchmark_rankings WHERE benchmark = ? AND power_sequence IS NOT NULL",
+        [benchmark],
+      );
+      powerSequenceAvailable = true;
+      return rows.map((row) => row.result_id);
+    } catch (error) {
+      if (!isMissingPowerSequenceError(error)) throw error;
+      powerSequenceAvailable = false;
+      return [];
+    }
+  });
 }
 
 export async function getBenchmarkRanking(
@@ -1172,36 +1224,40 @@ export async function getBenchmarkRanking(
   scaleFactor: number,
   phase: string,
   streamCount: number | null = null,
+  sequence: PowerSequence = null,
   workloadRevision: string | null = null,
 ): Promise<BenchmarkRankingRow[]> {
   benchmark = canonicalBenchmarkSlug(benchmark);
   const normalizedRevision = normalizeWorkloadRevision(workloadRevision);
   const streams = streamCountClause("br.stream_count", streamCount);
-  return queryWithOptionalColumns<BenchmarkRankingRow>(
-    { combined: true, workloadRevision: true },
-    ({ combined, workloadRevision: hasWorkloadRevision }) => {
-      if (!hasWorkloadRevision && normalizedRevision !== null) return null;
-      const revision = hasWorkloadRevision
-        ? workloadRevisionClause("br.workload_revision", normalizedRevision)
-        : { sql: "", params: [] };
-      return {
-        sql:
-          `SELECT ${BENCHMARK_RANKING_COLUMNS}${combined ? `, ${combinedColumnList("br.")}` : ""}${hasWorkloadRevision ? ", br.workload_revision" : ""},` +
-          " r.platform_version, r.validation_status, r.override_rules," +
-          " r.normalized_cost_usd, r.cost_model_version, r.cost_model_source," +
-          " r.cost_scope, r.cost_status, r.billing_unit, r.pricing_region," +
-          " r.estimated_cost_usd, r.cost_estimate_method, r.cost_estimate_source," +
-          " r.cost_estimate_pricing_date, r.cost_estimate_assumptions," +
-          " r.deployment_class, r.cloud_provider, r.cloud_region, r.instance_or_warehouse," +
-          " r.storage_format" +
-          " FROM bench.benchmark_rankings br" +
-          " LEFT JOIN bench.results r USING (result_id)" +
-          ` WHERE br.benchmark = ? AND br.scale_factor = ? AND br.phase = ?${streams.sql}${revision.sql}` +
-          " ORDER BY br.rank NULLS LAST, br.platform_id",
-        params: [benchmark, scaleFactor, phase, ...streams.params, ...revision.params],
-      };
-    },
-  );
+  return withPowerSequence(sequence, (available) => {
+    const seq = powerSequenceClause("br.power_sequence", sequence, available);
+    return queryWithOptionalColumns<BenchmarkRankingRow>(
+      { combined: true, workloadRevision: true },
+      ({ combined, workloadRevision: hasWorkloadRevision }) => {
+        if (!hasWorkloadRevision && normalizedRevision !== null) return null;
+        const revision = hasWorkloadRevision
+          ? workloadRevisionClause("br.workload_revision", normalizedRevision)
+          : { sql: "", params: [] };
+        return {
+          sql:
+            `SELECT ${BENCHMARK_RANKING_COLUMNS}${combined ? `, ${combinedColumnList("br.")}` : ""}${hasWorkloadRevision ? ", br.workload_revision" : ""},` +
+            " r.platform_version, r.validation_status, r.override_rules," +
+            " r.normalized_cost_usd, r.cost_model_version, r.cost_model_source," +
+            " r.cost_scope, r.cost_status, r.billing_unit, r.pricing_region," +
+            " r.estimated_cost_usd, r.cost_estimate_method, r.cost_estimate_source," +
+            " r.cost_estimate_pricing_date, r.cost_estimate_assumptions," +
+            " r.deployment_class, r.cloud_provider, r.cloud_region, r.instance_or_warehouse," +
+            " r.storage_format" +
+            " FROM bench.benchmark_rankings br" +
+            " LEFT JOIN bench.results r USING (result_id)" +
+            ` WHERE br.benchmark = ? AND br.scale_factor = ? AND br.phase = ?${streams.sql}${seq.sql}${revision.sql}` +
+            " ORDER BY br.rank NULLS LAST, br.platform_id",
+          params: [benchmark, scaleFactor, phase, ...streams.params, ...seq.params, ...revision.params],
+        };
+      },
+    );
+  });
 }
 
 export async function getResultPhaseDurations(resultIds: string[]): Promise<Map<string, Record<string, number>>> {
@@ -1228,13 +1284,14 @@ export async function getBenchmarkSummaryFromDuckDB(
   scaleFactor: number,
   phase: string,
   streamCount: number | null = null,
+  sequence: PowerSequence = null,
   workloadRevision: string | null = null,
 ): Promise<BenchmarkSummary | null> {
   benchmark = canonicalBenchmarkSlug(benchmark);
   const normalizedRevision = normalizeWorkloadRevision(workloadRevision);
   return memoizedSnapshotQuery(
-    `benchmark-summary:${benchmark}\u0000${scaleFactor}\u0000${phase}\u0000${streamCount ?? ""}\u0000${normalizedRevision ?? ""}`,
-    () => loadBenchmarkSummaryFromDuckDB(benchmark, scaleFactor, phase, streamCount, normalizedRevision),
+    `benchmark-summary:${benchmark}\u0000${scaleFactor}\u0000${phase}\u0000${streamCount ?? ""}\u0000${sequence ?? ""}\u0000${normalizedRevision ?? ""}`,
+    () => loadBenchmarkSummaryFromDuckDB(benchmark, scaleFactor, phase, streamCount, sequence, normalizedRevision),
   );
 }
 
@@ -1243,11 +1300,12 @@ async function loadBenchmarkSummaryFromDuckDB(
   scaleFactor: number,
   phase: string,
   streamCount: number | null,
+  sequence: PowerSequence,
   workloadRevision: string | null,
 ): Promise<BenchmarkSummary | null> {
   const [rankingRows, cellRows] = await Promise.all([
-    getBenchmarkRanking(benchmark, scaleFactor, phase, streamCount, workloadRevision),
-    getBenchmarkMatrixCells(benchmark, scaleFactor, phase, streamCount, workloadRevision),
+    getBenchmarkRanking(benchmark, scaleFactor, phase, streamCount, sequence, workloadRevision),
+    getBenchmarkMatrixCells(benchmark, scaleFactor, phase, streamCount, sequence, workloadRevision),
   ]);
   if (rankingRows.length === 0) return null;
 
@@ -1515,7 +1573,7 @@ async function loadMetaLeaderboardData(): Promise<MetaLeaderboard | null> {
         scale_factor: row.scale_factor,
         phase: row.phase,
         stream_count: row.stream_count,
-        label: row.cohort_label,
+        label: isSpecSequenceCohortKey(row.cohort_key) ? withSpecSequenceLabel(row.cohort_label) : row.cohort_label,
         href: row.cohort_href,
         platform_count: row.platform_count,
         cohort_ranked_count: row.cohort_ranked_count,

@@ -94,12 +94,12 @@ beforeAll(async () => {
       cohort_ranking_exclusion_reason VARCHAR, percentile_p50 DOUBLE, percentile_p90 DOUBLE,
       percentile_p95 DOUBLE, percentile_p99 DOUBLE, speedup_vs_best DOUBLE,
       speedup_vs_slowest_in_cohort DOUBLE, qphh_at_size DOUBLE, qphds_at_size DOUBLE,
-      load_scope VARCHAR, transactional_steps VARCHAR, workload_revision VARCHAR
+      load_scope VARCHAR, transactional_steps VARCHAR, power_sequence VARCHAR, workload_revision VARCHAR
     );
     CREATE TABLE bench.benchmark_matrix_cells (
       benchmark VARCHAR, scale_factor DOUBLE, phase VARCHAR, result_id VARCHAR, platform_id VARCHAR,
       query_id VARCHAR, display_ms DOUBLE, is_valid_display_timing BOOLEAN,
-      timing_exclusion_reason VARCHAR, stream_count INTEGER, workload_revision VARCHAR
+      timing_exclusion_reason VARCHAR, stream_count INTEGER, power_sequence VARCHAR, workload_revision VARCHAR
     );
     CREATE TABLE bench.result_phase_durations (
       result_id VARCHAR, phase VARCHAR, duration_s DOUBLE
@@ -133,8 +133,8 @@ beforeAll(async () => {
       ('clickbench', 1.0, 'power', 'cb-q43-1', 'duckdb', 'DuckDB', '22222222', 'maintainer-run', 'unspecified', 'notuning', 'sql', '2026-12-03', true, true, 43, 43, 0, 0, 35.0, 35.0, 'display_geomean_ms', 'asc', 1, 1, 1, 1.0, 1.0, 'q43-limit-10-offset-1000');
 
     INSERT INTO bench.benchmark_matrix_cells VALUES
-      ('clickbench', 1.0, 'power', 'cb-legacy-1', 'duckdb', 'Q43', 10.0, true, NULL, NULL, NULL),
-      ('clickbench', 1.0, 'power', 'cb-q43-1', 'duckdb', 'Q43', 85.0, true, NULL, NULL, 'q43-limit-10-offset-1000');
+      ('clickbench', 1.0, 'power', 'cb-legacy-1', 'duckdb', 'Q43', 10.0, true, NULL, NULL, NULL, NULL),
+      ('clickbench', 1.0, 'power', 'cb-q43-1', 'duckdb', 'Q43', 85.0, true, NULL, NULL, NULL, 'q43-limit-10-offset-1000');
   `);
   clearDuckdbQueryCachesForTests();
 });
@@ -147,20 +147,20 @@ afterAll(() => {
 
 describe("read-model v23 workload_revision separation in DuckDB", () => {
   it("separates legacy and revised ClickBench cohorts across rankings, matrix cells, summaries, and static summary pages", async () => {
-    const legacyRankings = await getBenchmarkRanking("clickbench", 1, "power", null, null);
-    const revisedRankings = await getBenchmarkRanking("clickbench", 1, "power", null, "q43-limit-10-offset-1000");
+    const legacyRankings = await getBenchmarkRanking("clickbench", 1, "power", null, null, null);
+    const revisedRankings = await getBenchmarkRanking("clickbench", 1, "power", null, null, "q43-limit-10-offset-1000");
 
     expect(legacyRankings.map((row) => row.result_id)).toEqual(["cb-legacy-1"]);
     expect(revisedRankings.map((row) => row.result_id)).toEqual(["cb-q43-1"]);
 
-    const legacyCells = await getBenchmarkMatrixCells("clickbench", 1, "power", null, null);
-    const revisedCells = await getBenchmarkMatrixCells("clickbench", 1, "power", null, "q43-limit-10-offset-1000");
+    const legacyCells = await getBenchmarkMatrixCells("clickbench", 1, "power", null, null, null);
+    const revisedCells = await getBenchmarkMatrixCells("clickbench", 1, "power", null, null, "q43-limit-10-offset-1000");
 
     expect(legacyCells.map((cell) => [cell.result_id, cell.display_ms])).toEqual([["cb-legacy-1", 10]]);
     expect(revisedCells.map((cell) => [cell.result_id, cell.display_ms])).toEqual([["cb-q43-1", 85]]);
 
-    const legacySummary = await getBenchmarkSummaryFromDuckDB("clickbench", 1, "power", null, null);
-    const revisedSummary = await getBenchmarkSummaryFromDuckDB("clickbench", 1, "power", null, "q43-limit-10-offset-1000");
+    const legacySummary = await getBenchmarkSummaryFromDuckDB("clickbench", 1, "power", null, null, null);
+    const revisedSummary = await getBenchmarkSummaryFromDuckDB("clickbench", 1, "power", null, null, "q43-limit-10-offset-1000");
 
     expect(legacySummary?.workload_revision).toBeNull();
     expect(legacySummary?.platforms.map((platform) => platform.result_id)).toEqual(["cb-legacy-1"]);

@@ -5,6 +5,7 @@ import { formatScaleFactor, formatScoreMetric } from "@/lib/metricFormatters";
 import { canonicalBenchmarkSlug, canonicalPhase, formatBenchmarkLabel, formatCohortPhaseLabel } from "@/lib/displayLabels";
 import { formatTimingExclusion, normalizePrimaryMetric, phaseScoreValue, primaryMetricLabel, primaryMetricValue, type PrimaryMetric } from "@/lib/displayEligibility";
 import { getBenchmarkRanking, listResults, type BenchmarkRankingRow, type ResultRow } from "@/lib/duckdbQueries";
+import type { PowerSequence } from "@/lib/powerSequence";
 import { loadCorpusLabels } from "@/lib/corpusLabelQueries";
 import { corpusLabelTexts, type CorpusLabels } from "@/lib/corpusLabels";
 import { resultReceiptHref } from "@/lib/resultLinks";
@@ -122,6 +123,7 @@ export type RankingSource = (
   scaleFactor: number,
   phase: string,
   streamCount: number | null,
+  sequence?: PowerSequence,
   workloadRevision?: string | null,
 ) => Promise<BenchmarkRankingRow[]>;
 
@@ -260,7 +262,7 @@ export async function buildResultsSummary(
     const excluded: ExcludedRankingLine[] = [];
     for (const cohort of cohortsOf(own)) {
       const lines = (
-        await ranking(entry.id, cohort.scaleFactor, cohort.phase, cohort.streamCount, cohort.workloadRevision)
+        await ranking(entry.id, cohort.scaleFactor, cohort.phase, cohort.streamCount, null, cohort.workloadRevision)
       ).filter((row) => admitted.has(row.result_id));
       if (lines.length === 0) continue;
       const scale = formatScaleFactor(cohort.scaleFactor);

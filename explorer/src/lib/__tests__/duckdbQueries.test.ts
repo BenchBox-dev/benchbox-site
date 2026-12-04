@@ -1080,8 +1080,8 @@ describe("workload revisions partition benchmark cohorts", () => {
   it("scopes matrix cells and rankings by workload_revision when one is given", async () => {
     mockedQueryRows.mockResolvedValueOnce([]).mockResolvedValueOnce([]);
 
-    await getBenchmarkMatrixCells("clickbench", 1, "power", null, "q43-limit-10-offset-1000");
-    await getBenchmarkRanking("clickbench", 1, "power", null, "q43-limit-10-offset-1000");
+    await getBenchmarkMatrixCells("clickbench", 1, "power", null, null, "q43-limit-10-offset-1000");
+    await getBenchmarkRanking("clickbench", 1, "power", null, null, "q43-limit-10-offset-1000");
 
     const [cellsSql, cellsParams] = mockedQueryRows.mock.calls[0]!;
     expect(cellsSql).toContain("AND workload_revision = ?");
@@ -1104,9 +1104,9 @@ describe("workload revisions partition benchmark cohorts", () => {
   it("keeps separate cached summaries per workload revision", async () => {
     mockedQueryRows.mockResolvedValue([]);
 
-    await getBenchmarkSummaryFromDuckDB("clickbench", 1, "power", null, null);
-    await getBenchmarkSummaryFromDuckDB("clickbench", 1, "power", null, "q43-limit-10-offset-1000");
-    await getBenchmarkSummaryFromDuckDB("clickbench", 1, "power", null, "q43-limit-10-offset-1000");
+    await getBenchmarkSummaryFromDuckDB("clickbench", 1, "power", null, null, null);
+    await getBenchmarkSummaryFromDuckDB("clickbench", 1, "power", null, null, "q43-limit-10-offset-1000");
+    await getBenchmarkSummaryFromDuckDB("clickbench", 1, "power", null, null, "q43-limit-10-offset-1000");
 
     const rankingCalls = mockedQueryRows.mock.calls.filter(([sql]) => String(sql).includes("benchmark_rankings"));
     expect(rankingCalls.map(([, params]) => params)).toEqual([
@@ -1125,9 +1125,9 @@ describe("workload revisions partition benchmark cohorts", () => {
     expect(legacyRows).toHaveLength(1);
     expect(mockedQueryRows.mock.calls[1]![0]).not.toContain("workload_revision");
 
-    const revisionRows = await getBenchmarkRanking("clickbench", 1, "power", null, "q43-limit-10-offset-1000");
+    const revisionRows = await getBenchmarkRanking("clickbench", 1, "power", null, null, "q43-limit-10-offset-1000");
     expect(revisionRows).toEqual([]);
-    const revisionCells = await getBenchmarkMatrixCells("clickbench", 1, "power", null, "q43-limit-10-offset-1000");
+    const revisionCells = await getBenchmarkMatrixCells("clickbench", 1, "power", null, null, "q43-limit-10-offset-1000");
     expect(revisionCells).toEqual([]);
     expect(mockedQueryRows).toHaveBeenCalledTimes(2);
   });

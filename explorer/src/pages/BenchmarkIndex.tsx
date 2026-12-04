@@ -4,10 +4,16 @@ import type { RoutableProps } from "preact-router";
 import { route } from "preact-router";
 import type { BenchmarkSummary, PlatformRow, SortDirection, SortState } from "@/types";
 import type { ResultRow } from "@/lib/duckdbQueries";
-import { getBenchmarkSummaryFromDuckDB, listBenchmarksWithPublicResults, listResults } from "@/lib/duckdbQueries";
+import {
+  getBenchmarkSummaryFromDuckDB,
+  listBenchmarksWithPublicResults,
+  listResults,
+  listSpecSequenceResultIds,
+} from "@/lib/duckdbQueries";
+import { SEQUENCE_URL_KEY, SPEC_SEQUENCE, SPEC_SEQUENCE_LABEL, parsePowerSequence, type PowerSequence } from "@/lib/powerSequence";
+import { useUrlState } from "@/lib/useUrlState";
 import { BENCHMARK_LABELS, humanizeBenchmark, isKnownBenchmark, fmtScore, fmtGeomean, errMsg } from "@/utils";
 import { facetsToWhereClause, useFacetState, type DateWindowFacet, type ExplorerFacetKey, type FacetState } from "@/lib/facetModel";
-import { useUrlState } from "@/lib/useUrlState";
 import { hasActiveFacets, matchesFacetRow, singleFacetValue } from "@/lib/facetMatching";
 import { singleValueFilterReason } from "@/lib/cohortFilterReason";
 import { CohortFilterPanel, type CohortFilterFieldSpec } from "@/components/CohortFilterPanel";
@@ -317,6 +323,9 @@ export function BenchmarkIndex({ benchmark = "" }: BenchmarkIndexProps) {
   }, []);
 
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [sequenceParam, setSequenceParam] = useUrlState<string>(SEQUENCE_URL_KEY, "");
+  const sequence: PowerSequence = parsePowerSequence(sequenceParam);
+  const [specSequenceIds, setSpecSequenceIds] = useState<ReadonlySet<string> | null>(null);
   const corpusLabels = useCorpusLabels();
 
   const [resultsRetryToken, setResultsRetryToken] = useState(0);
@@ -354,7 +363,28 @@ export function BenchmarkIndex({ benchmark = "" }: BenchmarkIndexProps) {
     };
   }, [benchmarkVersionDomainWhere, facets.platform_version]);
 
-  const benchmarkResults = results?.filter((r) => canonicalBenchmarkSlug(r.benchmark) === canonicalBenchmark) ?? [];
+  useEffect(() => {
+    let cancelled = false;
+    setSpecSequenceIds(null);
+    listSpecSequenceResultIds(canonicalBenchmark)
+      .then((ids) => {
+        if (!cancelled) setSpecSequenceIds(new Set(ids));
+      })
+      .catch(() => {
+        if (!cancelled) setSpecSequenceIds(new Set());
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [canonicalBenchmark]);
+
+  const allBenchmarkResults = results?.filter((r) => canonicalBenchmarkSlug(r.benchmark) === canonicalBenchmark) ?? [];
+  const benchmarkResults =
+    specSequenceIds === null
+      ? sequence === null
+        ? allBenchmarkResults
+        : []
+      : allBenchmarkResults.filter((r) => specSequenceIds.has(r.result_id) === (sequence === SPEC_SEQUENCE));
   const benchmarkNotFound = results !== null && benchmarkResults.length === 0 && !isKnownBenchmark(canonicalBenchmark);
   useDocumentTitle(benchmarkNotFound ? "Not found · BenchBox Results" : `${title} · BenchBox Results`);
 
@@ -435,7 +465,16 @@ export function BenchmarkIndex({ benchmark = "" }: BenchmarkIndexProps) {
               : best,
           );
   const showWorkloadSelector = workloadRevisions.some((revision) => revision !== null);
-  const summaryKey = JSON.stringify([benchmark, effectiveSf, effectivePhase, effectiveStreams, effectiveWorkloadRevision]);
+  const summaryKey = JSON.stringify([benchmark, effectiveSf, effectivePhase, effectiveStreams, sequence, effectiveWorkloadRevision]);
+  const hasSpecSequenceRows =
+    specSequenceIds !== null &&
+    allBenchmarkResults.some(
+      (r) =>
+        specSequenceIds.has(r.result_id) &&
+        String(r.scale_factor) === effectiveSf &&
+        canonicalPhase(r.test_type) === effectivePhase,
+    );
+  const setSequenceFilter = (value: string) => setSequenceParam(value === SPEC_SEQUENCE ? SPEC_SEQUENCE : "");
 
   useEffect(() => {
     if (!results || phases.length === 0 || phaseFilter === effectivePhase) return;
@@ -465,6 +504,7 @@ export function BenchmarkIndex({ benchmark = "" }: BenchmarkIndexProps) {
       Number(effectiveSf),
       effectivePhase,
       effectiveStreams,
+      sequence,
       effectiveWorkloadRevision,
     )
       .then((s) => {
@@ -484,7 +524,7 @@ export function BenchmarkIndex({ benchmark = "" }: BenchmarkIndexProps) {
     return () => {
       cancelled = true;
     };
-  }, [results, benchmark, effectiveSf, effectivePhase, effectiveStreams, effectiveWorkloadRevision]);
+  }, [results, specSequenceIds, benchmark, effectiveSf, effectivePhase, effectiveStreams, sequence, effectiveWorkloadRevision]);
 
   useEffect(() => {
     if (!requestedSection || requestedSection !== "list" || summaryLoading || settledSummaryKey !== summaryKey) return;
@@ -497,7 +537,7 @@ export function BenchmarkIndex({ benchmark = "" }: BenchmarkIndexProps) {
   }, [benchmark, requestedSection, sectionNavigation, settledSummaryKey, summaryKey, summaryLoading]);
 
   if (error) return <ErrorMessage message={error} onRetry={() => setResultsRetryToken((t) => t + 1)} />;
-  if (!results) {
+  if (!results || specSequenceIds === null) {
     return (
       <div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         <BenchmarkMatrixSkeleton message="Loading results..." />
@@ -708,6 +748,22 @@ export function BenchmarkIndex({ benchmark = "" }: BenchmarkIndexProps) {
       onChange: (value) => setPhaseFilter(value),
       disabledReason: singleValueFilterReason(phases.length, false),
     },
+    ...(hasSpecSequenceRows || sequence !== null
+      ? [
+          {
+            id: "sequence-filter",
+            testId: "benchmark-sequence-filter",
+            label: "Sequence",
+            value: sequence ?? "warm",
+            options: [
+              { value: "warm", label: "Warm" },
+              { value: SPEC_SEQUENCE, label: "Spec sequence" },
+            ],
+            onChange: (value: string) => setSequenceFilter(value),
+            disabledReason: null,
+          },
+        ]
+      : []),
     ...(streamCounts.length > 0
       ? [
           {
@@ -846,7 +902,10 @@ export function BenchmarkIndex({ benchmark = "" }: BenchmarkIndexProps) {
               </span>
               <span class="bb-meta-chip">{filteredSummary.query_ids.length} queries</span>
               <span class="bb-meta-chip">SF {filteredSummary.scale_factor}</span>
-              <span class="bb-meta-chip">{formatPhaseWithStreams(effectivePhase, effectiveStreams)}</span>
+              <span class="bb-meta-chip">
+                {formatPhaseWithStreams(effectivePhase, effectiveStreams)}
+                {sequence === SPEC_SEQUENCE ? ` ${SPEC_SEQUENCE_LABEL}` : ""}
+              </span>
               {effectiveWorkloadRevision && <span class="bb-meta-chip">{effectiveWorkloadRevision}</span>}
             </>
           ) : undefined
@@ -988,7 +1047,7 @@ export function BenchmarkIndex({ benchmark = "" }: BenchmarkIndexProps) {
         )}
         <ListTable
           benchmark={benchmark}
-          results={results}
+          results={benchmarkResults}
           scaleFactor={effectiveSf}
           phase={effectivePhase}
           streamCount={effectiveStreams}
