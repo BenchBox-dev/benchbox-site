@@ -1,0 +1,19 @@
+{
+  "acceptance": [
+    "The owner's choice on each of the five points is recorded here",
+    "The post is published under blog/ with its date, and npm run lint:blog passes",
+    "meta_description agrees with the body"
+  ],
+  "context": "Moved here 2026-12-04 from core item site-multi-warehouse-post-correction-20261112 (finished), whose decision gate listed these owner choices.",
+  "description": "## Problem\nThe multi-warehouse post (drafts/benchbox-in-action/drafts/06-platform-specific-optimization-patterns.md) was remeasured and merged to main in #143 (dd66342, 2026-11-20). It stays in drafts/ until the owner's editorial check, as drafts/PUBLICATION_SCHEDULE.md records. Five choices were left to the owner:\n1. The H1 wording.\n2. meta_description says a third pattern is fastest 'on all four engines'; the body says 39 of 40 cases (the exception: DuckDB 2.0.0 at 100K, where n_unique was 16% faster).\n3. The publication date; 'November 20, 2026' is a placeholder.\n4. Length: about 3,900 words against the 1,500-3,000 guideline.\n5. post_number is 7; confirm.\n\n## Change\nApply the owner's choices, move the post to blog/ with its publication date, and keep requires_release: 0.5.1 (already released).\n\n## Guardrails\nAgents change these five only on the owner's instruction. Numbers come from drafts/benchbox-in-action/research/multi-warehouse-patterns-remeasured-2026-11-11.md; do not change a figure without rerunning its measurement.",
+  "sessions": [
+    {
+      "actor": "mcp:omp:joe@joe-mac-mini.local:d32900a2db6cbad6a2ec1da5",
+      "at": "2026-12-04T13:49:28Z",
+      "client": "omp",
+      "op": "create",
+      "op_id": "a144cdce926543648437c421ee427ed8",
+      "session_id": "e48b5e94577a47b8af6f5bb403fe4dd9"
+    }
+  ]
+}

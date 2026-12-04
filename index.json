@@ -593,6 +593,13 @@
       "status": "done",
       "title": "Keep next level with main after each merge to main"
     },
+    "multi-warehouse-post-editorial-check-20261204": {
+      "claim": null,
+      "needs": [],
+      "priority": "medium",
+      "status": "open",
+      "title": "Owner editorial check of the multi-warehouse post before publication"
+    },
     "next-branch-ci-and-alert": {
       "claim": null,
       "needs": [
