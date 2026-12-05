@@ -78,6 +78,7 @@ jobs:
       - run: npx tsc -p docs-contracts
       - run: npm run lint:comments
       - run: npm run lint:guard
+      - run: npm run lint:corpus-readers
       - run: npm run lint:blog
       - run: npm run lint:docs
       - run: npm run bundle:verify -- --offline

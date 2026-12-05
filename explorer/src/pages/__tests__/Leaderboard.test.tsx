@@ -1075,6 +1075,61 @@ describe("Leaderboard", () => {
     expect(new URL((threeStreams as HTMLAnchorElement).href).searchParams.get("phase")).toBe("throughput");
   });
 
+  it("labels and links spec-sequence cohorts apart from warm cohorts", async () => {
+    window.history.replaceState(null, "", "/results/");
+    const cohortRow = (key: string, label: string, resultId: string, platform: string, rank: number) => ({
+      ...COHORT_ROWS[2]!,
+      cohort_key: key,
+      benchmark: "tpch",
+      scale_factor: 1,
+      phase: "power",
+      stream_count: null,
+      cohort_label: label,
+      cohort_href: "/results/tpch/?sf=1&phase=power",
+      platform_count: 2,
+      cohort_ranked_count: 2,
+      platform_id: platform.toLowerCase(),
+      platform,
+      result_id: resultId,
+      rank,
+      metric_value: 100 * rank,
+    });
+    const cohorts = [
+      cohortRow("tpch-sf1-power", "TPC-H SF1 Power", "w-duck", "DuckDB", 1),
+      cohortRow("tpch-sf1-power", "TPC-H SF1 Power", "w-spark", "Spark", 2),
+      cohortRow("tpch-sf1-power-spec-sequence", "TPC-H SF1 Power", "s-duck", "DuckDB", 1),
+      cohortRow("tpch-sf1-power-spec-sequence", "TPC-H SF1 Power", "s-spark", "Spark", 2),
+    ];
+    const results = cohorts.map((row) => ({
+      ...RESULT_ROWS[0]!,
+      result_id: row.result_id,
+      benchmark: "tpch",
+      scale_factor: 1,
+      platform: row.platform,
+      platform_id: row.platform_id,
+      test_type: "power",
+    }));
+    vi.mocked(queryRows).mockImplementation(async (sql: string) => {
+      const q = String(sql).replace(/\s+/g, " ").trim();
+      if (q.includes("FROM bench.results")) return results;
+      if (q.startsWith("SELECT variant_id, variant_label, platform_id, platform, avg_rank, n_cohorts FROM bench.meta_leaderboard")) {
+        return META_LEADERBOARD_ROWS;
+      }
+      if (q.includes("FROM bench.cohort_metadata")) return cohorts;
+      return [];
+    });
+
+    render(<Leaderboard />);
+    await waitFor(() => expect(screen.getByText("Cross-benchmark rankings")).toBeTruthy());
+
+    const grid = screen.getByRole("grid", { name: "Cross-benchmark leaderboard" });
+    const warm = within(grid).getByRole("link", { name: /^TPC-H SF1 Power(?! \(spec sequence\))/ }) as HTMLAnchorElement;
+    const spec = within(grid).getByRole("link", { name: /^TPC-H SF1 Power \(spec sequence\)/ }) as HTMLAnchorElement;
+    expect(new URL(warm.href).searchParams.get("sequence")).toBeNull();
+    expect(new URL(spec.href).searchParams.get("sequence")).toBe("spec-sequence");
+    expect(new URL(spec.href).searchParams.get("phase")).toBe("power");
+  });
+
   it("narrows throughput cohorts to the streams URL value", async () => {
     window.history.replaceState(null, "", "/results/?streams=3");
     const results = [3, 2].flatMap((streams) => [

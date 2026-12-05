@@ -2,9 +2,10 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { buildSectionEntries, indexedResults, sectionEntryHref, type SectionEntry } from "@/lib/corpusSummary";
 import { formatScaleFactor, formatScoreMetric } from "@/lib/metricFormatters";
-import { canonicalBenchmarkSlug, canonicalPhase, formatBenchmarkLabel, formatPhaseWithStreams } from "@/lib/displayLabels";
+import { canonicalBenchmarkSlug, canonicalPhase, formatBenchmarkLabel, formatCohortPhaseLabel } from "@/lib/displayLabels";
 import { formatTimingExclusion, normalizePrimaryMetric, phaseScoreValue, primaryMetricLabel, primaryMetricValue, type PrimaryMetric } from "@/lib/displayEligibility";
 import { getBenchmarkRanking, listResults, type BenchmarkRankingRow, type ResultRow } from "@/lib/duckdbQueries";
+import type { PowerSequence } from "@/lib/powerSequence";
 import { loadCorpusLabels } from "@/lib/corpusLabelQueries";
 import { corpusLabelTexts, type CorpusLabels } from "@/lib/corpusLabels";
 import { resultReceiptHref } from "@/lib/resultLinks";
@@ -120,7 +121,14 @@ export interface PublishedResults extends ResultsSummary {
   receipts: ResultReceipt[];
 }
 
-export type RankingSource = (benchmark: string, scaleFactor: number, phase: string, streamCount: number | null) => Promise<BenchmarkRankingRow[]>;
+export type RankingSource = (
+  benchmark: string,
+  scaleFactor: number,
+  phase: string,
+  streamCount: number | null,
+  sequence?: PowerSequence,
+  workloadRevision?: string | null,
+) => Promise<BenchmarkRankingRow[]>;
 
 export function reasonCounts(reasons: readonly string[]): { reason: string; count: number }[] {
   const counts: Record<string, number> = {};
@@ -149,7 +157,7 @@ function runLine(row: ResultRow, accessedOn: string, corpusLabels: CorpusLabels 
     benchmarkId,
     benchmarkLabel: formatBenchmarkLabel(benchmarkId),
     scale: formatScaleFactor(row.scale_factor),
-    phase: formatPhaseWithStreams(phase, row.stream_count),
+    phase: formatCohortPhaseLabel(phase, row.stream_count, row.workload_revision),
     version: platformVersionDisplay(row).text,
     runDate: row.run_date,
     metricLabel: primaryMetricLabel(metric),
@@ -201,13 +209,27 @@ function byRunOrder(left: RunLine, right: RunLine): number {
   return left.benchmarkLabel.localeCompare(right.benchmarkLabel) || left.scale.localeCompare(right.scale, "en", { numeric: true }) || right.runDate.localeCompare(left.runDate);
 }
 
-function cohortsOf(rows: readonly ResultRow[]): { scaleFactor: number; phase: string; streamCount: number | null }[] {
-  const seen = new Map<string, { scaleFactor: number; phase: string; streamCount: number | null }>();
+function cohortsOf(
+  rows: readonly ResultRow[],
+): { scaleFactor: number; phase: string; streamCount: number | null; workloadRevision: string | null }[] {
+  const seen = new Map<string, { scaleFactor: number; phase: string; streamCount: number | null; workloadRevision: string | null }>();
   for (const row of rows) {
-    const cohort = { scaleFactor: row.scale_factor, phase: canonicalPhase(row.test_type), streamCount: row.stream_count ?? null };
+    const workloadRevision = (row.workload_revision ?? "").trim() || null;
+    const cohort = {
+      scaleFactor: row.scale_factor,
+      phase: canonicalPhase(row.test_type),
+      streamCount: row.stream_count ?? null,
+      workloadRevision,
+    };
     seen.set(JSON.stringify(cohort), cohort);
   }
-  return [...seen.values()].sort((left, right) => left.scaleFactor - right.scaleFactor || left.phase.localeCompare(right.phase) || (left.streamCount ?? 0) - (right.streamCount ?? 0));
+  return [...seen.values()].sort(
+    (left, right) =>
+      left.scaleFactor - right.scaleFactor ||
+      left.phase.localeCompare(right.phase) ||
+      (left.streamCount ?? 0) - (right.streamCount ?? 0) ||
+      (left.workloadRevision ?? "").localeCompare(right.workloadRevision ?? ""),
+  );
 }
 
 export async function buildResultsSummary(
@@ -244,10 +266,12 @@ export async function buildResultsSummary(
     const cohorts: BenchmarkCohort[] = [];
     const excluded: ExcludedRankingLine[] = [];
     for (const cohort of cohortsOf(own)) {
-      const lines = (await ranking(entry.id, cohort.scaleFactor, cohort.phase, cohort.streamCount)).filter((row) => admitted.has(row.result_id));
+      const lines = (
+        await ranking(entry.id, cohort.scaleFactor, cohort.phase, cohort.streamCount, null, cohort.workloadRevision)
+      ).filter((row) => admitted.has(row.result_id));
       if (lines.length === 0) continue;
       const scale = formatScaleFactor(cohort.scaleFactor);
-      const phase = formatPhaseWithStreams(cohort.phase, cohort.streamCount);
+      const phase = formatCohortPhaseLabel(cohort.phase, cohort.streamCount, cohort.workloadRevision);
       const rendered = lines.map((line) => rankingLine(line, admitted.get(line.result_id), snapshot.accessedOn, labels.get(line.result_id)));
       excluded.push(...rendered.filter((line) => line.exclusion !== null).map((line) => ({ ...line, scale, phase })));
       const ranked = rendered.filter((line) => line.exclusion === null);

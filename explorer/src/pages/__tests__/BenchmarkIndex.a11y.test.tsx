@@ -99,6 +99,7 @@ describe("BenchmarkIndex visible disabled reasons accessibility", () => {
     vi.mocked(queryRows).mockImplementation(async (sql: string) => {
       const normalized = String(sql).replace(/\s+/g, " ").trim();
       if (normalized.includes("FROM bench.results")) return [ROW];
+      if (normalized.includes("power_sequence IS NOT NULL")) return [];
       if (normalized.includes("FROM bench.benchmark_rankings")) return [RANKING_ROW];
       if (normalized.startsWith("SELECT benchmark, scale_factor, phase, result_id, platform_id, query_id")) {
         return [CELL_ROW];
