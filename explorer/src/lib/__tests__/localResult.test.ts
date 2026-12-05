@@ -1,12 +1,17 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { siteInputsPath } from "@/test/siteInputs";
 import {
   importLocalResultFile,
   LocalResultImportError,
   MAX_LOCAL_RESULT_BYTES,
   parseLocalResultText,
+  SUPPORTED_RESULT_SCHEMA_VERSIONS,
 } from "@/lib/localResult";
+
+const producerFixtureDir = resolve(import.meta.dirname, "../../../test-fixtures/local-preview");
+const currentResultSchemaVersion: string = JSON.parse(readFileSync(siteInputsPath("doc-contracts.json"), "utf8")).result_schema_version;
 
 function bundle(overrides: Record<string, unknown> = {}) {
   return {
@@ -272,8 +277,56 @@ describe("local result import", () => {
     await expect(infer({ power_test: { status: "NOT_RUN" }, throughput_test: { status: "NOT_RUN" } })).resolves.toBeNull();
   });
 
-  it.each(["2.0", "2.1", "2.2", "2.3", "2.4"])("accepts supported schema %s", async (version) => {
-    await expect(parseLocalResultText(JSON.stringify(bundle({ version })))).resolves.toBeTruthy();
+  it("derives the supported schemas from 2.0 through the core bundle's current minor", () => {
+    const currentMinor = Number(currentResultSchemaVersion.split(".")[1]);
+    expect(currentResultSchemaVersion).toMatch(/^2\.\d+$/);
+    expect(SUPPORTED_RESULT_SCHEMA_VERSIONS).toEqual(
+      Array.from({ length: currentMinor + 1 }, (_, minor) => `2.${minor}`),
+    );
+  });
+
+  it("keeps one producer fixture per supported schema", () => {
+    const fixtureVersions = readdirSync(producerFixtureDir)
+      .map((name) => /^result-schema-(2\.\d+)\.json$/.exec(name)?.[1])
+      .filter((version): version is string => version !== undefined);
+    expect([...fixtureVersions].sort((a, b) => Number(a.slice(2)) - Number(b.slice(2)))).toEqual([
+      ...SUPPORTED_RESULT_SCHEMA_VERSIONS,
+    ]);
+  });
+
+  it.each([...SUPPORTED_RESULT_SCHEMA_VERSIONS])("accepts the producer fixture for schema %s", async (version) => {
+    const text = readFileSync(resolve(producerFixtureDir, `result-schema-${version}.json`), "utf8");
+    const preview = await parseLocalResultText(text, `result-schema-${version}.json`);
+    expect(preview.detail).toMatchObject({
+      benchmark: version === "2.10" ? "tpcdi" : "tpch",
+      platform: "DuckDB",
+      validation_status: "passed",
+    });
+  });
+
+  it("rejects schemas above the core bundle's current minor", async () => {
+    const currentMinor = Number(currentResultSchemaVersion.split(".")[1]);
+    const above = `2.${currentMinor + 1}`;
+    await expect(parseLocalResultText(JSON.stringify(bundle({ version: above })))).rejects.toThrow(
+      `Schema ${above} is not supported`,
+    );
+    await expect(
+      parseLocalResultText(JSON.stringify(bundle({ result_schema_version: above, version: above }))),
+    ).rejects.toThrow(`Schema ${above} is not supported`);
+  });
+
+  it.each(["2.x", "2", "2.", "2.01", "2.1.0", "2.-1", "3.0", "1.2", ""])(
+    "rejects malformed or foreign schema %j",
+    async (version) => {
+      await expect(parseLocalResultText(JSON.stringify(bundle({ version })))).rejects.toBeInstanceOf(
+        LocalResultImportError,
+      );
+    },
+  );
+
+  it("lists the derived versions in the unsupported-schema message", async () => {
+    const message = `Local preview accepts BenchBox result schemas ${SUPPORTED_RESULT_SCHEMA_VERSIONS.slice(0, -1).join(", ")}, and ${SUPPORTED_RESULT_SCHEMA_VERSIONS.at(-1)}.`;
+    await expect(parseLocalResultText(JSON.stringify(bundle({ version: "3.0" })))).rejects.toThrow(message);
   });
 
   it("accepts the oldest schema_version key", async () => {
@@ -285,6 +338,11 @@ describe("local result import", () => {
     const text = JSON.stringify(
       bundle({ result_schema_version: "2.2", version: "2.0", schema_version: "2.0" }),
     );
+    await expect(parseLocalResultText(text)).rejects.toThrow("must match");
+  });
+
+  it("rejects a result_schema_version that disagrees with version even when both are supported", async () => {
+    const text = JSON.stringify(bundle({ result_schema_version: "2.4", version: "2.3" }));
     await expect(parseLocalResultText(text)).rejects.toThrow("must match");
   });
 

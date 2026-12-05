@@ -1,5 +1,6 @@
 import { canonicalPhase } from "@/lib/displayLabels";
 import { fmtGeomean, fmtScoreCompact } from "@/utils";
+import { TPC_DI_METRIC_NAME } from "@/lib/tpcDi";
 import type {
   BenchmarkSummary,
   DetailResult,
@@ -12,10 +13,10 @@ import type {
 export type EligibilityRow = DetailResult | PlatformRow | MetaCohortPlatform;
 export type PrimaryMetricRow = Pick<
   PlatformRow,
-  "power_score" | "throughput_at_size" | "qphh_at_size" | "qphds_at_size" | "display_geomean_ms"
+  "power_score" | "throughput_at_size" | "qphh_at_size" | "qphds_at_size" | "tpc_di_rps" | "display_geomean_ms"
 >;
 export type CompositeMetric = "qphh_at_size" | "qphds_at_size";
-export type ScoreMetric = "power_score" | "throughput_at_size" | CompositeMetric;
+export type ScoreMetric = "power_score" | "throughput_at_size" | "tpc_di_rps" | CompositeMetric;
 export type PrimaryMetric = ScoreMetric | "display_geomean_ms";
 export type ChartDatasetEligibilityClass =
   | "display_safe"
@@ -218,6 +219,7 @@ export function normalizePrimaryMetric(metric: string | null | undefined): Prima
   if (
     metric === "power_score" ||
     metric === "throughput_at_size" ||
+    metric === "tpc_di_rps" ||
     metric === "qphh_at_size" ||
     metric === "qphds_at_size"
   ) {
@@ -256,6 +258,8 @@ export function primaryMetricLabel(metric: PrimaryMetric): string {
       return "QphH@Size";
     case "qphds_at_size":
       return "QphDS@SF";
+    case "tpc_di_rps":
+      return TPC_DI_METRIC_NAME;
     case "display_geomean_ms":
       return "Geomean query time";
   }
@@ -272,11 +276,12 @@ export function phaseScoreValue(row: {
   throughput_at_size?: number | null;
   qphh_at_size?: number | null;
   qphds_at_size?: number | null;
+  tpc_di_rps?: number | null;
 }): number | null {
   const phase = canonicalPhase(row.phase ?? row.test_type);
   if (phase === "throughput") return row.throughput_at_size ?? null;
   if (phase === "combined") return row.qphh_at_size ?? row.qphds_at_size ?? null;
-  return row.power_score;
+  return row.power_score ?? row.tpc_di_rps ?? null;
 }
 
 export function primaryMetricValue(row: PrimaryMetricRow, metric: PrimaryMetric): number | null {
@@ -289,6 +294,8 @@ export function primaryMetricValue(row: PrimaryMetricRow, metric: PrimaryMetric)
       return row.qphh_at_size ?? null;
     case "qphds_at_size":
       return row.qphds_at_size ?? null;
+    case "tpc_di_rps":
+      return row.tpc_di_rps ?? null;
     case "display_geomean_ms":
       return row.display_geomean_ms;
   }

@@ -125,7 +125,7 @@ gives the class table.
 | 4 (a bundle below SF 1 is read as subscale whatever class it records) | Extended | Every class is derived from the facts in the file, not only the subscale class, with the same benchmark-id normalization. |
 | 5 (recorded value used only within 5% of the recomputed value) | Superseded | The score is recomputed from timings for every lane. A recorded Power@Size is not an input. |
 | 6 (derive Power@Size from timings for suppressed bundles) | Extended | Derivation from timings applies to every lane, not only to suppressed subscale bundles. |
-| 7 (labels) | Extended | Every ranked TPC row carries "Derived from TPC-H, not an official TPC result" (or TPC-DS) and the class in plain words, such as "Power test only", "Throughput test only" or "Scale below the TPC minimum". The subscale label and cohort header stay. |
+| 7 (labels) | Extended | Every ranked TPC row carries "Derived from TPC-H, not an official TPC result" (or TPC-DS) and the class in plain words, such as "Power test only", "Throughput test only" or "Subscale". The subscale label and cohort header stay. |
 
 Ranked results at a standard scale:
 

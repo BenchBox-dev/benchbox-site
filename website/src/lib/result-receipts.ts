@@ -77,7 +77,7 @@ export function buildReceipt(
   wide: ResultDetailMetricsRow,
   primaryMetric: PrimaryMetric,
   snapshot: ReceiptSnapshot,
-  hardware: HardwareFields = {},
+  hardware: HardwareFields & { tpc_di_rps?: number | null } = {},
   corpusLabels?: CorpusLabels,
 ): ResultReceipt {
   const detail = detailResultFromWideRow(wide, [], []);
@@ -89,7 +89,7 @@ export function buildReceipt(
   const platformWithVersion = version === null ? detail.platform : `${detail.platform} ${version}`;
   const runDate = formatRunDate(detail.run_date);
   const metric = normalizePrimaryMetric(primaryMetric);
-  const embedded = presentEmbedResult(detail.result_id, wide, metric, corpusLabels);
+  const embedded = presentEmbedResult(detail.result_id, wide, metric, corpusLabels, hardware.tpc_di_rps ?? null);
   if (embedded.state !== "published") throw new Error(`result ${detail.result_id} is not published, so it cannot get a permalink page`);
   const facts = embedFacts(embedded);
   const metricValue = facts.metric.text;

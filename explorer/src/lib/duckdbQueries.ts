@@ -3,6 +3,7 @@ import { isSpecSequenceCohortKey, withSpecSequenceLabel, type PowerSequence } fr
 import type { BuiltQuery } from "@/lib/queryFilters";
 import { canonicalPhaseSql, type FacetWhereClause } from "@/lib/facetModel";
 import { canonicalBenchmarkSlug } from "@/lib/displayLabels";
+import { isTpcDiBenchmark } from "@/lib/tpcDi";
 import { isCompositeMetric, normalizePrimaryMetric, type PrimaryMetric } from "@/lib/displayEligibility";
 import { parseJsonColumn } from "@/lib/combinedDisclosure";
 import { HARDWARE_COLUMN_NAMES, type HardwareFields } from "@/lib/hardwareClass";
@@ -122,6 +123,7 @@ export interface ResultRow extends CostDeploymentFields, HardwareFields {
   throughput_at_size?: number | null;
   qphh_at_size?: number | null;
   qphds_at_size?: number | null;
+  tpc_di_rps?: number | null;
   stream_count?: number | null;
   workload_revision?: string | null;
   total_duration_s: number;
@@ -263,6 +265,7 @@ export interface BenchmarkRankingRow extends CostDeploymentFields {
   throughput_at_size: number | null;
   qphh_at_size?: number | null;
   qphds_at_size?: number | null;
+  tpc_di_rps?: number | null;
   load_scope?: string | null;
   transactional_steps?: string | null;
   stream_count: number | null;
@@ -780,7 +783,12 @@ export async function listResults(
   });
   return memoizedSnapshotQuery(
     `rows:list-results\u0000${build({ combined: false, workloadRevision: false, hardware: false }).sql}\u0000${JSON.stringify(where.params)}`,
-    () => queryWithOptionalColumns<ResultRow>({ combined: true, workloadRevision: true, hardware: true }, build),
+    async () => {
+      const rows = await queryWithOptionalColumns<ResultRow>({ combined: true, workloadRevision: true, hardware: true }, build);
+      if (!rows.some((row) => isTpcDiBenchmark(row.benchmark))) return rows;
+      const scores = await getTpcDiScores();
+      return rows.map((row) => (isTpcDiBenchmark(row.benchmark) ? { ...row, tpc_di_rps: scores.get(row.result_id) ?? null } : row));
+    },
     { cacheResult: (rows) => rows.length > 0 },
   );
 }
@@ -952,7 +960,7 @@ export interface TranslatorIdentity {
   translator_version_source: TranslatorVersionSource | null;
 }
 
-export type ResultSupplement = TranslatorIdentity & CombinedCohortFields & HardwareFields;
+export type ResultSupplement = TranslatorIdentity & CombinedCohortFields & HardwareFields & { tpc_di_rps: number | null };
 
 const NO_RESULT_SUPPLEMENT: ResultSupplement = {
   translator_version: null,
@@ -962,6 +970,7 @@ const NO_RESULT_SUPPLEMENT: ResultSupplement = {
   qphds_at_size: null,
   load_scope: null,
   transactional_steps: null,
+  tpc_di_rps: null,
   hardware_class: null,
   hardware_score: null,
   hardware_basis: null,
@@ -1002,6 +1011,7 @@ export async function getResultSupplement(resultId: string): Promise<ResultSuppl
     translator_version_source:
       source !== null && TRANSLATOR_VERSION_SOURCES.includes(source) ? (source as TranslatorVersionSource) : null,
     ...combinedFieldsFromRow(row),
+    tpc_di_rps: isTpcDiBenchmark(textOrNull(row.benchmark)) ? ((await getTpcDiScores()).get(resultId) ?? null) : null,
     hardware_class: textOrNull(row.hardware_class),
     hardware_score: numberOrNull(row.hardware_score),
     hardware_basis: textOrNull(row.hardware_basis),
@@ -1140,6 +1150,24 @@ export function detailResultFromWideRow(
     statement_overhead_median_ms: wide.statement_overhead_median_ms,
     link_status: wide.link_status,
   };
+}
+
+function isMissingLaneScoreTableError(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error);
+  return /Catalog Error/i.test(message) && message.includes("result_lane_scores");
+}
+
+export async function getTpcDiScores(): Promise<ReadonlyMap<string, number>> {
+  let rows: { result_id: string; score: number | null }[];
+  try {
+    rows = await memoizedSnapshotQueryRows<{ result_id: string; score: number | null }>("tpc-di-lane-scores", {
+      sql: "SELECT result_id, score FROM bench.result_lane_scores WHERE score_source = 'tpc_di_rps' AND score IS NOT NULL",
+    });
+  } catch (error) {
+    if (isMissingLaneScoreTableError(error)) return new Map();
+    throw error;
+  }
+  return new Map(rows.map((row) => [String(row.result_id), Number(row.score)]));
 }
 
 export async function getDetailResult(resultId: string): Promise<DetailResult | null> {
@@ -1340,6 +1368,7 @@ async function loadBenchmarkSummaryFromDuckDB(
     getBenchmarkMatrixCells(benchmark, scaleFactor, phase, streamCount, sequence, workloadRevision),
   ]);
   if (rankingRows.length === 0) return null;
+  const tpcDiScores = isTpcDiBenchmark(benchmark) ? await getTpcDiScores() : null;
 
   const phaseDurationsByResult = await getResultPhaseDurations(rankingRows.map((r) => r.result_id));
 
@@ -1404,6 +1433,7 @@ async function loadBenchmarkSummaryFromDuckDB(
       power_score: row.power_score,
       power_score_source: row.power_score_source ?? null,
       throughput_at_size: row.throughput_at_size,
+      tpc_di_rps: tpcDiScores?.get(row.result_id) ?? null,
       ...combinedFieldsFromRow(row as unknown as Record<string, unknown>),
       display_geomean_ms: row.display_geomean_ms,
       sample_geomean_ms: row.sample_geomean_ms,
@@ -1457,7 +1487,12 @@ async function loadBenchmarkSummaryFromDuckDB(
 export async function getPlatformIndexRows(platformId?: string): Promise<PlatformIndexRowRow[]> {
   return memoizedSnapshotQuery(
     `platform-index:${platformId ?? "*"}`,
-    () => loadPlatformIndexRows(platformId),
+    async () => {
+      const rows = await loadPlatformIndexRows(platformId);
+      if (!rows.some((row) => isTpcDiBenchmark(row.benchmark))) return rows;
+      const scores = await getTpcDiScores();
+      return rows.map((row) => (isTpcDiBenchmark(row.benchmark) ? { ...row, tpc_di_rps: scores.get(row.result_id) ?? null } : row));
+    },
     { cacheResult: hasPlatformIndexData },
   );
 }

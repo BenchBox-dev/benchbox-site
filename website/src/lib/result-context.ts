@@ -60,6 +60,14 @@ const SCORE_DEFINITIONS: Record<PrimaryMetric, ScoreDefinition> = {
     meaning: "QphDS@SF: scale factor × queries run across all streams, divided by the fourth root of the power, throughput, data maintenance and load times, from a full-specification TPC-DS run.",
     href: `${METHODOLOGY_PATH}#when-two-results-are-comparable`,
   },
+  tpc_di_rps: {
+    metric: "tpc_di_rps",
+    label: "TPC_DI_RPS",
+    unit: "rows per second",
+    direction: "higher is better",
+    meaning: "TPC_DI_RPS: the square root of the historical load rate (TH) times the lower of the two incremental update rates (TI1 and TI2), rounded down to a whole number, from a TPC-DI run. A derived result, not an audited TPC result.",
+    href: `${METHODOLOGY_PATH}#ranking-and-labels`,
+  },
   display_geomean_ms: {
     metric: "display_geomean_ms",
     label: "Geomean query time",

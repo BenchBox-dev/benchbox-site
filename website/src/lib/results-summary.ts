@@ -5,6 +5,7 @@ import { formatScaleFactor, formatScoreMetric } from "@/lib/metricFormatters";
 import { canonicalBenchmarkSlug, canonicalPhase, formatBenchmarkLabel, formatCohortPhaseLabel } from "@/lib/displayLabels";
 import { formatTimingExclusion, normalizePrimaryMetric, phaseScoreValue, primaryMetricLabel, primaryMetricValue, type PrimaryMetric } from "@/lib/displayEligibility";
 import { getBenchmarkRanking, listResults, type BenchmarkRankingRow, type ResultRow } from "@/lib/duckdbQueries";
+import { isTpcDiBenchmark } from "@/lib/tpcDi";
 import type { PowerSequence } from "@/lib/powerSequence";
 import { loadCorpusLabels } from "@/lib/corpusLabelQueries";
 import { corpusLabelTexts, type CorpusLabels } from "@/lib/corpusLabels";
@@ -148,7 +149,7 @@ function labelFields(labels: CorpusLabels | undefined): { corpusLabels?: readonl
 
 function runLine(row: ResultRow, accessedOn: string, corpusLabels: CorpusLabels | undefined): RunLine {
   const phase = canonicalPhase(row.test_type);
-  const metric = phase === "throughput" ? "throughput_at_size" : "power_score";
+  const metric: PrimaryMetric = isTpcDiBenchmark(row.benchmark) ? "tpc_di_rps" : phase === "throughput" ? "throughput_at_size" : "power_score";
   const benchmarkId = canonicalBenchmarkSlug(row.benchmark);
   return {
     ...runContext(row),
@@ -173,7 +174,7 @@ function runLine(row: ResultRow, accessedOn: string, corpusLabels: CorpusLabels 
 
 function rankingLine(row: BenchmarkRankingRow, context: ResultRow | undefined, accessedOn: string, corpusLabels: CorpusLabels | undefined): RankingLine {
   const metric = normalizePrimaryMetric(row.primary_metric);
-  const value = primaryMetricValue(row, metric);
+  const value = primaryMetricValue({ ...row, tpc_di_rps: context?.tpc_di_rps ?? null }, metric);
   return {
     ...runContext({ ...row, ...context, trust_label: row.trust_label, tuning_mode: context ? context.tuning_mode : row.tuning_mode }),
     metric,

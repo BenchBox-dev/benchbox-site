@@ -180,9 +180,11 @@ A result with no timed phase, such as a load-only run, is not a result. Results 
 
 Every ranked TPC row carries the wording "Derived from TPC-H, not an official TPC result" (or TPC-DS) and the class in plain words, for example "Power test only" or "Throughput test only". The wording also applies to TPC-H Skew, TPC-Havoc, Data Vault and TPC-DS OBT. A result with no per-query row-count evidence stays ranked and is labelled "Row counts not checked". A run with fewer than three measured iterations stays ranked and is labelled "single iteration".
 
-Subscale results stay ranked by Power@Size in their own cohort and carry the label "Scale below the TPC minimum" alongside the derived wording ([Subscale ranking policy](../development/adr/adr-subscale-tpc-ranking-policy.md)).
+Subscale results stay ranked by Power@Size in their own cohort and carry the label "Subscale" alongside the derived wording ([Subscale ranking policy](../development/adr/adr-subscale-tpc-ranking-policy.md)).
 
 "Open local result" in the Explorer shows what the file records, marked "as recorded by the BenchBox version that wrote it, not checked".
+
+The Explorer shows a TPC-DI result with `TPC_DI_RPS` as its primary figure and the three phase throughput rates (`th` for the historical load, `ti1` and `ti2` for the two incremental updates). It carries the label "Derived from TPC-DI. Not an audited TPC result; not comparable to TPC Benchmark Results." and is never shown as official. A result recorded below scale factor 3 also carries the label "Subscale", as TPC-H and TPC-DS results below scale factor 1 do. "Open local result" accepts every result schema from 2.0 through the version declared by the core bundle the Explorer is built from, and refuses any other version or a file whose `result_schema_version` and `version` disagree.
 
 <span id="provisional-policy"></span>
 

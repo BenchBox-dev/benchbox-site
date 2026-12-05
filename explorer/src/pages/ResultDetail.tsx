@@ -47,6 +47,9 @@ import { PageHeader } from "@/components/PageHeader";
 import { useLocalResultState } from "@/lib/localResultState";
 import { LocalResultPicker } from "@/components/LocalResultPicker";
 import { isDerivedPowerScore } from "@/lib/powerScoreSource";
+import { TpcDiSummary } from "@/components/TpcDiSummary";
+import { corpusLabelTexts } from "@/lib/corpusLabels";
+import { TPC_DI_RESULT_LABEL, isTpcDiBenchmark } from "@/lib/tpcDi";
 
 interface ResultDetailProps extends RoutableProps {
   resultId?: string;
@@ -394,6 +397,13 @@ export function ResultDetail({ resultId = "", source = "public" }: ResultDetailP
           </ul>
         )}
       </section>
+
+      {isTpcDiBenchmark(detail.benchmark) && (
+        <TpcDiSummary
+          detail={detail}
+          showDerivedLabel={!corpusLabelTexts(corpusLabels.labels.get(detail.result_id)).includes(TPC_DI_RESULT_LABEL)}
+        />
+      )}
 
       <div class="space-y-6">
           {hasTimings && (
