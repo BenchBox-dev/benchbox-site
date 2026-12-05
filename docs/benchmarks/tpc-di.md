@@ -9,7 +9,7 @@ tags: [intermediate, concept, tpc-di]
 # TPC-DI Benchmark
 
 > [!IMPORTANT]
-> TPC-DI in BenchBox is being reworked. Earlier results were withdrawn because they did not measure the TPC-DI workload.
+> TPC-DI in BenchBox is being reworked. Earlier results were withdrawn because they did not measure the TPC-DI workload. The reworked ETL runs on DuckDB only, as an experimental benchmark that reports `TPC_DI_RPS`; its results are stored but not ranked. The rest of this page has not been updated for the rework yet.
 
 > **CLI name:** `tpcdi` - use `benchbox run --benchmark tpcdi`
 
