@@ -9,7 +9,7 @@ tags: [intermediate, concept, tpc-di]
 # TPC-DI Benchmark
 
 > [!IMPORTANT]
-> TPC-DI in BenchBox is being reworked. Earlier results were withdrawn because they did not measure the TPC-DI workload.
+> TPC-DI in BenchBox was reworked and reopened on DuckDB only, as an experimental benchmark. A run needs scale factor 3 or more (the standard scale factors are 3, 5, 10 and 100) and reports `TPC_DI_RPS` when its audit passes, with the audit evidence in the result. The local results database stores TPC-DI results without ranking them; published results are ranked by `TPC_DI_RPS` at scale factors 3 and 5. Earlier results were withdrawn because they did not measure the TPC-DI workload. The rest of this page has not been updated for the rework yet.
 
 > **CLI name:** `tpcdi` - use `benchbox run --benchmark tpcdi`
 
@@ -339,40 +339,20 @@ This is a simplified example of the transformation logic for SCD Type 2 processi
 
 ## Configuration Options
 
-### CLI Options (`--benchmark-option`)
-
-Configure TPC-DI via `--benchmark-option KEY=VALUE`:
-
-| Option | Default | Description |
-|--------|---------|-------------|
-| `enable_parallel` | `false` | Enable parallel processing for ETL (`true`/`false`) |
-| `max_workers` | - | Maximum number of parallel workers |
-
-Accepts hyphenated aliases (e.g. `enable-parallel`, `max-workers`).
+### Running TPC-DI
 
 ```bash
-benchbox run --platform duckdb --benchmark tpcdi --scale 1 \
-  --benchmark-option enable_parallel=true \
-  --benchmark-option max_workers=4
+benchbox run --platform duckdb --benchmark tpcdi --scale 3
 ```
 
-This enables parallel ETL with 4 workers.
+The run is refused on any platform other than DuckDB and below scale factor 3.
 
 ### Scale Factor Guidelines
 
-| Scale Factor | Generated Data Size | ETL Complexity | Use Case |
-|-------------|---------------------|----------------|----------|
-| 0.01 | ~1 MB (estimate) | Simple | Development, unit testing |
-| 0.1 | ~8 MB (estimate) | Simple | Integration testing |
-| 1.0 | ~76 MB | Standard | Standard benchmark |
-| 10.0 | ~760 MB (estimate) | Complex | Stress testing |
-| 30.0+ | ~2.3+ GB (estimate) | Production-like | Enterprise simulation |
-
-The 1.0 size is measured: 76,020,843 bytes of uncompressed generated files. The other sizes are estimates that scale
-it in proportion and have not been measured. DimDate, DimTime, the reference tables and, below scale factor 2,
-DimBroker do not grow with the scale factor, so the real size at 0.01 and 0.1 is larger than the estimate. The
-standard scale factors for TPC-DI are 0.01, 0.1, 1 and 10. Other values, such as 30, run with a note that their
-results are not comparable with published results; see [Scale factors](index.md#scale-factors).
+The standard scale factors for TPC-DI are 3, 5, 10 and 100; 5 is the default. Results at 3 and 5 are ranked by
+`TPC_DI_RPS`; results at 10 and 100 are published without a rank. Results at other whole scale factors of 3 or more
+are published as non-standard, also without a rank. Generated data sizes for the reworked generator are not
+documented yet.
 
 ### ETL Configuration
 
