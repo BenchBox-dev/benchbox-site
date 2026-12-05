@@ -1,18 +1,11 @@
 import type { DetailResult, Environment, QueryDisplayTiming, QueryTiming } from "@/types";
 import { canonicalPhase } from "@/lib/displayLabels";
 import type { PrimaryMetric } from "@/lib/displayEligibility";
-import { result_schema_version as currentResultSchemaVersion } from "../../../release-pin/doc-contracts.json";
+import { isTpcDiBenchmark, tpcDiMetricsFromSummary } from "@/lib/tpcDi";
 
 export const MAX_LOCAL_RESULT_BYTES = 10 * 1024 * 1024;
 
-
-function supportedSchemaVersions(current: string): string[] {
-  const match = /^2\.(0|[1-9]\d*)$/.exec(current);
-  if (!match) throw new Error(`Pinned result schema version ${JSON.stringify(current)} is not a 2.x version.`);
-  return Array.from({ length: Number(match[1]) + 1 }, (_, minor) => `2.${minor}`);
-}
-
-export const SUPPORTED_RESULT_SCHEMA_VERSIONS: readonly string[] = supportedSchemaVersions(currentResultSchemaVersion);
+export const SUPPORTED_RESULT_SCHEMA_VERSIONS: readonly string[] = __RESULT_SCHEMA_VERSIONS__;
 const SUPPORTED_SCHEMA_VERSIONS = new Set(SUPPORTED_RESULT_SCHEMA_VERSIONS);
 
 function describeSupportedVersions(versions: readonly string[]): string {
@@ -140,6 +133,7 @@ export async function parseLocalResultText(text: string, fileName = "local-resul
   const logicalQueryCount = inferLogicalQueryCount(bundle, benchmarkId, displayTimings);
   const eligibility = timingEligibility(displayTimings, logicalQueryCount);
   const powerScore = firstFiniteNumber(objectValue(summary, "tpc_metrics"), ["power_at_size"]);
+  const tpcDi = isTpcDiBenchmark(benchmarkId) ? tpcDiMetricsFromSummary(objectValue(summary, "tpc_metrics")) : null;
   const phase = testType(bundle, benchmark);
   const throughputScore = throughputPhaseClean(bundle)
     ? firstFiniteNumber(objectValue(summary, "tpc_metrics"), ["throughput_at_size"])
@@ -177,6 +171,8 @@ export async function parseLocalResultText(text: string, fileName = "local-resul
     ),
     power_score: powerScore,
     throughput_at_size: throughputScore,
+    tpc_di_rps: tpcDi?.tpc_di_rps ?? null,
+    tpc_di_phase_rates: tpcDi === null ? null : { th: tpcDi.th, ti1: tpcDi.ti1, ti2: tpcDi.ti2 },
     stream_count: streamCount,
     has_display_timing: eligibility.validQueryCount > 0,
     logical_query_count: logicalQueryCount,
@@ -226,7 +222,7 @@ export async function parseLocalResultText(text: string, fileName = "local-resul
   return {
     detail,
     fileName,
-    primaryMetric: localPrimaryMetric(benchmarkId, phase, powerScore),
+    primaryMetric: localPrimaryMetric(benchmarkId, phase, powerScore, tpcDi?.tpc_di_rps ?? null),
   };
 }
 
@@ -611,7 +607,13 @@ function isEmptyEvidence(value: unknown): boolean {
   return !value;
 }
 
-function localPrimaryMetric(benchmarkId: string, phase: string | null, powerScore: number | null): LocalPrimaryMetric {
+function localPrimaryMetric(
+  benchmarkId: string,
+  phase: string | null,
+  powerScore: number | null,
+  tpcDiScore: number | null,
+): LocalPrimaryMetric {
+  if (isTpcDiBenchmark(benchmarkId)) return tpcDiScore !== null ? "tpc_di_rps" : "display_geomean_ms";
   if (benchmarkId !== "tpch" && benchmarkId !== "tpcds") return "display_geomean_ms";
   if (phase !== null && canonicalPhase(phase) === "throughput") return "throughput_at_size";
   return powerScore !== null ? "power_score" : "display_geomean_ms";

@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { result_schema_version as pinnedResultSchemaVersion } from "../../../../release-pin/doc-contracts.json";
+import { siteInputsPath } from "@/test/siteInputs";
 import {
   importLocalResultFile,
   LocalResultImportError,
@@ -11,6 +11,7 @@ import {
 } from "@/lib/localResult";
 
 const producerFixtureDir = resolve(import.meta.dirname, "../../../test-fixtures/local-preview");
+const currentResultSchemaVersion: string = JSON.parse(readFileSync(siteInputsPath("doc-contracts.json"), "utf8")).result_schema_version;
 
 function bundle(overrides: Record<string, unknown> = {}) {
   return {
@@ -276,9 +277,9 @@ describe("local result import", () => {
     await expect(infer({ power_test: { status: "NOT_RUN" }, throughput_test: { status: "NOT_RUN" } })).resolves.toBeNull();
   });
 
-  it("derives the supported schemas from 2.0 through the pinned current minor", () => {
-    const currentMinor = Number(pinnedResultSchemaVersion.split(".")[1]);
-    expect(pinnedResultSchemaVersion).toMatch(/^2\.\d+$/);
+  it("derives the supported schemas from 2.0 through the core bundle's current minor", () => {
+    const currentMinor = Number(currentResultSchemaVersion.split(".")[1]);
+    expect(currentResultSchemaVersion).toMatch(/^2\.\d+$/);
     expect(SUPPORTED_RESULT_SCHEMA_VERSIONS).toEqual(
       Array.from({ length: currentMinor + 1 }, (_, minor) => `2.${minor}`),
     );
@@ -296,11 +297,15 @@ describe("local result import", () => {
   it.each([...SUPPORTED_RESULT_SCHEMA_VERSIONS])("accepts the producer fixture for schema %s", async (version) => {
     const text = readFileSync(resolve(producerFixtureDir, `result-schema-${version}.json`), "utf8");
     const preview = await parseLocalResultText(text, `result-schema-${version}.json`);
-    expect(preview.detail).toMatchObject({ benchmark: "tpch", platform: "DuckDB", validation_status: "passed" });
+    expect(preview.detail).toMatchObject({
+      benchmark: version === "2.10" ? "tpcdi" : "tpch",
+      platform: "DuckDB",
+      validation_status: "passed",
+    });
   });
 
-  it("rejects schemas above the pinned current minor", async () => {
-    const currentMinor = Number(pinnedResultSchemaVersion.split(".")[1]);
+  it("rejects schemas above the core bundle's current minor", async () => {
+    const currentMinor = Number(currentResultSchemaVersion.split(".")[1]);
     const above = `2.${currentMinor + 1}`;
     await expect(parseLocalResultText(JSON.stringify(bundle({ version: above })))).rejects.toThrow(
       `Schema ${above} is not supported`,

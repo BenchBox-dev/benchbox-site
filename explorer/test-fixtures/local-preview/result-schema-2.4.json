@@ -7,7 +7,9 @@
     "total_duration_ms": 1732,
     "query_time_ms": 456,
     "iterations": 3,
-    "streams": 4
+    "streams": 4,
+    "timing_method": 1,
+    "net_estimate_status": "embedded"
   },
   "benchmark": {
     "id": "tpch",

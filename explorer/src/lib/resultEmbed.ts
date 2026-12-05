@@ -8,7 +8,14 @@ import {
   primaryMetricLabel,
   type PrimaryMetric,
 } from "@/lib/displayEligibility";
-import { detailResultFromWideRow, getPrimaryMetricForBenchmark, getResultDetailMetrics, type ResultDetailMetricsRow } from "@/lib/duckdbQueries";
+import {
+  detailResultFromWideRow,
+  getPrimaryMetricForBenchmark,
+  getResultDetailMetrics,
+  getTpcDiScores,
+  type ResultDetailMetricsRow,
+} from "@/lib/duckdbQueries";
+import { isTpcDiBenchmark } from "@/lib/tpcDi";
 import { loadCorpusLabels } from "@/lib/corpusLabelQueries";
 import { corpusLabelTexts, type CorpusLabels } from "@/lib/corpusLabels";
 import { formatScaleFactor } from "@/lib/metricFormatters";
@@ -59,10 +66,11 @@ export function presentEmbedResult(
   row: ResultDetailMetricsRow | null,
   primaryMetric: PrimaryMetric,
   corpusLabels?: CorpusLabels,
+  tpcDiRps: number | null = null,
 ): EmbedResult {
   if (row === null) return { state: "withdrawn", resultId, cause: "absent" };
   if (!isPublishedVisibility(row.visibility)) return { state: "withdrawn", resultId, cause: "not-public" };
-  const detail = detailResultFromWideRow(row, [], []);
+  const detail = { ...detailResultFromWideRow(row, [], []), tpc_di_rps: tpcDiRps };
   const labelTexts = corpusLabelTexts(corpusLabels);
   const ranked = isRankable(detail);
   return {
@@ -92,7 +100,8 @@ export async function loadEmbedResult(resultId: string): Promise<EmbedResult> {
   if (row === null) return presentEmbedResult(resultId, null, "display_geomean_ms");
   const primaryMetric = await getPrimaryMetricForBenchmark(row.benchmark, canonicalPhase(row.test_type));
   const labels = (await loadCorpusLabels()).get(resultId);
-  return presentEmbedResult(resultId, row, primaryMetric, labels);
+  const tpcDiRps = isTpcDiBenchmark(row.benchmark) ? ((await getTpcDiScores()).get(resultId) ?? null) : null;
+  return presentEmbedResult(resultId, row, primaryMetric, labels, tpcDiRps);
 }
 
 export async function loadEmbedResults(resultIds: readonly string[]): Promise<EmbedResult[]> {
