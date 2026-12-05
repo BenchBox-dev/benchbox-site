@@ -351,7 +351,8 @@ The run is refused on any platform other than DuckDB and below scale factor 3.
 
 The standard scale factors for TPC-DI are 3, 5, 10 and 100; 5 is the default. Results at 3 and 5 are ranked by
 `TPC_DI_RPS`; results at 10 and 100 are published without a rank. Results at other whole scale factors of 3 or more
-are published as non-standard. Generated data sizes for the reworked generator are not documented yet.
+are published as non-standard, also without a rank. Generated data sizes for the reworked generator are not
+documented yet.
 
 ### ETL Configuration
 
