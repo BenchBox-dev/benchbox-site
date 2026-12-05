@@ -180,7 +180,7 @@ A result with no timed phase, such as a load-only run, is not a result. Results 
 
 Every ranked TPC row carries the wording "Derived from TPC-H, not an official TPC result" (or TPC-DS) and the class in plain words, for example "Power test only" or "Throughput test only". The wording also applies to TPC-H Skew, TPC-Havoc, Data Vault and TPC-DS OBT. A result with no per-query row-count evidence stays ranked and is labelled "Row counts not checked". A run with fewer than three measured iterations stays ranked and is labelled "single iteration".
 
-Subscale results stay ranked by Power@Size in their own cohort and carry the label "Scale below the TPC minimum" alongside the derived wording ([Subscale ranking policy](../development/adr/adr-subscale-tpc-ranking-policy.md)).
+Subscale results stay ranked by Power@Size in their own cohort and carry the label "Subscale" alongside the derived wording ([Subscale ranking policy](../development/adr/adr-subscale-tpc-ranking-policy.md)).
 
 "Open local result" in the Explorer shows what the file records, marked "as recorded by the BenchBox version that wrote it, not checked".
 
