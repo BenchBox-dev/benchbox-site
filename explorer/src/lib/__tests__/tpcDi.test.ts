@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
-  SCALE_BELOW_TPC_MINIMUM_LABEL,
+  SUBSCALE_LABEL,
   TPC_DI_RESULT_LABEL,
   isTpcDiBenchmark,
   scaleBelowTpcMinimumLabels,
@@ -53,8 +53,8 @@ describe("TPC-DI benchmark detection and the subscale label", () => {
     expect(isTpcDiBenchmark(id)).toBe(false);
   });
 
-  it.each([0.01, 0.1, 1, 2.9])("labels scale %s as below the TPC minimum", (scale) => {
-    expect(scaleBelowTpcMinimumLabels("tpcdi", scale)).toEqual([SCALE_BELOW_TPC_MINIMUM_LABEL]);
+  it.each([0.01, 0.1, 1, 2.9])("labels scale %s as as subscale", (scale) => {
+    expect(scaleBelowTpcMinimumLabels("tpcdi", scale)).toEqual([SUBSCALE_LABEL]);
   });
 
   it.each([3, 5, 10, 100])("does not label scale %s", (scale) => {

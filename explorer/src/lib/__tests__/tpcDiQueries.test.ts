@@ -7,6 +7,7 @@ vi.mock("@/db", () => ({
 import { queryRows } from "@/db";
 import {
   clearDuckdbQueryCachesForTests,
+  getPlatformIndexRows,
   getPrimaryMetricForBenchmark,
   getTpcDiScores,
   listResults,
@@ -75,6 +76,21 @@ describe("result lists", () => {
     const [row] = await listResults();
     expect(row?.tpc_di_rps).toBeNull();
     expect(phaseScoreValue({ ...row!, power_score: null })).toBeNull();
+  });
+});
+
+describe("platform index rows", () => {
+  it("carry TPC_DI_RPS for TPC-DI rows", async () => {
+    mockedQueryRows.mockImplementation(async (sql: string) => {
+      if (sql.includes("bench.result_lane_scores")) return SCORES;
+      return [
+        { result_id: "di-1", benchmark: "tpcdi", phase: "power", power_score: null },
+        { result_id: "h-1", benchmark: "tpch", phase: "power", power_score: 1200 },
+      ];
+    });
+    const rows = await getPlatformIndexRows();
+    expect(phaseScoreValue(rows[0]!)).toBe(3017);
+    expect(phaseScoreValue(rows[1]!)).toBe(1200);
   });
 });
 

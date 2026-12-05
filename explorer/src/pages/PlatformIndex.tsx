@@ -34,6 +34,9 @@ import {
 import {
   normalizePrimaryMetric,
   phaseScoreValue,
+} from "@/lib/displayEligibility";
+import { TPC_DI_METRIC_NAME, isTpcDiBenchmark } from "@/lib/tpcDi";
+import {
   primaryMetricHigherIsBetter,
   primaryMetricLabel,
   primaryMetricValue,
@@ -1535,7 +1538,7 @@ function PlatformRow({ entry, runIdentityLabel, versionLabel, checked, onToggle,
       <td
         class="table-td font-mono"
         aria-colindex={platformTableColumnIndex("power_score", showMetricContract)}
-        title={canonicalPhase(entry.phase) === "throughput" ? "Throughput@Size" : undefined}
+        title={isTpcDiBenchmark(entry.benchmark) ? TPC_DI_METRIC_NAME : canonicalPhase(entry.phase) === "throughput" ? "Throughput@Size" : undefined}
       >
         {fmtScore(phaseScoreValue(entry))}
       </td>

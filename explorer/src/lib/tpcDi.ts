@@ -1,6 +1,6 @@
 export const TPC_DI_RESULT_LABEL =
   "Derived from TPC-DI. Not an audited TPC result; not comparable to TPC Benchmark Results.";
-export const SCALE_BELOW_TPC_MINIMUM_LABEL = "Scale below the TPC minimum";
+export const SUBSCALE_LABEL = "Subscale";
 export const TPC_DI_MINIMUM_SCALE = 3;
 export const TPC_DI_METRIC_NAME = "TPC_DI_RPS";
 
@@ -48,5 +48,5 @@ export function tpcDiMetricsFromBundle(bundle: unknown): TpcDiMetrics | null {
 }
 
 export function scaleBelowTpcMinimumLabels(benchmark: string | null | undefined, scaleFactor: number): string[] {
-  return isTpcDiBenchmark(benchmark) && scaleFactor < TPC_DI_MINIMUM_SCALE ? [SCALE_BELOW_TPC_MINIMUM_LABEL] : [];
+  return isTpcDiBenchmark(benchmark) && scaleFactor < TPC_DI_MINIMUM_SCALE ? [SUBSCALE_LABEL] : [];
 }

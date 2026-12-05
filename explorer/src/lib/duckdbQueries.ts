@@ -265,6 +265,7 @@ export interface BenchmarkRankingRow extends CostDeploymentFields {
   throughput_at_size: number | null;
   qphh_at_size?: number | null;
   qphds_at_size?: number | null;
+  tpc_di_rps?: number | null;
   load_scope?: string | null;
   transactional_steps?: string | null;
   stream_count: number | null;
@@ -1486,7 +1487,12 @@ async function loadBenchmarkSummaryFromDuckDB(
 export async function getPlatformIndexRows(platformId?: string): Promise<PlatformIndexRowRow[]> {
   return memoizedSnapshotQuery(
     `platform-index:${platformId ?? "*"}`,
-    () => loadPlatformIndexRows(platformId),
+    async () => {
+      const rows = await loadPlatformIndexRows(platformId);
+      if (!rows.some((row) => isTpcDiBenchmark(row.benchmark))) return rows;
+      const scores = await getTpcDiScores();
+      return rows.map((row) => (isTpcDiBenchmark(row.benchmark) ? { ...row, tpc_di_rps: scores.get(row.result_id) ?? null } : row));
+    },
     { cacheResult: hasPlatformIndexData },
   );
 }

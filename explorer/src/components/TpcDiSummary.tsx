@@ -2,7 +2,7 @@ import { useEffect, useState } from "preact/hooks";
 import type { DetailResult } from "@/types";
 import { fmtScoreCompact, fmtScoreExact } from "@/utils";
 import {
-  SCALE_BELOW_TPC_MINIMUM_LABEL,
+  SUBSCALE_LABEL,
   TPC_DI_METRIC_NAME,
   TPC_DI_PHASE_ROWS,
   TPC_DI_RESULT_LABEL,
@@ -84,7 +84,7 @@ export function TpcDiSummary({ detail, showDerivedLabel }: { detail: DetailResul
             class="inline-flex items-center rounded border border-[var(--bb-data-border)] bg-[var(--bb-surface-data-muted)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--bb-data-fg-muted)]"
             data-testid="tpcdi-subscale-label"
           >
-            {SCALE_BELOW_TPC_MINIMUM_LABEL}
+            {SUBSCALE_LABEL}
           </li>
         )}
       </ul>

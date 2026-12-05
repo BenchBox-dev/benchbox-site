@@ -37,7 +37,7 @@ vi.mock("@/lib/localResultState", () => ({
 import { clearDuckdbQueryCachesForTests } from "@/lib/duckdbQueries";
 import { parseLocalResultText } from "@/lib/localResult";
 import { ResultDetail } from "@/pages/ResultDetail";
-import { TPC_DI_RESULT_LABEL, SCALE_BELOW_TPC_MINIMUM_LABEL } from "@/lib/tpcDi";
+import { TPC_DI_RESULT_LABEL, SUBSCALE_LABEL } from "@/lib/tpcDi";
 import { fmtScoreCompact } from "@/utils";
 
 const recorded = bundle.summary.tpc_metrics;
@@ -109,12 +109,12 @@ describe("TPC-DI result in the hosted Explorer", () => {
 
   it("does not label a standard scale as below the TPC minimum", async () => {
     await renderHosted();
-    expect(screen.queryByText(SCALE_BELOW_TPC_MINIMUM_LABEL)).toBeNull();
+    expect(screen.queryByText(SUBSCALE_LABEL)).toBeNull();
   });
 
   it("labels a constructed subscale result", async () => {
     await renderHosted(1);
-    expect(screen.getByTestId("tpcdi-subscale-label")).toHaveTextContent(SCALE_BELOW_TPC_MINIMUM_LABEL);
+    expect(screen.getByTestId("tpcdi-subscale-label")).toHaveTextContent(SUBSCALE_LABEL);
     expect(within(screen.getByTestId("detail-corpus-labels")).getByText(TPC_DI_RESULT_LABEL)).toBeTruthy();
   });
 
@@ -152,7 +152,7 @@ describe("TPC-DI result in local preview", () => {
 
   it("labels a constructed subscale bundle", async () => {
     await renderLocal(withScale(1));
-    expect(screen.getByTestId("tpcdi-subscale-label")).toHaveTextContent(SCALE_BELOW_TPC_MINIMUM_LABEL);
+    expect(screen.getByTestId("tpcdi-subscale-label")).toHaveTextContent(SUBSCALE_LABEL);
   });
 
   it("does not label the standard scale", async () => {

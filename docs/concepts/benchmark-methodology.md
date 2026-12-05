@@ -184,7 +184,7 @@ Subscale results stay ranked by Power@Size in their own cohort and carry the lab
 
 "Open local result" in the Explorer shows what the file records, marked "as recorded by the BenchBox version that wrote it, not checked".
 
-The Explorer shows a TPC-DI result with `TPC_DI_RPS` as its primary figure and the three phase throughput rates (`th` for the historical load, `ti1` and `ti2` for the two incremental updates). It carries the label "Derived from TPC-DI. Not an audited TPC result; not comparable to TPC Benchmark Results." and is never shown as official. A result recorded below scale factor 3 also carries "Scale below the TPC minimum". "Open local result" accepts every result schema from 2.0 through the version declared by the core bundle the Explorer is built from, and refuses any other version or a file whose `result_schema_version` and `version` disagree.
+The Explorer shows a TPC-DI result with `TPC_DI_RPS` as its primary figure and the three phase throughput rates (`th` for the historical load, `ti1` and `ti2` for the two incremental updates). It carries the label "Derived from TPC-DI. Not an audited TPC result; not comparable to TPC Benchmark Results." and is never shown as official. A result recorded below scale factor 3 also carries the label "Subscale", as TPC-H and TPC-DS results below scale factor 1 do. "Open local result" accepts every result schema from 2.0 through the version declared by the core bundle the Explorer is built from, and refuses any other version or a file whose `result_schema_version` and `version` disagree.
 
 <span id="provisional-policy"></span>
 
