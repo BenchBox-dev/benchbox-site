@@ -1,0 +1,9 @@
+{
+  "entries": [
+    {
+      "path": "scripts/read-model-snapshot.mjs",
+      "pattern": "UPDATE results SET corpus_class = 'none', corpus_lanes = '[]'",
+      "reason": "The test snapshot builder writes the rule's unranked default into widened fixture rows before applying the contract's example rows; it assigns values in SQL and compares nothing."
+    }
+  ]
+}
