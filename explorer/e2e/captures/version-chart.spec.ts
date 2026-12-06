@@ -26,8 +26,10 @@ test.describe("@version-chart-capture version chart blog image", () => {
         await waitForShell(page);
         const chart = page.getByTestId("version-chart");
         await waitForDataElement(page, chart);
+        const cohort = new URL(route, "http://capture.invalid").searchParams.get("version_cohort");
+        if (cohort) await expect(page.getByTestId("version-cohort-select")).toHaveValue(cohort);
         await expect(chart.getByTestId("version-chart-legend")).toBeVisible();
-        await expect(chart.getByTestId("version-chart-labels")).not.toBeEmpty();
+        await expect(chart.getByTestId("version-chart-point").first()).toBeVisible();
         const box = await chart.boundingBox();
         expect(box?.width).toBe(VERSION_CHART_WIDTH);
         expect(box?.height).toBe(VERSION_CHART_HEIGHT);
