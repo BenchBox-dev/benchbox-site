@@ -784,10 +784,13 @@ export async function listBenchmarksWithPublicResults(): Promise<string[]> {
 }
 
 export async function getResultDetailMetrics(resultId: string): Promise<ResultDetailMetricsRow | null> {
-  const rows = await queryRows<ResultDetailMetricsRow>(
-    `SELECT ${RESULT_DETAIL_METRICS_COLUMNS} FROM bench.result_detail_metrics WHERE result_id = ?`,
-    [resultId],
-  );
+  const rows = await queryWithOptionalColumns<ResultDetailMetricsRow>({ combined: true }, ({ combined }) => ({
+    sql: `SELECT ${RESULT_DETAIL_METRICS_COLUMNS}${combined ? ", qphh_at_size, qphds_at_size" : ""}` +
+      " FROM bench.result_detail_metrics" +
+      (combined ? " LEFT JOIN (SELECT result_id, qphh_at_size, qphds_at_size FROM bench.results) USING (result_id)" : "") +
+      " WHERE result_id = ?",
+    params: [resultId],
+  }));
   return rows[0] ?? null;
 }
 
