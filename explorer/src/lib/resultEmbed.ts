@@ -85,7 +85,7 @@ export function presentEmbedResult(
       id: primaryMetric,
       label: primaryMetricLabel(primaryMetric),
       direction: primaryMetricHigherIsBetter(primaryMetric) ? "higher is better" : "lower is better",
-      text: formatPrimaryMetric(detail, primaryMetric),
+      text: formatPrimaryMetric(row, primaryMetric),
     },
     ranked,
     rankingNote: ranked ? null : formatTimingExclusion(detail.ranking_exclusion_reason, "This result is not included in rankings."),

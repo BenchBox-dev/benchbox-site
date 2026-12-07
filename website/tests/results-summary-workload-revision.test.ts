@@ -168,7 +168,7 @@ describe("read-model v23 workload_revision separation in DuckDB", () => {
     expect(revisedSummary?.platforms.map((platform) => platform.result_id)).toEqual(["cb-q43-1"]);
 
     const rows = await listResults(undefined, { includeHardware: true });
-    const built = await buildResultsSummary(rows, getBenchmarkRanking, {
+    const built = await buildResultsSummary(rows, {
       accessedOn: "2026-12-03",
       coreSha: "a".repeat(40),
       corpusSha: "b".repeat(40),
