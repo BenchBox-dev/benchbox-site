@@ -5,7 +5,7 @@ import * as pagefind from "pagefind";
 import { parse } from "parse5";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { loadCorpusLabels } from "@/lib/corpusLabelQueries";
-import { getBenchmarkRanking, listResults } from "@/lib/duckdbQueries";
+import { listResults } from "@/lib/duckdbQueries";
 import { indexSite, SEARCH_SECTIONS } from "../scripts/pagefind-index.mjs";
 import { closeResultsSnapshot, openResultsSnapshot } from "../src/lib/results-db.ts";
 import { buildResultsSummary, fileSha256, snapshotFile, type ResultsSummary } from "../src/lib/results-summary.ts";
@@ -59,7 +59,6 @@ describe.skipIf(site === undefined)("built result summary pages", () => {
     const manifest = bundleManifest();
     summary = await buildResultsSummary(
       await listResults(undefined, { includeHardware: true }),
-      getBenchmarkRanking,
       {
         coreSha: manifest.core_sha,
         corpusSha: manifest.corpus_sha,

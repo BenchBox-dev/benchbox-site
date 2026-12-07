@@ -116,6 +116,9 @@ The biggest decision is workload type, not tool features.
 - Testing **CockroachDB or Spanner** (first-class support)
 - Your team prefers **Java/Maven toolchains**
 - You want **fine-grained workload control** (rates, mixtures, distributions)
+- Running [CH-benCHmark](https://github.com/cmu-db/benchbase#how-to-run), an external
+  benchmark that runs transactions and analytical queries concurrently on the same tables.
+  BenchBox does not run it.
 
 **Avoid when**: Testing cloud data warehouses or OLAP workloads beyond TPC-H.
 
