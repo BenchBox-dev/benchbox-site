@@ -298,6 +298,13 @@ too.
 Firefox and WebKit daily and on dispatch. A failure opens or updates the one
 open issue labelled `t3:browser`.
 
+`.github/workflows/next-bundle-compatibility.yml` checks `next` daily and on
+dispatch against the newest certified core bundle. It checks the unreleased
+docs and runs the Explorer browser suite, including a geometry check against
+the actual results snapshot. The run summary names the `next` commit and core
+bundle. Failures open or update an issue labelled `next-bundle-compatibility`.
+This check does not deploy the site.
+
 The Visual comparison workflow screenshots a PR's build and the deployed
 artifact and reports the differences. It is advisory: it is not part of `ci`
 and never fails on a difference.
