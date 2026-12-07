@@ -59,4 +59,6 @@ npx playwright test --project=chromium --workers=1 e2e/captures/version-chart.sp
 ```
 
 `VERSION_CHART_ROUTES` takes several routes separated by commas. The
-capture fails if the figure is not exactly the fixed size or has no labels.
+capture fails if the page does not show the requested `version_cohort`
+(a ranking with fewer than two versions has no version chart), if the figure
+is not exactly the fixed size, or if it draws no point.
