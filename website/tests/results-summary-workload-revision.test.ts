@@ -11,7 +11,7 @@ import {
   getBenchmarkSummaryFromDuckDB,
   listResults,
 } from "@/lib/duckdbQueries";
-import { buildResultsSummary } from "../src/lib/results-summary.ts";
+import { buildResultsSummary, type ResultsSummary } from "../src/lib/results-summary.ts";
 
 type Blocking = typeof duckdbBlocking;
 const require = createRequire(import.meta.url);
@@ -19,6 +19,7 @@ const wasmDist = path.dirname(require.resolve("@duckdb/duckdb-wasm"));
 
 let connection: duckdbBlocking.DuckDBConnection | undefined;
 let scratchDir = "";
+let summary: ResultsSummary;
 
 function plain<T>(row: Record<string, unknown>): T {
   return Object.fromEntries(
@@ -113,10 +114,13 @@ beforeAll(async () => {
       valid_query_count, missing_query_count, zero_timing_count, trust_label, funding, visibility,
       platform_version, execution_mode, tuning_mode, test_type, validation_status,
       is_ranking_eligible, has_plans, plans_published, has_tuning, bundle_download_url,
-      deployment_class, workload_revision
+      deployment_class, workload_revision, ranking_exclusion_reason
     ) VALUES
-      ('cb-legacy-1', 'clickbench', 1.0, 'DuckDB', 'duckdb', '2026-11-01', 100.0, 20.0, 20.0, 43, 43, true, 43, 0, 0, 'maintainer-run', 'unspecified', 'public-curated', '2.0.0', 'sql', 'notuning', 'power', 'passed', true, false, false, false, '', 'local', NULL),
-      ('cb-q43-1', 'clickbench', 1.0, 'DuckDB', 'duckdb', '2026-12-03', 140.0, 35.0, 35.0, 43, 43, true, 43, 0, 0, 'maintainer-run', 'unspecified', 'public-curated', '2.0.0', 'sql', 'notuning', 'power', 'passed', true, false, false, false, '', 'local', 'q43-limit-10-offset-1000');
+      ('cb-legacy-1', 'clickbench', 1.0, 'DuckDB', 'duckdb', '2026-11-01', 100.0, 20.0, 20.0, 43, 43, true, 43, 0, 0, 'maintainer-run', 'unspecified', 'public-curated', '2.0.0', 'sql', 'notuning', 'power', 'passed', true, false, false, false, '', 'local', NULL, NULL),
+      ('cb-q43-1', 'clickbench', 1.0, 'DuckDB', 'duckdb', '2026-12-03', 140.0, 35.0, 35.0, 43, 43, true, 43, 0, 0, 'maintainer-run', 'unspecified', 'public-curated', '2.0.0', 'sql', 'notuning', 'power', 'passed', true, false, false, false, '', 'local', 'q43-limit-10-offset-1000', NULL),
+      ('tpch-warm-1', 'tpch', 1.0, 'DuckDB', 'duckdb', '2026-12-03', 100.0, 20.0, 20.0, 22, 22, true, 22, 0, 0, 'maintainer-run', 'unspecified', 'public-curated', '2.0.0', 'sql', 'notuning', 'combined', 'passed', true, false, false, false, '', 'local', NULL, NULL),
+      ('tpch-spec-1', 'tpch', 1.0, 'DuckDB', 'duckdb', '2026-12-03', 120.0, 30.0, 30.0, 22, 22, true, 22, 0, 0, 'maintainer-run', 'unspecified', 'public-curated', '2.0.0', 'sql', 'notuning', 'combined', 'passed', true, false, false, false, '', 'local', NULL, NULL),
+      ('tpch-spec-excluded', 'tpch', 1.0, 'CedarDB', 'cedardb', '2026-12-03', 120.0, NULL, NULL, 22, 22, false, 0, 22, 0, 'maintainer-run', 'unspecified', 'public-curated', NULL, 'sql', 'notuning', 'combined', 'passed', false, false, false, false, '', 'local', NULL, 'missing_timing');
 
     INSERT INTO bench.result_detail_metrics VALUES
       ('cb-legacy-1', 'arm64', 'apple_silicon', 64),
@@ -127,16 +131,28 @@ beforeAll(async () => {
       tuning_mode, execution_mode, run_date, is_ranking_eligible, has_display_timing,
       logical_query_count, valid_query_count, missing_query_count, zero_timing_count,
       display_geomean_ms, sample_geomean_ms, primary_metric, primary_order, rank, total_in_cohort,
-      cohort_ranked_count, speedup_vs_best, speedup_vs_slowest_in_cohort, workload_revision
+      cohort_ranked_count, speedup_vs_best, speedup_vs_slowest_in_cohort, workload_revision,
+      power_sequence, ranking_exclusion_reason, qphh_at_size
     ) VALUES
-      ('clickbench', 1.0, 'power', 'cb-legacy-1', 'duckdb', 'DuckDB', '11111111', 'maintainer-run', 'unspecified', 'notuning', 'sql', '2026-11-01', true, true, 43, 43, 0, 0, 20.0, 20.0, 'display_geomean_ms', 'asc', 1, 1, 1, 1.0, 1.0, NULL),
-      ('clickbench', 1.0, 'power', 'cb-q43-1', 'duckdb', 'DuckDB', '22222222', 'maintainer-run', 'unspecified', 'notuning', 'sql', '2026-12-03', true, true, 43, 43, 0, 0, 35.0, 35.0, 'display_geomean_ms', 'asc', 1, 1, 1, 1.0, 1.0, 'q43-limit-10-offset-1000');
+      ('clickbench', 1.0, 'power', 'cb-legacy-1', 'duckdb', 'DuckDB', '11111111', 'maintainer-run', 'unspecified', 'notuning', 'sql', '2026-11-01', true, true, 43, 43, 0, 0, 20.0, 20.0, 'display_geomean_ms', 'asc', 1, 1, 1, 1.0, 1.0, NULL, NULL, NULL, NULL),
+      ('clickbench', 1.0, 'power', 'cb-q43-1', 'duckdb', 'DuckDB', '22222222', 'maintainer-run', 'unspecified', 'notuning', 'sql', '2026-12-03', true, true, 43, 43, 0, 0, 35.0, 35.0, 'display_geomean_ms', 'asc', 1, 1, 1, 1.0, 1.0, 'q43-limit-10-offset-1000', NULL, NULL, NULL),
+      ('tpch', 1.0, 'combined', 'tpch-warm-1', 'duckdb', 'DuckDB', '33333333', 'maintainer-run', 'unspecified', 'notuning', 'sql', '2026-12-03', true, true, 22, 22, 0, 0, 20.0, 20.0, 'qphh_at_size', 'desc', 1, 1, 1, 1.0, 1.0, NULL, NULL, NULL, 180.0),
+      ('tpch', 1.0, 'combined', 'tpch-spec-1', 'duckdb', 'DuckDB', '44444444', 'maintainer-run', 'unspecified', 'notuning', 'sql', '2026-12-03', true, true, 22, 22, 0, 0, 30.0, 30.0, 'qphh_at_size', 'desc', 1, 2, 1, 1.0, 1.0, NULL, 'spec-sequence', NULL, 160.0),
+      ('tpch', 1.0, 'combined', 'tpch-spec-excluded', 'cedardb', 'CedarDB', '55555555', 'maintainer-run', 'unspecified', 'notuning', 'sql', '2026-12-03', false, false, 22, 0, 22, 0, NULL, NULL, 'qphh_at_size', 'desc', NULL, 2, 1, NULL, NULL, NULL, 'spec-sequence', 'missing_timing', NULL);
 
     INSERT INTO bench.benchmark_matrix_cells VALUES
       ('clickbench', 1.0, 'power', 'cb-legacy-1', 'duckdb', 'Q43', 10.0, true, NULL, NULL, NULL, NULL),
       ('clickbench', 1.0, 'power', 'cb-q43-1', 'duckdb', 'Q43', 85.0, true, NULL, NULL, NULL, 'q43-limit-10-offset-1000');
   `);
   clearDuckdbQueryCachesForTests();
+  summary = await buildResultsSummary(await listResults(undefined, { includeHardware: true }), {
+    coreSha: "a".repeat(40),
+    corpusSha: "b".repeat(40),
+    packageVersion: "0.0.0",
+    producedAt: "2026-12-03T00:00:00Z",
+    snapshotSha256: "c".repeat(64),
+    readModelVersion: 23,
+  });
 });
 
 afterAll(() => {
@@ -145,7 +161,7 @@ afterAll(() => {
   if (scratchDir) rmSync(scratchDir, { recursive: true, force: true });
 });
 
-describe("read-model v23 workload_revision separation in DuckDB", () => {
+describe("read-model cohort separation in DuckDB", () => {
   it("separates legacy and revised ClickBench cohorts across rankings, matrix cells, summaries, and static summary pages", async () => {
     const legacyRankings = await getBenchmarkRanking("clickbench", 1, "power", null, null, null);
     const revisedRankings = await getBenchmarkRanking("clickbench", 1, "power", null, null, "q43-limit-10-offset-1000");
@@ -167,19 +183,21 @@ describe("read-model v23 workload_revision separation in DuckDB", () => {
     expect(revisedSummary?.workload_revision).toBe("q43-limit-10-offset-1000");
     expect(revisedSummary?.platforms.map((platform) => platform.result_id)).toEqual(["cb-q43-1"]);
 
-    const rows = await listResults(undefined, { includeHardware: true });
-    const built = await buildResultsSummary(rows, getBenchmarkRanking, {
-      coreSha: "a".repeat(40),
-      corpusSha: "b".repeat(40),
-      packageVersion: "0.0.0",
-      producedAt: "2026-12-03T00:00:00Z",
-      snapshotSha256: "c".repeat(64),
-      readModelVersion: 23,
-    });
-    const clickbench = built.benchmarks.find((page) => page.id === "clickbench");
+    const clickbench = summary.benchmarks.find((page) => page.id === "clickbench");
     expect(clickbench?.cohorts.map((cohort) => [cohort.phase, cohort.ranked.map((line) => line.resultId)])).toEqual([
       ["power", ["cb-legacy-1"]],
       ["power · q43-limit-10-offset-1000", ["cb-q43-1"]],
+    ]);
+  });
+
+  it("keeps warm and spec-sequence runs at the same scale in separate rankings", () => {
+    const tpch = summary.benchmarks.find((page) => page.id === "tpch");
+    expect(tpch?.cohorts.map((cohort) => [cohort.phase, cohort.ranked.map((line) => [line.resultId, line.rank])])).toEqual([
+      ["combined", [["tpch-warm-1", 1]]],
+      ["combined (spec sequence)", [["tpch-spec-1", 1]]],
+    ]);
+    expect(tpch?.excluded.map((line) => [line.phase, line.resultId, line.exclusion])).toEqual([
+      ["combined (spec sequence)", "tpch-spec-excluded", "Timing is missing."],
     ]);
   });
 });

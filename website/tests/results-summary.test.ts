@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { canonicalBenchmarkSlug, formatTrustLabel, formatTuningMode } from "@/lib/displayLabels";
-import { getBenchmarkRanking, listResults, type ResultRow } from "@/lib/duckdbQueries";
+import { listResults, type ResultRow } from "@/lib/duckdbQueries";
 import { formatScoreMetric } from "@/lib/metricFormatters";
 import { fmtGeomean } from "@/utils";
 import { closeResultsSnapshot, openResultsSnapshot, queryRows } from "../src/lib/results-db.ts";
@@ -19,7 +19,7 @@ let summary: ResultsSummary;
 beforeAll(async () => {
   await openResultsSnapshot(snapshotFile());
   rows = await listResults(undefined, { includeHardware: true });
-  summary = await buildResultsSummary(rows, getBenchmarkRanking, identity);
+  summary = await buildResultsSummary(rows, identity);
 });
 
 afterAll(() => closeResultsSnapshot());
@@ -81,7 +81,10 @@ describe("summary pages and the Explorer for one snapshot", () => {
     let compared = 0;
     for (const best of stored) {
       const page = summary.benchmarks.find((candidate) => candidate.id === canonicalBenchmarkSlug(best.benchmark));
-      const cohort = page?.cohorts.find((candidate) => candidate.scale === `SF ${best.scale_factor}` && candidate.phase === "power");
+      const cohort = page?.cohorts.find(
+        (candidate) => candidate.scale === `SF ${best.scale_factor}` && /^power\b/.test(candidate.phase) &&
+          candidate.ranked.some((line) => line.resultId === best.result_id),
+      );
       const line = cohort?.ranked.find((candidate) => candidate.resultId === best.result_id);
       expect(line, `${best.benchmark} SF ${best.scale_factor} rank 1`).toBeDefined();
       expect(line?.rank).toBe(1);
@@ -144,7 +147,6 @@ describe("withdrawn and unpublished results", () => {
     expect(mentions(summary, platformId, withdrawn)).toBe(true);
     const rebuilt = await buildResultsSummary(
       rows.filter((row) => row.platform_id !== platformId),
-      getBenchmarkRanking,
       identity,
     );
     expect(mentions(rebuilt, platformId, withdrawn)).toBe(false);
@@ -156,7 +158,6 @@ describe("withdrawn and unpublished results", () => {
     const hidden = new Set(rows.filter((row) => row.platform_id === platformId).map((row) => row.result_id));
     const rebuilt = await buildResultsSummary(
       rows.map((row) => (hidden.has(row.result_id) ? { ...row, visibility: "withdrawn" } : row)),
-      getBenchmarkRanking,
       identity,
     );
     expect(mentions(rebuilt, platformId, hidden)).toBe(false);
