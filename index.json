@@ -447,7 +447,7 @@
       "claim": null,
       "needs": [],
       "priority": "medium",
-      "status": "open",
+      "status": "blocked",
       "title": "Point contributor result-submission docs at develop with manual review"
     },
     "deploy-artifact-egress-503-20261101": {
