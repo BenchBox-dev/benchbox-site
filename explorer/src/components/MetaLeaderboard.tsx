@@ -11,7 +11,7 @@ import type {
   MetaRank,
 } from "@/types";
 import { colorForCell, lightnessForCell } from "@/lib/chartMath";
-import { formatTimingExclusion, isNativeLayoutReferenceOnly } from "@/lib/displayEligibility";
+import { formatTimingExclusion } from "@/lib/displayEligibility";
 import { formatAverageRank, formatCoverage, formatRank, formatSpeedup, MISSING_VALUE_GLYPH } from "@/lib/metricFormatters";
 import { fmtGeomean, fmtScoreCompact, fmtScoreExact } from "@/utils";
 import { TrustBadge, ValidationBadge } from "@/components/TrustBadge";
@@ -46,7 +46,6 @@ interface MetaLeaderboardProps {
   data: MetaLeaderboardData;
   mode: MetaLeaderboardMode;
   onModeChange: (mode: MetaLeaderboardMode) => void;
-  showUnrankedInitially?: boolean;
   cohortHref?: (cohort: MetaCohort) => string;
   platformHref?: (platformId: string) => string;
   resultMetadataById?: ReadonlyMap<string, MetaResultMetadata>;
@@ -54,7 +53,7 @@ interface MetaLeaderboardProps {
 
 type MetaLeaderboardCellState =
   | { kind: "missing" }
-  | { kind: "unranked"; result?: MetaCohortPlatform; median?: MetaMedian; label: "Excluded" | "Unranked" | "Reference only"; reason: string }
+  | { kind: "unranked"; result?: MetaCohortPlatform; median?: MetaMedian; label: "Excluded" | "Unranked"; reason: string }
   | { kind: "ranked"; rank: MetaRank; result?: MetaCohortPlatform };
 
 const MODE_LABELS: Record<MetaLeaderboardMode, string> = {
@@ -89,7 +88,6 @@ export function MetaLeaderboard({
   cohortHref = (cohort) => cohort.href,
   platformHref = (platformId) => `/results/p/${platformId}/`,
   resultMetadataById,
-  showUnrankedInitially = false,
 }: MetaLeaderboardProps) {
   const { cohorts = [], platforms = [] } = data ?? {};
   const gridRef = useRef<HTMLTableElement>(null);
@@ -98,7 +96,7 @@ export function MetaLeaderboard({
   const [announcement, setAnnouncement] = useState("");
   const [sortKey, setSortKey] = useState<MetaLeaderboardSort>("avg_rank");
   const [visiblePlatformLimit, setVisiblePlatformLimit] = useState(PLATFORM_RENDER_LIMIT);
-  const [showUnrankedPlatforms, setShowUnrankedPlatforms] = useState(showUnrankedInitially);
+  const [showUnrankedPlatforms, setShowUnrankedPlatforms] = useState(false);
   const corpusLabels = useCorpusLabels();
 
   const columnMins = useMemo(() => {
@@ -610,7 +608,7 @@ export function MetaLeaderboard({
           {data.median_ranks && (
             <p data-testid="meta-median-explanation">
               <strong>Each cell</strong> is the median for one platform setting at its newest released version:
-              the median of each query&apos;s time across that setting&apos;s {cohorts.some((cohort) => cohort.data_layout != null) ? "eligible" : "ranked"} runs, scored the way the ranking
+              the median of each query&apos;s time across that setting&apos;s ranked runs, scored the way the ranking
               scores a single run. The cell states how many runs it covers and their spread, and lists every run.
               Ranks are the ones the published snapshot gives each median; a median without a rank says why.
               Other versions are on the platform&apos;s page.
@@ -660,16 +658,13 @@ function cellText(rank: MetaRank, cohort: MetaCohort, mode: MetaLeaderboardMode)
       : MISSING_VALUE_GLYPH;
   }
   if (rank.metric_value === null || rank.metric_value === undefined) return MISSING_VALUE_GLYPH;
-  return formatCohortMetric(rank.metric_value, cohort);
-}
-
-function formatCohortMetric(value: number, cohort: MetaCohort): string {
-  return cohort.primary_order === "desc" ? fmtScoreCompact(value) : fmtGeomean(value);
+  return cohort.primary_order === "desc" ? fmtScoreCompact(rank.metric_value) : fmtGeomean(rank.metric_value);
 }
 
 function nativeMetricText(rank: MetaRank, cohort: MetaCohort): string {
   if (rank.metric_value === null || rank.metric_value === undefined) return "Native value unavailable";
-  return `Native: ${formatCohortMetric(rank.metric_value, cohort)}`;
+  const value = cohort.primary_order === "desc" ? fmtScoreCompact(rank.metric_value) : fmtGeomean(rank.metric_value);
+  return `Native: ${value}`;
 }
 
 function exactMetricTitle(rank: MetaRank | undefined, cohort: MetaCohort): string | null {
@@ -728,7 +723,7 @@ function metaLeaderboardCellState(platform: MetaPlatform, cohort: MetaCohort): M
         kind: "unranked",
         result,
         median,
-        label: isNativeLayoutReferenceOnly(median.ranking_exclusion_reason) ? "Reference only" : "Excluded",
+        label: "Excluded",
         reason: runExplains ? runState.reason : formatTimingExclusion(median.ranking_exclusion_reason, MEDIAN_NOT_RANKED),
       };
     }
@@ -750,7 +745,7 @@ function unrankedRunState(result: MetaCohortPlatform | undefined, cohort: MetaCo
   return {
     kind: "unranked",
     result,
-    label: isNativeLayoutReferenceOnly(exclusionReason) ? "Reference only" : exclusionReason ? "Excluded" : "Unranked",
+    label: exclusionReason ? "Excluded" : "Unranked",
     reason: formatTimingExclusion(exclusionReason, "Published evidence is not rankable."),
   };
 }
@@ -807,12 +802,8 @@ function renderCellValue(
 ) {
   if (state.kind === "missing") return <span class="text-[var(--bb-data-fg-subtle)]">No run</span>;
   if (state.kind === "unranked") {
-    const value = referenceMetricText(state, cohort);
     return (
-      <span class="text-xs font-normal text-[var(--bb-data-fg-muted)]">
-        {state.label}
-        {value && <span class="block">{value}</span>}
-      </span>
+      <span class="text-xs font-normal text-[var(--bb-data-fg-muted)]">{state.label}</span>
     );
   }
   const rank = state.rank;
@@ -833,13 +824,6 @@ function renderCellValue(
     );
   }
   return text;
-}
-
-function referenceMetricText(state: Extract<MetaLeaderboardCellState, { kind: "unranked" }>, cohort: MetaCohort): string | null {
-  if (state.label !== "Reference only") return null;
-  const score = state.median ? state.median.median_score : state.result?.metric_value;
-  if (score == null) return null;
-  return `${state.median ? "Median" : "Result"}: ${formatCohortMetric(score, cohort)}`;
 }
 
 function cellShadeMetric(
@@ -874,7 +858,6 @@ function describeCell(
   if (state.kind === "unranked") {
     return [
       `${platform.platform} has published evidence for ${cohort.label}, but it is ${state.label.toLowerCase()}: ${state.reason}`,
-      referenceMetricText(state, cohort),
       runAgeText(runAge),
     ].filter(Boolean).join(" ");
   }

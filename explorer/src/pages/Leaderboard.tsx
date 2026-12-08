@@ -1,7 +1,6 @@
 import { formatScaleFactor } from "@/lib/metricFormatters";
 import { SEQUENCE_URL_KEY, SPEC_SEQUENCE, isSpecSequenceCohortKey } from "@/lib/powerSequence";
 import { CompareCta, isCompareAllAvailable } from "@/components/CompareCta";
-import { DATA_LAYOUT_URL_KEY, DataLayoutFilter, useDataLayoutFilter, type DataLayoutSelection } from "@/components/DataLayoutFilter";
 import { PageHeader } from "@/components/PageHeader";
 import { ProvenanceLegend } from "@/components/ProvenanceLegend";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
@@ -42,7 +41,7 @@ import { formatFacetDisplayValue } from "@/lib/facetDisplay";
 import { stringSerde, useUrlState } from "@/lib/useUrlState";
 import { useDocumentTitle } from "@/lib/useDocumentTitle";
 import { useOptionalPickingState } from "@/lib/pickingState";
-import { formatTimingExclusion, isNativeLayoutReferenceOnly } from "@/lib/displayEligibility";
+import { formatTimingExclusion } from "@/lib/displayEligibility";
 import { DerivedResultsNotice } from "@/components/DerivedResultsNotice";
 import { CorpusLabelList, SharedCorpusLabelList } from "@/components/CorpusLabelList";
 import { useCorpusLabels } from "@/lib/useCorpusLabels";
@@ -101,12 +100,6 @@ interface LeaderboardProps extends RoutableProps {
 }
 
 export function Leaderboard({ notice = null }: LeaderboardProps) {
-  const layout = useDataLayoutFilter();
-  return <LayoutLeaderboard key={layout.value ?? ""} notice={notice} layout={layout} />;
-}
-
-function LayoutLeaderboard({ notice, layout }: { notice: string | null; layout: DataLayoutSelection }) {
-  const dataLayout = layout.value;
   useDocumentTitle("Compare benchmark results · BenchBox");
   const [results, setResults] = useState<ResultRow[] | null>(null);
   const [platformVersionDomainResults, setPlatformVersionDomainResults] = useState<ResultRow[] | null>(null);
@@ -154,7 +147,7 @@ function LayoutLeaderboard({ notice, layout }: { notice: string | null; layout: 
   useEffect(() => {
     let cancelled = false;
     setError(null);
-    listResults(facetWhere, undefined, dataLayout)
+    listResults(facetWhere)
       .then((rows) => {
         if (!cancelled) setResults(rows);
       })
@@ -164,7 +157,7 @@ function LayoutLeaderboard({ notice, layout }: { notice: string | null; layout: 
     return () => {
       cancelled = true;
     };
-  }, [facetWhere, resultsRetryToken, dataLayout]);
+  }, [facetWhere, resultsRetryToken]);
 
   useEffect(() => {
     if (facets.platform_version.length === 0) {
@@ -172,7 +165,7 @@ function LayoutLeaderboard({ notice, layout }: { notice: string | null; layout: 
       return;
     }
     let cancelled = false;
-    listResults(platformVersionDomainWhere, undefined, dataLayout)
+    listResults(platformVersionDomainWhere)
       .then((rows) => {
         if (!cancelled) setPlatformVersionDomainResults(rows);
       })
@@ -182,13 +175,13 @@ function LayoutLeaderboard({ notice, layout }: { notice: string | null; layout: 
     return () => {
       cancelled = true;
     };
-  }, [facets.platform_version, platformVersionDomainWhere, dataLayout]);
+  }, [facets.platform_version, platformVersionDomainWhere]);
 
   useEffect(() => {
     let cancelled = false;
     setMetaLeaderboardLoaded(false);
     markExplorerPerformance(EXPLORER_PERFORMANCE_MARKS.HOME_LEADERBOARD_DATA_START, { once: true });
-    getLeaderboardData(dataLayout)
+    getLeaderboardData()
       .then((data) => {
         if (!cancelled) {
           markExplorerPerformance(EXPLORER_PERFORMANCE_MARKS.HOME_LEADERBOARD_DATA_READY, {
@@ -211,7 +204,7 @@ function LayoutLeaderboard({ notice, layout }: { notice: string | null; layout: 
     return () => {
       cancelled = true;
     };
-  }, [resultsRetryToken, dataLayout]);
+  }, [resultsRetryToken]);
 
   const hasInconsistentEmptySnapshot =
     facetWhere.sql === "" && results !== null && results.length === 0 && metaLeaderboard !== null;
@@ -227,7 +220,7 @@ function LayoutLeaderboard({ notice, layout }: { notice: string | null; layout: 
         metaLeaderboard?.cohorts?.length ?? 0,
       );
     }
-    listResults(facetWhere, undefined, dataLayout)
+    listResults(facetWhere)
       .then((rows) => {
         if (!cancelled) {
           setResults(rows);
@@ -243,7 +236,7 @@ function LayoutLeaderboard({ notice, layout }: { notice: string | null; layout: 
     return () => {
       cancelled = true;
     };
-  }, [facetWhere, hasInconsistentEmptySnapshot, dataLayout]);
+  }, [facetWhere, hasInconsistentEmptySnapshot]);
 
   const resultById = useMemo(
     () => new Map((results ?? []).map((result) => [result.result_id, result])),
@@ -458,7 +451,6 @@ function LayoutLeaderboard({ notice, layout }: { notice: string | null; layout: 
     }
     appendFacetParams(params, facets, new Set(["benchmark", "scale_factor", "phase", "stream_count"]));
     if (isSpecSequenceCohortKey(cohort.key)) params.set(SEQUENCE_URL_KEY, SPEC_SEQUENCE);
-    if (dataLayout !== null) params.set(DATA_LAYOUT_URL_KEY, dataLayout);
     const query = params.toString();
     return `/results/${cohort.benchmark}/${query ? `?${query}` : ""}`;
   }
@@ -484,10 +476,6 @@ function LayoutLeaderboard({ notice, layout }: { notice: string | null; layout: 
     tuningSummary,
   };
 
-  const nativeReferenceReasons = dataLayout === null ? [] : [...new Set(
-    filteredMetaLeaderboard?.cohorts.map((cohort) => cohort.cohort_ranking_exclusion_reason).filter(isNativeLayoutReferenceOnly),
-  )];
-
   return (
     <div>
       <section
@@ -508,8 +496,6 @@ function LayoutLeaderboard({ notice, layout }: { notice: string | null; layout: 
               </div>
             )}
           </div>
-
-          <DataLayoutFilter {...layout} />
 
           {filteredMetaLeaderboard &&
             (benchmarkFilters.length > 0 ||
@@ -660,17 +646,8 @@ function LayoutLeaderboard({ notice, layout }: { notice: string | null; layout: 
             cohortHref={buildCohortHref}
             platformHref={buildPlatformHref}
             resultMetadataById={resultById}
-            showUnrankedInitially={dataLayout !== null}
           />
         )}
-        {dataLayout !== null && !filteredMetaLeaderboard && (
-          <p class="py-4 text-sm">No published rankings for this data layout.</p>
-        )}
-        {nativeReferenceReasons.map((reason) => (
-          <p class="py-4 text-sm" role="status" key={reason}>
-            {formatTimingExclusion(reason)}
-          </p>
-        ))}
 
         {filteredMetaLeaderboard && filteredMetaLeaderboard.cohorts.length === 0 && (
           <CoverageEmptyState
@@ -689,7 +666,6 @@ function LayoutLeaderboard({ notice, layout }: { notice: string | null; layout: 
       {filteredMetaLeaderboard && (
         <LeaderboardComparePicker
           results={results}
-          nativeCohorts={dataLayout === null ? undefined : filteredMetaLeaderboard.cohorts}
           facets={facets}
           rankingScope={rankingScope}
           onRankingScopeChange={setRankingScopeRaw}
@@ -1219,13 +1195,11 @@ type ComparisonCohort = {
 
 function LeaderboardComparePicker({
   results,
-  nativeCohorts,
   facets,
   rankingScope,
   onRankingScopeChange,
 }: {
   results: readonly ResultRow[];
-  nativeCohorts?: readonly MetaCohort[];
   facets: FacetState;
   rankingScope: string;
   onRankingScopeChange: (scope: string) => void;
@@ -1242,22 +1216,13 @@ function LeaderboardComparePicker({
   const selectedCohort = filteredCohorts.length === 1
     ? filteredCohorts[0]!
     : filteredCohorts.find((candidate) => candidate.key === selectedCohortKey) ?? null;
-  const nativeEvidence = nativeCohorts && new Map(
-    nativeCohorts.filter((candidate) =>
-      selectedCohort && canonicalBenchmarkSlug(candidate.benchmark) === selectedCohort.benchmark &&
-      candidate.scale_factor === selectedCohort.scaleFactor && candidate.phase === selectedCohort.phase &&
-      (candidate.stream_count ?? null) === selectedCohort.streamCount,
-    ).flatMap((candidate) => (candidate.platforms ?? []).map((run) => [run.result_id, run] as const)),
-  );
   const cohort = selectedCohort
     ? {
         ...selectedCohort,
         results:
           rankingScope === "comparable"
             ? selectedCohort.results
-            : selectedCohort.results.filter((result) => nativeEvidence
-              ? nativeEvidence.get(result.result_id)?.rank != null
-              : result.ranking_exclusion_reason === null),
+            : selectedCohort.results.filter((result) => result.ranking_exclusion_reason === null),
       }
     : null;
   const cohortResultIds = new Set(cohort?.results.map((result) => result.result_id) ?? []);
@@ -1405,14 +1370,11 @@ function LeaderboardComparePicker({
               const selected = selectedCohortIds.includes(result.result_id);
               const disabled = !selected && limitReached;
               const runId = visibleResultIdForRow(result);
-              const evidence = nativeEvidence?.get(result.result_id);
-              const ranked = nativeEvidence ? evidence?.rank != null : result.ranking_exclusion_reason === null;
-              const reason = evidence?.ranking_exclusion_reason ?? result.ranking_exclusion_reason;
-              const rankingWarning = reason === "known_defective_data"
+              const rankingWarning = result.ranking_exclusion_reason === "known_defective_data"
                 ? "Known defective data; available for comparison, excluded from rankings."
-                : ranked
+                : result.ranking_exclusion_reason === null
                   ? "Ranked result."
-                  : `Not ranked: ${formatTimingExclusion(reason, "Published evidence is not rankable.")}`;
+                  : `Not ranked: ${formatTimingExclusion(result.ranking_exclusion_reason, "Published evidence is not rankable.")}`;
               return (
                 <li key={result.result_id} class="min-w-0 rounded-md border border-[var(--bb-border-subtle)] bg-[var(--bb-bg-primary)] px-3 py-2">
                   <label class="flex min-w-0 items-start gap-2 text-sm">

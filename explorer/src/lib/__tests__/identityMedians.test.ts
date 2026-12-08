@@ -1,10 +1,6 @@
-import { describe, expect, it, vi } from "vitest";
-import { queryRows } from "@/db";
-import { clearDuckdbQueryCachesForTests } from "@/lib/duckdbQueries";
-import { compareVersions, groupIdentityMedians, loadIdentityMedians, withMedianStandings, type MedianMemberRow } from "@/lib/identityMedians";
+import { describe, expect, it } from "vitest";
+import { compareVersions, groupIdentityMedians, withMedianStandings, type MedianMemberRow } from "@/lib/identityMedians";
 import type { MetaLeaderboard } from "@/types";
-
-vi.mock("@/db", () => ({ queryRows: vi.fn() }));
 
 const COHORT = "tpch-sf1-power";
 
@@ -221,37 +217,6 @@ describe("withMedianStandings", () => {
     );
 
     expect(data.platforms.map((platform) => platform.medians)).toEqual([{}, {}]);
-  });
-});
-
-describe("loadIdentityMedians", () => {
-  it("loads the producer's historical and native median members independently", async () => {
-    clearDuckdbQueryCachesForTests();
-    const layout = `native-parquet-${"b".repeat(64)}`;
-    const mocked = vi.mocked(queryRows);
-    mocked.mockReset()
-      .mockResolvedValueOnce([{ read_model_version: 24 }])
-      .mockResolvedValueOnce([memberRow({ result_id: "historical" })])
-      .mockResolvedValueOnce([memberRow({
-        cohort_key: `tpch/sf1/power/${layout}`,
-        leaderboard_cohort_key: `tpch-sf1-power-${layout}`,
-        data_layout: layout,
-        result_id: "native",
-        rank: null,
-        ranking_exclusion_reason: "below_cohort_minimum",
-      })]);
-
-    const historical = await loadIdentityMedians();
-    const native = await loadIdentityMedians(layout);
-    expect(historical?.map((median) => median.runs[0]?.result_id)).toEqual(["historical"]);
-    expect(native).toMatchObject([{
-      data_layout: layout,
-      rank: null,
-      ranking_exclusion_reason: "below_cohort_minimum",
-      runs: [{ result_id: "native" }],
-    }]);
-    expect(mocked.mock.calls[1]![0]).toContain("WHERE br.data_layout IS NULL");
-    expect(mocked.mock.calls[2]).toEqual([expect.stringContaining("WHERE br.data_layout = ?"), [layout]]);
   });
 });
 

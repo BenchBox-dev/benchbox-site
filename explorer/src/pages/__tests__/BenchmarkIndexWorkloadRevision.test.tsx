@@ -82,7 +82,6 @@ const MIXED_RESULTS = [
 ];
 
 function mockSnapshot(sql: string, params?: unknown[]): unknown[] {
-  if (sql.includes("SELECT DISTINCT data_layout")) return [];
   if (sql.includes("SELECT DISTINCT CASE WHEN benchmark")) return [{ benchmark: "clickbench" }];
   if (sql.includes("AND power_sequence IS NOT NULL")) return [];
   if (sql.includes("FROM bench.corpus_labels") || sql.includes("SELECT read_model_version FROM bench.metadata")) {
@@ -251,84 +250,5 @@ describe("BenchmarkIndex workload revision cohorts", () => {
         true,
       );
     });
-  });
-});
-
-describe("BenchmarkIndex data layout navigation", () => {
-  const layout = `native-parquet-${"a".repeat(64)}`;
-
-  it.each([
-    { reason: "below_native_layout_minimum", explanation: "Fewer than three comparable engine settings" },
-    { reason: "native_layout_provenance_incomplete", explanation: "These results lack recorded physical encoding provenance" },
-  ])("keeps historical standings and explains native reference results with $reason", async ({ reason, explanation }) => {
-    window.history.replaceState({}, "", "/results/clickbench/?sf=1&phase=power");
-    mockedQueryRows.mockImplementation(async (sql, params) => {
-      if (sql.includes("SELECT read_model_version FROM bench.metadata")) return [{ read_model_version: 24 }];
-      if (sql.includes("SELECT DISTINCT data_layout")) return [{ data_layout: layout }];
-      if (sql.includes("corpus_lanes") || sql.includes("AND power_sequence IS NOT NULL")) return [];
-      const rows = mockSnapshot(sql, params);
-      if (!params?.includes(layout)) return rows;
-      if (sql.includes("FROM bench.benchmark_rankings")) {
-        return MIXED_RESULTS.slice(0, 2).map((result, index) => ({
-          ...(rows[0] as object),
-          platform: result.platform,
-          platform_id: result.platform_id,
-          data_layout: layout,
-          result_id: `native-${index}`,
-          rank: null,
-          ranking_exclusion_reason: reason,
-          total_in_cohort: 0,
-          cohort_ranked_count: 0,
-          cohort_ranking_exclusion_reason: reason,
-          speedup_vs_best: null,
-          speedup_vs_slowest_in_cohort: null,
-        }));
-      }
-      if (sql.includes("FROM (SELECT r.*, d.arch") || sql.includes("FROM bench.results")) {
-        return MIXED_RESULTS.slice(0, 2).map((row, index) => ({ ...row, result_id: `native-${index}`, data_layout: layout }));
-      }
-      return rows;
-    });
-    render(<BenchmarkIndex benchmark="clickbench" />);
-    const selector = () => screen.getByRole<HTMLSelectElement>("combobox", { name: "Data layout" });
-    await waitFor(() => expect(selector().value).toBe(""));
-    await screen.findByText("DuckDB");
-    expect(new URLSearchParams(location.search).has("layout")).toBe(false);
-    fireEvent.change(selector(), { target: { value: layout } });
-    const notice = await screen.findByText((text) => text.startsWith(`Unranked data layout: ${explanation}`));
-    expect(notice).toHaveTextContent("reference only and do not contribute to rankings.");
-    expect(screen.getByTestId("cohort-counts")).toHaveTextContent("2 published runs");
-    expect(new URLSearchParams(location.search).get("layout")).toBe(layout);
-    expect(new URLSearchParams(location.search).get("phase")).toBe("power");
-    window.history.back();
-    await waitFor(() => {
-      expect(selector().value).toBe("");
-      expect(new URLSearchParams(location.search).has("layout")).toBe(false);
-      expect(screen.queryByText(/Unranked data layout:/)).toBeNull();
-    });
-  });
-
-  it("distinguishes an unreadable layout list from a snapshot with no native layouts", async () => {
-    window.history.replaceState({}, "", "/results/clickbench/?sf=1&phase=power");
-    mockedQueryRows.mockImplementation(async (sql, params) => {
-      if (sql.includes("SELECT read_model_version FROM bench.metadata")) return [{ read_model_version: 24 }];
-      if (sql.includes("SELECT DISTINCT data_layout")) throw new Error("Snapshot read failed");
-      return mockSnapshot(sql, params);
-    });
-    render(<BenchmarkIndex benchmark="clickbench" />);
-    await screen.findByText("Available data layouts could not be loaded.");
-    expect(screen.queryByText(/requested data layout is unavailable/i)).toBeNull();
-  });
-
-  it("does not show historical standings for a native URL on an older snapshot", async () => {
-    window.history.replaceState({}, "", `/results/clickbench/?layout=${layout}`);
-    mockedQueryRows.mockImplementation(async (sql, params) => {
-      if (sql.includes("data_layout")) throw new Error('Binder Error: column "data_layout" not found');
-      return mockSnapshot(sql, params);
-    });
-    render(<BenchmarkIndex benchmark="clickbench" />);
-    await screen.findByText("The requested data layout is unavailable in this view.");
-    expect(screen.queryByTestId("cohort-counts")).toBeNull();
-    expect(new URLSearchParams(location.search).get("layout")).toBe(layout);
   });
 });

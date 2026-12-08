@@ -1,8 +1,8 @@
 import { hasCorpusReadModel } from "@/lib/corpusLabelQueries";
 import { formatTuningMode } from "@/lib/displayLabels";
-import { getMetaLeaderboardData, nullableStringClause, queryWithOptionalColumns } from "@/lib/duckdbQueries";
+import { getMetaLeaderboardData, memoizedSnapshotQueryRows } from "@/lib/duckdbQueries";
 import { formatLatencyMs, formatScoreMetric } from "@/lib/metricFormatters";
-import { isNativeLayoutReferenceOnly, normalizePrimaryMetric, primaryMetricHigherIsBetter, type PrimaryMetric } from "@/lib/displayEligibility";
+import { normalizePrimaryMetric, primaryMetricHigherIsBetter, type PrimaryMetric } from "@/lib/displayEligibility";
 import type { MedianRun, MetaLeaderboard, MetaMedian, MetaRank } from "@/types";
 
 export interface IdentityMedian {
@@ -12,7 +12,6 @@ export interface IdentityMedian {
   scale_factor: number;
   phase: string;
   stream_count: number | null;
-  data_layout?: string | null;
   lane: string;
   platform_id: string;
   platform: string;
@@ -39,7 +38,6 @@ export interface MedianMemberRow {
   scale_factor: number;
   phase: string;
   stream_count: number | null;
-  data_layout?: string | null;
   primary_metric: string;
   lane: string;
   platform_id: string;
@@ -64,14 +62,13 @@ export interface MedianMemberRow {
   run_score: number | null;
 }
 
-function medianMembersSql(hasLayout: boolean, layoutFilter: string): string {
-  return `
+const MEDIAN_MEMBERS_SQL = `
 WITH cohorts AS (
   SELECT br.cohort_key, any_value(cm.cohort_key) AS leaderboard_cohort_key, any_value(br.benchmark) AS benchmark,
     any_value(br.scale_factor) AS scale_factor, any_value(br.phase) AS phase, any_value(br.stream_count) AS stream_count,
-    any_value(br.primary_metric) AS primary_metric${hasLayout ? ", any_value(br.data_layout) AS data_layout" : ""}
+    any_value(br.primary_metric) AS primary_metric
   FROM bench.benchmark_rankings br
-  LEFT JOIN bench.cohort_metadata cm USING (result_id)${layoutFilter}
+  LEFT JOIN bench.cohort_metadata cm USING (result_id)
   GROUP BY br.cohort_key
 ),
 members AS (
@@ -79,10 +76,9 @@ members AS (
     br.result_id, br.short_id, br.run_date, br.platform, br.variant_label, br.is_ranking_eligible,
     br.ranking_exclusion_reason AS run_exclusion_reason, ls.score AS run_score
   FROM bench.benchmark_rankings br
-  JOIN cohorts USING (cohort_key)
   LEFT JOIN bench.result_lane_scores ls USING (result_id, lane)
 )
-SELECT im.cohort_key, c.leaderboard_cohort_key, c.benchmark, c.scale_factor, c.phase, c.stream_count, c.primary_metric${hasLayout ? ", c.data_layout" : ""},
+SELECT im.cohort_key, c.leaderboard_cohort_key, c.benchmark, c.scale_factor, c.phase, c.stream_count, c.primary_metric,
   im.lane, im.platform_id, im.variant_id, im.tuning_mode, im.comparison_version, im.version_is_release, im.run_count,
   im.median_score,
   im.spread, im.is_leaderboard_version, im.rank, im.total_in_cohort, im.ranking_exclusion_reason,
@@ -91,7 +87,6 @@ FROM bench.identity_medians im
 JOIN cohorts c USING (cohort_key)
 LEFT JOIN members x USING (cohort_key, lane, variant_id, tuning_mode, comparison_version)
 ORDER BY im.cohort_key, im.variant_id, im.tuning_mode, im.comparison_version, im.lane, x.run_date, x.result_id`;
-}
 
 function nullableNumber(value: number | null): number | null {
   return value === null ? null : Number(value);
@@ -110,7 +105,6 @@ export function groupIdentityMedians(rows: readonly MedianMemberRow[]): Identity
         scale_factor: Number(row.scale_factor),
         phase: row.phase,
         stream_count: nullableNumber(row.stream_count),
-        data_layout: row.data_layout ?? null,
         lane: row.lane,
         platform_id: row.platform_id,
         platform: row.platform ?? row.platform_id,
@@ -136,7 +130,7 @@ export function groupIdentityMedians(rows: readonly MedianMemberRow[]): Identity
         result_id: row.result_id,
         short_id: row.short_id,
         run_date: row.run_date ?? "",
-        ranked: Boolean(row.is_ranking_eligible) && !isNativeLayoutReferenceOnly(row.run_exclusion_reason),
+        ranked: Boolean(row.is_ranking_eligible),
         ranking_exclusion_reason: row.run_exclusion_reason,
         score: nullableNumber(row.run_score),
       });
@@ -145,16 +139,9 @@ export function groupIdentityMedians(rows: readonly MedianMemberRow[]): Identity
   return [...medians.values()];
 }
 
-export async function loadIdentityMedians(dataLayout: string | null = null): Promise<IdentityMedian[] | null> {
-  if (!(await hasCorpusReadModel())) return dataLayout === null ? null : [];
-  const rows = await queryWithOptionalColumns<MedianMemberRow>(
-    { dataLayout: true, cacheKey: "identity-medians" },
-    ({ dataLayout: hasLayout }) => {
-      if (!hasLayout && dataLayout !== null) return null;
-      const layout = hasLayout ? nullableStringClause("br.data_layout", dataLayout, " WHERE ") : { sql: "", params: [] };
-      return { sql: medianMembersSql(hasLayout, layout.sql), params: layout.params };
-    },
-  );
+export async function loadIdentityMedians(): Promise<IdentityMedian[] | null> {
+  if (!(await hasCorpusReadModel())) return null;
+  const rows = await memoizedSnapshotQueryRows<MedianMemberRow>("identity-medians", { sql: MEDIAN_MEMBERS_SQL });
   return groupIdentityMedians(rows);
 }
 
@@ -201,7 +188,6 @@ function metaMedian(median: IdentityMedian): MetaMedian {
   return {
     comparison_version: median.comparison_version,
     run_count: median.run_count,
-    median_score: median.median_score,
     spread: median.spread,
     rank: median.rank,
     total_in_cohort: median.total_in_cohort,
@@ -245,8 +231,8 @@ export function withMedianStandings(meta: MetaLeaderboard, medians: readonly Ide
   };
 }
 
-export async function getLeaderboardData(dataLayout: string | null = null): Promise<MetaLeaderboard | null> {
-  const [meta, medians] = await Promise.all([getMetaLeaderboardData(dataLayout), loadIdentityMedians(dataLayout)]);
+export async function getLeaderboardData(): Promise<MetaLeaderboard | null> {
+  const [meta, medians] = await Promise.all([getMetaLeaderboardData(), loadIdentityMedians()]);
   return meta !== null && medians !== null ? withMedianStandings(meta, medians) : meta;
 }
 

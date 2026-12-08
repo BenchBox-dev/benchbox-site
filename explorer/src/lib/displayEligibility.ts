@@ -33,13 +33,8 @@ export interface CompareEvidenceSummary {
   requiredValidQueriesPerResult: number;
 }
 
-const NATIVE_LAYOUT_MINIMUM_EXCLUSION = "below_native_layout_minimum";
-const NATIVE_LAYOUT_PROVENANCE_EXCLUSION = "native_layout_provenance_incomplete";
-
 const EXCLUSION_LABELS: Record<string, string> = {
   below_cohort_minimum: "Fewer than two engine settings have a median in this ranking, so none is ranked.",
-  [NATIVE_LAYOUT_MINIMUM_EXCLUSION]: "Fewer than three comparable engine settings use this exact data layout. These results are reference only and do not contribute to rankings.",
-  [NATIVE_LAYOUT_PROVENANCE_EXCLUSION]: "These results lack recorded physical encoding provenance. They are reference only and do not contribute to rankings.",
   combined_refresh_not_clean: "A refresh or maintenance step failed, so this combined result is not ranked.",
   combined_throughput_not_clean: "A throughput stream did not complete cleanly, so this combined result is not ranked.",
   display_metric_unavailable: "Display timing is unavailable.",
@@ -72,11 +67,6 @@ const EXCLUSION_LABELS: Record<string, string> = {
   zero_timing: "A zero timing cannot be used in this ranking.",
   zero_timings_only: "Only exact zero timings are available.",
 };
-
-export function isNativeLayoutReferenceOnly(reason: string | null | undefined): reason is
-  typeof NATIVE_LAYOUT_MINIMUM_EXCLUSION | typeof NATIVE_LAYOUT_PROVENANCE_EXCLUSION {
-  return reason === NATIVE_LAYOUT_MINIMUM_EXCLUSION || reason === NATIVE_LAYOUT_PROVENANCE_EXCLUSION;
-}
 
 export function isValidTimingValue(value: number | null | undefined): value is number {
   return value !== null && value !== undefined && Number.isFinite(value) && value > 0;
@@ -324,7 +314,7 @@ export function formatTimingExclusion(
 }
 
 export function formatCohortExclusion(cohort: BenchmarkSummary | MetaCohort): string | null {
-  if (cohort.cohort_ranking_exclusion_reason != null) {
+  if ("cohort_ranking_exclusion_reason" in cohort && cohort.cohort_ranking_exclusion_reason !== null) {
     return formatTimingExclusion(cohort.cohort_ranking_exclusion_reason, "Ranking is not available.");
   }
   if ("platforms" in cohort && cohort.platforms && cohort.platforms.length > 0) {
