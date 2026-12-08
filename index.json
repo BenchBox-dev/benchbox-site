@@ -646,10 +646,12 @@
     },
     "polars-22-upgrade-evidence-draft": {
       "claim": null,
-      "needs": [],
+      "needs": [
+        "polars-2-version-matrix-post-pr"
+      ],
       "priority": "medium-high",
       "status": "blocked",
-      "title": "Prepare one owner-held Polars upgrade draft from the certified historical and 2.2 cohorts"
+      "title": "Add the Polars 2.2.0 study to the owner-held post in a second PR"
     },
     "public-site-visual-regression-false-mismatch-20261014": {
       "claim": null,

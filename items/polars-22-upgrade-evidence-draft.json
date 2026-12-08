@@ -4,7 +4,7 @@
     "Use actual certified captures for SSB, paginated ClickBench and TPC-H when supported; verify selected cohort, versions, engine, point and run counts. Historical TPC-DS only 2.0.0: exact receipt links, no version chart. Check any NEW TPC-DS comparison independently. Distinguish geomean latency/Power@Size from suite elapsed time, no combined-power substitution, no mixing missing reference evidence with validation or significance claims.",
     "Run blog critique, voice/style and applicable site checks; visually inspect the actual charts and links. Record input digest, production URLs, review PR and its draft/hold state. No changes to core or pre-existing unrelated work; no site release or publication."
   ],
-  "context": "2026-12-08 UTC, owner choice dialogs: runner “wait for admission”; article “current”; comparison “four”; evidence “publish_completed”; scheduled-seed pilot “another agent session is working on this”. No changes to seed tasks, rules, or Theseus by this session.\n\nExternal dependency: https://github.com/BenchBox-dev/BenchBox/blob/todo-state/items/pvm-current-22-publish-and-certify.json must supply certified deployed evidence. The core publishing owner notifies the site and unblocks only after verifying this evidence.",
+  "context": "2026-12-08 UTC, owner choice dialogs: runner “wait for admission”; article “current”; comparison “four”; evidence “publish_completed”; scheduled-seed pilot “another agent session is working on this”. No changes to seed tasks, rules, or Theseus by this session.\n\nExternal dependency: https://github.com/BenchBox-dev/BenchBox/blob/todo-state/items/pvm-current-22-publish-and-certify.json must supply certified deployed evidence. The core publishing owner notifies the site and unblocks only after verifying this evidence.\n\nOwner decision 6 (2026-12-08, choice dialog 'two_prs'): the 1.44/2.0/2.1 post PR opens first (polars-2-version-matrix-post-pr); this item adds the 2.2.0 study to the same draft in a second PR before publication. External gate: core pvm-current-22-publish-and-certify done on deployed inputs. Still blocked on that gate.",
   "description": "Site owns the article, research notes and charts. External gate: verify the linked core publication item is done on actual certified/deployed inputs plus all original 106 pairs. Keep blocked until verifiable. Preserve existing owner edits, title, pull quote and outline; never arm, merge, or publish the draft. Use the existing draft and capture procedure, not a second post.",
   "links": [
     "https://github.com/BenchBox-dev/BenchBox/blob/todo-state/items/pvm-current-22-publish-and-certify.json",
@@ -25,6 +25,14 @@
       "client": "omp-coding-agent",
       "op": "update",
       "op_id": "462105b09d624c029ad1256046a26d67",
+      "session_id": "4b6d11ccb3ba4c76a2b2a7982b97f93c"
+    },
+    {
+      "actor": "omp-polars-delivery-22EA06A3-9CCF-43E2-A067-1231EF732FEF",
+      "at": "2026-12-08T13:40:25Z",
+      "client": "omp-coding-agent",
+      "op": "update",
+      "op_id": "9a77fb06b2a44eb8b6cffe6b3cbde8b8",
       "session_id": "4b6d11ccb3ba4c76a2b2a7982b97f93c"
     }
   ]
