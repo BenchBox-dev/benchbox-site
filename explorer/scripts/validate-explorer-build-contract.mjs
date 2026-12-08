@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { readExplorerBuildContract } from "./explorer-build-contract.mjs";
+import { readExplorerBuildContract, validateExplorerSnapshot } from "./explorer-build-contract.mjs";
 
 function fail(message) {
   console.error(`[validate-explorer-build-contract] ${message}`);
@@ -9,6 +9,7 @@ function fail(message) {
 
 try {
   const contract = readExplorerBuildContract();
+  await validateExplorerSnapshot(contract);
   console.log("[validate-explorer-build-contract] OK", JSON.stringify(contract));
 } catch (error) {
   fail(error instanceof Error ? error.message : String(error));

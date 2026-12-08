@@ -8,6 +8,7 @@ import { queryRows } from "@/db";
 import {
   clearDuckdbQueryCachesForTests,
   listResults,
+  listDataLayouts,
   getResultDetailMetrics,
   getQueryDisplayTimings,
   getQueryExecutions,
@@ -1129,6 +1130,64 @@ describe("workload revisions partition benchmark cohorts", () => {
     expect(revisionRows).toEqual([]);
     const revisionCells = await getBenchmarkMatrixCells("clickbench", 1, "power", null, null, "q43-limit-10-offset-1000");
     expect(revisionCells).toEqual([]);
+    expect(mockedQueryRows).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("data layouts partition comparison cohorts", () => {
+  const layout = `native-parquet-${"a".repeat(64)}`;
+
+  it("discovers known layouts without probing pre-layout tables", async () => {
+    mockedQueryRows.mockResolvedValueOnce([{ read_model_version: 23 }]);
+    await expect(listDataLayouts("tpch")).resolves.toEqual([]);
+    expect(mockedQueryRows).toHaveBeenCalledTimes(1);
+
+    clearDuckdbQueryCachesForTests();
+    mockedQueryRows.mockResolvedValueOnce([{ read_model_version: 24 }]).mockResolvedValueOnce([{ data_layout: layout }]);
+    await expect(listDataLayouts("tpch")).resolves.toEqual([layout]);
+    expect(mockedQueryRows).toHaveBeenLastCalledWith(
+      expect.stringContaining("WHERE data_layout IS NOT NULL AND benchmark = ?"),
+      ["tpch"],
+    );
+  });
+
+  it("keeps plain browse, historical cohorts, and named layouts in separate result-list cache entries", async () => {
+    const old = { result_id: "historical", data_layout: null };
+    const native = { result_id: "native", data_layout: layout };
+    mockedQueryRows.mockResolvedValueOnce([old, native]).mockResolvedValueOnce([old]).mockResolvedValueOnce([native]);
+
+    await expect(listResults()).resolves.toEqual([old, native]);
+    await expect(listResults(undefined, {}, null)).resolves.toEqual([old]);
+    await expect(listResults(undefined, {}, layout)).resolves.toEqual([native]);
+    await expect(listResults()).resolves.toEqual([old, native]);
+    expect(mockedQueryRows.mock.calls[0]![0]).not.toMatch(/WHERE.+data_layout/);
+    expect(mockedQueryRows.mock.calls[1]![0]).toMatch(/WHERE data_layout IS NULL/);
+    expect(mockedQueryRows).toHaveBeenLastCalledWith(expect.stringContaining("WHERE data_layout = ?"), [layout]);
+  });
+
+  it("scopes both summary inputs and caches each historical or named cohort separately", async () => {
+    mockedQueryRows.mockResolvedValue([]);
+    await getBenchmarkSummaryFromDuckDB("tpch", 1, "power");
+    await getBenchmarkSummaryFromDuckDB("tpch", 1, "power", null, null, null, layout);
+    await getBenchmarkSummaryFromDuckDB("tpch", 1, "power", null, null, null, layout);
+
+    const calls = mockedQueryRows.mock.calls;
+    expect(calls).toHaveLength(4);
+    expect(calls[0]![0]).toContain("AND br.workload_revision IS NULL AND br.data_layout IS NULL");
+    expect(calls[1]![0]).toContain("AND workload_revision IS NULL AND data_layout IS NULL");
+    expect(calls[2]).toEqual([expect.stringContaining("AND br.data_layout = ?"), ["tpch", 1, "power", layout]]);
+    expect(calls[3]).toEqual([expect.stringContaining("AND data_layout = ?"), ["tpch", 1, "power", layout]]);
+  });
+
+  it("still reads historical rankings on old snapshots without ever returning them for a named layout", async () => {
+    const historical = [{ result_id: "historical" }];
+    mockedQueryRows
+      .mockRejectedValueOnce(new Error('Binder Error: Table "br" does not have a column named "data_layout"'))
+      .mockResolvedValueOnce(historical);
+
+    await expect(getBenchmarkRanking("tpch", 1, "power", null, null, null, layout)).resolves.toEqual([]);
+    await expect(getBenchmarkMatrixCells("tpch", 1, "power", null, null, null, layout)).resolves.toEqual([]);
+    await expect(getBenchmarkRanking("tpch", 1, "power")).resolves.toEqual(historical);
     expect(mockedQueryRows).toHaveBeenCalledTimes(2);
   });
 });
