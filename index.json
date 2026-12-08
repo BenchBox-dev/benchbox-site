@@ -627,7 +627,7 @@
       "claim": null,
       "needs": [],
       "priority": "medium-high",
-      "status": "open",
+      "status": "blocked",
       "title": "Prepare one owner-held Polars upgrade draft from the certified historical and 2.2 cohorts"
     },
     "public-site-visual-regression-false-mismatch-20261014": {
