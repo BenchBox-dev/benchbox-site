@@ -33,8 +33,11 @@ export interface CompareEvidenceSummary {
   requiredValidQueriesPerResult: number;
 }
 
+export const NATIVE_LAYOUT_MINIMUM_EXCLUSION = "below_native_layout_minimum";
+
 const EXCLUSION_LABELS: Record<string, string> = {
   below_cohort_minimum: "Fewer than two engine settings have a median in this ranking, so none is ranked.",
+  [NATIVE_LAYOUT_MINIMUM_EXCLUSION]: "Fewer than three comparable engine settings use this exact data layout. These results are reference only and do not contribute to rankings.",
   combined_refresh_not_clean: "A refresh or maintenance step failed, so this combined result is not ranked.",
   combined_throughput_not_clean: "A throughput stream did not complete cleanly, so this combined result is not ranked.",
   display_metric_unavailable: "Display timing is unavailable.",

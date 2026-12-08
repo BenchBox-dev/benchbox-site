@@ -42,7 +42,7 @@ import { formatFacetDisplayValue } from "@/lib/facetDisplay";
 import { stringSerde, useUrlState } from "@/lib/useUrlState";
 import { useDocumentTitle } from "@/lib/useDocumentTitle";
 import { useOptionalPickingState } from "@/lib/pickingState";
-import { formatTimingExclusion } from "@/lib/displayEligibility";
+import { formatTimingExclusion, NATIVE_LAYOUT_MINIMUM_EXCLUSION } from "@/lib/displayEligibility";
 import { DerivedResultsNotice } from "@/components/DerivedResultsNotice";
 import { CorpusLabelList, SharedCorpusLabelList } from "@/components/CorpusLabelList";
 import { useCorpusLabels } from "@/lib/useCorpusLabels";
@@ -663,10 +663,10 @@ function LayoutLeaderboard({ notice, layout }: { notice: string | null; layout: 
           <p class="py-4 text-sm">No published rankings for this data layout.</p>
         )}
         {dataLayout !== null && filteredMetaLeaderboard?.cohorts.some(
-          (cohort) => cohort.cohort_ranking_exclusion_reason === "below_cohort_minimum",
+          (cohort) => cohort.cohort_ranking_exclusion_reason === NATIVE_LAYOUT_MINIMUM_EXCLUSION,
         ) && (
           <p class="py-4 text-sm" role="status">
-            Some published results are unranked. {formatTimingExclusion("below_cohort_minimum", "")}
+            {formatTimingExclusion(NATIVE_LAYOUT_MINIMUM_EXCLUSION)}
           </p>
         )}
 
@@ -687,6 +687,7 @@ function LayoutLeaderboard({ notice, layout }: { notice: string | null; layout: 
       {filteredMetaLeaderboard && (
         <LeaderboardComparePicker
           results={results}
+          nativeCohorts={dataLayout === null ? undefined : filteredMetaLeaderboard.cohorts}
           facets={facets}
           rankingScope={rankingScope}
           onRankingScopeChange={setRankingScopeRaw}
@@ -1216,11 +1217,13 @@ type ComparisonCohort = {
 
 function LeaderboardComparePicker({
   results,
+  nativeCohorts,
   facets,
   rankingScope,
   onRankingScopeChange,
 }: {
   results: readonly ResultRow[];
+  nativeCohorts?: readonly MetaCohort[];
   facets: FacetState;
   rankingScope: string;
   onRankingScopeChange: (scope: string) => void;
@@ -1237,13 +1240,22 @@ function LeaderboardComparePicker({
   const selectedCohort = filteredCohorts.length === 1
     ? filteredCohorts[0]!
     : filteredCohorts.find((candidate) => candidate.key === selectedCohortKey) ?? null;
+  const nativeEvidence = nativeCohorts && new Map(
+    nativeCohorts.filter((candidate) =>
+      selectedCohort && canonicalBenchmarkSlug(candidate.benchmark) === selectedCohort.benchmark &&
+      candidate.scale_factor === selectedCohort.scaleFactor && candidate.phase === selectedCohort.phase &&
+      (candidate.stream_count ?? null) === selectedCohort.streamCount,
+    ).flatMap((candidate) => (candidate.platforms ?? []).map((run) => [run.result_id, run] as const)),
+  );
   const cohort = selectedCohort
     ? {
         ...selectedCohort,
         results:
           rankingScope === "comparable"
             ? selectedCohort.results
-            : selectedCohort.results.filter((result) => result.ranking_exclusion_reason === null),
+            : selectedCohort.results.filter((result) => nativeEvidence
+              ? nativeEvidence.get(result.result_id)?.rank != null
+              : result.ranking_exclusion_reason === null),
       }
     : null;
   const cohortResultIds = new Set(cohort?.results.map((result) => result.result_id) ?? []);
@@ -1391,11 +1403,14 @@ function LeaderboardComparePicker({
               const selected = selectedCohortIds.includes(result.result_id);
               const disabled = !selected && limitReached;
               const runId = visibleResultIdForRow(result);
-              const rankingWarning = result.ranking_exclusion_reason === "known_defective_data"
+              const evidence = nativeEvidence?.get(result.result_id);
+              const ranked = nativeEvidence ? evidence?.rank != null : result.ranking_exclusion_reason === null;
+              const reason = evidence?.ranking_exclusion_reason ?? result.ranking_exclusion_reason;
+              const rankingWarning = reason === "known_defective_data"
                 ? "Known defective data; available for comparison, excluded from rankings."
-                : result.ranking_exclusion_reason === null
+                : ranked
                   ? "Ranked result."
-                  : `Not ranked: ${formatTimingExclusion(result.ranking_exclusion_reason, "Published evidence is not rankable.")}`;
+                  : `Not ranked: ${formatTimingExclusion(reason, "Published evidence is not rankable.")}`;
               return (
                 <li key={result.result_id} class="min-w-0 rounded-md border border-[var(--bb-border-subtle)] bg-[var(--bb-bg-primary)] px-3 py-2">
                   <label class="flex min-w-0 items-start gap-2 text-sm">
