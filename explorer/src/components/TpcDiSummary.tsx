@@ -13,7 +13,7 @@ import {
 
 type PhaseRatesState =
   | { status: "loading" }
-  | { status: "ready"; rates: TpcDiPhaseRates | null }
+  | { status: "ready"; rates: TpcDiPhaseRates | null; bundleRps?: number | null }
   | { status: "failed" };
 
 function usePhaseRates(detail: DetailResult): PhaseRatesState {
@@ -41,10 +41,7 @@ function usePhaseRates(detail: DetailResult): PhaseRatesState {
       .then((bundle) => {
         if (controller.signal.aborted) return;
         const metrics = tpcDiMetricsFromBundle(bundle);
-        setState({
-          status: "ready",
-          rates: metrics === null ? null : { th: metrics.th, ti1: metrics.ti1, ti2: metrics.ti2 },
-        });
+        setState({ status: "ready", rates: metrics, bundleRps: metrics?.tpc_di_rps });
       })
       .catch((error: unknown) => {
         if (controller.signal.aborted || (error instanceof DOMException && error.name === "AbortError")) return;
@@ -63,6 +60,7 @@ export function TpcDiSummary({ detail, showDerivedLabel }: { detail: DetailResul
   const phaseRates = usePhaseRates(detail);
   const subscale = detail.scale_factor < TPC_DI_MINIMUM_SCALE;
   const rates = phaseRates.status === "ready" ? phaseRates.rates : null;
+  const rps = detail.tpc_di_rps ?? (phaseRates.status === "ready" ? phaseRates.bundleRps : null);
   const unavailable = phaseRates.status === "loading" ? "Loading…" : "Not recorded";
   return (
     <section class="card mb-8" aria-label="TPC-DI metrics" data-testid="tpcdi-summary">
@@ -94,9 +92,9 @@ export function TpcDiSummary({ detail, showDerivedLabel }: { detail: DetailResul
           <dd
             data-testid="tpcdi-value-tpc_di_rps"
             class="mt-1 font-mono text-lg font-semibold text-[var(--bb-data-fg-primary)]"
-            title={detail.tpc_di_rps ? `Exact ${TPC_DI_METRIC_NAME}: ${fmtScoreExact(detail.tpc_di_rps)}` : undefined}
+            title={rps ? `Exact ${TPC_DI_METRIC_NAME}: ${fmtScoreExact(rps)}` : undefined}
           >
-            {valueText(detail.tpc_di_rps, "Not recorded")}
+            {valueText(rps, unavailable)}
           </dd>
           <dd class="mt-1 text-xs text-[var(--bb-data-fg-muted)]">Primary metric</dd>
         </div>
