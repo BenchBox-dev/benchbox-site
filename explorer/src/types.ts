@@ -72,7 +72,6 @@ export interface DetailResult extends CostDeploymentFields, CombinedCohortFields
   scale_factor: number;
   platform: string;
   platform_id: string;
-  data_layout?: string | null;
   variant_id?: string | null;
   variant_label?: string | null;
   requested_execution_engine?: string | null;
@@ -155,7 +154,6 @@ export interface PlatformRow extends CostDeploymentFields, CombinedCohortFields 
   platform_id: string;
   platform: string;
   platform_version: string | null;
-  data_layout?: string | null;
   tuning_mode: string | null;
   tuning_hash: string | null;
   execution_mode: string | null;
@@ -195,8 +193,6 @@ export interface BenchmarkSummary {
   phase: string;
   stream_count?: number | null;
   workload_revision?: string | null;
-  data_layout?: string | null;
-  cohort_ranking_exclusion_reason?: string | null;
   query_ids: string[];
   platforms: PlatformRow[];
   cell_reduction: string;
@@ -215,7 +211,6 @@ export interface MedianRun {
 export interface MetaMedian {
   comparison_version: string;
   run_count: number;
-  median_score?: number | null;
   spread: number | null;
   rank: number | null;
   total_in_cohort: number;
@@ -269,7 +264,6 @@ export interface MetaCohort {
   scale_factor: number;
   phase: string;
   stream_count?: number | null;
-  data_layout?: string | null;
   label: string;
   href: string;
   platform_count: number;

@@ -12,7 +12,6 @@ import {
 } from "@/lib/duckdbQueries";
 import { SEQUENCE_URL_KEY, SPEC_SEQUENCE, SPEC_SEQUENCE_LABEL, parsePowerSequence, type PowerSequence } from "@/lib/powerSequence";
 import { useUrlState } from "@/lib/useUrlState";
-import { DATA_LAYOUT_URL_KEY, DataLayoutFilter, useDataLayoutFilter, type DataLayoutSelection } from "@/components/DataLayoutFilter";
 import { BENCHMARK_LABELS, humanizeBenchmark, isKnownBenchmark, fmtScore, fmtGeomean, errMsg } from "@/utils";
 import { facetsToWhereClause, useFacetState, type DateWindowFacet, type ExplorerFacetKey, type FacetState } from "@/lib/facetModel";
 import { hasActiveFacets, matchesFacetRow, singleFacetValue } from "@/lib/facetMatching";
@@ -206,16 +205,6 @@ function isResultTimingDisplayable(row: ResultRow): boolean {
 }
 
 export function BenchmarkIndex({ benchmark = "" }: BenchmarkIndexProps) {
-  return <BenchmarkLayoutPage key={benchmark} benchmark={benchmark} />;
-}
-
-function BenchmarkLayoutPage({ benchmark }: { benchmark: string }) {
-  const layout = useDataLayoutFilter(canonicalBenchmarkSlug(benchmark));
-  return <BenchmarkCohortPage key={layout.value ?? ""} benchmark={benchmark} layout={layout} />;
-}
-
-function BenchmarkCohortPage({ benchmark, layout }: { benchmark: string; layout: DataLayoutSelection }) {
-  const dataLayout = layout.value;
   const canonicalBenchmark = canonicalBenchmarkSlug(benchmark);
   const title = humanizeBenchmark(canonicalBenchmark);
   const [results, setResults] = useState<ResultRow[] | null>(null);
@@ -344,7 +333,7 @@ function BenchmarkCohortPage({ benchmark, layout }: { benchmark: string; layout:
   useEffect(() => {
     let cancelled = false;
     setError(null);
-    listResults(benchmarkResultWhere, { includeHardware: true }, dataLayout)
+    listResults(benchmarkResultWhere, { includeHardware: true })
       .then((r) => {
         if (!cancelled) setResults(r);
       })
@@ -354,7 +343,7 @@ function BenchmarkCohortPage({ benchmark, layout }: { benchmark: string; layout:
     return () => {
       cancelled = true;
     };
-  }, [benchmarkResultWhere, resultsRetryToken, dataLayout]);
+  }, [benchmarkResultWhere, resultsRetryToken]);
 
   useEffect(() => {
     if (facets.platform_version.length === 0) {
@@ -362,7 +351,7 @@ function BenchmarkCohortPage({ benchmark, layout }: { benchmark: string; layout:
       return;
     }
     let cancelled = false;
-    listResults(benchmarkVersionDomainWhere, undefined, dataLayout)
+    listResults(benchmarkVersionDomainWhere)
       .then((rows) => {
         if (!cancelled) setPlatformVersionDomainResults(rows);
       })
@@ -372,12 +361,12 @@ function BenchmarkCohortPage({ benchmark, layout }: { benchmark: string; layout:
     return () => {
       cancelled = true;
     };
-  }, [benchmarkVersionDomainWhere, facets.platform_version, dataLayout]);
+  }, [benchmarkVersionDomainWhere, facets.platform_version]);
 
   useEffect(() => {
     let cancelled = false;
     setSpecSequenceIds(null);
-    listSpecSequenceResultIds(canonicalBenchmark, dataLayout)
+    listSpecSequenceResultIds(canonicalBenchmark)
       .then((ids) => {
         if (!cancelled) setSpecSequenceIds(new Set(ids));
       })
@@ -387,7 +376,7 @@ function BenchmarkCohortPage({ benchmark, layout }: { benchmark: string; layout:
     return () => {
       cancelled = true;
     };
-  }, [canonicalBenchmark, dataLayout]);
+  }, [canonicalBenchmark]);
 
   const allBenchmarkResults = results?.filter((r) => canonicalBenchmarkSlug(r.benchmark) === canonicalBenchmark) ?? [];
   const benchmarkResults =
@@ -396,8 +385,7 @@ function BenchmarkCohortPage({ benchmark, layout }: { benchmark: string; layout:
         ? allBenchmarkResults
         : []
       : allBenchmarkResults.filter((r) => specSequenceIds.has(r.result_id) === (sequence === SPEC_SEQUENCE));
-  const benchmarkNotFound = dataLayout === null && results !== null && benchmarkResults.length === 0 && !isKnownBenchmark(canonicalBenchmark) &&
-    !availableBenchmarks?.has(canonicalBenchmark);
+  const benchmarkNotFound = results !== null && benchmarkResults.length === 0 && !isKnownBenchmark(canonicalBenchmark);
   useDocumentTitle(benchmarkNotFound ? "Not found · BenchBox Results" : `${title} · BenchBox Results`);
 
   const scaleFactors = [
@@ -410,9 +398,9 @@ function BenchmarkCohortPage({ benchmark, layout }: { benchmark: string; layout:
   const effectiveSf = scaleFilter ?? scaleFactors[0] ?? "0.01";
 
   useEffect(() => {
-    if (dataLayout !== null || !results || scaleFactors.length === 0 || requestedSf === null || requestedSf === effectiveSf) return;
+    if (!results || scaleFactors.length === 0 || requestedSf === null || requestedSf === effectiveSf) return;
     setScaleFilter(effectiveSf);
-  }, [dataLayout, effectiveSf, requestedSf, results, scaleFactors.length]);
+  }, [effectiveSf, requestedSf, results, scaleFactors.length]);
 
   const phases = [
     ...new Set(
@@ -489,19 +477,19 @@ function BenchmarkCohortPage({ benchmark, layout }: { benchmark: string; layout:
   const setSequenceFilter = (value: string) => setSequenceParam(value === SPEC_SEQUENCE ? SPEC_SEQUENCE : "");
 
   useEffect(() => {
-    if (dataLayout !== null || !results || phases.length === 0 || phaseFilter === effectivePhase) return;
+    if (!results || phases.length === 0 || phaseFilter === effectivePhase) return;
     setPhaseFilter(effectivePhase);
-  }, [dataLayout, effectivePhase, phaseFilter, phases.length, results, setPhaseFilter]);
+  }, [effectivePhase, phaseFilter, phases.length, results, setPhaseFilter]);
 
   useEffect(() => {
-    if (dataLayout !== null || !results || requestedStreams === null || requestedStreamCount === effectiveStreams) return;
+    if (!results || requestedStreams === null || requestedStreamCount === effectiveStreams) return;
     setStreamFilter(effectiveStreams);
-  }, [dataLayout, effectiveStreams, requestedStreamCount, requestedStreams, results, setStreamFilter]);
+  }, [effectiveStreams, requestedStreamCount, requestedStreams, results, setStreamFilter]);
 
   useEffect(() => {
-    if (dataLayout !== null || !results || requestedWorkloadRevision === null || requestedWorkloadRevision === effectiveWorkloadRevision) return;
+    if (!results || requestedWorkloadRevision === null || requestedWorkloadRevision === effectiveWorkloadRevision) return;
     setWorkloadFilter(effectiveWorkloadRevision);
-  }, [dataLayout, effectiveWorkloadRevision, requestedWorkloadRevision, results, setWorkloadFilter]);
+  }, [effectiveWorkloadRevision, requestedWorkloadRevision, results, setWorkloadFilter]);
 
   useEffect(() => {
     if (!results || phases.length === 0) return;
@@ -518,7 +506,6 @@ function BenchmarkCohortPage({ benchmark, layout }: { benchmark: string; layout:
       effectiveStreams,
       sequence,
       effectiveWorkloadRevision,
-      dataLayout,
     )
       .then((s) => {
         if (!cancelled) {
@@ -537,7 +524,7 @@ function BenchmarkCohortPage({ benchmark, layout }: { benchmark: string; layout:
     return () => {
       cancelled = true;
     };
-  }, [results, specSequenceIds, benchmark, effectiveSf, effectivePhase, effectiveStreams, sequence, effectiveWorkloadRevision, dataLayout]);
+  }, [results, specSequenceIds, benchmark, effectiveSf, effectivePhase, effectiveStreams, sequence, effectiveWorkloadRevision]);
 
   useEffect(() => {
     if (!requestedSection || requestedSection !== "list" || summaryLoading || settledSummaryKey !== summaryKey) return;
@@ -566,16 +553,15 @@ function BenchmarkCohortPage({ benchmark, layout }: { benchmark: string; layout:
         />
       );
     }
-    if (dataLayout !== null || hasActiveFacets(facets, BENCHMARK_RESULT_FACET_KEYS)) {
+    if (hasActiveFacets(facets, BENCHMARK_RESULT_FACET_KEYS)) {
       return (
         <div class="mx-auto max-w-7xl px-4 py-24 text-center sm:px-6 lg:px-8">
           <Breadcrumb crumbs={[{ label: "Results", href: "/results/" }, { label: humanizeBenchmark(benchmark) }]} />
           <h1 class="mt-6 text-3xl font-bold text-[var(--bb-data-fg-primary)]">{humanizeBenchmark(benchmark)}</h1>
-          <DataLayoutFilter {...layout} />
           <p class="mt-4 text-lg text-[var(--bb-data-fg-muted)]">
-            No published results match the selected {dataLayout !== null ? "layout or filters" : "filters"} for {humanizeBenchmark(benchmark)}.
+            No published results match the selected filters for {humanizeBenchmark(benchmark)}.
           </p>
-          <a href={`/results/${benchmark}/${dataLayout ? `?${new URLSearchParams({ [DATA_LAYOUT_URL_KEY]: dataLayout })}` : ""}`} class="mt-6 inline-block btn btn-primary no-underline">
+          <a href={`/results/${benchmark}/`} class="mt-6 inline-block btn btn-primary no-underline">
             Clear filters
           </a>
         </div>
@@ -585,17 +571,12 @@ function BenchmarkCohortPage({ benchmark, layout }: { benchmark: string; layout:
       <div class="mx-auto max-w-7xl px-4 py-24 text-center sm:px-6 lg:px-8">
         <Breadcrumb crumbs={[{ label: "Results", href: "/results/" }, { label: humanizeBenchmark(benchmark) }]} />
         <h1 class="mt-6 text-3xl font-bold text-[var(--bb-data-fg-primary)]">{humanizeBenchmark(benchmark)}</h1>
-        <DataLayoutFilter {...layout} />
         <p class="mt-4 text-lg text-[var(--bb-data-fg-muted)]">
-          {layout.layouts?.length
-            ? `No published results for the historical layout of ${humanizeBenchmark(benchmark)}.`
-            : `No published results yet for ${humanizeBenchmark(benchmark)}.`}
+          No published results yet for {humanizeBenchmark(benchmark)}.
         </p>
-        {layout.layouts?.length === 0 && (
-          <p class="mt-2 text-sm text-[var(--bb-data-fg-muted)]">
-            The benchmark is supported by BenchBox but no runs have been ingested into the public corpus.
-          </p>
-        )}
+        <p class="mt-2 text-sm text-[var(--bb-data-fg-muted)]">
+          The benchmark is supported by BenchBox but no runs have been ingested into the public corpus.
+        </p>
         <a href="/results/" class="mt-6 inline-block btn btn-primary no-underline">
           Back to Results
         </a>
@@ -963,11 +944,6 @@ function BenchmarkCohortPage({ benchmark, layout }: { benchmark: string; layout:
         }
       />
 
-      <DataLayoutFilter {...layout} />
-      {dataLayout !== null && rankGateReason && (
-        <p class="mb-4 text-sm" role="status">Unranked data layout: {rankGateReason}</p>
-      )}
-
       {filteredSummary && (
         <SharedCorpusLabelList
           state={corpusLabels}
@@ -1053,7 +1029,7 @@ function BenchmarkCohortPage({ benchmark, layout }: { benchmark: string; layout:
                   : "This ranking does not expose a comparable run. Choose another ranking in the Compare builder."}
               </p>
             </div>
-            <a href={`/results/compare${dataLayout ? `?${new URLSearchParams({ [DATA_LAYOUT_URL_KEY]: dataLayout })}` : ""}`} class="btn btn-secondary shrink-0 text-sm no-underline">
+            <a href="/results/compare" class="btn btn-secondary shrink-0 text-sm no-underline">
               Choose another ranking
             </a>
           </div>

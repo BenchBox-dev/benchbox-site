@@ -26,7 +26,7 @@ function insertSql(name, columns, row) {
   return `INSERT INTO ${name} (${columns.join(", ")}) VALUES (${columns.map((column) => quote(row[column])).join(", ")})`;
 }
 
-export async function openBindings() {
+async function openBindings() {
   const duckdb = require("@duckdb/duckdb-wasm/blocking");
   const dist = path.dirname(require.resolve("@duckdb/duckdb-wasm"));
   const db = await duckdb.createDuckDB(

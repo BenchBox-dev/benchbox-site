@@ -1,19 +1,10 @@
 import { readFileSync } from "node:fs";
-import { openBindings } from "../../scripts/read-model-snapshot.mjs";
 import { siteInputsPath } from "./site-inputs.mjs";
 
 const EXPECTED_CONTRACT_VERSION = "6";
 export const MINIMUM_READ_MODEL_VERSION = 17;
-const DATA_LAYOUT_READ_MODEL_VERSION = 24;
-export const LATEST_READ_MODEL_VERSION = DATA_LAYOUT_READ_MODEL_VERSION;
+export const LATEST_READ_MODEL_VERSION = 23;
 const SUPPORTED_RANGE = `${MINIMUM_READ_MODEL_VERSION} through ${LATEST_READ_MODEL_VERSION}`;
-const DATA_LAYOUT_RELATIONS = [
-  "results",
-  "result_detail_metrics",
-  "benchmark_rankings",
-  "benchmark_matrix_cells",
-  "cohort_metadata",
-];
 
 export function isSupportedReadModelVersion(version) {
   return Number.isInteger(version) && version >= MINIMUM_READ_MODEL_VERSION && version <= LATEST_READ_MODEL_VERSION;
@@ -72,38 +63,6 @@ export function readExplorerBuildContract(file = siteInputsPath("explorer", "con
   assertIncludesAll(outputs.required, REQUIRED_OUTPUTS, "required");
   assertIncludesAll(outputs.removed_legacy, REMOVED_LEGACY_OUTPUTS, "removed_legacy");
   return contract;
-}
-
-export async function validateExplorerSnapshot(contract, file = siteInputsPath("explorer", "results.duckdb")) {
-  if (contract.read_model_version < DATA_LAYOUT_READ_MODEL_VERSION) return;
-  const db = await openBindings();
-  const filename = "results.duckdb";
-  db.registerFileBuffer(filename, new Uint8Array(readFileSync(file)));
-  const conn = db.connect();
-  try {
-    conn.query(`ATTACH '${filename}' AS bench (READ_ONLY)`);
-    assertDataLayoutSnapshot(conn, contract.read_model_version);
-  } finally {
-    conn.close();
-  }
-}
-
-export function assertDataLayoutSnapshot(conn, version) {
-  const actualVersion = Number(conn.query("SELECT read_model_version FROM bench.metadata LIMIT 1").toArray()[0]?.toJSON().read_model_version);
-  if (actualVersion !== version) {
-    throw new Error(`Explorer snapshot read-model version ${version} expected, got ${actualVersion}. ${ALIGNMENT_HINT}`);
-  }
-  const columns = conn.query(
-    "SELECT table_name, data_type, is_nullable FROM information_schema.columns" +
-      " WHERE table_catalog = 'bench' AND table_schema = 'main' AND column_name = 'data_layout'",
-  ).toArray().map((row) => row.toJSON());
-  const nullableVarchars = new Set(columns.filter((column) => column.data_type === "VARCHAR" && column.is_nullable === "YES")
-    .map((column) => column.table_name));
-  for (const relation of DATA_LAYOUT_RELATIONS) {
-    if (!nullableVarchars.has(relation)) {
-      throw new Error(`Explorer snapshot v${version} requires nullable VARCHAR ${relation}.data_layout. ${ALIGNMENT_HINT}`);
-    }
-  }
 }
 
 function assertIncludesAll(actual, expected, fieldName) {
