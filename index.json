@@ -623,6 +623,13 @@
       "status": "done",
       "title": "Decide which production of a release commit's bundle the docs pin, and why their docs inputs differ"
     },
+    "polars-22-upgrade-evidence-draft": {
+      "claim": null,
+      "needs": [],
+      "priority": "medium-high",
+      "status": "open",
+      "title": "Prepare one owner-held Polars upgrade draft from the certified historical and 2.2 cohorts"
+    },
     "public-site-visual-regression-false-mismatch-20261014": {
       "claim": null,
       "needs": [],

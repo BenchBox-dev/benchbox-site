@@ -1,0 +1,23 @@
+{
+  "acceptance": [
+    "Map every quantitative claim to exact published IDs and core analysis; separate historical 2.0/2.1 and matched 1.44.2/2.1.0/2.2.0, date the advice, show qualified coverage and limits. No upgrade recommendation for inconclusive workloads. Replace superseded 34.08 s/Q4 and unreleased-joins claims; never diagnose an OOM from a host stop. Record old-to-new figures and wording in PR body.",
+    "Use actual certified captures for SSB, paginated ClickBench and TPC-H when supported; verify selected cohort, versions, engine, point and run counts. Historical TPC-DS only 2.0.0: exact receipt links, no version chart. Check any NEW TPC-DS comparison independently. Distinguish geomean latency/Power@Size from suite elapsed time, no combined-power substitution, no mixing missing reference evidence with validation or significance claims.",
+    "Run blog critique, voice/style and applicable site checks; visually inspect the actual charts and links. Record input digest, production URLs, review PR and its draft/hold state. No changes to core or pre-existing unrelated work; no site release or publication."
+  ],
+  "context": "2026-12-08 UTC, owner choice dialogs: runner “wait for admission”; article “current”; comparison “four”; evidence “publish_completed”; scheduled-seed pilot “another agent session is working on this”. No changes to seed tasks, rules, or Theseus by this session.",
+  "description": "Site owns the article, research notes and charts. External gate: verify the linked core publication item is done on actual certified/deployed inputs plus all original 106 pairs. Keep blocked until verifiable. Preserve existing owner edits, title, pull quote and outline; never arm, merge, or publish the draft. Use the existing draft and capture procedure, not a second post.",
+  "links": [
+    "https://github.com/BenchBox-dev/BenchBox/blob/todo-state/items/pvm-current-22-publish-and-certify.json",
+    "https://github.com/BenchBox-dev/BenchBox/blob/todo-state/items/pvm-p4-run-and-publish-tpcds.json"
+  ],
+  "sessions": [
+    {
+      "actor": "omp-polars-delivery-22EA06A3-9CCF-43E2-A067-1231EF732FEF",
+      "at": "2026-12-08T00:47:18Z",
+      "client": "omp-coding-agent",
+      "op": "create",
+      "op_id": "793fbbfd91e444918b3b131ab850e02b",
+      "session_id": "4b6d11ccb3ba4c76a2b2a7982b97f93c"
+    }
+  ]
+}
