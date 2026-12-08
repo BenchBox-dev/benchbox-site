@@ -580,15 +580,10 @@
       "title": "Label not_comparable_gateway cost in the Explorer"
     },
     "explorer-remove-native-data-layout-reader": {
-      "claim": {
-        "expires_at": "2026-12-09T14:16:56Z",
-        "generation": "a0495da788844032abcc2a1c581c0435",
-        "renewals": 0,
-        "worker": "omp-site-native-layout-consumer"
-      },
+      "claim": null,
       "needs": [],
       "priority": "high",
-      "status": "active",
+      "status": "done",
       "title": "Remove the unused native data_layout support from the Results Explorer"
     },
     "explorer-separate-native-tpc-parquet-layout": {
