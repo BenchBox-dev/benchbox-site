@@ -42,7 +42,7 @@ import { formatFacetDisplayValue } from "@/lib/facetDisplay";
 import { stringSerde, useUrlState } from "@/lib/useUrlState";
 import { useDocumentTitle } from "@/lib/useDocumentTitle";
 import { useOptionalPickingState } from "@/lib/pickingState";
-import { formatTimingExclusion, NATIVE_LAYOUT_MINIMUM_EXCLUSION } from "@/lib/displayEligibility";
+import { formatTimingExclusion, isNativeLayoutReferenceOnly } from "@/lib/displayEligibility";
 import { DerivedResultsNotice } from "@/components/DerivedResultsNotice";
 import { CorpusLabelList, SharedCorpusLabelList } from "@/components/CorpusLabelList";
 import { useCorpusLabels } from "@/lib/useCorpusLabels";
@@ -484,6 +484,10 @@ function LayoutLeaderboard({ notice, layout }: { notice: string | null; layout: 
     tuningSummary,
   };
 
+  const nativeReferenceReasons = dataLayout === null ? [] : [...new Set(
+    filteredMetaLeaderboard?.cohorts.map((cohort) => cohort.cohort_ranking_exclusion_reason).filter(isNativeLayoutReferenceOnly),
+  )];
+
   return (
     <div>
       <section
@@ -662,13 +666,11 @@ function LayoutLeaderboard({ notice, layout }: { notice: string | null; layout: 
         {dataLayout !== null && !filteredMetaLeaderboard && (
           <p class="py-4 text-sm">No published rankings for this data layout.</p>
         )}
-        {dataLayout !== null && filteredMetaLeaderboard?.cohorts.some(
-          (cohort) => cohort.cohort_ranking_exclusion_reason === NATIVE_LAYOUT_MINIMUM_EXCLUSION,
-        ) && (
-          <p class="py-4 text-sm" role="status">
-            {formatTimingExclusion(NATIVE_LAYOUT_MINIMUM_EXCLUSION)}
+        {nativeReferenceReasons.map((reason) => (
+          <p class="py-4 text-sm" role="status" key={reason}>
+            {formatTimingExclusion(reason)}
           </p>
-        )}
+        ))}
 
         {filteredMetaLeaderboard && filteredMetaLeaderboard.cohorts.length === 0 && (
           <CoverageEmptyState

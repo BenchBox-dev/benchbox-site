@@ -11,7 +11,7 @@ import type {
   MetaRank,
 } from "@/types";
 import { colorForCell, lightnessForCell } from "@/lib/chartMath";
-import { formatTimingExclusion, NATIVE_LAYOUT_MINIMUM_EXCLUSION } from "@/lib/displayEligibility";
+import { formatTimingExclusion, isNativeLayoutReferenceOnly } from "@/lib/displayEligibility";
 import { formatAverageRank, formatCoverage, formatRank, formatSpeedup, MISSING_VALUE_GLYPH } from "@/lib/metricFormatters";
 import { fmtGeomean, fmtScoreCompact, fmtScoreExact } from "@/utils";
 import { TrustBadge, ValidationBadge } from "@/components/TrustBadge";
@@ -728,7 +728,7 @@ function metaLeaderboardCellState(platform: MetaPlatform, cohort: MetaCohort): M
         kind: "unranked",
         result,
         median,
-        label: median.ranking_exclusion_reason === NATIVE_LAYOUT_MINIMUM_EXCLUSION ? "Reference only" : "Excluded",
+        label: isNativeLayoutReferenceOnly(median.ranking_exclusion_reason) ? "Reference only" : "Excluded",
         reason: runExplains ? runState.reason : formatTimingExclusion(median.ranking_exclusion_reason, MEDIAN_NOT_RANKED),
       };
     }
@@ -750,7 +750,7 @@ function unrankedRunState(result: MetaCohortPlatform | undefined, cohort: MetaCo
   return {
     kind: "unranked",
     result,
-    label: exclusionReason === NATIVE_LAYOUT_MINIMUM_EXCLUSION ? "Reference only" : exclusionReason ? "Excluded" : "Unranked",
+    label: isNativeLayoutReferenceOnly(exclusionReason) ? "Reference only" : exclusionReason ? "Excluded" : "Unranked",
     reason: formatTimingExclusion(exclusionReason, "Published evidence is not rankable."),
   };
 }

@@ -63,19 +63,26 @@ beforeEach(() => {
   });
 });
 
-describe("Native layout publication depth", () => {
+describe("Native layout ranking eligibility", () => {
   const layout = `native-parquet-${"a".repeat(64)}`;
   const key = `clickbench-sf0.1-power-${layout}`;
 
-  it.each([1, 2, 3])("renders %i comparable native settings with only the published ranks", async (depth) => {
+  it.each([
+    { depth: 1, reason: "below_native_layout_minimum", explanation: /Fewer than three comparable engine settings/ },
+    { depth: 2, reason: "below_native_layout_minimum", explanation: /Fewer than three comparable engine settings/ },
+    { depth: 3, reason: "native_layout_provenance_incomplete", explanation: /lack recorded physical encoding provenance/ },
+    { depth: 3, reason: null, explanation: /reference only/i },
+  ])("renders $depth comparable native settings with $reason", async ({ depth, reason, explanation }) => {
     window.history.replaceState(null, "", `/results/?layout=${layout}`);
-    const reason = depth < 3 ? "below_native_layout_minimum" : null;
+    const provenanceIncomplete = reason === "native_layout_provenance_incomplete";
     const results = Array.from({ length: depth }, (_, index) => ({
       ...RESULT_ROWS[index % 2]!,
       result_id: `native-run-${index}`,
       platform_id: `native-engine-${index}`,
       platform: `Native engine ${index + 1}`,
       data_layout: layout,
+      ranking_exclusion_reason: provenanceIncomplete ? reason : null,
+      is_ranking_eligible: !provenanceIncomplete,
     }));
     const metadata = results.map((result, index) => ({
       ...COHORT_ROWS[0]!,
@@ -110,7 +117,7 @@ describe("Native layout publication depth", () => {
           spread: 0.1,
           is_leaderboard_version: true,
           total_in_cohort: depth,
-          is_ranking_eligible: true,
+          is_ranking_eligible: !provenanceIncomplete,
           run_exclusion_reason: reason,
           run_score: 75,
         })));
@@ -133,7 +140,9 @@ describe("Native layout publication depth", () => {
       return;
     }
 
-    expect(screen.getAllByText(/Fewer than three comparable engine settings/).length).toBeGreaterThan(0);
+    const banner = within(screen.getByTestId("home-data-surface")).getAllByRole("status")
+      .find((status) => explanation.test(status.textContent ?? ""));
+    expect(banner).toBeVisible();
     expect(within(grid).getAllByText("Reference only")).toHaveLength(depth);
     expect(within(grid).getByText(/Median: 73/)).toBeVisible();
     expect(within(grid).getAllByText("No score")).toHaveLength(depth);
@@ -145,11 +154,13 @@ describe("Native layout publication depth", () => {
     expect(within(memberList).getByRole("link", { name: /native-run-0-repeat/ })).toHaveAttribute(
       "href", "/results/r/native-run-0-repeat#run-receipt",
     );
-    expect(within(memberList).getAllByText(/not ranked: Fewer than three/)).toHaveLength(2);
+    expect(within(memberList).getAllByText(/not ranked:/)).toHaveLength(2);
+    expect(within(memberList).getAllByText(explanation)).toHaveLength(2);
     expect(within(picker).queryByRole("checkbox")).toBeNull();
     fireEvent.click(within(picker).getByRole("button", { name: "Include unranked runs" }));
     expect(within(picker).getAllByRole("checkbox")).toHaveLength(depth);
     expect(within(picker).queryByText("Ranked result.")).toBeNull();
+    expect(within(picker).getAllByText(explanation)).toHaveLength(depth);
   });
 });
 

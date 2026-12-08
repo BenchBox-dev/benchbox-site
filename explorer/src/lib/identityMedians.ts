@@ -2,7 +2,7 @@ import { hasCorpusReadModel } from "@/lib/corpusLabelQueries";
 import { formatTuningMode } from "@/lib/displayLabels";
 import { getMetaLeaderboardData, nullableStringClause, queryWithOptionalColumns } from "@/lib/duckdbQueries";
 import { formatLatencyMs, formatScoreMetric } from "@/lib/metricFormatters";
-import { NATIVE_LAYOUT_MINIMUM_EXCLUSION, normalizePrimaryMetric, primaryMetricHigherIsBetter, type PrimaryMetric } from "@/lib/displayEligibility";
+import { isNativeLayoutReferenceOnly, normalizePrimaryMetric, primaryMetricHigherIsBetter, type PrimaryMetric } from "@/lib/displayEligibility";
 import type { MedianRun, MetaLeaderboard, MetaMedian, MetaRank } from "@/types";
 
 export interface IdentityMedian {
@@ -136,7 +136,7 @@ export function groupIdentityMedians(rows: readonly MedianMemberRow[]): Identity
         result_id: row.result_id,
         short_id: row.short_id,
         run_date: row.run_date ?? "",
-        ranked: Boolean(row.is_ranking_eligible) && row.run_exclusion_reason !== NATIVE_LAYOUT_MINIMUM_EXCLUSION,
+        ranked: Boolean(row.is_ranking_eligible) && !isNativeLayoutReferenceOnly(row.run_exclusion_reason),
         ranking_exclusion_reason: row.run_exclusion_reason,
         score: nullableNumber(row.run_score),
       });
