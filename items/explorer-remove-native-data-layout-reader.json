@@ -1,0 +1,19 @@
+{
+  "acceptance": [
+    "No reference to data_layout, DataLayoutFilter, DATA_LAYOUT_URL_KEY, below_native_layout_minimum or native_layout_provenance_incomplete remains in explorer/ or scripts/ (rg check in PR body).",
+    "The build contract accepts exactly the read-model versions the certified core bundle emits; the current production snapshot builds and the existing historical URLs, rankings and medians render unchanged (npm test -w explorer focused suites, typecheck, lint:comments, lint:guard, build).",
+    "Required site CI green and the PR is squash-merged to main."
+  ],
+  "context": "Owner decision, 2026-12-08 choice dialog (#4802): \"This is a waste of time and effort. Adhere to the original ADR. It's clear that the 12/07 decision was made with insufficient context. Remove the added code and close the PR.\" ADR decision 4 governs: a native run is recorded, ranked and published exactly like the same run on legacy. The 2026-12-07/08 decisions on separate native groups, the three-setting rule and reference-only native provenance are withdrawn.\n\nDecision gates: if any currently deployed or certified core bundle emits read-model 24 or data_layout, stop and report before removing. If removing a shared helper would change behavior unrelated to data_layout, keep it and say why.\n\nGuardrails: work in a linked benchbox-site worktree; Node only; no production deploy or release pin change; commit identity Joe Harris <joeharris76@gmail.com>, no agent attribution; no edits to core.",
+  "description": "## Problem\nPRs #320, #322 and #323 added read-model v24 support for a nullable data_layout column, a Data layout selector and URL key, below_native_layout_minimum / native_layout_provenance_incomplete reasons, and related fixtures and tests. The BenchBox producer (#4802) was closed unmerged by owner decision on 2026-12-08: native runs rank exactly like legacy (ADR decision 4). No published bundle or snapshot carries data_layout, so this code is dead weight.\n\n## Change\nRemove the data_layout selector, URL key, queries, reasons, v24-specific build-contract handling and their tests, restoring the read-model range and behavior that existed before #320. Keep unrelated fixes that landed in the same PRs (for example, the shallow-cohort exclusion-reason propagation) only if they are used without data_layout.",
+  "sessions": [
+    {
+      "actor": "omp-site-native-layout-consumer",
+      "at": "2026-12-08T13:32:37Z",
+      "client": "omp-coding-agent",
+      "op": "create",
+      "op_id": "d328ec9d6ba444709aaeaeb81ee9307a",
+      "session_id": "c5b308a78b504f819aaebdf88c7772af"
+    }
+  ]
+}

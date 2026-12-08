@@ -579,6 +579,13 @@
       "status": "open",
       "title": "Label not_comparable_gateway cost in the Explorer"
     },
+    "explorer-remove-native-data-layout-reader": {
+      "claim": null,
+      "needs": [],
+      "priority": "high",
+      "status": "open",
+      "title": "Remove the unused native data_layout support from the Results Explorer"
+    },
     "explorer-separate-native-tpc-parquet-layout": {
       "claim": null,
       "needs": [],
