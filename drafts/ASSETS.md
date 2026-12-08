@@ -14,6 +14,7 @@ posts and their images live in `blog/`.
 | `building-benchbox/research/tpch-benchbox-measurements-2026-03-02.json` | keep | Measurement data behind the DuckDB TPC-H extension comparison post; `tpch-extension-vs-benchbox-implementation.md` cites it. |
 | `building-benchbox/research/tpch-extension-vs-benchbox-measurements-2026-03-02.json` | keep | Measurement data behind the same post; the validation note cites it. |
 | `charts/charts.json`, `charts/data/*.json` | keep | Chart definitions and inputs for `scripts/render-blog-charts.mjs`, moved from core's chart scripts. |
+| `platform-deep-dives/images/polars_2_{ssb,clickbench,tpch}_sf10_version_chart.png` | keep | Results Explorer version charts of the published Polars runs at scale factor 10, captured with `explorer/e2e/captures/version-chart.spec.ts` for the Polars 2.x draft, which links to them. |
 
 ## Not carried over
 

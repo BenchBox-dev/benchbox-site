@@ -12,7 +12,7 @@ meta_description: "Is Polars 2.x worth the upgrade? We ported 181 benchmark quer
 
 > You will get the most lift from Polars 2.x if you currently rely on defaults. 2.x now uses `streaming` by default instead of `in-memory`, and that change significantly improves performance in our tests.
 
-**TL;DR**: With default settings, Polars 2.x took 36% to 53% less time than 1.44 on three benchmarks, and porting the 181 queries we tested took three small fixes. Much of the gain comes from the new default engine, so it is smaller if you already use the streaming engine, and we measured none on the in-memory engine. Before you upgrade, check any code that relies on row order, and test large group-bys on 2.1 if you run close to your memory limit.
+**TL;DR**: With default settings, Polars 2.x took 48% to 52% less time than 1.44 on SSB and ClickBench, and porting the 181 queries we tested took three small fixes. Much of the gain comes from the new default engine, so it is smaller if you already use the streaming engine, and we measured none on the in-memory engine. Before you upgrade, check any code that relies on row order, and test large group-bys on 2.1 if you run close to your memory limit.
 
 ---
 
@@ -33,10 +33,10 @@ All our tests are `collect()` queries.
 
 ## Upgrade or wait
 
-- **You call `collect()` and do not set an engine:** the largest gain. Our tests took 36% to 53% less time. Check any code that relies on row order first.
-- **You already pass `engine="streaming"`:** a smaller gain, 14% to 29%.
-- **You keep the in-memory engine:** we measured no change in speed. Eager code uses this engine too, but we did not test eager code.
-- **You run large `group_by` queries close to your memory limit:** test on 2.1 before you move. One of our queries needed far more memory on 2.1 than on 2.0.
+- **You call `collect()` and do not set an engine:** the largest gain. Our tests took 48% to 52% less time on SSB and ClickBench. Check any code that relies on row order first.
+- **You already pass `engine="streaming"`:** a smaller gain, 12% to 26%, with about the same or more peak memory.
+- **You keep the in-memory engine:** we measured no gain in speed. Eager code uses this engine too, but we did not test eager code.
+- **You run large `group_by` queries close to your memory limit:** test on 2.1 before you move. TPC-DS finished on 2.0 but went past our memory limit on 2.1, and one of its queries needed far more memory on 2.1 than on 2.0.
 - **Your pipelines sometimes run out of memory:** 2.x can use disk as overflow, and this is on by default. In 2.1 it covers sorting, `group_by` and window functions.
 
 ## Breaking changes in 2.0
@@ -74,7 +74,7 @@ So far disk spill covers these operations:
 - **In 2.1:** `group_by` and window functions[^5]
 - **Not yet released:** joins[^6]
 
-We forced it with a small test. We sorted 12 million rows while allowing Polars 200 MB of memory. Polars 2.0 finished the sort and wrote 1.12 GB to disk on the way. In our TPC-DS runs, 2.1 wrote 0.47 GiB to disk and finished every run.
+We forced it with a small test. We sorted 12 million rows while allowing Polars 200 MB of memory. Polars 2.0 finished the sort and wrote 1.12 GB to disk on the way.
 
 Two things to know before you rely on it:
 
@@ -97,43 +97,50 @@ The table shows the total time, in seconds, to run all the queries in each bench
 
 | Benchmark | 1.44, default (in-memory) | 1.44, streaming | 2.0, default (streaming) | 2.1, default (streaming) |
 |---|---|---|---|---|
-| TPC-H | 11.17 | 7.75 | 6.11 | 5.75 |
-| SSB | 5.18 | 4.19 | 3.28 | 3.32 |
-| ClickBench | 4.32 | 2.55 | 2.10 | 2.05 |
+| TPC-H | Not reported: one run swapped past our limit | 7.99 | 6.61 | 5.81 |
+| SSB | 7.40 | 4.30 | 3.81 | 3.60 |
+| ClickBench | 4.53 | 2.59 | 2.37 | 2.19 |
 
-**If you use the defaults.** 2.x roughly halved the time for TPC-H and ClickBench, and cut SSB by over a third. That is 1.6x to 2.1x faster.
+**If you use the defaults.** 2.x roughly halved the time for SSB and ClickBench. That is 1.9x to 2.1x faster. On TPC-H, one 1.44 run with its defaults swapped past our limit, so the table leaves 1.44 out. The TPC-H chart below uses its other two runs.
 
-**If you already use streaming.** Much of that gain was already available in 1.44. Switching 1.44 to the streaming engine took 19% to 41% off the time. Moving from there to 2.x took off another 14% to 29%.
+**If you already use streaming.** Much of that gain was already available in 1.44. Switching 1.44 to the streaming engine took 42% to 43% off the time on SSB and ClickBench. Keeping `engine="streaming"` and moving to 2.x took off another 12% to 26%. The table does not show those runs, but the charts below do.
 
-**If you keep the in-memory engine.** 2.0 and 2.1 were within about 8% of 1.44 on every benchmark. With three runs, a difference that small could be noise.
+**If you keep the in-memory engine.** 2.0 and 2.1 were no faster than 1.44 with its defaults. Some were up to 20% slower, but their runs overlapped too much to call that a slowdown.
 
-2.0 and 2.1 were within 9% of each other on these three benchmarks.
+On TPC-H, 2.1 took 12% less time than 2.0 with the defaults. On SSB and ClickBench the two were within 8% of each other.
+
+The Results Explorer charts these runs and the older 1.x releases by version, one line per engine. The line labelled "Polars" is the default engine. The Explorer scores each version by the geometric mean of its query times. For TPC-H it uses the power score, which is also built from query times, and higher is better. So its numbers differ from the totals in the table.
+
+![Results Explorer chart of Polars on SSB at scale factor 10: geometric mean query time by version, one line per engine. The default line falls from 387 ms on 1.44.2 to 244 ms on 2.0.0 and 245 ms on 2.1.0. The streaming line falls from 285 ms on 1.44.2 to 244 ms on 2.1.0. The in-memory line is 425 ms on 2.0.0 and 433 ms on 2.1.0. Earlier points show 1.31.0, 1.35.2 and 1.40.1.](../images/polars_2_ssb_sf10_version_chart.png)
+
+*SSB at scale factor 10, from the [Results Explorer](https://benchbox.dev/results/p/polars/?version_cohort=ssb%2Fsf10%2Fpower).*
+
+![Results Explorer chart of Polars on ClickBench at scale factor 10: geometric mean query time by version, one line per engine. The default line falls from 41.6 ms on 1.44.2 to 26.7 ms on 2.0.0 and 24.3 ms on 2.1.0. The streaming line falls from 26.3 ms on 1.44.2 to 24.2 ms on 2.1.0. The in-memory line is 45.7 ms on 2.0.0 and 40.0 ms on 2.1.0. Earlier points show 1.31.0, 1.35.2 and 1.40.1.](../images/polars_2_clickbench_sf10_version_chart.png)
+
+*ClickBench at scale factor 10, from the [Results Explorer](https://benchbox.dev/results/p/polars/?version_cohort=clickbench%2Fsf10%2Fpower%2Fq43-limit-10-offset-1000). The Explorer marks these runs "Row counts not checked" because it has no ClickBench reference. We checked their row counts against DuckDB.*
+
+![Results Explorer chart of Polars on TPC-H at scale factor 10: power score by version, one line per engine, higher is better. The default line rises from 102,053 on 1.44.2 to 146,499 on 2.0.0 and 163,231 on 2.1.0. The streaming line rises from 126,612 on 1.44.2 to 163,071 on 2.1.0, with earlier points for 1.31.0 and 1.40.1. The in-memory point for 2.1.0 is 108,820.](../images/polars_2_tpch_sf10_version_chart.png)
+
+*TPC-H at scale factor 10, from the [Results Explorer](https://benchbox.dev/results/p/polars/?version_cohort=tpch%2Fsf10%2Fpower). The 1.44 default point is the median of the two runs that stayed within our memory limits.*
 
 ## Memory on a 16 GiB machine
 
-With the defaults, 2.x used less memory than 1.44 on all three benchmarks above. On SSB, peak memory fell from 5.1 GiB to 2.2 GiB. These readings varied by up to 1.9 GiB between repeat runs, so treat them as rough.
+With the defaults, 2.x used far less memory than 1.44 with its defaults. On SSB, peak memory fell from 6.4 GiB to 2.3 GiB. On TPC-H, 1.44 peaked at 10.8 GiB, and 2.x at 4.6 to 5.5 GiB. These readings varied by up to 1.1 GiB between repeat runs, so treat them as rough.
 
-TPC-DS is the largest of the four benchmarks. It shows the difference most clearly:
+TPC-DS is the largest of the four benchmarks, and the only one where a 2.x run with the defaults did not finish. Below, swap means the operating system moves memory to disk because RAM is full, which slows everything down.
 
 | TPC-DS at scale factor 10 | Result |
 |---|---|
-| 1.44, default (in-memory) | Did not finish. The machine ran out of memory and the run was stopped. |
-| 1.44, streaming | 57.21 s |
-| 2.0, default (streaming) | 30.47 s |
-| 2.1, default (streaming) | 34.08 s |
+| 1.44, default (in-memory) | Did not finish. Every run went past our 11 GiB memory limit and was stopped. |
+| 1.44, streaming | Peak memory matched 2.0, but the machine swapped 2.6 to 6.9 GiB in every run, so these runs are not reported. |
+| 2.0, default (streaming) | 39.35 s |
+| 2.1, default (streaming) | Did not finish. Two runs passed our 11 GiB limit within 17 seconds, and the machine stopped the third. |
 
-2.0 finished without using disk. 2.1 wrote 0.47 GiB of working data to disk, and the machine started to swap. Swap means the operating system moves memory to disk because RAM is full, which slows everything down.
+2.0 finished every run, with a peak of 7.7 GiB and without spilling to disk.
 
-### One query explains the 2.1 result
+### Query 4 needs far more memory on 2.1
 
-2.1 took about 12% longer than 2.0 on TPC-DS. One query out of 103 accounts for that:
-
-| Default engine, median of three runs | 2.0 | 2.1 |
-|---|---|---|
-| Query 4 | 4.67 s | 10.28 s |
-| The other 102 queries | 25.80 s | 23.80 s |
-
-On the other 102 queries, 2.1 took 8% less time than 2.0.
+On TPC-DS, 2.1 passed 11 GiB within about 17 seconds. 2.0 never went above 7.7 GiB. Query 4 on its own shows how much more memory 2.1 can need.
 
 Query 4 adds up what each customer spent per year in three sales tables. It stacks the three results into one table, then uses that table six times.
 
@@ -150,9 +157,10 @@ Our benchmarks cannot make this check for you. Each query either sorts its outpu
 ## Test setup
 
 - **Hardware**: Apple M4, 10 cores, 16 GiB of memory, macOS 27.0.1
-- **Software**: Python 3.12.15; Polars 1.44.2, 2.0.0 and 2.1.0; BenchBox at commit `82e76af81`
+- **Software**: Python 3.12.15; Polars 1.44.2, 2.0.0 and 2.1.0; BenchBox at commit `864f95afb3` for TPC-H, SSB and ClickBench, and `25b23fd120` for TPC-DS
 - **Benchmarks**: TPC-H, TPC-DS, SSB and ClickBench at scale factor 10, read from Parquet files
-- **Method**: 10 threads. Each query ran once to warm up and once for timing. We ran each benchmark three times, in random order.
+- **Method**: 10 threads. Each query ran once to warm up and three more times, and we timed the third. We ran each benchmark three times, in random order, with no other benchmarks running on the machine.
+- **Memory limits**: we stopped a run when Polars passed 11 GiB, and set aside a run when the machine swapped more than 1 GiB.
 - **Checks**: at a small data size we compared query results with DuckDB. At scale factor 10 we compared row counts.
 - **TPC**: the TPC-H and TPC-DS figures are derived from those benchmarks. They do not comply with the TPC specifications, are not official TPC results, and must not be compared with official TPC results.
 
@@ -160,11 +168,11 @@ We also ran three older 1.x releases. The [findings](https://github.com/BenchBox
 
 ## Limits
 
-- **One machine and one data size.** With more memory, 1.44 may finish TPC-DS with its defaults, and query 4 may run normally on 2.1.
+- **One machine, one data size and a memory limit.** We stopped runs at 11 GiB. That is below the point where Polars starts to spill to disk on this machine, so these runs do not show what spilling would have done. With more memory, 1.44 may stay within our limits on TPC-H and finish TPC-DS with its defaults, and 2.1 may finish TPC-DS.
 - **Only `collect()` queries on Parquet files.** We did not test eager code, CSV files, cloud storage or writing data.
-- **Three runs each.** We treat any difference under 10% as noise.
+- **Three runs each.** We count a difference only when it is at least 10% and the three runs of one version do not overlap those of the other.
 - **We ran query 4 by itself only once per release**, while the machine was busy with other work.
-- **Polars expects more.** The Polars team expects the streaming engine to be "easily 5x faster" overall[^2]. We measured 1.6x to 2.1x on these benchmarks.
+- **Polars expects more.** The Polars team expects the streaming engine to be "easily 5x faster" overall[^2]. We measured 1.9x to 2.1x on SSB and ClickBench.
 
 ## Try it on your own workload
 
@@ -179,7 +187,7 @@ Then install 2.x and compare its default with `engine="in-memory"`.
 To repeat one of our measurements, install the Polars version you want and run:
 
 ```bash
-$ POLARS_MAX_THREADS=10 benchbox run --non-interactive --quiet --iterations 1 \
+$ POLARS_MAX_THREADS=10 benchbox run --non-interactive --quiet --iterations 3 \
     --platform polars-df --benchmark tpch --scale 10 --tuning notuning \
     --ignore-memory-warnings --platform-option rechunk=false \
     --execution-engine streaming
@@ -189,11 +197,11 @@ Change `--execution-engine` to `default` or `in-memory`, and `--benchmark` to `t
 
 ## Conclusions
 
-If you call `collect()` with the defaults, the upgrade paid off in our tests. Queries took 36% to 53% less time and used less memory, and TPC-DS fit in 16 GiB. Porting took three small fixes.
+If you call `collect()` with the defaults, the upgrade paid off in our tests. Queries took 48% to 52% less time on SSB and ClickBench and used less memory. 2.0 finished TPC-DS with its defaults where 1.44 with its defaults did not. Porting took three small fixes.
 
 You gain less if you already use the streaming engine. We measured no gain on the in-memory engine. Check your code for places that depend on row order, because Polars will not warn you.
 
-2.0 and 2.1 performed alike, except for one large `group_by` query that needed far more memory on 2.1. If you run queries like that close to your memory limit, test them on 2.1 first.
+2.1 was faster than 2.0 on TPC-H and alike on SSB and ClickBench. But 2.1 went past our memory limit on TPC-DS, and query 4 alone needed far more memory on 2.1 than on 2.0. If you run queries like that close to your memory limit, test them on 2.1 first.
 
 ---
 

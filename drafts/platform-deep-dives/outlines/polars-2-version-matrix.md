@@ -52,18 +52,20 @@ test first, each with a number or a named condition.
 
 - `research/polars-2-1-query-4-2026-11-21.md` (R27-R31: the one query behind
   the 2.1 TPC-DS result, and the upstream Polars reports).
-- `research/polars-2-version-matrix-run-2026-11-20.md` (R24-R26: every timing
-  and memory figure, from the run on a quiet machine).
+- `research/polars-2-version-matrix-runs-2026-12-06.md` (R32-R34: every timing
+  and memory figure, from the published runs, with their result ids).
 - `research/polars-2-upgrade-reader-2026-11-20.md` (R20-R23: migration guide,
   the BenchBox port, query counts).
-- Earlier notes (R1-R19) for Polars sources and the superseded runs.
-- Core `_project/analysis/polars-version-matrix/` at commit `3e09d4f43b`.
+- Earlier notes (R1-R19, R24-R26) for Polars sources and the superseded,
+  unpublished runs.
+- Core `_project/analysis/polars-version-matrix/` on `develop` after the
+  published runs landed.
 
 ## Title and frontmatter
 
 - Title: "Polars 2.x is up to 2x faster. Should you upgrade?" (50 chars).
-  "Up to 2x" is the best case (ClickBench, 2.1x). The range, 1.6x to 2.1x,
-  must appear in the first section that gives results.
+  "Up to 2x" is the best case (ClickBench on 2.1, 2.07x). The range, 1.9x to
+  2.1x, must appear in the first section that gives results.
 - Pull quote: the reader gains most if they rely on the defaults, because
   lazy queries now run on the streaming engine.
 - tags: polars, dataframe, upgrade, tpc-h, tpc-ds, ssb, clickbench,
@@ -90,11 +92,12 @@ test first, each with a number or a named condition.
    every benchmark passed the DuckDB check.
 6. **Speed by starting point.** One table of medians: 1.44 default, 1.44
    streaming, 2.0 default, 2.1 default. Then three short paragraphs: default
-   settings (36% to 53%), already on streaming (14% to 29%), staying in
-   memory (within about 8%).
+   settings (48% to 52% on SSB and ClickBench), already on streaming (12% to
+   26%), staying in memory (no gain). Then the Results Explorer version charts
+   for SSB, ClickBench and TPC-H.
 7. **Memory on a 16 GiB machine.** Peak memory in one sentence with one
    example. A four-row TPC-DS table. Subsection "One query explains the 2.1
-   result": query 4 against the other 102 queries, its shape, the run on its
+   result": 2.1 against 2.0 on TPC-DS memory, query 4's shape, the run on its
    own, the rewritten group-by and the two upstream reports.
 8. **Row order: test your own code.** Why benchmarks say little; a test the
    reader can run.
