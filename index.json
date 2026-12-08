@@ -637,6 +637,13 @@
       "status": "done",
       "title": "Decide which production of a release commit's bundle the docs pin, and why their docs inputs differ"
     },
+    "polars-2-version-matrix-post-pr": {
+      "claim": null,
+      "needs": [],
+      "priority": "medium-high",
+      "status": "open",
+      "title": "Open the owner-held Polars 1.44/2.0/2.1 post PR from published runs"
+    },
     "polars-22-upgrade-evidence-draft": {
       "claim": null,
       "needs": [],

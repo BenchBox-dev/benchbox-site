@@ -1,0 +1,25 @@
+{
+  "acceptance": [
+    "Draft branch committed with 'staged' wording before publication",
+    "After publication: three charts recaptured from deployed inputs and every figure cites a published result id",
+    "Post framed without current-upgrade advice; caveats present",
+    "Owner-held PR open to main with the figure-change list; not merged by the agent"
+  ],
+  "description": "## Change\n1. Now: commit the existing edits in worktree benchbox-site.wt-pvm-post (branch docs/polars-post-published-runs) without opening a PR. Change the research note and draft from 'published' to 'staged for the corpus' until the runs are live.\n2. After the core items pvm-p2, pvm-p3 and pvm-p4 (BenchBox tracker) are done and the site has deployed their inputs: recapture the SSB, ClickBench and TPC-H version charts from the deployed inputs with explorer/e2e/captures/version-chart.spec.ts; restore 'published' wording; cite published result ids; add the caveats: SSB 1.35.2 default and 2.0.0 in-memory are two-run medians, the ClickBench chart uses geometric mean while the text uses totals, TPC-DS has one published version so no chart.\n3. Frame as a 1.44/2.0/2.1 study, state that 2.2.0 is released and not covered, and give no current-upgrade advice (owner decision 6, 2026-12-08).\n4. Open the PR to main for owner review; list every old-to-new figure and wording change in the body.\n\n## External gate\nCore pvm-p2..p4 must be done (verify on GitHub develop and the deployed Explorer, not from tracker text).\n\n## Guardrails\nEdit the draft in place; diff against the last commit first. Title, pull quote and TL;DR stay as the owner wrote them unless the figures make them wrong; then propose wording in the PR body. Results Explorer captures only. Never arm, merge or publish. Commit as Joe Harris, no agent attribution.\n\n## Verification\nnpm run lint:blog, lint:docs, test -w explorer pass; blog critique and voice checks run with every Critical fixed; each figure maps to a result id present in the deployed snapshot.",
+  "links": [
+    "https://github.com/BenchBox-dev/BenchBox/blob/todo-state/items/pvm-p2-publish-ssb-clickbench.json",
+    "https://github.com/BenchBox-dev/BenchBox/blob/todo-state/items/pvm-p3-run-and-publish-tpch.json",
+    "https://github.com/BenchBox-dev/BenchBox/blob/todo-state/items/pvm-p4-run-and-publish-tpcds.json",
+    "https://github.com/BenchBox-dev/BenchBox/blob/todo-state/items/pvm-p5-post-and-findings-from-published-runs.json"
+  ],
+  "sessions": [
+    {
+      "actor": "omp-polars-delivery-22EA06A3-9CCF-43E2-A067-1231EF732FEF",
+      "at": "2026-12-08T13:40:23Z",
+      "client": "omp-coding-agent",
+      "op": "create",
+      "op_id": "2742ddea01384029b1a207dd5844235b",
+      "session_id": "4b6d11ccb3ba4c76a2b2a7982b97f93c"
+    }
+  ]
+}
