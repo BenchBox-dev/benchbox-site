@@ -1,0 +1,27 @@
+{
+  "acceptance": [
+    "No current contributor page tells users to target published-results or describes the old two-step flow; historical version docs unchanged.",
+    "Docs lint, docs:check and site CI pass on each PR; the live benchbox.dev pages show the develop guidance after deploy; next is synced if it differs.",
+    "Guardrails: no Python or internal core material copied into the site; no release prerequisite; record PR numbers and the deploy run on core item site-docs-corpus-target-develop-20261124."
+  ],
+  "description": "BenchBox core now accepts fork result submissions on develop with manual review and no auto-merge. Update the live contributor guidance (contributing-results, CLI submit reference, hosted submission guide, hosted results contract, and operational pages) from published-results to develop, on main and next through reviewed PRs. Do not edit historical versioned docs. Start only after the core fork probe and CLI change merge (core tracker: verify-fork-submission-on-develop-20261124, submit-cli-target-develop-20261124).",
+  "links": [
+    "https://github.com/BenchBox-dev/benchbox-site/blob/next/docs/contributing-results.md",
+    "https://github.com/BenchBox-dev/benchbox-site/blob/next/docs/reference/cli/submit.md",
+    "https://github.com/BenchBox-dev/benchbox-site/blob/next/docs/guides/hosted-submission.md",
+    "https://github.com/BenchBox-dev/benchbox-site/blob/next/docs/reference/hosted-results-contract.md",
+    "https://github.com/BenchBox-dev/benchbox-site/blob/next/docs/operations/uat-framework.md",
+    "https://github.com/BenchBox-dev/benchbox-site/blob/next/docs/operations/uat-methodology.md",
+    "https://github.com/BenchBox-dev/benchbox-site/blob/next/docs/development/adr/adr-published-identifier-field-set.md"
+  ],
+  "sessions": [
+    {
+      "actor": "mcp:omp-corpus-site:2A06B9D8-625B-44DA-BA0D-F986AFEB2B0F",
+      "at": "2026-12-08T17:32:43Z",
+      "client": "omp-coding-agent",
+      "op": "create",
+      "op_id": "2084a29a6edc46ba82039adc7d1446cb",
+      "session_id": "41fb28ee4939471197a0e3c0fa4e39ba"
+    }
+  ]
+}
