@@ -580,15 +580,10 @@
       "title": "Label not_comparable_gateway cost in the Explorer"
     },
     "explorer-separate-native-tpc-parquet-layout": {
-      "claim": {
-        "expires_at": "2026-12-09T01:14:10Z",
-        "generation": "e37e593bc67d45c6b299192cc121a225",
-        "renewals": 0,
-        "worker": "omp-site-native-layout-consumer"
-      },
+      "claim": null,
       "needs": [],
       "priority": "high",
-      "status": "active",
+      "status": "dropped",
       "title": "Keep native TPC Parquet comparisons separate in the Results Explorer"
     },
     "first-default-docs-pin-run": {
