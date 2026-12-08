@@ -257,7 +257,10 @@ describe("BenchmarkIndex workload revision cohorts", () => {
 describe("BenchmarkIndex data layout navigation", () => {
   const layout = `native-parquet-${"a".repeat(64)}`;
 
-  it("keeps historical standings on the old URL and presents two native settings only as reference", async () => {
+  it.each([
+    { reason: "below_native_layout_minimum", explanation: "Fewer than three comparable engine settings" },
+    { reason: "native_layout_provenance_incomplete", explanation: "These results lack recorded physical encoding provenance" },
+  ])("keeps historical standings and explains native reference results with $reason", async ({ reason, explanation }) => {
     window.history.replaceState({}, "", "/results/clickbench/?sf=1&phase=power");
     mockedQueryRows.mockImplementation(async (sql, params) => {
       if (sql.includes("SELECT read_model_version FROM bench.metadata")) return [{ read_model_version: 24 }];
@@ -273,10 +276,10 @@ describe("BenchmarkIndex data layout navigation", () => {
           data_layout: layout,
           result_id: `native-${index}`,
           rank: null,
-          ranking_exclusion_reason: "below_native_layout_minimum",
+          ranking_exclusion_reason: reason,
           total_in_cohort: 0,
           cohort_ranked_count: 0,
-          cohort_ranking_exclusion_reason: "below_native_layout_minimum",
+          cohort_ranking_exclusion_reason: reason,
           speedup_vs_best: null,
           speedup_vs_slowest_in_cohort: null,
         }));
@@ -292,8 +295,8 @@ describe("BenchmarkIndex data layout navigation", () => {
     await screen.findByText("DuckDB");
     expect(new URLSearchParams(location.search).has("layout")).toBe(false);
     fireEvent.change(selector(), { target: { value: layout } });
-    const notice = await screen.findByText(/Unranked data layout: Fewer than three comparable engine settings/);
-    expect(notice).toHaveTextContent("These results are reference only and do not contribute to rankings.");
+    const notice = await screen.findByText((text) => text.startsWith(`Unranked data layout: ${explanation}`));
+    expect(notice).toHaveTextContent("reference only and do not contribute to rankings.");
     expect(screen.getByTestId("cohort-counts")).toHaveTextContent("2 published runs");
     expect(new URLSearchParams(location.search).get("layout")).toBe(layout);
     expect(new URLSearchParams(location.search).get("phase")).toBe("power");
