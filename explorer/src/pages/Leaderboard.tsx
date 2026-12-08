@@ -1,6 +1,7 @@
 import { formatScaleFactor } from "@/lib/metricFormatters";
 import { SEQUENCE_URL_KEY, SPEC_SEQUENCE, isSpecSequenceCohortKey } from "@/lib/powerSequence";
 import { CompareCta, isCompareAllAvailable } from "@/components/CompareCta";
+import { DATA_LAYOUT_URL_KEY, DataLayoutFilter, useDataLayoutFilter, type DataLayoutSelection } from "@/components/DataLayoutFilter";
 import { PageHeader } from "@/components/PageHeader";
 import { ProvenanceLegend } from "@/components/ProvenanceLegend";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
@@ -100,6 +101,12 @@ interface LeaderboardProps extends RoutableProps {
 }
 
 export function Leaderboard({ notice = null }: LeaderboardProps) {
+  const layout = useDataLayoutFilter();
+  return <LayoutLeaderboard key={layout.value ?? ""} notice={notice} layout={layout} />;
+}
+
+function LayoutLeaderboard({ notice, layout }: { notice: string | null; layout: DataLayoutSelection }) {
+  const dataLayout = layout.value;
   useDocumentTitle("Compare benchmark results · BenchBox");
   const [results, setResults] = useState<ResultRow[] | null>(null);
   const [platformVersionDomainResults, setPlatformVersionDomainResults] = useState<ResultRow[] | null>(null);
@@ -147,7 +154,7 @@ export function Leaderboard({ notice = null }: LeaderboardProps) {
   useEffect(() => {
     let cancelled = false;
     setError(null);
-    listResults(facetWhere)
+    listResults(facetWhere, undefined, dataLayout)
       .then((rows) => {
         if (!cancelled) setResults(rows);
       })
@@ -157,7 +164,7 @@ export function Leaderboard({ notice = null }: LeaderboardProps) {
     return () => {
       cancelled = true;
     };
-  }, [facetWhere, resultsRetryToken]);
+  }, [facetWhere, resultsRetryToken, dataLayout]);
 
   useEffect(() => {
     if (facets.platform_version.length === 0) {
@@ -165,7 +172,7 @@ export function Leaderboard({ notice = null }: LeaderboardProps) {
       return;
     }
     let cancelled = false;
-    listResults(platformVersionDomainWhere)
+    listResults(platformVersionDomainWhere, undefined, dataLayout)
       .then((rows) => {
         if (!cancelled) setPlatformVersionDomainResults(rows);
       })
@@ -175,13 +182,13 @@ export function Leaderboard({ notice = null }: LeaderboardProps) {
     return () => {
       cancelled = true;
     };
-  }, [facets.platform_version, platformVersionDomainWhere]);
+  }, [facets.platform_version, platformVersionDomainWhere, dataLayout]);
 
   useEffect(() => {
     let cancelled = false;
     setMetaLeaderboardLoaded(false);
     markExplorerPerformance(EXPLORER_PERFORMANCE_MARKS.HOME_LEADERBOARD_DATA_START, { once: true });
-    getLeaderboardData()
+    getLeaderboardData(dataLayout)
       .then((data) => {
         if (!cancelled) {
           markExplorerPerformance(EXPLORER_PERFORMANCE_MARKS.HOME_LEADERBOARD_DATA_READY, {
@@ -204,7 +211,7 @@ export function Leaderboard({ notice = null }: LeaderboardProps) {
     return () => {
       cancelled = true;
     };
-  }, [resultsRetryToken]);
+  }, [resultsRetryToken, dataLayout]);
 
   const hasInconsistentEmptySnapshot =
     facetWhere.sql === "" && results !== null && results.length === 0 && metaLeaderboard !== null;
@@ -220,7 +227,7 @@ export function Leaderboard({ notice = null }: LeaderboardProps) {
         metaLeaderboard?.cohorts?.length ?? 0,
       );
     }
-    listResults(facetWhere)
+    listResults(facetWhere, undefined, dataLayout)
       .then((rows) => {
         if (!cancelled) {
           setResults(rows);
@@ -236,7 +243,7 @@ export function Leaderboard({ notice = null }: LeaderboardProps) {
     return () => {
       cancelled = true;
     };
-  }, [facetWhere, hasInconsistentEmptySnapshot]);
+  }, [facetWhere, hasInconsistentEmptySnapshot, dataLayout]);
 
   const resultById = useMemo(
     () => new Map((results ?? []).map((result) => [result.result_id, result])),
@@ -451,6 +458,7 @@ export function Leaderboard({ notice = null }: LeaderboardProps) {
     }
     appendFacetParams(params, facets, new Set(["benchmark", "scale_factor", "phase", "stream_count"]));
     if (isSpecSequenceCohortKey(cohort.key)) params.set(SEQUENCE_URL_KEY, SPEC_SEQUENCE);
+    if (dataLayout !== null) params.set(DATA_LAYOUT_URL_KEY, dataLayout);
     const query = params.toString();
     return `/results/${cohort.benchmark}/${query ? `?${query}` : ""}`;
   }
@@ -496,6 +504,8 @@ export function Leaderboard({ notice = null }: LeaderboardProps) {
               </div>
             )}
           </div>
+
+          <DataLayoutFilter {...layout} />
 
           {filteredMetaLeaderboard &&
             (benchmarkFilters.length > 0 ||
@@ -646,7 +656,18 @@ export function Leaderboard({ notice = null }: LeaderboardProps) {
             cohortHref={buildCohortHref}
             platformHref={buildPlatformHref}
             resultMetadataById={resultById}
+            showUnrankedInitially={dataLayout !== null}
           />
+        )}
+        {dataLayout !== null && !filteredMetaLeaderboard && (
+          <p class="py-4 text-sm">No published rankings for this data layout.</p>
+        )}
+        {dataLayout !== null && filteredMetaLeaderboard?.cohorts.some(
+          (cohort) => cohort.cohort_ranking_exclusion_reason === "below_cohort_minimum",
+        ) && (
+          <p class="py-4 text-sm" role="status">
+            Some published results are unranked. {formatTimingExclusion("below_cohort_minimum", "")}
+          </p>
         )}
 
         {filteredMetaLeaderboard && filteredMetaLeaderboard.cohorts.length === 0 && (

@@ -123,6 +123,7 @@ export interface ResultRow extends CostDeploymentFields {
   qphds_at_size?: number | null;
   stream_count?: number | null;
   workload_revision?: string | null;
+  data_layout?: string | null;
   total_duration_s: number;
   geomean_ms: number | null;
   display_geomean_ms: number | null;
@@ -229,6 +230,7 @@ export interface BenchmarkMatrixCellRow {
   timing_exclusion_reason: string | null;
   stream_count: number | null;
   workload_revision?: string | null;
+  data_layout?: string | null;
 }
 
 export interface BenchmarkRankingRow extends CostDeploymentFields {
@@ -266,6 +268,7 @@ export interface BenchmarkRankingRow extends CostDeploymentFields {
   transactional_steps?: string | null;
   stream_count: number | null;
   workload_revision?: string | null;
+  data_layout?: string | null;
   display_geomean_ms: number | null;
   sample_geomean_ms: number | null;
   cost_usd: number | null;
@@ -304,6 +307,7 @@ export interface PlatformIndexRowRow extends CostDeploymentFields {
   transactional_steps?: string | null;
   stream_count?: number | null;
   workload_revision?: string | null;
+  data_layout?: string | null;
   total_duration_s: number;
   geomean_ms: number | null;
   display_geomean_ms: number | null;
@@ -336,6 +340,7 @@ export interface CohortMetadataRow {
   scale_factor: number;
   phase: string;
   stream_count: number | null;
+  data_layout?: string | null;
   cohort_label: string;
   cohort_href: string;
   platform_count: number;
@@ -673,6 +678,7 @@ export function clearDuckdbQueryCachesForTests() {
   snapshotQueryCache.clear();
   combinedColumnsAvailable = null;
   workloadRevisionColumnAvailable = null;
+  dataLayoutColumnAvailable = true;
   powerSequenceAvailable = null;
 }
 
@@ -680,6 +686,7 @@ const COMBINED_COLUMN_NAMES = ["qphh_at_size", "qphds_at_size", "load_scope", "t
 const WORKLOAD_REVISION_COLUMN = "workload_revision";
 let combinedColumnsAvailable: boolean | null = null;
 let workloadRevisionColumnAvailable: boolean | null = null;
+let dataLayoutColumnAvailable = true;
 
 function combinedColumnList(prefix: string): string {
   return COMBINED_COLUMN_NAMES.map((column) => `${prefix}${column}`).join(", ");
@@ -699,21 +706,29 @@ async function runQuery<T>(query: { sql: string; params?: readonly unknown[] }):
   return query.params && query.params.length > 0 ? queryRows<T>(query.sql, [...query.params]) : queryRows<T>(query.sql);
 }
 
-async function queryWithOptionalColumns<T>(
-  options: { combined?: boolean; workloadRevision?: boolean },
-  build: (columns: { combined: boolean; workloadRevision: boolean }) => { sql: string; params?: readonly unknown[] } | null,
+export async function queryWithOptionalColumns<T>(
+  options: { combined?: boolean; workloadRevision?: boolean; dataLayout?: boolean; cacheKey?: string },
+  build: (columns: { combined: boolean; workloadRevision: boolean; dataLayout: boolean }) => SnapshotRowsQuery | null,
 ): Promise<T[]> {
-  for (let attempt = 0; attempt < 3; attempt += 1) {
+  for (;;) {
     const combined = options.combined === true && combinedColumnsAvailable !== false;
     const workloadRevision = options.workloadRevision === true && workloadRevisionColumnAvailable !== false;
-    const built = build({ combined, workloadRevision });
+    const dataLayout = options.dataLayout === true && dataLayoutColumnAvailable;
+    const built = build({ combined, workloadRevision, dataLayout });
     if (built === null) return [];
     try {
-      const rows = await runQuery<T>(built);
+      const rows = options.cacheKey === undefined
+        ? await runQuery<T>(built)
+        : await memoizedSnapshotQueryRows<T>(options.cacheKey, built);
       if (combined) combinedColumnsAvailable = true;
       if (workloadRevision) workloadRevisionColumnAvailable = true;
       return rows;
     } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      if (dataLayout && /Binder Error/i.test(message) && message.includes("data_layout")) {
+        dataLayoutColumnAvailable = false;
+        continue;
+      }
       if (workloadRevision && isMissingWorkloadRevisionColumnError(error)) {
         workloadRevisionColumnAvailable = false;
         continue;
@@ -725,8 +740,6 @@ async function queryWithOptionalColumns<T>(
       throw error;
     }
   }
-  const fallback = build({ combined: false, workloadRevision: false });
-  return fallback === null ? [] : runQuery<T>(fallback);
 }
 
 export function memoizedSnapshotQueryRows<T>(
@@ -750,23 +763,53 @@ export function memoizedSnapshotQueryRows<T>(
 export async function listResults(
   where: FacetWhereClause = { sql: "", params: [] },
   options: { includeHardware?: boolean } = {},
+  dataLayout?: string | null,
 ): Promise<ResultRow[]> {
   const needsHardware = options.includeHardware === true || /\b(?:arch|cpu_family|memory_gb)\b/.test(where.sql);
   const columns = needsHardware ? RESULT_HARDWARE_COLUMNS : RESULT_COLUMNS;
   const source = needsHardware
     ? "(SELECT r.*, d.arch, d.cpu_family, d.memory_gb FROM bench.results r LEFT JOIN bench.result_detail_metrics d USING (result_id))"
     : "bench.results";
-  const build = ({ combined, workloadRevision }: { combined: boolean; workloadRevision: boolean }) => ({
-    sql:
-      `SELECT ${columns}${combined ? `, ${combinedColumnList("")}` : ""}${workloadRevision ? ", workload_revision" : ""}` +
-      ` FROM ${source} ${where.sql} ORDER BY run_date DESC`,
-    params: where.params,
-  });
+  const build = ({ combined, workloadRevision, dataLayout: hasLayout }: { combined: boolean; workloadRevision: boolean; dataLayout: boolean }) => {
+    if (!hasLayout && dataLayout != null) return null;
+    const layout = hasLayout && dataLayout !== undefined
+      ? nullableStringClause("data_layout", dataLayout, where.sql === "" ? " WHERE " : undefined)
+      : null;
+    return {
+      sql:
+        `SELECT ${columns}${combined ? `, ${combinedColumnList("")}` : ""}${workloadRevision ? ", workload_revision" : ""}` +
+        `${hasLayout ? ", data_layout" : ""} FROM ${source} ${where.sql}${layout?.sql ?? ""} ORDER BY run_date DESC`,
+      params: layout === null ? where.params : [...where.params, ...layout.params],
+    };
+  };
   return memoizedSnapshotQuery(
-    `rows:list-results\u0000${build({ combined: false, workloadRevision: false }).sql}\u0000${JSON.stringify(where.params)}`,
-    () => queryWithOptionalColumns<ResultRow>({ combined: true, workloadRevision: true }, build),
+    `rows:list-results:${JSON.stringify([source, where.sql, where.params, dataLayout === undefined ? "all" : [dataLayout]])}`,
+    () => queryWithOptionalColumns<ResultRow>({ combined: true, workloadRevision: true, dataLayout: true }, build),
     { cacheResult: (rows) => rows.length > 0 },
   );
+}
+
+async function getSnapshotReadModelVersion(): Promise<number> {
+  const [metadata] = await memoizedSnapshotQueryRows<{ read_model_version: number }>(
+    "corpus-read-model",
+    { sql: "SELECT read_model_version FROM bench.metadata LIMIT 1" },
+    { cacheEmpty: false },
+  );
+  return Number(metadata?.read_model_version ?? 0);
+}
+
+export async function listDataLayouts(benchmark?: string): Promise<string[]> {
+  if (await getSnapshotReadModelVersion() < 24) return [];
+  const slug = benchmark === undefined ? undefined : canonicalBenchmarkSlug(benchmark);
+  const rows = await queryWithOptionalColumns<{ data_layout: string }>(
+    { dataLayout: true, cacheKey: "data-layouts" },
+    ({ dataLayout }) => dataLayout ? {
+      sql: "SELECT DISTINCT data_layout FROM bench.results WHERE data_layout IS NOT NULL" +
+        (slug === undefined ? "" : " AND benchmark = ?") + " ORDER BY data_layout",
+      params: slug === undefined ? [] : [slug],
+    } : null,
+  );
+  return rows.map((row) => row.data_layout);
 }
 
 export async function listBenchmarksWithPublicResults(): Promise<string[]> {
@@ -784,8 +827,8 @@ export async function listBenchmarksWithPublicResults(): Promise<string[]> {
 }
 
 export async function getResultDetailMetrics(resultId: string): Promise<ResultDetailMetricsRow | null> {
-  const rows = await queryWithOptionalColumns<ResultDetailMetricsRow>({ combined: true }, ({ combined }) => ({
-    sql: `SELECT ${RESULT_DETAIL_METRICS_COLUMNS}${combined ? ", qphh_at_size, qphds_at_size" : ""}` +
+  const rows = await queryWithOptionalColumns<ResultDetailMetricsRow>({ combined: true, dataLayout: true }, ({ combined, dataLayout }) => ({
+    sql: `SELECT ${RESULT_DETAIL_METRICS_COLUMNS}${combined ? ", qphh_at_size, qphds_at_size" : ""}${dataLayout ? ", data_layout" : ""}` +
       " FROM bench.result_detail_metrics" +
       (combined ? " LEFT JOIN (SELECT result_id, qphh_at_size, qphds_at_size FROM bench.results) USING (result_id)" : "") +
       " WHERE result_id = ?",
@@ -1032,6 +1075,7 @@ export function detailResultFromWideRow(
     scale_factor: wide.scale_factor,
     platform: wide.platform,
     platform_id: wide.platform_id,
+    data_layout: wide.data_layout ?? null,
     driver_version: wide.driver_version,
     ...translator,
     run_date: wide.run_date,
@@ -1135,10 +1179,10 @@ function normalizeWorkloadRevision(workloadRevision: string | null | undefined):
   return trimmed === "" ? null : trimmed;
 }
 
-function workloadRevisionClause(column: string, workloadRevision: string | null): { sql: string; params: string[] } {
-  return workloadRevision === null
-    ? { sql: ` AND ${column} IS NULL`, params: [] }
-    : { sql: ` AND ${column} = ?`, params: [workloadRevision] };
+export function nullableStringClause(column: string, value: string | null, prefix = " AND "): { sql: string; params: string[] } {
+  return value === null
+    ? { sql: `${prefix}${column} IS NULL`, params: [] }
+    : { sql: `${prefix}${column} = ?`, params: [value] };
 }
 
 let powerSequenceAvailable: boolean | null = null;
@@ -1175,6 +1219,7 @@ export async function getBenchmarkMatrixCells(
   streamCount: number | null = null,
   sequence: PowerSequence = null,
   workloadRevision: string | null = null,
+  dataLayout: string | null = null,
 ): Promise<BenchmarkMatrixCellRow[]> {
   benchmark = canonicalBenchmarkSlug(benchmark);
   const normalizedRevision = normalizeWorkloadRevision(workloadRevision);
@@ -1182,44 +1227,45 @@ export async function getBenchmarkMatrixCells(
   return withPowerSequence(sequence, (available) => {
     const seq = powerSequenceClause("power_sequence", sequence, available);
     return queryWithOptionalColumns<BenchmarkMatrixCellRow>(
-      { workloadRevision: true },
-      ({ workloadRevision: hasWorkloadRevision }) => {
-        if (!hasWorkloadRevision && normalizedRevision !== null) return null;
+      { workloadRevision: true, dataLayout: true },
+      ({ workloadRevision: hasWorkloadRevision, dataLayout: hasLayout }) => {
+        if ((!hasWorkloadRevision && normalizedRevision !== null) || (!hasLayout && dataLayout !== null)) return null;
         const revision = hasWorkloadRevision
-          ? workloadRevisionClause("workload_revision", normalizedRevision)
+          ? nullableStringClause("workload_revision", normalizedRevision)
           : { sql: "", params: [] };
+        const layout = hasLayout ? nullableStringClause("data_layout", dataLayout) : { sql: "", params: [] };
         return {
           sql:
             "SELECT benchmark, scale_factor, phase, result_id, platform_id, query_id, display_ms," +
             " is_valid_display_timing, timing_exclusion_reason, stream_count" +
             (hasWorkloadRevision ? ", workload_revision" : "") +
+            (hasLayout ? ", data_layout" : "") +
             " FROM bench.benchmark_matrix_cells" +
-            ` WHERE benchmark = ? AND scale_factor = ? AND phase = ?${streams.sql}${seq.sql}${revision.sql}` +
+            ` WHERE benchmark = ? AND scale_factor = ? AND phase = ?${streams.sql}${seq.sql}${revision.sql}${layout.sql}` +
             " ORDER BY platform_id, query_id",
-          params: [benchmark, scaleFactor, phase, ...streams.params, ...seq.params, ...revision.params],
+          params: [benchmark, scaleFactor, phase, ...streams.params, ...seq.params, ...revision.params, ...layout.params],
         };
       },
     );
   });
 }
 
-export async function listSpecSequenceResultIds(benchmark: string): Promise<string[]> {
+export async function listSpecSequenceResultIds(benchmark: string, dataLayout: string | null = null): Promise<string[]> {
   benchmark = canonicalBenchmarkSlug(benchmark);
-  return memoizedSnapshotQuery(`spec-sequence-result-ids:${benchmark}`, async () => {
-    if (powerSequenceAvailable === false) return [];
-    try {
-      const rows = await queryRows<{ result_id: string }>(
-        "SELECT DISTINCT result_id FROM bench.benchmark_rankings WHERE benchmark = ? AND power_sequence IS NOT NULL",
-        [benchmark],
-      );
-      powerSequenceAvailable = true;
-      return rows.map((row) => row.result_id);
-    } catch (error) {
-      if (!isMissingPowerSequenceError(error)) throw error;
-      powerSequenceAvailable = false;
-      return [];
-    }
-  });
+  const rows = await withPowerSequence("spec-sequence", () =>
+    queryWithOptionalColumns<{ result_id: string }>(
+      { dataLayout: true, cacheKey: "spec-sequence-result-ids" },
+      ({ dataLayout: hasLayout }) => {
+        if (!hasLayout && dataLayout !== null) return null;
+        const layout = hasLayout ? nullableStringClause("data_layout", dataLayout) : { sql: "", params: [] };
+        return {
+          sql: `SELECT DISTINCT result_id FROM bench.benchmark_rankings WHERE benchmark = ? AND power_sequence IS NOT NULL${layout.sql}`,
+          params: [benchmark, ...layout.params],
+        };
+      },
+    ),
+  );
+  return rows.map((row) => row.result_id);
 }
 
 export async function getBenchmarkRanking(
@@ -1229,6 +1275,7 @@ export async function getBenchmarkRanking(
   streamCount: number | null = null,
   sequence: PowerSequence = null,
   workloadRevision: string | null = null,
+  dataLayout: string | null = null,
 ): Promise<BenchmarkRankingRow[]> {
   benchmark = canonicalBenchmarkSlug(benchmark);
   const normalizedRevision = normalizeWorkloadRevision(workloadRevision);
@@ -1236,15 +1283,16 @@ export async function getBenchmarkRanking(
   return withPowerSequence(sequence, (available) => {
     const seq = powerSequenceClause("br.power_sequence", sequence, available);
     return queryWithOptionalColumns<BenchmarkRankingRow>(
-      { combined: true, workloadRevision: true },
-      ({ combined, workloadRevision: hasWorkloadRevision }) => {
-        if (!hasWorkloadRevision && normalizedRevision !== null) return null;
+      { combined: true, workloadRevision: true, dataLayout: true },
+      ({ combined, workloadRevision: hasWorkloadRevision, dataLayout: hasLayout }) => {
+        if ((!hasWorkloadRevision && normalizedRevision !== null) || (!hasLayout && dataLayout !== null)) return null;
         const revision = hasWorkloadRevision
-          ? workloadRevisionClause("br.workload_revision", normalizedRevision)
+          ? nullableStringClause("br.workload_revision", normalizedRevision)
           : { sql: "", params: [] };
+        const layout = hasLayout ? nullableStringClause("br.data_layout", dataLayout) : { sql: "", params: [] };
         return {
           sql:
-            `SELECT ${BENCHMARK_RANKING_COLUMNS}${combined ? `, ${combinedColumnList("br.")}` : ""}${hasWorkloadRevision ? ", br.workload_revision" : ""},` +
+            `SELECT ${BENCHMARK_RANKING_COLUMNS}${combined ? `, ${combinedColumnList("br.")}` : ""}${hasWorkloadRevision ? ", br.workload_revision" : ""}${hasLayout ? ", br.data_layout" : ""},` +
             " r.platform_version, r.validation_status, r.override_rules," +
             " r.normalized_cost_usd, r.cost_model_version, r.cost_model_source," +
             " r.cost_scope, r.cost_status, r.billing_unit, r.pricing_region," +
@@ -1254,9 +1302,9 @@ export async function getBenchmarkRanking(
             " r.storage_format" +
             " FROM bench.benchmark_rankings br" +
             " LEFT JOIN bench.results r USING (result_id)" +
-            ` WHERE br.benchmark = ? AND br.scale_factor = ? AND br.phase = ?${streams.sql}${seq.sql}${revision.sql}` +
+            ` WHERE br.benchmark = ? AND br.scale_factor = ? AND br.phase = ?${streams.sql}${seq.sql}${revision.sql}${layout.sql}` +
             " ORDER BY br.rank NULLS LAST, br.platform_id",
-          params: [benchmark, scaleFactor, phase, ...streams.params, ...seq.params, ...revision.params],
+          params: [benchmark, scaleFactor, phase, ...streams.params, ...seq.params, ...revision.params, ...layout.params],
         };
       },
     );
@@ -1289,12 +1337,13 @@ export async function getBenchmarkSummaryFromDuckDB(
   streamCount: number | null = null,
   sequence: PowerSequence = null,
   workloadRevision: string | null = null,
+  dataLayout: string | null = null,
 ): Promise<BenchmarkSummary | null> {
   benchmark = canonicalBenchmarkSlug(benchmark);
   const normalizedRevision = normalizeWorkloadRevision(workloadRevision);
   return memoizedSnapshotQuery(
-    `benchmark-summary:${benchmark}\u0000${scaleFactor}\u0000${phase}\u0000${streamCount ?? ""}\u0000${sequence ?? ""}\u0000${normalizedRevision ?? ""}`,
-    () => loadBenchmarkSummaryFromDuckDB(benchmark, scaleFactor, phase, streamCount, sequence, normalizedRevision),
+    `benchmark-summary:${JSON.stringify([benchmark, scaleFactor, phase, streamCount, sequence, normalizedRevision, dataLayout])}`,
+    () => loadBenchmarkSummaryFromDuckDB(benchmark, scaleFactor, phase, streamCount, sequence, normalizedRevision, dataLayout),
   );
 }
 
@@ -1305,10 +1354,11 @@ async function loadBenchmarkSummaryFromDuckDB(
   streamCount: number | null,
   sequence: PowerSequence,
   workloadRevision: string | null,
+  dataLayout: string | null,
 ): Promise<BenchmarkSummary | null> {
   const [rankingRows, cellRows] = await Promise.all([
-    getBenchmarkRanking(benchmark, scaleFactor, phase, streamCount, sequence, workloadRevision),
-    getBenchmarkMatrixCells(benchmark, scaleFactor, phase, streamCount, sequence, workloadRevision),
+    getBenchmarkRanking(benchmark, scaleFactor, phase, streamCount, sequence, workloadRevision, dataLayout),
+    getBenchmarkMatrixCells(benchmark, scaleFactor, phase, streamCount, sequence, workloadRevision, dataLayout),
   ]);
   if (rankingRows.length === 0) return null;
 
@@ -1351,6 +1401,7 @@ async function loadBenchmarkSummaryFromDuckDB(
         : null;
     return {
       result_id: row.result_id,
+      data_layout: row.data_layout ?? null,
       short_id: row.short_id,
       platform_id: row.platform_id,
       platform: row.platform,
@@ -1410,6 +1461,8 @@ async function loadBenchmarkSummaryFromDuckDB(
     phase,
     stream_count: streamCount,
     workload_revision: workloadRevision,
+    data_layout: dataLayout,
+    cohort_ranking_exclusion_reason: first.cohort_ranking_exclusion_reason,
     query_ids: queryIds,
     platforms,
     cell_reduction: "median_successful_measurement_ms",
@@ -1437,7 +1490,7 @@ function hasPlatformIndexData(rows: PlatformIndexRowRow[]): boolean {
   return rows.length > 0;
 }
 
-function platformIndexSql(withCombined: boolean, withWorkloadRevision: boolean): string {
+function platformIndexSql(withCombined: boolean, withWorkloadRevision: boolean, withDataLayout: boolean): string {
   return (
     "SELECT" +
     " r.result_id," +
@@ -1456,6 +1509,7 @@ function platformIndexSql(withCombined: boolean, withWorkloadRevision: boolean):
     " r.throughput_at_size," +
     " r.stream_count," +
     (withWorkloadRevision ? " r.workload_revision," : "") +
+    (withDataLayout ? " r.data_layout," : "") +
     " r.total_duration_s," +
     " r.geomean_ms," +
     " r.display_geomean_ms," +
@@ -1509,9 +1563,9 @@ function platformIndexSql(withCombined: boolean, withWorkloadRevision: boolean):
 
 function loadPlatformIndexRows(platformId?: string): Promise<PlatformIndexRowRow[]> {
   return queryWithOptionalColumns<PlatformIndexRowRow>(
-    { combined: true, workloadRevision: true },
-    ({ combined, workloadRevision }) => {
-      const sql = platformIndexSql(combined, workloadRevision);
+    { combined: true, workloadRevision: true, dataLayout: true },
+    ({ combined, workloadRevision, dataLayout }) => {
+      const sql = platformIndexSql(combined, workloadRevision, dataLayout);
       return platformId === undefined
         ? { sql: `${sql} ORDER BY r.run_date DESC` }
         : { sql: `${sql} WHERE r.platform_id = ? ORDER BY r.run_date DESC`, params: [platformId] };
@@ -1523,12 +1577,12 @@ export async function getCohort(cohortKey: string): Promise<CohortMetadataRow[]>
   return memoizedSnapshotQuery(
     `cohort:${cohortKey}`,
     () =>
-      queryRows<CohortMetadataRow>(
-        `SELECT ${COHORT_METADATA_COLUMNS} FROM bench.cohort_metadata` +
+      queryWithOptionalColumns<CohortMetadataRow>({ dataLayout: true }, ({ dataLayout }) => ({
+        sql: `SELECT ${COHORT_METADATA_COLUMNS}${dataLayout ? ", data_layout" : ""} FROM bench.cohort_metadata` +
           " WHERE cohort_key = ?" +
           " ORDER BY rank NULLS LAST, platform_id, result_id",
-        [cohortKey],
-      ),
+        params: [cohortKey],
+      })),
   );
 }
 
@@ -1544,24 +1598,26 @@ export async function getMetaLeaderboard(): Promise<MetaLeaderboardRow[]> {
   );
 }
 
-export async function getMetaLeaderboardData(): Promise<MetaLeaderboard | null> {
-  return memoizedSnapshotQuery("meta-leaderboard-data", loadMetaLeaderboardData);
+export async function getMetaLeaderboardData(dataLayout: string | null = null): Promise<MetaLeaderboard | null> {
+  return memoizedSnapshotQuery(`meta-leaderboard-data:${JSON.stringify(dataLayout)}`, () => loadMetaLeaderboardData(dataLayout));
 }
 
-async function loadMetaLeaderboardData(): Promise<MetaLeaderboard | null> {
+async function loadMetaLeaderboardData(dataLayout: string | null): Promise<MetaLeaderboard | null> {
   const [platformRows, cohortRows] = await Promise.all([
-    queryRows<MetaLeaderboardRow>(
-      "SELECT variant_id, variant_label, platform_id, platform, avg_rank, n_cohorts" +
-        " FROM bench.meta_leaderboard" +
-        " ORDER BY avg_rank NULLS LAST, variant_id",
-    ),
-    queryRows<CohortMetadataRow>(
-      `SELECT ${COHORT_METADATA_COLUMNS} FROM bench.cohort_metadata` +
-        " WHERE platform_count >= 2" +
-        " ORDER BY benchmark, scale_factor, phase, rank NULLS LAST, platform_id, result_id",
-    ),
+    dataLayout === null ? getMetaLeaderboard() : [],
+    queryWithOptionalColumns<CohortMetadataRow>({ dataLayout: true }, ({ dataLayout: hasLayout }) => {
+      if (!hasLayout && dataLayout !== null) return null;
+      const layout = hasLayout
+        ? nullableStringClause("data_layout", dataLayout, dataLayout === null ? undefined : " WHERE ")
+        : { sql: "", params: [] };
+      return {
+        sql: `SELECT ${COHORT_METADATA_COLUMNS}${hasLayout ? ", data_layout" : ""} FROM bench.cohort_metadata` +
+          (dataLayout === null ? " WHERE platform_count >= 2" : "") + layout.sql +
+          " ORDER BY benchmark, scale_factor, phase, rank NULLS LAST, platform_id, result_id",
+        params: layout.params,
+      };
+    }),
   ]);
-
   if (cohortRows.length === 0) return null;
 
   const cohortsByKey = new Map<string, MetaCohort>();
@@ -1578,6 +1634,7 @@ async function loadMetaLeaderboardData(): Promise<MetaLeaderboard | null> {
         stream_count: row.stream_count,
         label: isSpecSequenceCohortKey(row.cohort_key) ? withSpecSequenceLabel(row.cohort_label) : row.cohort_label,
         href: row.cohort_href,
+        data_layout: row.data_layout ?? null,
         platform_count: row.platform_count,
         cohort_ranked_count: row.cohort_ranked_count,
         cohort_ranking_exclusion_reason: row.cohort_ranking_exclusion_reason,

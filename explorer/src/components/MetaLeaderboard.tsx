@@ -46,6 +46,7 @@ interface MetaLeaderboardProps {
   data: MetaLeaderboardData;
   mode: MetaLeaderboardMode;
   onModeChange: (mode: MetaLeaderboardMode) => void;
+  showUnrankedInitially?: boolean;
   cohortHref?: (cohort: MetaCohort) => string;
   platformHref?: (platformId: string) => string;
   resultMetadataById?: ReadonlyMap<string, MetaResultMetadata>;
@@ -88,6 +89,7 @@ export function MetaLeaderboard({
   cohortHref = (cohort) => cohort.href,
   platformHref = (platformId) => `/results/p/${platformId}/`,
   resultMetadataById,
+  showUnrankedInitially = false,
 }: MetaLeaderboardProps) {
   const { cohorts = [], platforms = [] } = data ?? {};
   const gridRef = useRef<HTMLTableElement>(null);
@@ -96,7 +98,7 @@ export function MetaLeaderboard({
   const [announcement, setAnnouncement] = useState("");
   const [sortKey, setSortKey] = useState<MetaLeaderboardSort>("avg_rank");
   const [visiblePlatformLimit, setVisiblePlatformLimit] = useState(PLATFORM_RENDER_LIMIT);
-  const [showUnrankedPlatforms, setShowUnrankedPlatforms] = useState(false);
+  const [showUnrankedPlatforms, setShowUnrankedPlatforms] = useState(showUnrankedInitially);
   const corpusLabels = useCorpusLabels();
 
   const columnMins = useMemo(() => {
