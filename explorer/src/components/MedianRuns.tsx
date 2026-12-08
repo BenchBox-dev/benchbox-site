@@ -1,14 +1,15 @@
-import { formatTimingExclusion } from "@/lib/displayEligibility";
+import { formatTimingExclusion, NATIVE_LAYOUT_MINIMUM_EXCLUSION } from "@/lib/displayEligibility";
 import { formatSpread, SPREAD_DEFINITION } from "@/lib/identityMedians";
 import { publicResultIdToken, resultReceiptHref } from "@/lib/resultLinks";
 import type { MedianRun, MetaMedian } from "@/types";
 
 export function MedianSummary({ median, testId, class: className = "" }: { median: MetaMedian; testId: string; class?: string }) {
+  const runs = median.ranking_exclusion_reason === NATIVE_LAYOUT_MINIMUM_EXCLUSION ? "run" : "ranked run";
   return (
     <span class={className} data-testid={testId} title={SPREAD_DEFINITION}>
       {median.run_count < 2
-        ? `${median.run_count} ranked ${median.run_count === 1 ? "run" : "runs"}`
-        : `median of ${median.run_count} ranked runs · ${formatSpread(median)}`}
+        ? `${median.run_count} ${runs}${median.run_count === 1 ? "" : "s"}`
+        : `median of ${median.run_count} ${runs}s · ${formatSpread(median)}`}
     </span>
   );
 }

@@ -215,6 +215,7 @@ export interface MedianRun {
 export interface MetaMedian {
   comparison_version: string;
   run_count: number;
+  median_score?: number | null;
   spread: number | null;
   rank: number | null;
   total_in_cohort: number;
