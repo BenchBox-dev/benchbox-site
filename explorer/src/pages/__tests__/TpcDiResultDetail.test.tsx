@@ -107,6 +107,13 @@ describe("TPC-DI result in the hosted Explorer", () => {
     expect(metricValue("tpc_di_rps")).toBe(fmtScoreCompact(readModel.tables.result_lane_scores![0]!.score as number));
   });
 
+  it("shows the recorded throughput when a nonstandard scale has no ranking lane", async () => {
+    state.tables = hostedTables(4);
+    state.tables.result_lane_scores = [];
+    render(<ResultDetail resultId={readModel.result_id} />);
+    await waitFor(() => expect(metricValue("tpc_di_rps")).toBe(fmtScoreCompact(recorded.tpc_di_rps)));
+  });
+
   it("does not label a standard scale as below the TPC minimum", async () => {
     await renderHosted();
     expect(screen.queryByText(SUBSCALE_LABEL)).toBeNull();
