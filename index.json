@@ -655,7 +655,7 @@
       "claim": null,
       "needs": [],
       "priority": "medium-high",
-      "status": "open",
+      "status": "blocked",
       "title": "Open the owner-held Polars 1.44/2.0/2.1 post PR from published runs"
     },
     "polars-22-upgrade-evidence-draft": {

@@ -1,12 +1,13 @@
 {
   "acceptance": [
-    "Draft branch committed with 'staged' wording before publication",
-    "After publication: three charts recaptured from deployed inputs and every figure cites a published result id",
-    "Post framed without current-upgrade advice; caveats present",
-    "Owner-held PR open to main with the figure-change list; not merged by the agent"
+    "Draft branch updated from deployed inputs: three charts (SSB, ClickBench, TPC-H) recaptured with version-chart.spec.ts, capture files named in the PR body",
+    "Every figure cites a published result id present in the deployed snapshot (figure-to-id table in the PR body)",
+    "Post framed without current-upgrade advice; the three caveats (two-run medians, geometric mean vs totals, TPC-DS single version) are present",
+    "npm run lint:blog, npm run lint:docs and npm test -w explorer pass; blog critique and voice checks have no open Critical",
+    "Owner-held PR open to main with the old-to-new change list; not merged, armed or published by the agent"
   ],
-  "context": "2026-12-08: step 1 done. Branch docs/polars-post-published-runs pushed at 669b26c5 with 'staged for the corpus' wording; no PR. Steps 2-4 wait on core pvm-p2..p4.",
-  "description": "## Change\n1. Now: commit the existing edits in worktree benchbox-site.wt-pvm-post (branch docs/polars-post-published-runs) without opening a PR. Change the research note and draft from 'published' to 'staged for the corpus' until the runs are live.\n2. After the core items pvm-p2, pvm-p3 and pvm-p4 (BenchBox tracker) are done and the site has deployed their inputs: recapture the SSB, ClickBench and TPC-H version charts from the deployed inputs with explorer/e2e/captures/version-chart.spec.ts; restore 'published' wording; cite published result ids; add the caveats: SSB 1.35.2 default and 2.0.0 in-memory are two-run medians, the ClickBench chart uses geometric mean while the text uses totals, TPC-DS has one published version so no chart.\n3. Frame as a 1.44/2.0/2.1 study, state that 2.2.0 is released and not covered, and give no current-upgrade advice (owner decision 6, 2026-12-08).\n4. Open the PR to main for owner review; list every old-to-new figure and wording change in the body.\n\n## External gate\nCore pvm-p2..p4 must be done (verify on GitHub develop and the deployed Explorer, not from tracker text).\n\n## Guardrails\nEdit the draft in place; diff against the last commit first. Title, pull quote and TL;DR stay as the owner wrote them unless the figures make them wrong; then propose wording in the PR body. Results Explorer captures only. Never arm, merge or publish. Commit as Joe Harris, no agent attribution.\n\n## Verification\nnpm run lint:blog, lint:docs, test -w explorer pass; blog critique and voice checks run with every Critical fixed; each figure maps to a result id present in the deployed snapshot.",
+  "context": "2026-12-08: step 1 done. Branch docs/polars-post-published-runs pushed at 669b26c5 with 'staged for the corpus' wording; no PR. Steps 2-4 wait on core pvm-p2..p4.\n\n2026-12-09 reconciliation: moved to blocked (was open) because the external gate is unmet, matching polars-22-upgrade-evidence-draft. Core state: #4814 (SSB, a110a4aae1) and #4851 (ClickBench 1.x, dfe9afd4d3) merged with mirrors; remaining ClickBench 2.x, TPC-H, TPC-DS. Site PRs #307, #308, #312, #314 merged earlier; the Explorer capture and parity gates they added are in place. Step 1 of the earlier plan (commit the draft with 'staged' wording, no PR) is done at 669b26c5.",
+  "description": "## Problem\nThe Polars 1.44/2.0/2.1 version-matrix post draft (branch docs/polars-post-published-runs at 669b26c5, 'staged for the corpus' wording, no PR) must become an owner-reviewed PR to main whose figures and charts come from published, deployed data.\n\n## Blocked on\nCore publication is partial: SSB (core #4814) and ClickBench Polars 1.x (core #4851) are merged; ClickBench 2.x, TPC-H and TPC-DS are not (core tracker items pvm-p2, pvm-p3, pvm-p4, then pvm-p5, which records the deployed-Explorer receipt). Unblock only after verifying on GitHub develop and the deployed Explorer, not from tracker text, that all 106 pairs are published and the site has deployed them.\n\n## Change (once unblocked)\n1. Recapture the SSB, ClickBench and TPC-H version charts from the deployed inputs with explorer/e2e/captures/version-chart.spec.ts.\n2. Restore 'published' wording in the research note and draft and cite published result ids for every figure.\n3. Add the caveats: SSB 1.35.2 default and 2.0.0 in-memory are two-run medians; the ClickBench chart uses geometric mean while the text uses totals; TPC-DS has one published version (2.0.0 default), so no TPC-DS version chart, and say why.\n4. Frame as a 1.44/2.0/2.1 study, state that 2.2.0 is released and not covered, and give no current-upgrade advice (owner decision 6, 2026-12-08, 'two_prs'). The 2.2.0 study is a second PR (polars-22-upgrade-evidence-draft).\n5. Open the PR to main for owner review; list every old-to-new figure and wording change in the body.\n\n## Decision gates\n- If a headline claim or the query 4 explanation no longer holds with the published figures: update figures and wording, list the change in the PR body and leave the PR for owner review (owner decision 2026-12-03).\n- If the deployed Explorer shows fewer than three engine series for any of SSB, ClickBench or TPC-H, or a figure has no result id: stop, record the discrepancy here and on core pvm-p5; do not substitute staged or local data.\n\n## Guardrails\nEdit the draft in place; diff against the last commit first. Title, pull quote and TL;DR stay as the owner wrote them unless the figures make them wrong; then propose wording in the PR body. Results Explorer captures only. Never arm, merge or publish. Do not present raw_config thread_limit or memory_limit as settings Polars applied (the runner used a 10-thread pool and an 11 GiB footprint guard). Commit as Joe Harris, no agent attribution.",
   "links": [
     "https://github.com/BenchBox-dev/BenchBox/blob/todo-state/items/pvm-p2-publish-ssb-clickbench.json",
     "https://github.com/BenchBox-dev/BenchBox/blob/todo-state/items/pvm-p3-run-and-publish-tpch.json",
@@ -28,6 +29,14 @@
       "client": "omp-coding-agent",
       "op": "update",
       "op_id": "63645b1f81304dc4bcbd0d75ee993045",
+      "session_id": "4b6d11ccb3ba4c76a2b2a7982b97f93c"
+    },
+    {
+      "actor": "omp-polars-delivery-22EA06A3-9CCF-43E2-A067-1231EF732FEF",
+      "at": "2026-12-09T14:31:07Z",
+      "client": "omp-coding-agent",
+      "op": "update",
+      "op_id": "1220ffd523c54bbfa6eb2b142d9a2d3c",
       "session_id": "4b6d11ccb3ba4c76a2b2a7982b97f93c"
     }
   ]
