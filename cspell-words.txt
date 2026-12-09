@@ -395,6 +395,8 @@ mktemp
 mktsegment
 MLAZ
 mmap
+mmddhhmmss
+mmddhhmmsss
 modelcontextprotocol
 modin
 monetdb
@@ -845,3 +847,4 @@ zstd
 Ørsted
 Łódź
 llms
+throughputs

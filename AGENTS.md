@@ -302,6 +302,19 @@ Adaptations to keep:
 - Explorer code takes the origin from `SITE_ORIGIN` in
   `explorer/src/components/siteOrigin.ts` and never hard-codes the
   production origin. `npm run lint:guard` fails on a hard-coded one.
+- Corpus class, lane and admission decisions come from the read model that
+  core's corpus rule writes (`corpus_class`, `corpus_lanes`, lane scores and
+  medians). Code outside the read-model types and parser
+  (`explorer/src/types.ts`, `explorer/src/lib/corpusLabels.ts`,
+  `explorer/src/lib/corpusLabelQueries.ts`), documentation and tests must not
+  compare the stored `compliance_class`, `conformance_class` or
+  `tpc_metrics.suppressed`, or the rule's class and lane values.
+  `npm run lint:corpus-readers` enforces this, and `ci` runs it. The values
+  come from the read-model contract in `explorer/test-fixtures/next-read-model/`.
+  An exception goes in `inventory/corpus-rule-reader-allowlist.json` with a
+  path, the matched text and a reason; the check fails on an entry without a
+  reason, on an entry that no longer matches, and on more than 15 entries.
+  More than 15 means the readers were not moved: move them instead.
 - Result summary pages under `/result-summaries/` are generated at site build
   time from the bundle's `explorer/results.duckdb`, through the Explorer's own
   queries and formatters (`website/src/lib/results-summary.ts`). Keep them out

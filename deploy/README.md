@@ -44,6 +44,13 @@ and `/output` placeholders pass. This mirrors the detector in core's
 placeholders) and lives in `deploy/gates/local-paths.ts`; keep the two in step.
 The check does not flag every absolute path.
 
+The gate also compares that detector with the `path_privacy` contract in the
+bundle's `doc-contracts.json` and fails on any difference. A deploy or
+redeploy whose bundle has no `doc-contracts.json`, or one without
+`path_privacy`, fails the gate. A rollback fetches no bundle, so it skips this
+comparison and says so in the gate result; the secret, credential and
+local-path scans still run on the restored artifact.
+
 `SITE_PRIVATE_PATH_ROOTS` adds run-specific data or output directories to
 reject, separated like `PATH` entries. A finding names the file and the field,
 never the path, and a companion that is not valid JSON fails closed.
@@ -290,6 +297,13 @@ too.
 `.github/workflows/nightly-browser.yml` runs the Explorer `@smoke` suite on
 Firefox and WebKit daily and on dispatch. A failure opens or updates the one
 open issue labelled `t3:browser`.
+
+`.github/workflows/next-bundle-compatibility.yml` checks `next` daily and on
+dispatch against the newest certified core bundle. It checks the unreleased
+docs and runs the Explorer browser suite, including a geometry check against
+the actual results snapshot. The run summary names the `next` commit and core
+bundle. Failures open or update an issue labelled `next-bundle-compatibility`.
+This check does not deploy the site.
 
 The Visual comparison workflow screenshots a PR's build and the deployed
 artifact and reports the differences. It is advisory: it is not part of `ci`

@@ -84,7 +84,6 @@ const RESULT_ROWS = [
     instance_or_warehouse: "MEDIUM",
     warehouse_size: "MEDIUM",
     storage_format: "parquet",
-    compliance_class: null,
     is_ranking_eligible: true,
     has_plans: false,
     has_tuning: false,
@@ -128,7 +127,6 @@ const RESULT_ROWS = [
     instance_or_warehouse: null,
     warehouse_size: null,
     storage_format: null,
-    compliance_class: null,
     is_ranking_eligible: false,
     has_plans: false,
     has_tuning: false,
@@ -153,7 +151,6 @@ const RANKING_ROWS = [
     tuning_mode: null,
     tuning_hash: null,
     execution_mode: null,
-    compliance_class: null,
     run_date: "2026-04-01",
     is_ranking_eligible: true,
     ...TIMING_ELIGIBLE,
@@ -195,7 +192,6 @@ const RANKING_ROWS = [
     tuning_mode: null,
     tuning_hash: null,
     execution_mode: null,
-    compliance_class: null,
     run_date: "2026-04-01",
     is_ranking_eligible: false,
     ...TIMING_ELIGIBLE,
@@ -256,7 +252,6 @@ const SUMMARY: BenchmarkSummary = {
       ...TIMING_ELIGIBLE,
       power_score: 3000,
       display_geomean_ms: 10,
-      compliance_class: null,
       sample_geomean_ms: 12,
       cost_usd: null,
       deployment_class: "cloud",
@@ -286,7 +281,6 @@ const SUMMARY: BenchmarkSummary = {
       ranking_exclusion_reason: "trust_not_rankable",
       power_score: null,
       display_geomean_ms: 200,
-      compliance_class: null,
       sample_geomean_ms: 220,
       cost_usd: null,
       deployment_class: "local",
@@ -325,6 +319,7 @@ function defaultImpl(
       return slugs.map((benchmark) => ({ benchmark }));
     }
     if (s.includes("FROM bench.results")) return [...rows];
+    if (s.includes("power_sequence IS NOT NULL")) return [];
     if (s.includes("FROM bench.benchmark_rankings")) return [...rankings];
     if (s.startsWith("SELECT benchmark, scale_factor, phase, result_id, platform_id, query_id, display_ms")) {
       return [...cells];
@@ -555,6 +550,7 @@ describe("BenchmarkIndex", () => {
         throw new Error("simulated snapshot failure");
       }
       if (s.includes("FROM bench.results")) return [...RESULT_ROWS];
+      if (s.includes("power_sequence IS NOT NULL")) return [];
       if (s.includes("FROM bench.benchmark_rankings")) return [...RANKING_ROWS];
       if (s.startsWith("SELECT benchmark, scale_factor, phase, result_id, platform_id, query_id, display_ms")) {
         return [...CELL_ROWS];
@@ -1026,7 +1022,7 @@ describe("BenchmarkIndex", () => {
     const ranking = new Promise<unknown[]>((resolve) => { finishRanking = resolve; });
     const fallback = defaultImpl(RESULT_ROWS, RANKING_ROWS, CELL_ROWS);
     vi.mocked(queryRows).mockImplementation((sql, params) =>
-      sql.includes("FROM bench.benchmark_rankings") ? ranking : fallback(sql, params),
+      sql.includes("FROM bench.benchmark_rankings") && !sql.includes("power_sequence IS NOT NULL") ? ranking : fallback(sql, params),
     );
     const { container } = render(<BenchmarkIndex benchmark="tpch" />);
     await screen.findByTestId("list-r1");
@@ -1139,7 +1135,7 @@ describe("BenchmarkIndex", () => {
     const ranking = new Promise<unknown[]>((resolve) => { finishRanking = resolve; });
     const fallback = defaultImpl(manyRows, RANKING_ROWS, CELL_ROWS);
     vi.mocked(queryRows).mockImplementation((sql, params) =>
-      sql.includes("FROM bench.benchmark_rankings") ? ranking : fallback(sql, params),
+      sql.includes("FROM bench.benchmark_rankings") && !sql.includes("power_sequence IS NOT NULL") ? ranking : fallback(sql, params),
     );
 
     const { container } = render(<BenchmarkIndex benchmark="tpch" />);
@@ -1452,6 +1448,50 @@ describe("BenchmarkIndex", () => {
 
       expect(screen.queryByTestId("benchmark-stream-filter")).toBeNull();
       await waitFor(() => expect(rankingParams().at(-1)).toEqual(["tpch", 0.1, "power"]));
+    });
+  });
+
+  describe("spec-sequence cohorts", () => {
+    const withSpecSequence = (specIds: string[]) => {
+      const base = defaultImpl(RESULT_ROWS, RANKING_ROWS, CELL_ROWS);
+      vi.mocked(queryRows).mockImplementation(async (sql, params) => {
+        if (String(sql).includes("power_sequence IS NOT NULL")) return specIds.map((result_id) => ({ result_id }));
+        return base(sql, params);
+      });
+    };
+    const rankingSql = () =>
+      vi
+        .mocked(queryRows)
+        .mock.calls.filter(([sql]) => String(sql).includes("FROM bench.benchmark_rankings") && String(sql).includes("br.rank"))
+        .map(([sql]) => String(sql));
+
+    it("shows warm rows by default and offers the spec sequence when the cohort has one", async () => {
+      withSpecSequence(["r2"]);
+      render(<BenchmarkIndex benchmark="tpch" />);
+
+      const filter = (await screen.findByTestId("benchmark-sequence-filter")) as HTMLSelectElement;
+      expect(filter.value).toBe("warm");
+      expect(within(filter).getByRole("option", { name: "Spec sequence" })).toBeTruthy();
+      await waitFor(() => expect(rankingSql().at(-1)).toContain("br.power_sequence IS NULL"));
+    });
+
+    it("hides the sequence filter when the cohort has no spec-sequence rows", async () => {
+      render(<BenchmarkIndex benchmark="tpch" />);
+      await waitFor(() => screen.getAllByText("DuckDB"));
+
+      expect(screen.queryByTestId("benchmark-sequence-filter")).toBeNull();
+    });
+
+    it("queries only the spec sequence when the URL asks for it", async () => {
+      withSpecSequence(["r1"]);
+      window.history.replaceState(null, "", "/results/tpch/?sequence=spec-sequence");
+      render(<BenchmarkIndex benchmark="tpch" />);
+
+      await waitFor(() => expect(rankingSql().at(-1)).toContain("br.power_sequence = ?"));
+      const filter = (await screen.findByTestId("benchmark-sequence-filter")) as HTMLSelectElement;
+      expect(filter.value).toBe("spec-sequence");
+      await waitFor(() => expect(screen.getByTestId("list-r1")).toBeTruthy());
+      expect(screen.queryByTestId("list-r2")).toBeNull();
     });
   });
 });

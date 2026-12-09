@@ -253,7 +253,6 @@ describe("duckdbQueries - SQL targets and parameters", () => {
         test_type: "power",
         validation_status: "exact",
         cost_usd: null,
-        compliance_class: null,
         has_plans: false,
         plans_published: false,
         has_tuning: true,
@@ -360,7 +359,6 @@ describe("duckdbQueries - SQL targets and parameters", () => {
         test_type: "power",
         validation_status: "exact",
         cost_usd: null,
-        compliance_class: null,
         has_plans: false,
         plans_published: false,
         has_tuning: true,
@@ -573,7 +571,6 @@ describe("duckdbQueries - SQL targets and parameters", () => {
           display_geomean_ms: 10,
           sample_geomean_ms: 10,
           cost_usd: null,
-          compliance_class: null,
           primary_metric: "display_geomean_ms",
           primary_order: "asc",
           percentile_p50: null,
@@ -1023,7 +1020,6 @@ describe("throughput cohorts split by stream count", () => {
           display_geomean_ms: 2509.5,
           sample_geomean_ms: 2509.5,
           cost_usd: null,
-          compliance_class: "official",
           primary_metric: "throughput_at_size",
           primary_order: "desc",
           rank: 1,
@@ -1111,5 +1107,62 @@ describe("throughput cohorts split by stream count", () => {
     const data = await getMetaLeaderboardData();
 
     expect(data!.cohorts[0]).toMatchObject({ stream_count: 3, primary_metric: "throughput_at_size" });
+  });
+});
+
+describe("workload revisions partition benchmark cohorts", () => {
+  it("scopes matrix cells and rankings by workload_revision when one is given", async () => {
+    mockedQueryRows.mockResolvedValueOnce([]).mockResolvedValueOnce([]);
+
+    await getBenchmarkMatrixCells("clickbench", 1, "power", null, null, "q43-limit-10-offset-1000");
+    await getBenchmarkRanking("clickbench", 1, "power", null, null, "q43-limit-10-offset-1000");
+
+    const [cellsSql, cellsParams] = mockedQueryRows.mock.calls[0]!;
+    expect(cellsSql).toContain("AND workload_revision = ?");
+    expect(cellsParams).toEqual(["clickbench", 1, "power", "q43-limit-10-offset-1000"]);
+    const [rankingSql, rankingParams] = mockedQueryRows.mock.calls[1]!;
+    expect(rankingSql).toContain("AND br.workload_revision = ?");
+    expect(rankingParams).toEqual(["clickbench", 1, "power", "q43-limit-10-offset-1000"]);
+  });
+
+  it("matches only legacy rows without a workload_revision when none is given", async () => {
+    mockedQueryRows.mockResolvedValueOnce([]).mockResolvedValueOnce([]);
+
+    await getBenchmarkMatrixCells("clickbench", 1, "power");
+    await getBenchmarkRanking("clickbench", 1, "power");
+
+    expect(mockedQueryRows.mock.calls[0]![0]).toContain("AND workload_revision IS NULL");
+    expect(mockedQueryRows.mock.calls[1]![0]).toContain("AND br.workload_revision IS NULL");
+  });
+
+  it("keeps separate cached summaries per workload revision", async () => {
+    mockedQueryRows.mockResolvedValue([]);
+
+    await getBenchmarkSummaryFromDuckDB("clickbench", 1, "power", null, null, null);
+    await getBenchmarkSummaryFromDuckDB("clickbench", 1, "power", null, null, "q43-limit-10-offset-1000");
+    await getBenchmarkSummaryFromDuckDB("clickbench", 1, "power", null, null, "q43-limit-10-offset-1000");
+
+    const rankingCalls = mockedQueryRows.mock.calls.filter(([sql]) => String(sql).includes("benchmark_rankings"));
+    expect(rankingCalls.map(([, params]) => params)).toEqual([
+      ["clickbench", 1, "power"],
+      ["clickbench", 1, "power", "q43-limit-10-offset-1000"],
+    ]);
+  });
+
+  it("falls back for pre-v23 snapshots without workload_revision and never mixes legacy rows into a named revision", async () => {
+    const missingColumnError = new Error('Binder Error: Referenced column "workload_revision" not found in FROM clause!');
+    mockedQueryRows
+      .mockRejectedValueOnce(missingColumnError)
+      .mockResolvedValueOnce([{ result_id: "legacy-1" }]);
+
+    const legacyRows = await getBenchmarkRanking("clickbench", 1, "power");
+    expect(legacyRows).toHaveLength(1);
+    expect(mockedQueryRows.mock.calls[1]![0]).not.toContain("workload_revision");
+
+    const revisionRows = await getBenchmarkRanking("clickbench", 1, "power", null, null, "q43-limit-10-offset-1000");
+    expect(revisionRows).toEqual([]);
+    const revisionCells = await getBenchmarkMatrixCells("clickbench", 1, "power", null, null, "q43-limit-10-offset-1000");
+    expect(revisionCells).toEqual([]);
+    expect(mockedQueryRows).toHaveBeenCalledTimes(2);
   });
 });

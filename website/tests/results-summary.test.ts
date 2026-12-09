@@ -1,8 +1,10 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { isIndexedVisibility } from "@/lib/corpusSummary";
 import { canonicalBenchmarkSlug, formatTrustLabel, formatTuningMode } from "@/lib/displayLabels";
-import { getBenchmarkRanking, listResults, type ResultRow } from "@/lib/duckdbQueries";
+import { listResults, listSpecSequenceResultIds, type ResultRow } from "@/lib/duckdbQueries";
+import { SPEC_SEQUENCE_LABEL } from "@/lib/powerSequence";
 import { formatScoreMetric } from "@/lib/metricFormatters";
 import { fmtGeomean } from "@/utils";
 import { closeResultsSnapshot, openResultsSnapshot, queryRows } from "../src/lib/results-db.ts";
@@ -19,7 +21,7 @@ let summary: ResultsSummary;
 beforeAll(async () => {
   await openResultsSnapshot(snapshotFile());
   rows = await listResults(undefined, { includeHardware: true });
-  summary = await buildResultsSummary(rows, getBenchmarkRanking, identity);
+  summary = await buildResultsSummary(rows, identity);
 });
 
 afterAll(() => closeResultsSnapshot());
@@ -59,6 +61,16 @@ describe("summary pages and the Explorer for one snapshot", () => {
       const shown = page.cohorts.reduce((total, cohort) => total + cohort.ranked.length, 0) + page.excluded.length;
       expect(shown, page.id).toBe(expected);
     }
+  });
+
+  it("labels spec-sequence rankings separately from ordinary cohorts", async () => {
+    const page = summary.benchmarks.find((candidate) => candidate.id === "tpch")!;
+    const sequenced = page.cohorts.filter((cohort) => cohort.phase.endsWith(SPEC_SEQUENCE_LABEL));
+    const excluded = page.excluded.filter((line) => line.phase.endsWith(SPEC_SEQUENCE_LABEL));
+    const publicIds = new Set(rows.filter((row) => isIndexedVisibility(row.visibility)).map((row) => row.result_id));
+    const expectedIds = (await listSpecSequenceResultIds("tpch")).filter((id) => publicIds.has(id));
+    const shown = [...sequenced.flatMap((cohort) => cohort.ranked), ...excluded];
+    expect(new Set(shown.map((line) => line.resultId))).toEqual(new Set(expectedIds));
   });
 
   it("builds one receipt per published result, each stating the fields a reader needs", async () => {
@@ -144,7 +156,6 @@ describe("withdrawn and unpublished results", () => {
     expect(mentions(summary, platformId, withdrawn)).toBe(true);
     const rebuilt = await buildResultsSummary(
       rows.filter((row) => row.platform_id !== platformId),
-      getBenchmarkRanking,
       identity,
     );
     expect(mentions(rebuilt, platformId, withdrawn)).toBe(false);
@@ -156,7 +167,6 @@ describe("withdrawn and unpublished results", () => {
     const hidden = new Set(rows.filter((row) => row.platform_id === platformId).map((row) => row.result_id));
     const rebuilt = await buildResultsSummary(
       rows.map((row) => (hidden.has(row.result_id) ? { ...row, visibility: "withdrawn" } : row)),
-      getBenchmarkRanking,
       identity,
     );
     expect(mentions(rebuilt, platformId, hidden)).toBe(false);

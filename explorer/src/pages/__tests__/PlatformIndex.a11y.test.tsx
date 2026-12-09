@@ -50,7 +50,6 @@ function makeRow(overrides: Partial<PlatformIndexRowRow> = {}): PlatformIndexRow
     validation_status: "exact",
     tuning_mode: null,
     execution_mode: null,
-    compliance_class: null,
     cost_usd: null,
     primary_metric: "power_score",
     ...overrides,

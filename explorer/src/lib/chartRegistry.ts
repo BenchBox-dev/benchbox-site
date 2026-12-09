@@ -16,6 +16,7 @@ export interface ChartHistoricalEntry {
   scale_factor: number;
   platform: string;
   platform_id: string;
+  tuning_mode?: string | null;
   run_date: string;
   power_score: number | null;
   throughput_at_size?: number | null;
@@ -381,6 +382,7 @@ function detailToPlatformRow(detail: DetailResult): PlatformRow {
     ranking_exclusion_reason: detail.ranking_exclusion_reason,
     power_score: detail.power_score,
     throughput_at_size: detail.throughput_at_size ?? null,
+    tpc_di_rps: detail.tpc_di_rps ?? null,
     qphh_at_size: detail.qphh_at_size ?? null,
     qphds_at_size: detail.qphds_at_size ?? null,
     load_scope: detail.load_scope ?? null,
@@ -410,7 +412,6 @@ function detailToPlatformRow(detail: DetailResult): PlatformRow {
     cluster_size: detail.cluster_size,
     storage_format: detail.storage_format,
     storage_tier: detail.storage_tier,
-    compliance_class: detail.compliance_class,
     percentile_stats: null,
     phase_durations: null,
     timings: Object.fromEntries(detail.display_timings.map((timing) => [timing.query_id, timing.display_ms])),
@@ -463,7 +464,8 @@ function getChartCapabilities(context: ChartContext): ChartCapabilities {
         (platform) =>
           isValidTimingValue(platform.power_score) ||
           isValidTimingValue(platform.qphh_at_size) ||
-          isValidTimingValue(platform.qphds_at_size),
+          isValidTimingValue(platform.qphds_at_size) ||
+          isValidTimingValue(platform.tpc_di_rps),
       ) ?? false,
     hasPhaseDurations:
       summary?.platforms.some(

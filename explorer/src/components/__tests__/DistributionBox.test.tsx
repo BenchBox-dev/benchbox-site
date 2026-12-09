@@ -25,7 +25,6 @@ function makePlatform(overrides: Partial<PlatformRow> = {}): PlatformRow {
     display_exclusion_reason: null,
     comparison_exclusion_reason: null,
     ranking_exclusion_reason: null,
-    compliance_class: null,
     has_plans: false,
     plans_published: false,
     has_tuning: false,

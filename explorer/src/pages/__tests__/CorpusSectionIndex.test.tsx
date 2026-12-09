@@ -374,7 +374,6 @@ function resultRow(overrides: Partial<ResultRow>): ResultRow {
     cluster_size: null,
     storage_format: null,
     storage_tier: null,
-    compliance_class: null,
     is_ranking_eligible: true,
     has_plans: false,
     plans_published: false,

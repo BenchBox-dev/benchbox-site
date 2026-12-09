@@ -1,9 +1,16 @@
 #!/usr/bin/env node
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
-import { buildSnapshot, exampleRowIds, pickRankedSingles, readContract } from "./read-model-snapshot.mjs";
+import {
+  addBelowMinimumFixture,
+  addVersionMatrixFixture,
+  buildSnapshot,
+  exampleRowIds,
+  pickRankedSingles,
+  readContract,
+} from "./read-model-snapshot.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, "..");
@@ -65,6 +72,7 @@ export async function stageReadModelInputs({ source, out, contractFile = CONTRAC
     if (name !== "results.duckdb") symlinkSync(path.join(source, "explorer", "fixtures", name), path.join(out, "explorer", "fixtures", name));
   }
   let unlabelled = "";
+  let matrixSource = "";
   const fixtures = await buildSnapshot({
     sourceFile: path.join(source, "explorer", "fixtures", "results.duckdb"),
     outputFile: path.join(out, "explorer", "fixtures", "results.duckdb"),
@@ -72,9 +80,21 @@ export async function stageReadModelInputs({ source, out, contractFile = CONTRAC
     assignments: (conn) => {
       const [first, second, third] = pickRankedSingles(conn, { ...COHORT, count: 3 });
       unlabelled = pickRemaining(conn, [first, second, third], COHORT.benchmark);
+      matrixSource = first;
       return { [first]: rankedRelease, [second]: preRelease, [third]: partial };
     },
+    extend: (conn) => ({
+      versionMatrix: addVersionMatrixFixture(conn, matrixSource),
+      belowMinimum: addBelowMinimumFixture(conn, matrixSource),
+    }),
   });
+  const { versionMatrix, belowMinimum } = fixtures.extended;
+  for (const resultId of [...versionMatrix.runs.map((run) => run.resultId), belowMinimum.resultId]) {
+    copyFileSync(
+      path.join(source, "explorer", "fixtures", `${matrixSource}.json`),
+      path.join(out, "explorer", "fixtures", `${resultId}.json`),
+    );
+  }
 
   const assignments = {
     readModelVersion: contract.read_model_version,
@@ -82,6 +102,8 @@ export async function stageReadModelInputs({ source, out, contractFile = CONTRAC
     fixtures: fixtures.assigned,
     fixturePlatforms: fixtures.platforms,
     fixtureUnlabelled: unlabelled,
+    fixtureVersionMatrix: versionMatrix,
+    fixtureBelowMinimum: belowMinimum,
   };
   writeFileSync(path.join(out, ASSIGNMENTS_FILE), `${JSON.stringify(assignments, null, 2)}\n`);
   return assignments;

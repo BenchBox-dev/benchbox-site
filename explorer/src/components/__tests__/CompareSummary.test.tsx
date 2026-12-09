@@ -44,7 +44,6 @@ function makeResult(overrides: Partial<DetailResult> = {}): DetailResult {
     tuning_hash: null,
     test_type: null,
     validation_status: null,
-    compliance_class: null,
     cost_usd: null,
     ...overrides,
   };

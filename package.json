@@ -20,6 +20,7 @@
     "test": "node --test scripts/*.test.mjs && npm test -w explorer && npm test -w website",
     "lint:comments": "node scripts/check-comments.mjs",
     "lint:guard": "node scripts/check-repo-boundary.mjs",
+    "lint:corpus-readers": "node scripts/check-corpus-rule-readers.mjs",
     "lint:blog": "node scripts/check-blog-publication.mjs",
     "lint:docs": "markdownlint-cli2 \"docs/**/*.md\" && cspell --no-progress --no-must-find-files \"docs/**/*.md\"",
     "prepare": "lefthook install",

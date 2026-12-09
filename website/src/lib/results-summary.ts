@@ -2,9 +2,11 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { buildSectionEntries, indexedResults, sectionEntryHref, type SectionEntry } from "@/lib/corpusSummary";
 import { formatScaleFactor, formatScoreMetric } from "@/lib/metricFormatters";
-import { canonicalBenchmarkSlug, canonicalPhase, formatBenchmarkLabel, formatPhaseWithStreams } from "@/lib/displayLabels";
+import { canonicalBenchmarkSlug, canonicalPhase, formatBenchmarkLabel, formatCohortPhaseLabel } from "@/lib/displayLabels";
 import { formatTimingExclusion, normalizePrimaryMetric, phaseScoreValue, primaryMetricLabel, primaryMetricValue, type PrimaryMetric } from "@/lib/displayEligibility";
-import { getBenchmarkRanking, listResults, type BenchmarkRankingRow, type ResultRow } from "@/lib/duckdbQueries";
+import { getBenchmarkRanking, listResults, listSpecSequenceResultIds, type BenchmarkRankingRow, type ResultRow } from "@/lib/duckdbQueries";
+import { SPEC_SEQUENCE, withSpecSequenceLabel, type PowerSequence } from "@/lib/powerSequence";
+import { isTpcDiBenchmark } from "@/lib/tpcDi";
 import { loadCorpusLabels } from "@/lib/corpusLabelQueries";
 import { corpusLabelTexts, type CorpusLabels } from "@/lib/corpusLabels";
 import { resultReceiptHref } from "@/lib/resultLinks";
@@ -120,7 +122,13 @@ export interface PublishedResults extends ResultsSummary {
   receipts: ResultReceipt[];
 }
 
-export type RankingSource = (benchmark: string, scaleFactor: number, phase: string, streamCount: number | null) => Promise<BenchmarkRankingRow[]>;
+interface RankingCohort {
+  scaleFactor: number;
+  phase: string;
+  streamCount: number | null;
+  workloadRevision: string | null;
+  sequence: PowerSequence;
+}
 
 export function reasonCounts(reasons: readonly string[]): { reason: string; count: number }[] {
   const counts: Record<string, number> = {};
@@ -140,7 +148,7 @@ function labelFields(labels: CorpusLabels | undefined): { corpusLabels?: readonl
 
 function runLine(row: ResultRow, accessedOn: string, corpusLabels: CorpusLabels | undefined): RunLine {
   const phase = canonicalPhase(row.test_type);
-  const metric = phase === "throughput" ? "throughput_at_size" : "power_score";
+  const metric: PrimaryMetric = isTpcDiBenchmark(row.benchmark) ? "tpc_di_rps" : phase === "throughput" ? "throughput_at_size" : "power_score";
   const benchmarkId = canonicalBenchmarkSlug(row.benchmark);
   return {
     ...runContext(row),
@@ -149,7 +157,7 @@ function runLine(row: ResultRow, accessedOn: string, corpusLabels: CorpusLabels 
     benchmarkId,
     benchmarkLabel: formatBenchmarkLabel(benchmarkId),
     scale: formatScaleFactor(row.scale_factor),
-    phase: formatPhaseWithStreams(phase, row.stream_count),
+    phase: formatCohortPhaseLabel(phase, row.stream_count, row.workload_revision),
     version: platformVersionDisplay(row).text,
     runDate: row.run_date,
     metricLabel: primaryMetricLabel(metric),
@@ -165,9 +173,9 @@ function runLine(row: ResultRow, accessedOn: string, corpusLabels: CorpusLabels 
 
 function rankingLine(row: BenchmarkRankingRow, context: ResultRow | undefined, accessedOn: string, corpusLabels: CorpusLabels | undefined): RankingLine {
   const metric = normalizePrimaryMetric(row.primary_metric);
-  const value = primaryMetricValue(row, metric);
+  const value = primaryMetricValue({ ...row, tpc_di_rps: context?.tpc_di_rps ?? null }, metric);
   return {
-    ...runContext({ ...row, ...context, trust_label: row.trust_label, tuning_mode: row.tuning_mode }),
+    ...runContext({ ...row, ...context, trust_label: row.trust_label, tuning_mode: context ? context.tuning_mode : row.tuning_mode }),
     metric,
     rank: row.rank,
     platformId: row.platform_id,
@@ -201,18 +209,34 @@ function byRunOrder(left: RunLine, right: RunLine): number {
   return left.benchmarkLabel.localeCompare(right.benchmarkLabel) || left.scale.localeCompare(right.scale, "en", { numeric: true }) || right.runDate.localeCompare(left.runDate);
 }
 
-function cohortsOf(rows: readonly ResultRow[]): { scaleFactor: number; phase: string; streamCount: number | null }[] {
-  const seen = new Map<string, { scaleFactor: number; phase: string; streamCount: number | null }>();
+function cohortsOf(rows: readonly ResultRow[], specSequenceIds: ReadonlySet<string>): RankingCohort[] {
+  const seen = new Map<string, RankingCohort>();
   for (const row of rows) {
-    const cohort = { scaleFactor: row.scale_factor, phase: canonicalPhase(row.test_type), streamCount: row.stream_count ?? null };
+    const workloadRevision = (row.workload_revision ?? "").trim() || null;
+    const cohort: RankingCohort = {
+      scaleFactor: row.scale_factor,
+      phase: canonicalPhase(row.test_type),
+      streamCount: row.stream_count ?? null,
+      workloadRevision,
+      sequence: null,
+    };
     seen.set(JSON.stringify(cohort), cohort);
+    if (specSequenceIds.has(row.result_id)) {
+      const sequenced: RankingCohort = { ...cohort, sequence: SPEC_SEQUENCE };
+      seen.set(JSON.stringify(sequenced), sequenced);
+    }
   }
-  return [...seen.values()].sort((left, right) => left.scaleFactor - right.scaleFactor || left.phase.localeCompare(right.phase) || (left.streamCount ?? 0) - (right.streamCount ?? 0));
+  return [...seen.values()].sort(
+    (left, right) =>
+      left.scaleFactor - right.scaleFactor ||
+      left.phase.localeCompare(right.phase) ||
+      (left.streamCount ?? 0) - (right.streamCount ?? 0) ||
+      (left.workloadRevision ?? "").localeCompare(right.workloadRevision ?? ""),
+  );
 }
 
 export async function buildResultsSummary(
   allRows: readonly ResultRow[],
-  ranking: RankingSource,
   snapshot: Omit<SnapshotIdentity, "resultCount">,
   labels: ReadonlyMap<string, CorpusLabels> = new Map(),
 ): Promise<ResultsSummary> {
@@ -243,11 +267,17 @@ export async function buildResultsSummary(
     const admitted = new Map(own.map((row) => [row.result_id, row]));
     const cohorts: BenchmarkCohort[] = [];
     const excluded: ExcludedRankingLine[] = [];
-    for (const cohort of cohortsOf(own)) {
-      const lines = (await ranking(entry.id, cohort.scaleFactor, cohort.phase, cohort.streamCount)).filter((row) => admitted.has(row.result_id));
+    const specSequenceIds = new Set(await listSpecSequenceResultIds(entry.id));
+    for (const cohort of cohortsOf(own, specSequenceIds)) {
+      const lines = (
+        await getBenchmarkRanking(
+          entry.id, cohort.scaleFactor, cohort.phase, cohort.streamCount, cohort.sequence, cohort.workloadRevision,
+        )
+      ).filter((row) => admitted.has(row.result_id));
       if (lines.length === 0) continue;
       const scale = formatScaleFactor(cohort.scaleFactor);
-      const phase = formatPhaseWithStreams(cohort.phase, cohort.streamCount);
+      const phaseLabel = formatCohortPhaseLabel(cohort.phase, cohort.streamCount, cohort.workloadRevision);
+      const phase = cohort.sequence === SPEC_SEQUENCE ? withSpecSequenceLabel(phaseLabel) : phaseLabel;
       const rendered = lines.map((line) => rankingLine(line, admitted.get(line.result_id), snapshot.accessedOn, labels.get(line.result_id)));
       excluded.push(...rendered.filter((line) => line.exclusion !== null).map((line) => ({ ...line, scale, phase })));
       const ranked = rendered.filter((line) => line.exclusion === null);
@@ -300,7 +330,6 @@ export function loadResultsSummary(): Promise<PublishedResults> {
       const labels = await loadCorpusLabels();
       const summary = await buildResultsSummary(
         results,
-        getBenchmarkRanking,
         {
           accessedOn,
           coreSha: manifest.core_sha,

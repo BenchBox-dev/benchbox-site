@@ -6,8 +6,9 @@ import { formatScaleFactor } from "@/lib/metricFormatters";
 import { embedFacts, presentEmbedResult } from "@/lib/resultEmbed";
 import { visibleResultIdForRow } from "@/lib/resultLinks";
 import { formatRunDate } from "@/lib/runAge";
-import { complianceBadge, derivedResultsDisclaimer, derivedTpcName, isDerivedPowerScore, isSubscaleTpc, powerScoreTitle } from "@/lib/subscale";
-import type { CorpusLabels } from "@/lib/corpusLabels";
+import { isDerivedPowerScore } from "@/lib/powerScoreSource";
+import { derivedResultsDisclaimer, derivedTpcName } from "@/lib/tpcDisclaimer";
+import { rankedInTexts, type CorpusLabels } from "@/lib/corpusLabels";
 import { platformVersionDisplay } from "@/lib/versionLabel";
 import { fmtGeomean } from "@/utils";
 import { formatCitationBlock } from "./results-embed.ts";
@@ -76,7 +77,7 @@ export function buildReceipt(
   wide: ResultDetailMetricsRow,
   primaryMetric: PrimaryMetric,
   snapshot: ReceiptSnapshot,
-  hardware: HardwareFields = {},
+  hardware: HardwareFields & { tpc_di_rps?: number | null } = {},
   corpusLabels?: CorpusLabels,
 ): ResultReceipt {
   const detail = detailResultFromWideRow(wide, [], []);
@@ -88,12 +89,12 @@ export function buildReceipt(
   const platformWithVersion = version === null ? detail.platform : `${detail.platform} ${version}`;
   const runDate = formatRunDate(detail.run_date);
   const metric = normalizePrimaryMetric(primaryMetric);
-  const embedded = presentEmbedResult(detail.result_id, wide, metric, corpusLabels);
+  const embedded = presentEmbedResult(detail.result_id, wide, metric, corpusLabels, hardware.tpc_di_rps ?? null);
   if (embedded.state !== "published") throw new Error(`result ${detail.result_id} is not published, so it cannot get a permalink page`);
   const facts = embedFacts(embedded);
   const metricValue = facts.metric.text;
   const direction = facts.metric.direction;
-  const metricName = metric === "power_score" && isSubscaleTpc(detail.benchmark, detail.scale_factor) ? powerScoreTitle(true) : facts.metric.label;
+  const metricName = facts.metric.label;
   const headline = `${metricName}: ${metricValue} (${direction})`;
   const ranked = embedded.ranked;
   const rankingStatus = ranked ? "Ranked" : "Not ranked";
@@ -105,7 +106,6 @@ export function buildReceipt(
       : formatTimingExclusion(detail.ranking_exclusion_reason, "This result is not included in rankings.");
   const derivedName = derivedTpcName(detail.benchmark);
   const derivedNotice = derivedName === null ? null : derivedResultsDisclaimer(derivedName);
-  const compliance = recorded(detail.compliance_class, (raw) => complianceBadge(raw) ?? raw);
   const environment = detail.environment;
   const citation = {
     result: detail.result_id,
@@ -128,7 +128,18 @@ export function buildReceipt(
       rows: [
         { label: "Benchmark", value: benchmark },
         { label: "Platform", value: detail.platform },
+        ...(detail.variant_label || corpusLabels?.observedEngine
+          ? [
+              {
+                label: "Variant",
+                value: corpusLabels?.observedEngine
+                  ? `${detail.variant_label || detail.platform} (engine that ran: ${corpusLabels.observedEngine})`
+                  : detail.variant_label || detail.platform,
+              },
+            ]
+          : []),
         { label: "Platform version", value: recorded(version) },
+        ...(corpusLabels ? [{ label: "Comparison version", value: corpusLabels.comparisonVersion }] : []),
         { label: "Scale factor", value: scale },
         { label: "Phase", value: phase },
         { label: "Run date", value: runDate },
@@ -143,7 +154,7 @@ export function buildReceipt(
         { label: "Ranking status", value: rankingStatus },
         { label: "Ranking reason", value: rankingReason },
         { label: "Trust label", value: formatTrustLabel(detail.trust_label) },
-        { label: "Compliance", value: compliance },
+        ...(corpusLabels ? [{ label: "Ranked in", value: corpusLabels.lanes.length === 0 ? "Not ranked" : rankedInTexts(corpusLabels).join("; ") }] : []),
         { label: "Validation status", value: recorded(wide.validation_status, (raw) => raw.replace(/[_-]+/g, " ")) },
       ],
     },

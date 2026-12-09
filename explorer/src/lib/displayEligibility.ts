@@ -1,5 +1,6 @@
 import { canonicalPhase } from "@/lib/displayLabels";
 import { fmtGeomean, fmtScoreCompact } from "@/utils";
+import { TPC_DI_METRIC_NAME } from "@/lib/tpcDi";
 import type {
   BenchmarkSummary,
   DetailResult,
@@ -12,10 +13,10 @@ import type {
 export type EligibilityRow = DetailResult | PlatformRow | MetaCohortPlatform;
 export type PrimaryMetricRow = Pick<
   PlatformRow,
-  "power_score" | "throughput_at_size" | "qphh_at_size" | "qphds_at_size" | "display_geomean_ms"
+  "power_score" | "throughput_at_size" | "qphh_at_size" | "qphds_at_size" | "tpc_di_rps" | "display_geomean_ms"
 >;
 export type CompositeMetric = "qphh_at_size" | "qphds_at_size";
-export type ScoreMetric = "power_score" | "throughput_at_size" | CompositeMetric;
+export type ScoreMetric = "power_score" | "throughput_at_size" | "tpc_di_rps" | CompositeMetric;
 export type PrimaryMetric = ScoreMetric | "display_geomean_ms";
 export type ChartDatasetEligibilityClass =
   | "display_safe"
@@ -34,7 +35,7 @@ export interface CompareEvidenceSummary {
 }
 
 const EXCLUSION_LABELS: Record<string, string> = {
-  compliance_not_rankable: "This result does not meet the requirements for ranking.",
+  below_cohort_minimum: "Fewer than two engine settings have a median in this ranking, so none is ranked.",
   combined_refresh_not_clean: "A refresh or maintenance step failed, so this combined result is not ranked.",
   combined_throughput_not_clean: "A throughput stream did not complete cleanly, so this combined result is not ranked.",
   display_metric_unavailable: "Display timing is unavailable.",
@@ -51,14 +52,15 @@ const EXCLUSION_LABELS: Record<string, string> = {
   no_comparable_results: "No comparable results are available.",
   no_display_timing: "Display timing is unavailable.",
   no_rankable_results: "No results meet the requirements for ranking.",
+  no_median_score: "No ranked run gives this engine setting a median score.",
   no_valid_display_timing: "No valid display timing is available.",
   incomplete_throughput_streams: "Throughput streams are not numbered 1..S or do not cover every query.",
   non_positive_primary_metric: "Primary metric is not positive.",
   non_positive_timing: "Timing is not positive.",
+  not_leaderboard_version: "Only the newest released version is ranked; this median is for another version.",
   partial_query_coverage: "Result has partial query coverage.",
   stream_count_mismatch: "Recorded throughput stream count does not match the configured count.",
   trust_not_rankable: "Results from this source are not included in rankings.",
-  unofficial_compliance: "Non-standard runs are unofficial and are not ranked.",
   tuning_not_applied: "Custom tuning was requested, but the run recorded no applied settings.",
   validation_not_clean: "Validation status excludes this result from ranking.",
   visibility_not_comparable: "Visibility policy excludes this result from comparison.",
@@ -217,6 +219,7 @@ export function normalizePrimaryMetric(metric: string | null | undefined): Prima
   if (
     metric === "power_score" ||
     metric === "throughput_at_size" ||
+    metric === "tpc_di_rps" ||
     metric === "qphh_at_size" ||
     metric === "qphds_at_size"
   ) {
@@ -255,6 +258,8 @@ export function primaryMetricLabel(metric: PrimaryMetric): string {
       return "QphH@Size";
     case "qphds_at_size":
       return "QphDS@SF";
+    case "tpc_di_rps":
+      return TPC_DI_METRIC_NAME;
     case "display_geomean_ms":
       return "Geomean query time";
   }
@@ -271,11 +276,12 @@ export function phaseScoreValue(row: {
   throughput_at_size?: number | null;
   qphh_at_size?: number | null;
   qphds_at_size?: number | null;
+  tpc_di_rps?: number | null;
 }): number | null {
   const phase = canonicalPhase(row.phase ?? row.test_type);
   if (phase === "throughput") return row.throughput_at_size ?? null;
   if (phase === "combined") return row.qphh_at_size ?? row.qphds_at_size ?? null;
-  return row.power_score;
+  return row.power_score ?? row.tpc_di_rps ?? null;
 }
 
 export function primaryMetricValue(row: PrimaryMetricRow, metric: PrimaryMetric): number | null {
@@ -288,6 +294,8 @@ export function primaryMetricValue(row: PrimaryMetricRow, metric: PrimaryMetric)
       return row.qphh_at_size ?? null;
     case "qphds_at_size":
       return row.qphds_at_size ?? null;
+    case "tpc_di_rps":
+      return row.tpc_di_rps ?? null;
     case "display_geomean_ms":
       return row.display_geomean_ms;
   }

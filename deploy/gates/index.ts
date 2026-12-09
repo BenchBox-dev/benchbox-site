@@ -38,7 +38,7 @@ export function runGates(inputs: GateInputs): GateReport {
   const deployedVersions = inputs.deployed ? { ui: inputs.deployed.ui, snapshot: inputs.deployed.snapshot } : null;
   const rollback = inputs.mode === "rollback";
   const results: Record<string, GateResult> = {
-    privacy: run(() => privacyGate(inputs.siteDir, inputs.privatePathRoots, inputs.pathPrivacyContract)),
+    privacy: run(() => privacyGate(inputs.siteDir, inputs.privatePathRoots, rollback ? null : inputs.pathPrivacyContract)),
     explorer_compat: run(() =>
       explorerCompatGate({
         siteDir: inputs.siteDir,

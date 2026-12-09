@@ -40,6 +40,7 @@ export interface QueryPlanDocument {
   captureFailures: number;
   captureErrors: PlanCaptureError[];
   truncated: boolean;
+  rawExplainOmitted: boolean;
 }
 
 export const MAX_PLAN_SIDECAR_BYTES = 2_000_000;
@@ -277,7 +278,7 @@ export function groupCaptureErrors(errors: readonly PlanCaptureError[]): PlanCap
 
 export function parseQueryPlanDocument(payload: unknown): QueryPlanDocument {
   const document = asObject(payload);
-  if (!document) return { plans: [], captureFailures: 0, captureErrors: [], truncated: false };
+  if (!document) return { plans: [], captureFailures: 0, captureErrors: [], truncated: false, rawExplainOmitted: false };
 
   const plans = queryEntries(document.queries)
     .map(([id, value]) => parseEntry(id, value))
@@ -292,5 +293,6 @@ export function parseQueryPlanDocument(payload: unknown): QueryPlanDocument {
         : 0,
     captureErrors: parseCaptureErrors(document.errors),
     truncated: document.truncated === true,
+    rawExplainOmitted: document.raw_explain_omitted === true,
   };
 }

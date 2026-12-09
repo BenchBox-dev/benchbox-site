@@ -73,14 +73,6 @@ export function loadPathPrivacyContract(inputsDir?: string): PathPrivacyContract
   return parsed.path_privacy;
 }
 
-export function tryLoadPathPrivacyContract(inputsDir?: string): PathPrivacyContract | null {
-  try {
-    return loadPathPrivacyContract(inputsDir);
-  } catch {
-    return null;
-  }
-}
-
 export function pathPrivacyDrift(contract: PathPrivacyContract): string[] {
   const drift: string[] = [];
   const expectedRoots = [...contract.known_roots].sort();

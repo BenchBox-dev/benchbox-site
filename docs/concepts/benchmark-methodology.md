@@ -19,11 +19,11 @@ BenchBox accepts scale factors from 0.01 to 100000, and each benchmark has a sho
 | Smoke | Scale factor 0.01 is the smallest size and is the one the benchmark pages recommend for development, unit tests and quick smoke runs. | [TPC-H](../benchmarks/tpc-h.md), [Vector search](../benchmarks/vector-search.md) |
 | Regression | Use a small scale factor, for example TPC-H at a small scale, so runs are fast. | [Benchmarks overview](../benchmarks/index.md) |
 | Comparison | Compare results only at the same scale factor, and only when the other facts listed under [When two results are comparable](#when-two-results-are-comparable) match. | [Understanding results](../tutorials/understanding-results.md), [Comparing platforms](../tutorials/comparing-platforms.md) |
-| Publication | Only results with `compliance_class=official` can be submitted; the unofficial classes are refused. | [Contributing results](../contributing-results.md) |
+| Publication | Results at a standard scale can be submitted whatever phases ran; TPC-H and TPC-DS results below scale factor 1 are refused. | [Contributing results](../contributing-results.md) |
 
-TPC-H and TPC-DS runs below scale factor 1 are recorded as `unofficial_subscale`, and runs that are not standard are recorded as `unofficial_nonstandard` ([Subscale ranking policy](../development/adr/adr-subscale-tpc-ranking-policy.md)). The `official` class marks BenchBox's scale-factor and seed gate; it is not a TPC audit, certification or compliance claim ([Contributing results](../contributing-results.md)).
+BenchBox derives the class of a TPC-H or TPC-DS result from the facts in the result file; a run below scale factor 1 is `subscale`, and a run at a non-standard scale is `nonstandard_scale` ([Ranking and labels](#ranking-and-labels)). The class derived from the facts is not a TPC audit, certification or compliance claim ([Contributing results](../contributing-results.md)).
 
-Observed with BenchBox 0.5.0: a TPC-H run at `--scale 0.01` records `compliance_class=unofficial_subscale`, and `benchbox submit` refuses it with "Only results with compliance_class=official may be submitted."
+A TPC-H run at `--scale 0.01` is a subscale result, and `benchbox submit` refuses it with "Submission refused: compliance_class=unofficial_subscale" and exit code 1.
 
 The benchmark pages carry their own size tables for each benchmark; use the page for the benchmark you run.
 
@@ -32,6 +32,8 @@ The benchmark pages carry their own size tables for each benchmark; use the page
 A power run measures three iterations by default and runs one warm-up iteration first. `--iterations` sets the number of measured iterations and applies to the power phase only; the default is stated in the help text of `benchbox run` ([Comparing platforms](../tutorials/comparing-platforms.md), `benchbox run --help-topic all`).
 
 Observed with BenchBox 0.5.0: a default `benchbox run --platform duckdb --benchmark tpch --scale 0.01` records one warm-up pass (iteration 0) and three measurement iterations (1, 2 and 3); adding `--iterations 2` records iterations 1 and 2.
+
+Official mode (`--official`) is the exception for TPC-H and TPC-DS: it follows the specification sequence, with no warm-up and one power test immediately after the load, and refuses `--iterations`. The TPC-DS power test runs dsqgen stream 0. An official TPC-H run performs two performance runs, each a power test then a throughput test, and reports the run with the lower QphH@Size ([TPC-H official guide](../guides/tpc/tpc-h-official-guide.md), [TPC-DS official guide](../guides/tpc/tpc-ds-official-guide.md)).
 
 - Power@Size is computed from the final iteration's query times ([Understanding results](../tutorials/understanding-results.md)).
 - Every power-run iteration, warm-up and measured, runs the same query permutation with the same substitution parameters, so iterations are repeats of one workload ([Power run guide](../advanced/power-run-concurrent-queries.md)).
@@ -42,6 +44,8 @@ Observed with BenchBox 0.5.0: a default `benchbox run --platform duckdb --benchm
 `--seed` sets the random seed that generates query parameters for the power and throughput tests ([CLI reference: run](../reference/cli/run.md)). Without a seed, power runs use the `qgen -d` default substitution parameters; with a seed, they use `qgen -r (seed + 1000 * stream_id)`, and the result records which convention was used in `config.query_parameters` ([Public contracts](../reference/public-contracts.md)).
 
 Observed with BenchBox 0.5.0: a default run records `config.query_parameters` as `qgen -d (TPC-H default substitution parameters)` and no seed; a run with `--seed 7` records `config.seed` as 7 and `qgen -r (7 + 1000 * stream_id)`.
+
+Official mode derives the seed from the load end time, as the TPC-H and TPC-DS specifications require: `mmddhhmmss` for TPC-H, where throughput stream n uses seed + n, and `mmddhhmmsss` for TPC-DS, where the last digit is tenths of a second. It records the seed as `execution.seed` with `execution.seed_source` `load_end_time` and refuses `--seed`. A non-official run with the recorded seed does not reproduce an official run's queries, because official mode derives its stream seeds and the TPC-DS power stream differently.
 
 Hold the seed constant across runs whose query-plan fingerprints you compare, because fingerprints from different seeds produce false differences ([CLI reference: run](../reference/cli/run.md)).
 
@@ -111,11 +115,11 @@ Run on a dedicated machine or instance, not a shared laptop under load ([Contrib
 
 > Derived from TPC-H. These results do not comply with the TPC-H Specification and must not be compared with official TPC-H results.
 
-**Official and unofficial.** `--official` marks the run metadata; it is not a claim of TPC compliance ([TPC-H official guide](../guides/tpc/tpc-h-official-guide.md)). Results below scale factor 1 are unofficial subscale results; `benchbox submit` and `benchbox publish` refuse them, so no official TPC metric can be produced from a subscale bundle ([Subscale ranking policy](../development/adr/adr-subscale-tpc-ranking-policy.md)).
+**Official and unofficial.** `--official` marks the run metadata; it is not a claim of TPC compliance ([TPC-H official guide](../guides/tpc/tpc-h-official-guide.md)). `benchbox submit` and `benchbox publish` accept power-only, throughput-only, partial, full-specification and non-standard-scale results, and results of other benchmarks, the same way the maintainer path does. They refuse TPC-H and TPC-DS results below scale factor 1, so no official TPC metric can be produced from a subscale bundle ([Subscale ranking policy](../development/adr/adr-subscale-tpc-ranking-policy.md)).
 
 **Licence terms.** TPC query templates and source specifications are subject to the TPC End User License Agreement, and complete copies accompany the bundled tool sources under `_sources/` in the BenchBox repository. Review the TPC's terms and policies before you publish results commercially ([TPC trademarks](../benchmarks/tpc-trademarks.md)). The agreement's public-disclosure clause reads, in part: "any other use of the Software, provided that any performance results must be clearly identified as not being comparable to TPC Benchmark Results unless specifically authorized by TPC" ([TPC-H EULA](../../_sources/tpc-h/EULA.txt)). BenchBox is an independent, beta project ([Disclaimer](../../DISCLAIMER.md)); nothing on this page is a legal opinion.
 
-**Subscale labels travel with the number.** A screenshot or a quoted number can lose its label, so the subscale label is shown on every surface that shows a subscale result: "Subscale · Unofficial" ([Subscale ranking policy](../development/adr/adr-subscale-tpc-ranking-policy.md)).
+**Labels travel with the number.** A screenshot or a quoted number can lose its label, so the derived wording and the class are shown on every surface that shows a ranked TPC result, including subscale ones ([Subscale ranking policy](../development/adr/adr-subscale-tpc-ranking-policy.md)).
 
 ## How to cite a published result
 
@@ -158,9 +162,29 @@ The x86 factors are the median SPECrate2017_int_base result per copy from SMT-en
 
 A change to a factor makes a new table version, and moving a CPU across a tier edge is a reviewed change listed in the changelog. The class, score, basis and table version of every result are recorded in the Explorer snapshot's read model 20.
 
-## Subscale ranking decision
+## Ranking and labels
 
-TPC-H and TPC-DS runs below scale factor 1 are recorded as `unofficial_subscale` results and stay ranked by Power@Size, in their own cohort. Only non-standard runs are excluded from ranking: non-standard runs at scale factor 1 and above remain unranked ([Subscale ranking policy](../development/adr/adr-subscale-tpc-ranking-policy.md), decisions 1 and 7).
+BenchBox derives a result's class from facts recorded in the result file: which phases ran, the throughput stream results, the scale factor and the benchmark. The `benchmark.compliance_class` field the writer stores is information only; nothing decides from it ([Subscale ranking policy](../development/adr/adr-subscale-tpc-ranking-policy.md)). For TPC-H and TPC-DS:
+
+| Facts | Class | Ranking lane | Score |
+|---|---|---|---|
+| Power, throughput and refresh phases, with at least the minimum number of streams, at a standard scale | `full_spec` | Combined | QphH or QphDS, and Power@Size |
+| Power and throughput, but no refresh or too few streams | `partial` | Both the power-only and the throughput cohorts | Computed from query timings |
+| Power and refresh, no throughput | `partial` | Power-only | Power@Size from query timings only; refresh is excluded |
+| Power only | `power_only` | Power-only | Power@Size from query timings |
+| Throughput only | `throughput_only` | Throughput | Computed from query timings |
+| Scale factor below 1 | `subscale` | Subscale cohort | Power@Size from query timings |
+| Any benchmark at a non-standard scale | `nonstandard_scale` | None | Timings only |
+
+A result with no timed phase, such as a load-only run, is not a result. Results gated off by a gateway route, a known defect or failed validation are shown but not ranked.
+
+Every ranked TPC row carries the wording "Derived from TPC-H, not an official TPC result" (or TPC-DS) and the class in plain words, for example "Power test only" or "Throughput test only". The wording also applies to TPC-H Skew, TPC-Havoc, Data Vault and TPC-DS OBT. A result with no per-query row-count evidence stays ranked and is labelled "Row counts not checked". A run with fewer than three measured iterations stays ranked and is labelled "single iteration".
+
+Subscale results stay ranked by Power@Size in their own cohort and carry the label "Subscale" alongside the derived wording ([Subscale ranking policy](../development/adr/adr-subscale-tpc-ranking-policy.md)).
+
+"Open local result" in the Explorer shows what the file records, marked "as recorded by the BenchBox version that wrote it, not checked".
+
+The Explorer shows a TPC-DI result with `TPC_DI_RPS` as its primary figure and the three phase throughput rates (`th` for the historical load, `ti1` and `ti2` for the two incremental updates). It carries the label "Derived from TPC-DI. Not an audited TPC result; not comparable to TPC Benchmark Results." and is never shown as official. A result recorded below scale factor 3 also carries the label "Subscale", as TPC-H and TPC-DS results below scale factor 1 do. "Open local result" accepts every result schema from 2.0 through the version declared by the core bundle the Explorer is built from, and refuses any other version or a file whose `result_schema_version` and `version` disagree.
 
 <span id="provisional-policy"></span>
 
@@ -170,11 +194,11 @@ The rules in this section are the project's accepted answers to questions that n
 
 | Question | Rule | Enforced | Derived from |
 |---|---|---|---|
-| Minimum iterations | A result presented as a measurement has one warm-up and at least three measured iterations, which is the default. A run with fewer measured iterations is exploratory and is described that way. Baselines for regression gates are built from at least five separate runs. | No | The `benchbox run` default; the nightly perf gate (three measured iterations after one warm-up); the baseline builder's five-run minimum |
+| Minimum iterations | A result presented as a measurement has one warm-up and at least three measured iterations, which is the default. A run with fewer measured iterations is exploratory and is described that way. Baselines for regression gates are built from at least five separate runs. Official mode (`--official`) is the exception for TPC-H and TPC-DS: it follows the specification sequence, with no warm-up and one power test immediately after the load, and records `benchmark.power_stream_policy` as `spec-sequence`. | Official mode runs no warm-up and one power test and refuses `--iterations` | The `benchbox run` default; the nightly perf gate (three measured iterations after one warm-up); the baseline builder's five-run minimum; the TPC-H and TPC-DS specifications for official mode |
 | Aggregating repeated runs | Across separate runs, take the median of each query. Report the minimum and maximum alongside it and publish every run; do not pick the fastest. Within one run, Power@Size keeps using the final iteration. | Final iteration only | The baseline builder; the [cross-benchmark score decision](../development/adr/adr-cross-benchmark-power-throughput-scores.md) |
 | Noise thresholds | Measure the noise floor instead of assuming it: 1.25 times the largest spread of a query across at least five runs on one runner class, rounded up to a whole millisecond (the same rule for aggregates), recomputed whenever the baseline is refreshed. For per-query perf-smoke checks, `scripts/perf_smoke_baseline.py` always derives the largest spread across all supplied source runs (regardless of runner class, because a nightly run on any hosted CPU model is compared with the baseline), applies a flat 5 ms floor when that spread is at most 4.0 ms, and caps the computed floor at 15 ms. While no runner class has five results, the perf-smoke baseline takes the per-query median over at least five pooled results of any class until one class reaches five results. There is no maximum host load, coefficient of variation or confidence interval. `environment.host_load` records load at the start and end of a run for review. | The nightly gate floors (5 ms, 31 ms) | The nightly performance gate |
-| Cold against warm | Published and ranked results are warm-state results: measured iterations follow a warm-up pass, with the platform's result cache disabled. No result is called cold unless a platform has a replayable, verified cold-start procedure. | Result-cache disabling at submission | [Contributing results](../contributing-results.md); the cache-state rule in the cross-benchmark score decision |
-| Seed | A seedless run (`qgen -d`) and a seeded run (`qgen -r`) use different parameter conventions, and different seeds are different workloads, so compare and rank only runs with the same recorded convention and seed. Non-official runs need no seed; official mode requires one. | Official mode only | [CLI reference: run](../reference/cli/run.md); [Public contracts](../reference/public-contracts.md) |
+| Cold against warm | Published and ranked results are warm-state results: measured iterations follow a warm-up pass, with the platform's result cache disabled. No result is called cold unless a platform has a replayable, verified cold-start procedure. Official-mode TPC-H and TPC-DS results are the exception to the warm-up: their power test runs immediately after the load, as the specifications require. They record the `spec-sequence` power-stream policy and are still not called cold. | Result-cache disabling at submission; the official-mode sequence | [Contributing results](../contributing-results.md); the cache-state rule in the cross-benchmark score decision; the TPC-H and TPC-DS specifications for official mode |
+| Seed | A seedless run (`qgen -d`) and a seeded run (`qgen -r`) use different parameter conventions, and different seeds are different workloads, so compare and rank only runs with the same recorded convention and seed. Non-official runs need no seed. Official mode derives its seed from the load end time, records it as `execution.seed` with `execution.seed_source` `load_end_time`, and refuses a user-supplied seed. | Official mode refuses `--seed` | [CLI reference: run](../reference/cli/run.md); [Public contracts](../reference/public-contracts.md); the TPC-H and TPC-DS specifications |
 | Hardware and tuning | `tuning_mode` must match exactly. Hardware is an optional filter on a ranking, not a cohort key: the default ranking stays hardware-agnostic, every result discloses its environment, and the [hardware class](#hardware-class) filters a ranking where the class has at least three ranked platforms in the cohort. A comparison across different hardware says so. A regression or throughput gate compares only runs from the same runner class. | Tuning mode, the hardware class filter, and the per-class gates | [Tuning mode vocabulary](../development/tuning-adr-002-mode-vocabulary-fallback-facets.md); [Result summary pages](../design/adr-results-summary-pages.md); the nightly gates |
 | Non-standard scale, non-TPC benchmarks | A scale outside the benchmark's standard set is labelled not comparable with published results, is not submitted for ranking and is compared only with runs at the identical scale factor. | Scale range only | [Benchmarks overview](../benchmarks/index.md); the exclusion of non-standard TPC runs in the [subscale ranking policy](../development/adr/adr-subscale-tpc-ranking-policy.md) |
 | Scale factor by purpose | Smoke: 0.01. Regression: 0.01 for the nightly gate, otherwise the one scale the baseline was built at. Comparison: the identical scale factor; at scale factor 1 or above a TPC-H or TPC-DS run avoids the subscale cohort. Publication: an `official` TPC run at scale factor 1 or above, or another benchmark's standard scale with its label. Where a benchmark page's size table differs, the page's accepted scales decide what is allowed and this row decides the purpose. | Compliance gate for TPC | The benchmark pages; the nightly gate; [Contributing results](../contributing-results.md) |
