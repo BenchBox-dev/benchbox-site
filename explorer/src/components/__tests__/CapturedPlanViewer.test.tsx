@@ -426,3 +426,26 @@ describe("CapturedPlanViewer with plans companions written by core", () => {
     expect(container.querySelector("img")).toBeNull();
   });
 });
+
+describe("CapturedPlanViewer omitted raw text", () => {
+  const NOTE = /Raw EXPLAIN text was omitted/;
+
+  it("shows a note and the operator tree when the companion marks raw text omitted", async () => {
+    stubSidecar({ ...DAG_SIDECAR, raw_explain_omitted: true });
+    render(<CapturedPlanViewer plansUrl="/results/r1.plans.json" />);
+    fireEvent.click(screen.getByRole("button", { name: "View query plans" }));
+
+    expect(await screen.findByText(NOTE)).toBeTruthy();
+    expect(screen.getByText("Join")).toBeTruthy();
+    expect(screen.queryByText("Raw plan output")).toBeNull();
+  });
+
+  it("shows no note when the marker is absent", async () => {
+    stubSidecar(DAG_SIDECAR);
+    render(<CapturedPlanViewer plansUrl="/results/r1.plans.json" />);
+    fireEvent.click(screen.getByRole("button", { name: "View query plans" }));
+
+    expect(await screen.findByText("Join")).toBeTruthy();
+    expect(screen.queryByText(NOTE)).toBeNull();
+  });
+});
