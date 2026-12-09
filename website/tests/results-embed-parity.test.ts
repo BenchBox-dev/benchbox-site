@@ -52,6 +52,15 @@ describe("embed metric values match the Explorer for the same snapshot", () => {
   });
 });
 
+describe("TPC-DI results", () => {
+  it("shows the recorded TPC-DI score from the lane scores, which the wide metrics row does not carry", async () => {
+    const row = await getResultDetailMetrics(resultIds[0]!);
+    const embedded = presentEmbedResult(row!.result_id, { ...row!, benchmark: "tpcdi", power_score: null }, "tpc_di_rps", undefined, 4280);
+    if (embedded.state !== "published") throw new Error("expected a published result");
+    expect(embedded.metric.text).toBe("4,280");
+  });
+});
+
 describe("withdrawn results", () => {
   it("renders an id that the published snapshot does not contain as withdrawn", async () => {
     expect(await loadEmbedResult("tpch-duckdb-sf1.0-20200101-00000000")).toEqual({
