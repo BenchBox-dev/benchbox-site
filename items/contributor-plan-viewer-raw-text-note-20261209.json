@@ -1,0 +1,22 @@
+{
+  "acceptance": [
+    "queryPlans.ts reads the marker; CapturedPlanViewer shows the note and the operator tree when raw text is omitted; existing companions render unchanged.",
+    "Unit tests in explorer/src/lib/__tests__/queryPlans.test.ts and CapturedPlanViewer.test.tsx cover both cases; site CI passes; reviewed PR merged and deployed.",
+    "Guardrails: MAX_PLAN_SIDECAR_BYTES unchanged; the marker name must match the core change (core item seed-corpus-sf1-viewable-plans-20261127)."
+  ],
+  "description": "BenchBox core will omit raw EXPLAIN text from a plan companion that would otherwise exceed the 2,000,000-byte viewer cap, keeping the operator tree, and record that with a top-level marker (owner decision 2026-12-09). Make CapturedPlanViewer show a short visible note in that case instead of an empty text panel. No cap change.",
+  "links": [
+    "explorer/src/lib/queryPlans.ts",
+    "explorer/src/components/CapturedPlanViewer.tsx"
+  ],
+  "sessions": [
+    {
+      "actor": "mcp:omp-corpus-site:2A06B9D8-625B-44DA-BA0D-F986AFEB2B0F",
+      "at": "2026-12-09T01:47:23Z",
+      "client": "omp-coding-agent",
+      "op": "create",
+      "op_id": "ddf8614398704ca591f1db5214b7aa54",
+      "session_id": "41fb28ee4939471197a0e3c0fa4e39ba"
+    }
+  ]
+}
