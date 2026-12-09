@@ -454,7 +454,7 @@
       "claim": null,
       "needs": [],
       "priority": "medium",
-      "status": "open",
+      "status": "dropped",
       "title": "Show a note when a plan companion omits raw EXPLAIN text"
     },
     "deploy-artifact-egress-503-20261101": {
