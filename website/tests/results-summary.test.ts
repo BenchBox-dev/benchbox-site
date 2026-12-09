@@ -2,9 +2,9 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { isIndexedVisibility } from "@/lib/corpusSummary";
-import { canonicalBenchmarkSlug, formatTrustLabel, formatTuningMode } from "@/lib/displayLabels";
+import { canonicalBenchmarkSlug, formatCohortPhaseLabel, formatTrustLabel, formatTuningMode } from "@/lib/displayLabels";
 import { listResults, listSpecSequenceResultIds, type ResultRow } from "@/lib/duckdbQueries";
-import { SPEC_SEQUENCE_LABEL } from "@/lib/powerSequence";
+import { SPEC_SEQUENCE, SPEC_SEQUENCE_LABEL, withSpecSequenceLabel } from "@/lib/powerSequence";
 import { formatScoreMetric } from "@/lib/metricFormatters";
 import { fmtGeomean } from "@/utils";
 import { closeResultsSnapshot, openResultsSnapshot, queryRows } from "../src/lib/results-db.ts";
@@ -87,15 +87,17 @@ describe("summary pages and the Explorer for one snapshot", () => {
   });
 
   it("shows the ranking values the Explorer's ranking table holds", async () => {
-    const stored = await queryRows<{ benchmark: string; scale_factor: number; result_id: string; rank: number; power_score: number; display_geomean_ms: number; primary_metric: string }>(
-      "SELECT benchmark, scale_factor, result_id, rank, power_score, display_geomean_ms, primary_metric FROM bench.benchmark_rankings WHERE phase = 'power' AND stream_count IS NULL AND rank = 1",
+    const stored = await queryRows<{ benchmark: string; scale_factor: number; result_id: string; rank: number; power_score: number; display_geomean_ms: number; primary_metric: string; workload_revision: string | null; power_sequence: string | null }>(
+      "SELECT benchmark, scale_factor, result_id, rank, power_score, display_geomean_ms, primary_metric, workload_revision, power_sequence FROM bench.benchmark_rankings WHERE phase = 'power' AND stream_count IS NULL AND rank = 1",
     );
     let compared = 0;
     for (const best of stored) {
       const page = summary.benchmarks.find((candidate) => candidate.id === canonicalBenchmarkSlug(best.benchmark));
-      const cohort = page?.cohorts.find((candidate) => candidate.scale === `SF ${best.scale_factor}` && candidate.phase === "power");
+      const phaseLabel = formatCohortPhaseLabel("power", null, best.workload_revision);
+      const phase = best.power_sequence === SPEC_SEQUENCE ? withSpecSequenceLabel(phaseLabel) : phaseLabel;
+      const cohort = page?.cohorts.find((candidate) => candidate.scale === `SF ${best.scale_factor}` && candidate.phase === phase);
       const line = cohort?.ranked.find((candidate) => candidate.resultId === best.result_id);
-      expect(line, `${best.benchmark} SF ${best.scale_factor} rank 1`).toBeDefined();
+      expect(line, `${best.benchmark} SF ${best.scale_factor} ${phase} rank 1`).toBeDefined();
       expect(line?.rank).toBe(1);
       if (best.primary_metric === "power_score") expect(line?.score).toBe(formatScoreMetric("power_score", best.power_score));
       expect(line?.geomean).toBe(fmtGeomean(best.display_geomean_ms));
