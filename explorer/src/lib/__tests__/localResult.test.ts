@@ -298,7 +298,7 @@ describe("local result import", () => {
     const text = readFileSync(resolve(producerFixtureDir, `result-schema-${version}.json`), "utf8");
     const preview = await parseLocalResultText(text, `result-schema-${version}.json`);
     expect(preview.detail).toMatchObject({
-      benchmark: version === "2.10" ? "tpcdi" : "tpch",
+      benchmark: version === "2.10" || version === "2.11" ? "tpcdi" : "tpch",
       platform: "DuckDB",
       validation_status: "passed",
     });
