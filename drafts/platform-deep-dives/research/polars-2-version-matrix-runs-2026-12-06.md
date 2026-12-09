@@ -52,6 +52,12 @@ comparison is. 2.1.0 A against 2.0.0 A is a candidate mover on TPC-H only.
 1.44.2 A on TPC-H is not reported because one of its three runs grew swap by
 1.13 GiB, past the 1 GiB limit. Its other two runs are staged for the corpus.
 
+Missing results (manifest and analysis): TPC-H has no default-engine result
+for 1.31.0, 1.35.2 or 1.40.1 (every run stopped at the 11 GiB footprint
+limit) and no in-memory result for 2.0.0 (the same). SSB 1.35.2 default (round
+2, swap 1.06 GiB) and SSB 2.0.0 in-memory (round 3, swap 1.24 GiB) each have
+one run past the swap limit, so their chart points are two-run medians.
+
 ## Peak memory (R33)
 
 Largest peak footprint of the completed runs, GiB.
@@ -73,6 +79,13 @@ varied by at most 1.1 GiB between runs (median 0.33 GiB).
 | 1.44.2 | streaming | stopped by the swap guard once, past the 1 GiB swap limit twice | 7.6 to 7.8 | 2.6 to 6.9 | 154 to 270 s |
 | 2.0.0 | default | completed in every run | 7.3 to 7.7 | 0.1 to 0.7 | 157 to 164 s |
 | 2.1.0 | default | stopped twice by the host before a result (round 1), stopped at the memory limit in rounds 2 and 3 | 11.8 to 11.9 | 1.2 to 2.0 | 16 and 17 s |
+| 2.0.0 | streaming | one completed; one past the 1 GiB swap limit (exit 0); one stopped by the runner (exit -9) | 7.0 to 7.4 | 0.5 to 7.1 | 150 to 210 s |
+
+Outcomes across all 39 TPC-DS runs (manifest): 4 completed (2.0.0 default
+three, 2.0.0 streaming one), 27 `resource-policy-exceeded`, 4
+`execution-failure` (1.31.0 streaming three, exit 138 or 139; one 2.1.0
+in-memory, exit 143) and 4 `stopped-outside-runner` (1.31.0, 1.40.1, 2.1.0
+default and 2.0.0 in-memory, one each). TPC-DS has no version chart.
 
 No TPC-DS run wrote to disk. The runner's 11 GiB limit is below the 80% of
 memory at which Polars starts to spill on this machine, so these runs do not
@@ -121,6 +134,18 @@ TPC-DS has one version with runs, so the Explorer draws no version chart for
 it.
 
 ## What changed in the post
+
+- Reframed as a study of 1.44.2, 2.0.0 and 2.1.0 with no upgrade advice.
+  Polars 2.2.0 (PyPI upload 2026-11-24) is not measured; a follow-up post
+  covers it. The joins and group-by memory notes now point at the 2.2.0
+  release notes, which list out-of-core joins (#30679) and the group-by
+  memory changes (#30405, #30524).
+- Findings, methodology and analysis JSON link to core commit `021d737b4a`
+  (December analysis) instead of the November commit `3e09d4f43`.
+- Chart paragraphs carry `<!-- recapture from deployed Explorer -->`. The
+  chart alt text and the values above come from the Explorer snapshot, which
+  the analysis and manifests do not reproduce exactly: geometric means
+  recomputed from the replay results differ by up to 3%.
 
 - Default-engine gain: 36% to 53% on three benchmarks became 48% to 52% on
   SSB and ClickBench (1.9x to 2.1x). TPC-H has no 1.44 default-engine figure.
