@@ -248,3 +248,19 @@ describe("plans companions written by core", () => {
     ]);
   });
 });
+
+describe("raw_explain_omitted marker", () => {
+  const queries = { Q1: { plan: { query_id: "Q1", logical_root: { operator_type: "Scan", children: [] } } } };
+
+  it("reads the top-level marker and keeps the operator tree", () => {
+    const parsed = parseQueryPlanDocument({ version: "1.0", raw_explain_omitted: true, queries });
+    expect(parsed.rawExplainOmitted).toBe(true);
+    expect(parsed.plans[0]?.root?.operator).toBe("Scan");
+  });
+
+  it("is false when the marker is absent or not a boolean true", () => {
+    expect(parseQueryPlanDocument({ version: "1.0", queries }).rawExplainOmitted).toBe(false);
+    expect(parseQueryPlanDocument({ version: "1.0", raw_explain_omitted: "true", queries }).rawExplainOmitted).toBe(false);
+    expect(parseQueryPlanDocument(null).rawExplainOmitted).toBe(false);
+  });
+});
