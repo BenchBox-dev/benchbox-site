@@ -4,7 +4,7 @@
     "Docs lint, docs:check and site CI pass on each PR; the live benchbox.dev pages show the develop guidance after deploy; next is synced if it differs.",
     "Guardrails: no Python or internal core material copied into the site; no release prerequisite; record PR numbers and the deploy run on core item site-docs-corpus-target-develop-20261124."
   ],
-  "context": "Blocked until core verify-fork-submission-on-develop-20261124 and submit-cli-target-develop-20261124 are done; unblock then.",
+  "context": "Blocked until core verify-fork-submission-on-develop-20261124 and submit-cli-target-develop-20261124 are done; unblock then.\n\n2026-12-09 unblocked: both core prerequisites are done. verify-fork-submission-on-develop-20261124 (positive and mixed-path negative fork probes passed; probe fork joeharris76/benchbox-submission-probe is deleted, confirmed with gh) and submit-cli-target-develop-20261124 (merged with the develop intake #4842, 2026-12-09T04:05Z, 1112dc2881). Core gate item site-docs-corpus-target-develop-20261124 finishes when this item is done; record PR numbers and the deploy run there.",
   "description": "BenchBox core now accepts fork result submissions on develop with manual review and no auto-merge. Update the live contributor guidance (contributing-results, CLI submit reference, hosted submission guide, hosted results contract, and operational pages) from published-results to develop, on main and next through reviewed PRs. Do not edit historical versioned docs. Start only after the core fork probe and CLI change merge (core tracker: verify-fork-submission-on-develop-20261124, submit-cli-target-develop-20261124).",
   "links": [
     "https://github.com/BenchBox-dev/benchbox-site/blob/next/docs/contributing-results.md",
@@ -30,6 +30,14 @@
       "client": "omp-coding-agent",
       "op": "update",
       "op_id": "b245b58fc781489aae6855e720edfdcd",
+      "session_id": "41fb28ee4939471197a0e3c0fa4e39ba"
+    },
+    {
+      "actor": "mcp:omp-corpus-site:2A06B9D8-625B-44DA-BA0D-F986AFEB2B0F",
+      "at": "2026-12-09T14:43:37Z",
+      "client": "omp-coding-agent",
+      "op": "update",
+      "op_id": "c0e75abcbf6d4e919f1094c54eb4a7c3",
       "session_id": "41fb28ee4939471197a0e3c0fa4e39ba"
     }
   ]
