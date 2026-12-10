@@ -4,6 +4,7 @@
     "A Polars December result page shows thread_limit and memory_limit with the not-applied note; a DuckDB result shows them without the note",
     "PR merged to the site's integration branch and the next core-bundle deploy succeeds"
   ],
+  "closing_note": "Merged in BenchBox-dev/benchbox-site#338 (merge d9695372): read models 17-24 accepted; result pages show recorded thread and memory limits, marked recorded, not applied by this platform when the applied flag is false; older read models render as before. Explorer suite 2221 passed against read-model 23 and 24 bundles. After the owner-approved snapshot-digest change, deploy run 48545246226 passed every gate and benchbox.dev serves read model 24 with the note visible on live Polars result pages.",
   "description": "## Problem\nBenchBox core #4894 (merge 663877972f) raised the Explorer read model to version 24 and added a result_resource_settings table (thread_limit and memory_limit with *_applied booleans and a note \"recorded, not applied by this platform\"). explorer/scripts/explorer-build-contract.mjs on main accepts read models 17 through 23 and throws on 24, so every site build from a core bundle made after 663877972f fails. The owner's 2026-12-09 decision (FLAG) also requires the Explorer to show the value marked as recorded but not applied.\n\n## Change\nAccept read model 24 (keep 17 as the minimum) and render the resource settings on the result page: show each recorded value, and mark it \"recorded, not applied by this platform\" when its applied flag is false. Read models below 24 render as today.\n\n## Decision gates\nNone: design decided by the owner on 2026-12-09 (flag, never hide; derived from adapter capability in core, not platform names).\n\n## Guardrails\nNo platform-name logic in the site. Do not hide or drop the recorded values. No change to stored bundles. Keep read models 17-23 working.",
   "sessions": [
     {
@@ -21,6 +22,15 @@
       "generation": "223fa214cafa497494c519908ba255ce",
       "op": "take",
       "op_id": "2e6c701f47a14f59938fbcd9f98e99ff",
+      "session_id": "e46f48f5266f421a8419a0796b3e239b"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:ae862c25f94a21cf3e0fbaa2",
+      "at": "2026-12-10T12:46:22Z",
+      "client": "omp-coding-agent",
+      "generation": "223fa214cafa497494c519908ba255ce",
+      "op": "finish",
+      "op_id": "55229376768d4cd38291c7d728eeedf3",
       "session_id": "e46f48f5266f421a8419a0796b3e239b"
     }
   ]

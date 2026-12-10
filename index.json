@@ -594,15 +594,10 @@
       "title": "Label not_comparable_gateway cost in the Explorer"
     },
     "explorer-read-model-24-resource-settings-flag": {
-      "claim": {
-        "expires_at": "2026-12-11T12:46:19Z",
-        "generation": "223fa214cafa497494c519908ba255ce",
-        "renewals": 0,
-        "worker": "mcp:omp-coding-agent:joe@joe-mac-mini.local:ae862c25f94a21cf3e0fbaa2"
-      },
+      "claim": null,
       "needs": [],
       "priority": "high",
-      "status": "active",
+      "status": "done",
       "title": "Support Explorer read model 24 and show unapplied resource settings"
     },
     "explorer-remove-native-data-layout-reader": {
