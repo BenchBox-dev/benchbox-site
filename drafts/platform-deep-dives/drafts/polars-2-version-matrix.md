@@ -138,12 +138,12 @@ TPC-DS is the largest of the four benchmarks, and the only one where a 2.x run w
 | 1.44, default (in-memory) | Did not finish. Every run went past our 11 GiB memory limit and was stopped. |
 | 1.44, streaming | Peak memory matched 2.0, but the machine swapped 2.6 to 6.9 GiB in every run, so these runs are not reported. |
 | 2.0, default (streaming) | 39.35 s |
-| 2.0, streaming (set explicitly) | One of three runs finished, so this is a single run, not a median. It is published and ranks 2 of 7 in the Results Explorer's TPC-DS scale factor 10 power-only lane. The other two runs went past our resource limits. No time reported. |
+| 2.0, streaming (set explicitly) | One of three runs finished, so this is a single run, not a median. It is published and ranked 2 of 7 in the Results Explorer's TPC-DS scale factor 10 power-only lane when we published. The machine swapped past our 1 GiB limit in the other two runs (peak memory 7.0-7.4 GiB). No time reported. |
 | 2.1, default (streaming) | Did not finish. Two runs passed our 11 GiB limit within 17 seconds, and the machine stopped the third. |
 
 2.0 with its defaults finished every run, with a peak of 7.7 GiB and without spilling to disk.
 
-Across the 39 TPC-DS runs, 4 finished: three on 2.0 with its defaults and one on 2.0 with streaming. 27 went past our resource limits (11 GiB of memory or heavy swapping). 4 failed while running: 1.31 with streaming crashed in all three runs, and one 2.1 run on the in-memory engine ended on a termination signal we could not trace. 4 were stopped twice by something outside our runner, without a recorded cause. So TPC-DS has no version chart and no version comparison.
+Across the 39 TPC-DS runs, 4 finished: three on 2.0 with its defaults and one on 2.0 with streaming. 27 went past our resource limits (11 GiB of memory or heavy swapping). 4 failed while running: 1.31 with streaming crashed in all three runs, and one 2.1 run on the in-memory engine ended on a termination signal we could not trace. 4 were stopped twice by the machine's heavy-work watchdog, which sits outside our runner. So TPC-DS has no version chart and no version comparison.
 
 ### Query 4 needs far more memory on 2.1
 

@@ -6,7 +6,7 @@ published in the BenchBox corpus (BenchBox-dev/benchbox #4814, #4851, #4871,
 #4877 and #4896, mirrored to `published-results` by #4849, #4868, #4875, #4895
 and #4916). The deployed Results Explorer serves all of them, including the
 four TPC-DS runs: 2.0.0 default ranks 3 of 7 from three runs and 2.0.0
-streaming ranks 2 of 7 from one run, both in the TPC-DS scale factor 10
+streaming ranked 2 of 7 from one run when published, both in the TPC-DS scale factor 10
 power-only lane. The 2026-11-20 run was never published.
 
 ## What changed from the 2026-11-20 run
