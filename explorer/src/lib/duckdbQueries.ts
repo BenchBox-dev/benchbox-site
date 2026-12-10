@@ -11,6 +11,8 @@ import type {
   CostDeploymentFields,
   DetailResult,
   Environment,
+  ResourceSettingField,
+  ResourceSettings,
   MetaCohort,
   MetaLeaderboard,
   MetaPlatform,
@@ -1113,15 +1115,47 @@ export function detailResultFromWideRow(
   };
 }
 
+const RESOURCE_SETTING_FIELDS: readonly ResourceSettingField[] = ["thread_limit", "memory_limit"];
+
+function isMissingResourceSettingsTableError(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error);
+  return /Catalog Error/i.test(message) && message.includes("result_resource_settings");
+}
+
+export function resourceSettingsFromRow(row: Record<string, unknown> | undefined): ResourceSettings {
+  const settings: ResourceSettings = {};
+  if (!row) return settings;
+  for (const field of RESOURCE_SETTING_FIELDS) {
+    const value = textOrNull(row[field]);
+    if (value === null) continue;
+    settings[field] = { value, applied: row[`${field}_applied`] === true, note: textOrNull(row[`${field}_note`]) };
+  }
+  return settings;
+}
+
+export async function getResultResourceSettings(resultId: string): Promise<ResourceSettings> {
+  try {
+    const rows = await queryRows<Record<string, unknown>>(
+      "SELECT * FROM bench.result_resource_settings WHERE result_id = ?",
+      [resultId],
+    );
+    return resourceSettingsFromRow(rows[0]);
+  } catch (error) {
+    if (isMissingResourceSettingsTableError(error)) return {};
+    throw error;
+  }
+}
+
 export async function getDetailResult(resultId: string): Promise<DetailResult | null> {
-  const [wide, timingRows, executionRows, supplement] = await Promise.all([
+  const [wide, timingRows, executionRows, supplement, resourceSettings] = await Promise.all([
     getResultDetailMetrics(resultId),
     getQueryDisplayTimings(resultId),
     getQueryExecutions(resultId),
     getResultSupplement(resultId),
+    getResultResourceSettings(resultId),
   ]);
   if (!wide) return null;
-  return detailResultFromWideRow(wide, executionRows, timingRows, supplement);
+  return { ...detailResultFromWideRow(wide, executionRows, timingRows, supplement), resource_settings: resourceSettings };
 }
 
 function streamCountClause(column: string, streamCount: number | null): { sql: string; params: number[] } {
