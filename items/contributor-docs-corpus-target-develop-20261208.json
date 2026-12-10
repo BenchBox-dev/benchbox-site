@@ -5,7 +5,7 @@
     "Guardrails: no Python or internal core material copied into the site; no release prerequisite; record PR numbers and the deploy run on core item site-docs-corpus-target-develop-20261124."
   ],
   "closing_note": "Done. benchbox-site #333 (main, squash 849151fc43) points contributing-results, the hosted-submission PR alternative, the submit CLI reference and the hosted results contract at develop, and states that fork PRs may change only bundles and the corpus inventory and are never auto-merged. #335 merged main into next (--merge, 0f5cdbde96); the four files with removed lines were checked. npm run lint:docs and docs:check passed; ci passed on both PRs. Deploy run 48449984545 (core_sha a765cd6366, site-inputs run 48434152421) succeeded; https://benchbox.dev/docs/contributing-results.md now says to open the PR against develop. The 2026-09-15 blog post is unchanged as historical. docs/operations/uat-framework.md and uat-methodology.md still describe core's UAT PR mode by its old published-results name; they follow core's rename in the retirement PR and get a site edit after it merges.",
-  "context": "Blocked until core verify-fork-submission-on-develop-20261124 and submit-cli-target-develop-20261124 are done; unblock then.\n\n2026-12-09 unblocked: both core prerequisites are done. verify-fork-submission-on-develop-20261124 (positive and mixed-path negative fork probes passed; probe fork joeharris76/benchbox-submission-probe is deleted, confirmed with gh) and submit-cli-target-develop-20261124 (merged with the develop intake #4842, 2026-12-09T04:05Z, 1112dc2881). Core gate item site-docs-corpus-target-develop-20261124 finishes when this item is done; record PR numbers and the deploy run there.",
+  "context": "Blocked until core verify-fork-submission-on-develop-20261124 and submit-cli-target-develop-20261124 are done; unblock then.\n\n2026-12-09 unblocked: both core prerequisites are done. verify-fork-submission-on-develop-20261124 (positive and mixed-path negative fork probes passed; probe fork joeharris76/benchbox-submission-probe is deleted, confirmed with gh) and submit-cli-target-develop-20261124 (merged with the develop intake #4842, 2026-12-09T04:05Z, 1112dc2881). Core gate item site-docs-corpus-target-develop-20261124 finishes when this item is done; record PR numbers and the deploy run there.\n\nOwner decision 2026-12-10 (choice dialog): publish these contributor docs now. Fork intake on develop is built and proven but frozen for further development until real submissions arrive; the docs describe the intake as it exists. Core gate: site-docs-corpus-target-develop-20261124 (core tracker).",
   "description": "BenchBox core now accepts fork result submissions on develop with manual review and no auto-merge. Update the live contributor guidance (contributing-results, CLI submit reference, hosted submission guide, hosted results contract, and operational pages) from published-results to develop, on main and next through reviewed PRs. Do not edit historical versioned docs. Start only after the core fork probe and CLI change merge (core tracker: verify-fork-submission-on-develop-20261124, submit-cli-target-develop-20261124).",
   "links": [
     "https://github.com/BenchBox-dev/benchbox-site/blob/next/docs/contributing-results.md",
@@ -58,6 +58,14 @@
       "op": "finish",
       "op_id": "ed424af6dfa57e4b9be583c9ef56b5a9",
       "session_id": "7d0c6775cab94280a1c3bf33b6b9c01a"
+    },
+    {
+      "actor": "sitetracker",
+      "at": "2026-12-10T14:13:30Z",
+      "client": "omp-coding-agent",
+      "op": "update",
+      "op_id": "e0177b9590cf4983a0d738216d05bbb2",
+      "session_id": "4390d348d3bb4ae69d21a464bfc0b57e"
     }
   ]
 }
