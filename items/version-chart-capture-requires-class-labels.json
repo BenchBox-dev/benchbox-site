@@ -1,0 +1,18 @@
+{
+  "acceptance": [
+    "The capture spec passes for /results/p/polars/?version_cohort=ssb%2Fsf10%2Fpower against a bundle containing the Polars SSB SF10 runs, with no spec copy",
+    "It still fails when a cohort that has class labels renders an empty label group (shown by a test)",
+    "Size and legend assertions unchanged"
+  ],
+  "description": "## Problem\nexplorer/e2e/captures/version-chart.spec.ts asserts that the chart's version-chart-labels group is not empty. That group holds class labels such as \"Row counts not checked\" or the TPC derivation notice, which a clean cohort legitimately lacks. The Polars SSB scale-factor-10 chart (route /results/p/polars/?version_cohort=ssb%2Fsf10%2Fpower) renders correctly with an empty group, and the capture fails after three retries. On 2026-12-10 the blog image was captured with a temporary copy of the spec without that assertion (recorded in drafts/ASSETS.md).\n\n## Change\nAssert the label group only when the cohort has class labels (for example compare it with the labels the page passes to VersionChart), keeping the fixed-size and legend checks.\n\n## Decision gates\nNone.\n\n## Guardrails\nDo not drop the exact-size or legend assertions. Do not special-case a platform or benchmark by name.",
+  "sessions": [
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:ae862c25f94a21cf3e0fbaa2",
+      "at": "2026-12-10T07:10:16Z",
+      "client": "omp-coding-agent",
+      "op": "create",
+      "op_id": "20bcfaf83d904ca5beacbe00c419c656",
+      "session_id": "e46f48f5266f421a8419a0796b3e239b"
+    }
+  ]
+}

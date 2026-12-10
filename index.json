@@ -764,6 +764,13 @@
       "priority": "low",
       "status": "done",
       "title": "Stop the generated tuning page rendering 'Aliases resolve to another platform's entry: .' when a platform has no aliases"
+    },
+    "version-chart-capture-requires-class-labels": {
+      "claim": null,
+      "needs": [],
+      "priority": "low",
+      "status": "open",
+      "title": "Let the version-chart capture accept a chart with no class labels"
     }
   },
   "schema_version": 4
