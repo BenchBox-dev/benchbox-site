@@ -1,6 +1,6 @@
 # ADR: Rank Subscale TPC-H and TPC-DS Results as Unofficial
 
-- Status: Accepted
+- Status: Accepted; amended 2026-11-22 (decisions 1 and 5 superseded, 2 to 4, 6 and 7 extended; see the amendment below)
 - Date: 2026-10-16
 - Constrains: `benchbox/core/results/subscale_policy.py`,
   `benchbox/core/results/builder.py` and `schema.py` (TPC metrics for
@@ -104,6 +104,39 @@ quoted number can lose its label.
 | Rewrite the 14 suppressed bundles with a stored Power@Size | Changes signed, published bundle bytes; read-time derivation gives the same number and marks it as derived. |
 | Rank non-standard runs too | Not requested; a non-standard scale at SF 1 or above is a different methodology, not a smaller one. |
 
+## Amendment (2026-11-22): the class is derived from the facts in the result
+
+Status of the decisions above after this amendment: decisions 1 and 5 are
+superseded; decisions 2, 3, 4, 6 and 7 are extended. The text above is kept as
+it was written on 2026-10-16.
+
+One rule now derives a result's class, its ranking lanes, its score and its
+plain-language labels from the facts in the result file: the phases that ran,
+the throughput stream results, the scale factor and the benchmark. The
+stored `benchmark.compliance_class` is information only and nothing decides
+from it. [Benchmark Methodology](../../concepts/benchmark-methodology.md#ranking-and-labels)
+gives the class table.
+
+| Decision | Effect | What now applies |
+| --- | --- | --- |
+| 1 (subscale stays ranked; exclusion set `{"unofficial_nonstandard"}`) | Superseded | Subscale is the class `subscale`, with its own cohort and a Power@Size computed from timings. Whether a result is ranked follows from its derived class and lane: `nonstandard_scale` has no lane. No set of stored classes excludes anything. |
+| 2 (writer records `power_at_size` and `unofficial`) | Extended | The writer still records the existing vocabulary, as information only. No reader decides from it or from `suppressed`. |
+| 3 (QphH unavailable for subscale; submit and publish refuse subscale) | Extended | Subscale TPC-H and TPC-DS stay refused on the public path. Power-only, throughput-only, partial, full specification and non-standard-scale results are accepted there, as on the maintainer path, with no official metric. |
+| 4 (a bundle below SF 1 is read as subscale whatever class it records) | Extended | Every class is derived from the facts in the file, not only the subscale class, with the same benchmark-id normalization. |
+| 5 (recorded value used only within 5% of the recomputed value) | Superseded | The score is recomputed from timings for every lane. A recorded Power@Size is not an input. |
+| 6 (derive Power@Size from timings for suppressed bundles) | Extended | Derivation from timings applies to every lane, not only to suppressed subscale bundles. |
+| 7 (labels) | Extended | Every ranked TPC row carries "Derived from TPC-H, not an official TPC result" (or TPC-DS) and the class in plain words, such as "Power test only", "Throughput test only" or "Scale below the TPC minimum". The subscale label and cohort header stay. |
+
+Ranked results at a standard scale:
+
+- Power-only and throughput-only TPC-H and TPC-DS results are ranked in a labelled lane. A partial result with power and throughput but no refresh enters both the power-only and the throughput cohorts. Power and refresh without throughput is power-only, scored from query timings only.
+- A result with no per-query row-count evidence stays ranked and is labelled "Row counts not checked".
+- A run with fewer than three measured iterations stays ranked and is labelled "single iteration".
+- TPC-H Skew, TPC-Havoc, Data Vault and TPC-DS OBT carry the same derived label.
+- "Open local result" in the Explorer shows what the file records, marked "as recorded by the BenchBox version that wrote it, not checked".
+
+The fair-use section above covers Power@Size at scales below the TPC minimum. It does not cover ranking at a standard scale, and this amendment does not conclude that it is permitted.
+
 ## References
 
 - `benchbox/core/results/subscale_policy.py` (class derivation, exclusion
@@ -113,3 +146,4 @@ quoted number can lose its label.
   `trust_internal_source` exempts bundles whose manifest sidecar declares
   `result_source: internal`, and the submission CI never sets it)
 - [Corpus validation-status admission policy](adr-corpus-validation-admission-policy.md)
+- [Benchmark Methodology](../../concepts/benchmark-methodology.md), which states this decision for readers running benchmarks

@@ -57,9 +57,16 @@ export interface CostDeploymentFields {
   storage_tier?: string | null;
 }
 
+export interface CombinedCohortFields {
+  qphh_at_size?: number | null;
+  qphds_at_size?: number | null;
+  load_scope?: string[] | null;
+  transactional_steps?: Record<string, boolean> | null;
+}
+
 export type TranslatorVersionSource = "recorded" | "attested" | "not_recorded" | "not_applicable";
 
-export interface DetailResult extends CostDeploymentFields {
+export interface DetailResult extends CostDeploymentFields, CombinedCohortFields {
   result_id: string;
   benchmark: string;
   scale_factor: number;
@@ -118,7 +125,7 @@ export interface DetailResult extends CostDeploymentFields {
   test_type: string | null;
   validation_status: string | null;
   cost_usd: number | null;
-  compliance_class: string | null;
+  recorded_compliance_class?: string | null;
   physical_mechanisms?: string[];
   physical_rendering_id?: string | null;
   client_region?: string | null;
@@ -141,7 +148,7 @@ export interface PercentileStats {
   p99: number;
 }
 
-export interface PlatformRow extends CostDeploymentFields {
+export interface PlatformRow extends CostDeploymentFields, CombinedCohortFields {
   result_id: string;
   short_id: string;
   platform_id: string;
@@ -170,7 +177,6 @@ export interface PlatformRow extends CostDeploymentFields {
   display_geomean_ms: number | null;
   sample_geomean_ms: number | null;
   cost_usd: number | null;
-  compliance_class: string | null;
   percentile_stats: PercentileStats | null;
   phase_durations: Record<string, number> | null;
   timings: Record<string, number | null>;
@@ -186,10 +192,30 @@ export interface BenchmarkSummary {
   scale_factor: number;
   phase: string;
   stream_count?: number | null;
+  workload_revision?: string | null;
   query_ids: string[];
   platforms: PlatformRow[];
   cell_reduction: string;
   ranking: RankingConfig | null;
+}
+
+export interface MedianRun {
+  result_id: string;
+  short_id: string | null;
+  run_date: string;
+  ranked: boolean;
+  ranking_exclusion_reason: string | null;
+  score: number | null;
+}
+
+export interface MetaMedian {
+  comparison_version: string;
+  run_count: number;
+  spread: number | null;
+  rank: number | null;
+  total_in_cohort: number;
+  ranking_exclusion_reason: string | null;
+  runs: MedianRun[];
 }
 
 export interface MetaRank {
@@ -197,6 +223,7 @@ export interface MetaRank {
   total: number;
   metric_value?: number | null;
   speedup_vs_best?: number | null;
+  median?: MetaMedian;
 }
 
 export interface MetaPlatform {
@@ -205,6 +232,7 @@ export interface MetaPlatform {
   variant_label?: string | null;
   platform: string;
   ranks: Record<string, MetaRank>;
+  medians?: Record<string, MetaMedian>;
   avg_rank: number | null;
   n_cohorts: number;
 }
@@ -250,6 +278,7 @@ export interface MetaLeaderboard {
   generated_at: string;
   cohorts: MetaCohort[];
   platforms: MetaPlatform[];
+  median_ranks?: boolean;
 }
 
 export type SortDirection = "asc" | "desc";

@@ -1,0 +1,106 @@
+name: Next bundle compatibility
+
+on:
+  schedule:
+    - cron: "27 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: next-bundle-compatibility
+  cancel-in-progress: false
+
+jobs:
+  compatibility:
+    name: Check next against the newest certified bundle
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    env:
+      SITE_INPUTS: ${{ github.workspace }}/.site-inputs
+      CORE_REPO: ${{ vars.CORE_REPO || 'BenchBox-dev/BenchBox' }}
+      HAS_BRIDGE_APP: ${{ secrets.SITE_BRIDGE_APP_ID != '' }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: refs/heads/next
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Mint a core-scoped token
+        id: app
+        if: env.HAS_BRIDGE_APP == 'true'
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1
+        with:
+          app-id: ${{ secrets.SITE_BRIDGE_APP_ID }}
+          private-key: ${{ secrets.SITE_BRIDGE_PRIVATE_KEY }}
+          owner: BenchBox-dev
+          repositories: BenchBox
+      - name: Fetch and verify the newest certified bundle
+        id: inputs
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token || github.token }}
+        run: npm run bundle:fetch
+      - name: Record the checked inputs
+        run: |
+          {
+            printf "Site \`next\` commit: \`%s\`\n\n" "$(git rev-parse HEAD)"
+            jq -r '"Core bundle: `\(.artifact)` (site-inputs run `\(.runId)`)"' "$SITE_INPUTS/.fetched.json"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Check the unreleased docs against the bundle
+        env:
+          DOCS_INPUTS: ${{ env.SITE_INPUTS }}
+        run: npm run docs:check -- --docs-mode block
+      - name: Install Chromium
+        id: chromium
+        if: ${{ !cancelled() && steps.inputs.outcome == 'success' }}
+        run: npx playwright install --with-deps chromium
+      - name: Run the Explorer browser suite
+        id: browser
+        if: ${{ !cancelled() && steps.chromium.outcome == 'success' }}
+        run: npm run test:e2e:chromium -w explorer
+      - name: Check Explorer geometry with the actual snapshot
+        if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
+        working-directory: explorer
+        run: E2E_FIXTURE_DIR="$SITE_INPUTS/explorer" npx playwright test --project=chromium --workers=1 --retries=0 --grep @bundle-geometry e2e/responsive.spec.ts
+      - name: Upload browser failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: next-explorer-browser-report
+          path: |
+            explorer/playwright-report
+            explorer/test-results
+          if-no-files-found: ignore
+          retention-days: 7
+
+  report:
+    name: Report next compatibility failure
+    if: always() && needs.compatibility.result == 'failure'
+    needs: compatibility
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Open or update the next compatibility issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          LABEL=next-bundle-compatibility
+          NUMBER="$(gh issue list --repo "$REPO" --label "$LABEL" --state open --json number --jq '.[0].number // empty')"
+          BODY="$(printf "Checking \`next\` against the newest certified core bundle failed. See the run for the checked revisions, failed steps, and browser artifacts.\n\nRun: %s\n" "$RUN_URL")"
+          if [ -n "$NUMBER" ]; then
+            gh issue comment "$NUMBER" --repo "$REPO" --body "$BODY"
+          else
+            gh label create "$LABEL" --repo "$REPO" --color D93F0B --description 'The next branch failed its certified bundle checks' --force
+            gh issue create --repo "$REPO" --title 'Next bundle compatibility failed' --label "$LABEL" --body "$BODY"
+          fi

@@ -4,7 +4,12 @@ tags: [intermediate, concept, tpc-di]
 
 <!-- Copyright 2026 Joe Harris / BenchBox Project. Licensed under the MIT License. -->
 
+<!-- markdownlint-disable MD028 -->
+
 # TPC-DI Benchmark
+
+> [!IMPORTANT]
+> TPC-DI in BenchBox is being reworked. Earlier results were withdrawn because they did not measure the TPC-DI workload.
 
 > **CLI name:** `tpcdi` - use `benchbox run --benchmark tpcdi`
 
@@ -35,21 +40,43 @@ The TPC-DI schema models a financial services data warehouse with dimension tabl
 |-------|---------|----------|-------------------------|
 | **DimCustomer** | Customer master data | Type 2 | 5,000 |
 | **DimAccount** | Customer trading accounts | Type 2 | 5,000 |
-| **DimSecurity** | Financial instruments/stocks | Type 2 | 6,850 |
-| **DimCompany** | Public companies | Type 2 | 5,000 |
+| **DimSecurity** | Financial instruments/stocks | Type 2 | 800 |
+| **DimCompany** | Public companies | Type 2 | 500 |
 | **DimBroker** | Financial brokers | Type 1 | 100 |
-| **DimDate** | Calendar dimension | None | 2,557 |
-| **DimTime** | Time of day dimension | None | 86,400 |
+| **DimDate** | Calendar dimension | None | 5,844 |
+| **DimTime** | Time of day dimension | None | 288 |
 
 ### Fact Tables
 
-| Table | Purpose | Approximate Rows (SF 1) |
-|-------|---------|-------------------------|
-| **FactTrade** | Trading transactions | 230,000 |
-| **FactCashBalances** | Account cash positions | 46,000 |
-| **FactHoldings** | Security holdings | 460,000 |
-| **FactMarketHistory** | Daily security prices | 1,095,000 |
-| **FactWatches** | Customer watch lists | 11,500 |
+| Table | Purpose | Rows (SF 1) |
+|-------|---------|-------------|
+| **FactTrade** | Trading transactions | 130,000 |
+| **FactCashBalances** | Account cash positions | 120,300 |
+| **FactHoldings** | Security holdings | 120,470 |
+| **FactMarketHistory** | Daily security prices | 541,550 |
+| **FactWatches** | Customer watch lists | 300,000 |
+
+The five fact tables and the customer, account, security and company dimensions grow linearly with the scale
+factor. DimDate and DimTime have the same size at every scale factor. DimBroker has 100 rows up to scale
+factor 2 and then grows (`max(100, int(50 * scale factor))` rows), while FactTrade still draws broker ids from 1
+to 100.
+
+#### How the row counts relate to the TPC-DI specification
+
+One scale-factor unit is 5,000 customers, as in the specification. Companies (500 per unit) and securities (800
+per unit) use the official data generator's settings. The fact tables use the specification's historical-load
+source-file row factors: 130,000 trades, 120,300 cash transactions, 120,470 holding-history rows, 541,550
+daily-market rows and 300,000 watch-history rows per unit.
+
+BenchBox differs from the specification in these ways:
+
+- It writes the warehouse tables directly; it does not produce the official generator's source files, so a
+  warehouse table has the row count of its source file. In the specification, FactCashBalances and FactWatches
+  hold fewer rows than their source files.
+- It generates one account per customer. The official generator derives accounts from customer-management
+  actions, so its account count can differ.
+- DimBroker, DimDate, DimTime and the reference tables (Industry, StatusType, TaxRate, TradeType) are smaller
+  than the specification's.
 
 ### Key Schema Features
 
@@ -135,81 +162,6 @@ The TPC-DI benchmark focuses on the complete ETL pipeline rather than just final
 - **Fact loading**: Load fact tables with proper foreign key resolution
 - **Incremental processing**: Handle updates and new records efficiently
 - **Audit trail**: Maintain data lineage and processing metadata
-
-## Query Characteristics
-
-TPC-DI ships **38 queries** that exercise the integration output: 8 base
-queries (in `benchbox/core/tpcdi/queries.py`) plus 30 extended queries
-spread across `query_validation.py` (12), `query_analytics.py` (10), and
-`query_etl.py` (8).
-
-> [!TIP]
-> Each query has a [query template](queries/tpcdi/index.md) with a representative
-> SQL rendering, plus how to extract the exact statement for your platform and
-> scale.
-
-### Base Validation Queries (V1-V3)
-
-| Query | Purpose | Validation Focus |
-|-------|---------|------------------|
-| **[V1](queries/tpcdi/v1.md)** | Customer Dimension Validation | SCD Type 2 implementation, `IsCurrent` flag counts on `DimCustomer` |
-| **[V2](queries/tpcdi/v2.md)** | Account Dimension Validation | Status tracking, current-flag counts on `DimAccount` |
-| **[V3](queries/tpcdi/v3.md)** | Trade Fact Validation | Aggregate quality check on `FactTrade` (counts, totals, fees) |
-
-### Base Analytical Queries (A1-A5)
-
-| Query | Purpose | Business Value |
-|-------|---------|----------------|
-| **[A1](queries/tpcdi/a1.md)** | Customer Trading Analysis | Customer segmentation by trading activity |
-| **[A2](queries/tpcdi/a2.md)** | Company Performance Analysis | Security performance by industry/rating |
-| **[A3](queries/tpcdi/a3.md)** | Broker Commission Analysis | Broker performance and commission tracking |
-| **[A4](queries/tpcdi/a4.md)** | Portfolio Analysis | Customer portfolio composition and risk |
-| **[A5](queries/tpcdi/a5.md)** | Market Trend Analysis | Historical price trends and volatility |
-
-### Extended Data Quality Queries (VQ1-VQ12)
-
-12 validation queries covering referential integrity, completeness, SCD
-Type 2 chain checks, cross-dimension consistency, and business-rule
-compliance. See `benchbox/core/tpcdi/query_validation.py`.
-
-### Extended Analytical Queries (AQ1-AQ10)
-
-10 analytical queries covering customer profitability, security
-performance, broker analysis, market trends, and portfolio analysis.
-See `benchbox/core/tpcdi/query_analytics.py`.
-
-### ETL Validation Queries (EQ1-EQ8)
-
-8 queries covering batch processing, incremental loads, transformation
-correctness, and quality scoring. See `benchbox/core/tpcdi/query_etl.py`.
-
-### SCD Type 2 Validation
-
-The data-quality validator (`benchbox/core/tpcdi/validation.py`) treats
-Slowly Changing Dimension Type 2 correctness as a dedicated rule category
-(`category="scd_type2"`). Four dimensions carry the SCD Type 2 trio of
-columns - `IsCurrent` (BOOLEAN), `EffectiveDate` (DATE), and `EndDate`
-(DATE) - defined in `benchbox/core/tpcdi/schema.py`:
-
-- `DimCustomer`
-- `DimAccount`
-- `DimSecurity`
-- `DimCompany`
-
-The validator enforces the **"exactly one current row per business key"**
-invariant by scanning for duplicate `IsCurrent = TRUE` rows:
-
-| Rule | Table | Invariant |
-|------|-------|-----------|
-| `Customer SCD Type 2 Integrity` | `DimCustomer` | `GROUP BY CustomerID HAVING COUNT(*) > 1 WHERE IsCurrent = TRUE` returns zero rows |
-| `Account SCD Type 2 Integrity` | `DimAccount` | `GROUP BY AccountID HAVING COUNT(*) > 1 WHERE IsCurrent = TRUE` returns zero rows |
-
-`DimSecurity` and `DimCompany` carry the same SCD Type 2 columns but do
-not yet have dedicated validation rules registered; register custom rules
-via `TPCDIValidator.add_validation_rule()` if you need to cover them.
-The validator does not (currently) assert date-chain continuity between
-`EffectiveDate` and `EndDate` - extend `validation.py` if you need that
-level of rigour.
 
 ## Usage Examples
 
@@ -372,20 +324,6 @@ This is a simplified example of the transformation logic for SCD Type 2 processi
 - **Complex transformations**: Business rule application, derived calculations
 - **SCD processing**: Most complex, requires historical tracking logic
 
-### Query Performance Patterns
-
-**Validation Queries:**
-
-- **Fast (< 1s)**: [V1](queries/tpcdi/v1.md), [V2](queries/tpcdi/v2.md) - Simple dimension counts and aggregations
-- **Medium (1-10s)**: [V3](queries/tpcdi/v3.md) - Fact table aggregations
-- **Slower (> 10s)**: VQ-series queries with cross-dimension joins
-
-**Analytical Queries:**
-
-- **Interactive (< 5s)**: [A1](queries/tpcdi/a1.md), [A3](queries/tpcdi/a3.md) - Customer and broker analysis
-- **Reporting (5-30s)**: [A2](queries/tpcdi/a2.md), [A4](queries/tpcdi/a4.md) - Company and portfolio analysis
-- **Analytical (> 30s)**: [A5](queries/tpcdi/a5.md), AQ-series - Historical trend analysis
-
 ## Configuration Options
 
 ### CLI Options (`--benchmark-option`)
@@ -409,13 +347,19 @@ This enables parallel ETL with 4 workers.
 
 ### Scale Factor Guidelines
 
-| Scale Factor | Data Warehouse Size | ETL Complexity | Use Case |
+| Scale Factor | Generated Data Size | ETL Complexity | Use Case |
 |-------------|---------------------|----------------|----------|
-| 0.1 | ~10 MB | Simple | Development, unit testing |
-| 1.0 | ~100 MB | Standard | Integration testing |
-| 3.0 | ~300 MB | Enhanced | Performance testing |
-| 10.0 | ~1 GB | Complex | Stress testing |
-| 30.0+ | ~3+ GB | Production-like | Enterprise simulation |
+| 0.01 | ~1 MB (estimate) | Simple | Development, unit testing |
+| 0.1 | ~8 MB (estimate) | Simple | Integration testing |
+| 1.0 | ~76 MB | Standard | Standard benchmark |
+| 10.0 | ~760 MB (estimate) | Complex | Stress testing |
+| 30.0+ | ~2.3+ GB (estimate) | Production-like | Enterprise simulation |
+
+The 1.0 size is measured: 76,020,843 bytes of uncompressed generated files. The other sizes are estimates that scale
+it in proportion and have not been measured. DimDate, DimTime, the reference tables and, below scale factor 2,
+DimBroker do not grow with the scale factor, so the real size at 0.01 and 0.1 is larger than the estimate. The
+standard scale factors for TPC-DI are 0.01, 0.1, 1 and 10. Other values, such as 30, run with a note that their
+results are not comparable with published results; see [Scale factors](index.md#scale-factors).
 
 ### ETL Configuration
 

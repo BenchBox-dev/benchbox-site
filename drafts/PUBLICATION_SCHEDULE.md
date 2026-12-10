@@ -2,7 +2,7 @@
 
 > The BenchBox blog publication queue: one row per unpublished
 > actionable article.
-> **Last updated:** 2026-11-11
+> **Last updated:** 2026-12-09
 
 ## How this queue works
 
@@ -37,7 +37,7 @@
 
 | Article | Source | Priority | Owner | Next action | Facts verified | Blockers / notes |
 | ------- | ------ | -------- | ----- | ----------- | ------------- | ---------------- |
-| BenchBox in action: when the same query needs different code | [Draft](benchbox-in-action/drafts/06-platform-specific-optimization-patterns.md) | High | Joe / author | Human editorial check and review | - | - |
+| BenchBox in action: when the same query needs different code | [Draft](benchbox-in-action/drafts/06-platform-specific-optimization-patterns.md) | High | Joe / author | Human editorial check and review | 2026-11-20 | Remeasured on an idle machine 2026-11-19 and 2026-11-20, including the complete DataFrame queries on BenchBox 0.5.0 and 0.5.1; see [evidence](benchbox-in-action/research/multi-warehouse-patterns-remeasured-2026-11-11.md). Carries `requires_release: 0.5.1` |
 | How the Results Explorer qualifies comparisons | [Draft](building-benchbox/drafts/17-results-explorer-qualifies-comparisons.md) | Medium | Joe / author | Resolve hold with Joe, then editorial check | - | Publication withheld |
 | Free trials intro: a benchmarker's guide | [Draft](free-trial-benchmarking/drafts/00-series-intro.md) | Medium | Joe / author | Human editorial check and review | never | Time-sensitive: trial terms change; verify before publish |
 | Free trial benchmarking: Snowflake | [Draft](free-trial-benchmarking/drafts/01-snowflake.md) | Medium | Joe / author | Human editorial check and review | never | Time-sensitive: trial terms change; verify before publish |
@@ -62,6 +62,8 @@
 | What we built on top of SQLGlot | [Draft](building-benchbox/drafts/11-what-we-built-on-top-of-sqlglot.md) | Unset (Joe) | Joe / author | Human editorial check and review | - | - |
 | SCD Type 2: declarative CDC vs portable SQL MERGE | [Draft](platform-deep-dives/drafts/apply-changes-into-vs-standard-sql.md) | Unset (Joe) | Joe / author | Human editorial check and review | - | Evidence lives in `drafts/platform-deep-dives/research/`; verify claims against it |
 | DuckDB architecture claim notes | [Claim notes](platform-deep-dives/drafts/duckdb-architecture.md) | Unset (Joe) | Joe / author | Shape into a post draft or attach to its post; human editorial check | - | Supporting note, not a post draft; corrects an "under 10 seconds" TPC-H SF10 claim with measured M4 wall times; evidence in [verification notes](platform-deep-dives/research/duckdb-architecture-verification-2026-02-20.md) |
+| Polars 2.x is up to 2x faster. Should you upgrade? | [Draft](platform-deep-dives/drafts/polars-2-version-matrix.md) | Unset (Joe) | Joe / author | Human editorial check and review; set publication date | 2026-11-21 | Time-sensitive: a Polars release after 2.1.0 dates the post and may change the query 4 memory result; Polars issues #30608 and #30981 were open on 2026-11-21. Evidence lives in `drafts/platform-deep-dives/research/`; verify claims against it |
+| Three memory checks that measured the wrong thing | [Draft](building-benchbox/drafts/23-memory-checks-that-measured-the-wrong-thing.md) | Unset (Joe) | Joe / author | Human editorial check and review; set publication date | - | Split from the Polars 2.x upgrade post; publish after it so this post can link to it. Evidence lives in `drafts/platform-deep-dives/research/` |
 
 ---
 

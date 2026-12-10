@@ -4,7 +4,8 @@ import { gunzipSync } from "node:zlib";
 import * as pagefind from "pagefind";
 import { parse } from "parse5";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { getBenchmarkRanking, listResults } from "@/lib/duckdbQueries";
+import { loadCorpusLabels } from "@/lib/corpusLabelQueries";
+import { listResults } from "@/lib/duckdbQueries";
 import { indexSite, SEARCH_SECTIONS } from "../scripts/pagefind-index.mjs";
 import { closeResultsSnapshot, openResultsSnapshot } from "../src/lib/results-db.ts";
 import { buildResultsSummary, fileSha256, snapshotFile, type ResultsSummary } from "../src/lib/results-summary.ts";
@@ -56,14 +57,18 @@ describe.skipIf(site === undefined)("built result summary pages", () => {
   beforeAll(async () => {
     await openResultsSnapshot(snapshotFile());
     const manifest = bundleManifest();
-    summary = await buildResultsSummary(await listResults(), getBenchmarkRanking, {
-      coreSha: manifest.core_sha,
-      corpusSha: manifest.corpus_sha,
-      packageVersion: manifest.package_version,
-      producedAt: manifest.produced_at ?? null,
-      snapshotSha256: fileSha256(snapshotFile()),
-      readModelVersion: 18,
-    });
+    summary = await buildResultsSummary(
+      await listResults(undefined, { includeHardware: true }),
+      {
+        coreSha: manifest.core_sha,
+        corpusSha: manifest.corpus_sha,
+        packageVersion: manifest.package_version,
+        producedAt: manifest.produced_at ?? null,
+        snapshotSha256: fileSha256(snapshotFile()),
+        readModelVersion: 18,
+      },
+      await loadCorpusLabels(),
+    );
   });
 
   afterAll(() => closeResultsSnapshot());
@@ -95,17 +100,18 @@ describe.skipIf(site === undefined)("built result summary pages", () => {
   it("renders the Explorer's values for every run of a platform", () => {
     const platform = summary.platforms.find((page) => page.id === "duckdb") ?? summary.platforms[0]!;
     const rows = tableRows(readFileSync(path.join(site!, "result-summaries", "platforms", `${platform.id}.html`), "utf-8"));
-    for (const run of platform.runs) {
+    for (const run of [...platform.ranked, ...platform.excluded]) {
       const row = rows.find((candidate) => candidate.receipt === run.receiptHref);
-      expect(row?.cells, run.resultId).toEqual([run.benchmarkLabel, run.scale, run.phase, run.version ?? "—", run.runDate.slice(0, 10), run.score, run.geomean, run.rankingStatus]);
+      const benchmarkCell = run.benchmarkLabel + (run.corpusLabels ?? []).join("");
+      expect(row?.cells, run.resultId).toEqual([benchmarkCell, run.scale, run.phase, run.version ?? "—", run.runDate.slice(0, 10), run.score, run.geomean, run.rankingStatus, run.environment, run.tuningMode, run.trustLabel]);
     }
   });
 
   it("renders each ranking line of a benchmark in the Explorer's order", () => {
     const benchmark = summary.benchmarks.find((page) => page.id === "tpch") ?? summary.benchmarks[0]!;
     const rows = tableRows(readFileSync(path.join(site!, "result-summaries", "benchmarks", `${benchmark.id}.html`), "utf-8"));
-    const rendered = rows.filter((row) => row.receipt !== undefined && row.cells.length === 7).map((row) => row.receipt);
-    expect(rendered).toEqual(benchmark.cohorts.flatMap((cohort) => cohort.ranking.map((line) => line.receiptHref)));
+    const rendered = rows.filter((row) => row.receipt !== undefined && row.cells.length === 10).map((row) => row.receipt);
+    expect(rendered).toEqual(benchmark.cohorts.flatMap((cohort) => cohort.ranked.map((line) => line.receiptHref)));
   });
 });
 

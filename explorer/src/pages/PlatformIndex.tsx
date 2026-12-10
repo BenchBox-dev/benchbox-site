@@ -35,6 +35,8 @@ import {
   normalizePrimaryMetric,
   phaseScoreValue,
   primaryMetricHigherIsBetter,
+  primaryMetricLabel,
+  primaryMetricValue,
   type PrimaryMetric,
 } from "@/lib/displayEligibility";
 import {
@@ -68,6 +70,8 @@ import { TimeSeries } from "@/components/TimeSeries";
 import { ProvenanceLegend } from "@/components/ProvenanceLegend";
 import { TableScrollHint } from "@/components/TableScrollHint";
 import { DataTable } from "@/components/DataTable";
+import { CorpusLabelList } from "@/components/CorpusLabelList";
+import { useCorpusLabels, type CorpusLabelState } from "@/lib/useCorpusLabels";
 import { CompareCta, isCompareAllAvailable } from "@/components/CompareCta";
 import { CompareTray } from "@/components/CompareTray";
 import { TrayAnnouncer } from "@/components/TrayAnnouncer";
@@ -76,6 +80,7 @@ import { platformVersionDisplay } from "@/lib/versionLabel";
 import { PageHeader } from "@/components/PageHeader";
 import type { SortState } from "@/types";
 import { useDocumentTitle } from "@/lib/useDocumentTitle";
+import { VersionView } from "@/components/VersionView";
 import { formatRunIdentitiesForCohort } from "@/lib/runIdentity";
 import {
   groupCohortRows,
@@ -164,9 +169,8 @@ function platformRowsForRequest(rows: PlatformIndexRowRow[], platform: string): 
 }
 
 function trendMetricDescription(metric: TrendMetric): string {
-  if (metric === "power_score") return "Power score (higher is better)";
-  if (metric === "throughput_at_size") return "Throughput@Size (higher is better)";
-  return "Geomean latency (lower is better)";
+  if (metric === "display_geomean_ms") return "Geomean latency (lower is better)";
+  return `${primaryMetricLabel(metric)} (higher is better)`;
 }
 
 function buildVersionCellLabels(rows: readonly PlatformIndexRowRow[]): string[] {
@@ -205,9 +209,8 @@ function primaryMetricRankingValue(row: PlatformIndexRowRow): number | null {
 
 function primaryMetricShort(metric: string): string {
   const normalized = normalizeTrendMetric(metric);
-  if (normalized === "power_score") return "Power score ↑";
-  if (normalized === "throughput_at_size") return "Throughput@Size ↑";
-  return "Geomean ↓";
+  if (normalized === "display_geomean_ms") return "Geomean ↓";
+  return `${primaryMetricLabel(normalized)} ↑`;
 }
 
 function platformTableColumnIndex(column: PlatformTableColumn, showMetricContract: boolean): number {
@@ -253,6 +256,7 @@ function platformCompareGuidanceMessage(
 
 export function PlatformIndex({ platform = "" }: PlatformIndexProps) {
   const resultsScrollerRef = useRef<HTMLDivElement>(null);
+  const corpusLabels = useCorpusLabels();
   const [rows, setRows] = useState<PlatformIndexRowRow[] | null>(null);
   const [basis, setBasis] = useUrlState(BASIS_URL_KEY, DEFAULT_BASIS, basisSerde);
   const basisCache = useRef(new Map<string, DetailResult>());
@@ -1051,6 +1055,7 @@ export function PlatformIndex({ platform = "" }: PlatformIndexProps) {
                       checked={selected.has(r.result_id)}
                       onToggle={() => toggleSelect(r.result_id)}
                       showMetricContract={showMetricContract}
+                      corpusLabels={corpusLabels}
                       disabledReason={
                         comparisonExclusionReason(r) ??
                         cohortLockReason(r) ??
@@ -1081,6 +1086,7 @@ export function PlatformIndex({ platform = "" }: PlatformIndexProps) {
                             checked={selected.has(r.result_id)}
                             onToggle={() => toggleSelect(r.result_id)}
                             showMetricContract={showMetricContract}
+                            corpusLabels={corpusLabels}
                             disabledReason={
                               comparisonExclusionReason(r) ??
                               cohortLockReason(r) ??
@@ -1135,6 +1141,8 @@ export function PlatformIndex({ platform = "" }: PlatformIndexProps) {
           onClear={() => setSelected(new Set())}
         />
       )}
+
+      {requestedRows[0] && <VersionView platformId={requestedRows[0].platform_id} />}
 
       <section id="platform-section-analysis" class="mt-8 scroll-mt-24" aria-labelledby="platform-heading-analysis">
         <h2 id="platform-heading-analysis" class="mb-3 text-lg font-semibold text-[var(--bb-data-fg-primary)]">
@@ -1264,9 +1272,7 @@ function normalizeTrendMetric(metric: string): TrendMetric {
 }
 
 function trendValue(row: PlatformIndexRowRow, metric: TrendMetric): number | null {
-  if (metric === "power_score") return row.power_score;
-  if (metric === "throughput_at_size") return row.throughput_at_size ?? null;
-  return row.display_geomean_ms;
+  return primaryMetricValue(row, metric);
 }
 
 function AnalysisMiniFrame({ children }: { children: ComponentChildren }) {
@@ -1455,9 +1461,10 @@ interface PlatformRowProps {
   onToggle: () => void;
   showMetricContract: boolean;
   disabledReason?: string;
+  corpusLabels: CorpusLabelState;
 }
 
-function PlatformRow({ entry, runIdentityLabel, versionLabel, checked, onToggle, showMetricContract, disabledReason }: PlatformRowProps) {
+function PlatformRow({ entry, runIdentityLabel, versionLabel, checked, onToggle, showMetricContract, disabledReason, corpusLabels }: PlatformRowProps) {
   const disabledCopy = describeCompareExclusionReason(disabledReason);
   const entryOverrideRules = parseOverrideRules(entry.override_rules);
   const reasonId = disabledCopy ? `platform-compare-reason-${entry.result_id}` : undefined;
@@ -1504,6 +1511,12 @@ function PlatformRow({ entry, runIdentityLabel, versionLabel, checked, onToggle,
             />
           </div>
         )}
+        <CorpusLabelList
+          state={corpusLabels}
+          resultId={entry.result_id}
+          testId={`platform-corpus-labels-${entry.result_id}`}
+          class="mt-1 whitespace-normal"
+        />
         <PlatformCompareReasonStatus id={reasonId} copy={disabledCopy} />
       </td>
       <td class="table-td font-medium" aria-colindex={platformTableColumnIndex("benchmark", showMetricContract)}>{humanizeBenchmark(entry.benchmark)}</td>

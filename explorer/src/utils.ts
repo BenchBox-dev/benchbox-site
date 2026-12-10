@@ -1,6 +1,5 @@
 import { MISSING_VALUE_GLYPH } from "@/lib/metricFormatters";
 import { formatLatencyMs, formatPowerScore, formatPowerScoreExact } from "./lib/metricFormatters";
-import { complianceBadge } from "@/lib/subscale";
 
 export const BENCHMARK_LABELS: Record<string, string> = {
   ai_primitives: "AI Primitives",
@@ -63,8 +62,4 @@ export function errMsg(err: unknown): string {
 
 export function shortHash(hash: string, length = 12): string {
   return hash.length > length ? hash.slice(0, length) : hash;
-}
-
-export function complianceLabel(complianceClass: string | null | undefined): string {
-  return complianceBadge(complianceClass) ?? "Unofficial";
 }

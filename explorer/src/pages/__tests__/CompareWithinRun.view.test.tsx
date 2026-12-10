@@ -59,7 +59,7 @@ function makeDetail(): DetailResult {
     execution_mode: null,
     tuning_mode: null,
     tuning_hash: null,
-    compliance_class: null, test_type: "standard", validation_status: "valid", cost_usd: null,
+    test_type: "standard", validation_status: "valid", cost_usd: null,
   };
 }
 

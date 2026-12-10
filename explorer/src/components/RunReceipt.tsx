@@ -24,7 +24,10 @@ import { formatCpuIdentityProvenance } from "@/lib/hardwareProvenance";
 import { RunDateChip } from "@/components/RunAge";
 import { VersionLabel } from "@/components/VersionLabel";
 import { SITE_ORIGIN } from "@/components/siteOrigin";
-import { complianceBadge, isDerivedPowerScore } from "@/lib/subscale";
+import { isDerivedPowerScore } from "@/lib/powerScoreSource";
+import { CorpusLabelList } from "@/components/CorpusLabelList";
+import { corpusLabelTexts, rankedInTexts, type CorpusLabels } from "@/lib/corpusLabels";
+import type { CorpusLabelState } from "@/lib/useCorpusLabels";
 
 interface RunReceiptProps {
   detail: DetailResult;
@@ -32,6 +35,7 @@ interface RunReceiptProps {
   isRankingEligible?: boolean | null;
   reproduceCommand?: string | null;
   plansUrl?: string | null;
+  corpusLabels?: CorpusLabelState;
 }
 
 interface ReceiptRow {
@@ -212,6 +216,7 @@ export function RunReceipt({
   isRankingEligible = null,
   reproduceCommand = buildReproduceCommand(detail),
   plansUrl: plansUrlOverride,
+  corpusLabels,
 }: RunReceiptProps) {
   const [showMissing, setShowMissing] = useState(false);
   const plansUrl = plansUrlOverride === undefined ? planDownloadUrl(detail) : plansUrlOverride;
@@ -219,6 +224,10 @@ export function RunReceipt({
   const sampleCount =
     detail.display_timings.reduce((sum, timing) => sum + timing.sample_count, 0) || detail.queries.length;
   const clientLocalityRow = buildClientLocalityRow(detail);
+  const showsCorpusLabels =
+    corpusLabels !== undefined &&
+    (corpusLabels.status === "failed" || corpusLabelTexts(corpusLabels.labels.get(detail.result_id)).length > 0);
+  const outcome = corpusLabels?.status === "ready" ? corpusLabels.labels.get(detail.result_id) : undefined;
 
   const sections = [
     {
@@ -236,6 +245,10 @@ export function RunReceipt({
       title: "Platform",
       rows: [
         recordedRow("Platform", detail.platform),
+        ...(detail.variant_label || outcome?.observedEngine
+          ? [variantRow(detail.variant_label || detail.platform, outcome?.observedEngine ?? null)]
+          : []),
+        ...(outcome ? [recordedRow("Comparison version", outcome.comparisonVersion)] : []),
         detail.platform_version ? recordedRow("Platform version", <VersionLabel version={detail.platform_version} />) : missingRow("Platform version"),
         detail.driver_version ? recordedRow("Driver version", <VersionLabel version={detail.driver_version} />) : missingRow("Driver version"),
         translatorRow(detail),
@@ -281,9 +294,30 @@ export function RunReceipt({
         rowFromString("Visibility", detail.visibility, formatVisibility),
         ...overrideRows(detail),
         ...queryIdRepairRows(detail),
-        rowFromString("Compliance", detail.compliance_class, (raw) => complianceBadge(raw) ?? raw),
+        ...(detail.recorded_compliance_class
+          ? [
+              recordedRow(
+                "Recorded class",
+                `${detail.recorded_compliance_class} (as recorded by the BenchBox version that wrote it, not checked)`,
+              ),
+            ]
+          : []),
+        ...(outcome ? [rankedInRow(outcome)] : []),
         ...(isDerivedPowerScore(detail.power_score_source)
           ? [recordedRow("Power@Size source", "Derived from exported query timings")]
+          : []),
+        ...(showsCorpusLabels
+          ? [
+              recordedRow(
+                "Corpus labels",
+                <CorpusLabelList
+                  state={corpusLabels}
+                  resultId={detail.result_id}
+                  testId="receipt-corpus-labels"
+                  reportFailure
+                />,
+              ),
+            ]
           : []),
         rankingEligibilityRow(isRankingEligible),
       ],
@@ -604,6 +638,32 @@ function buildClientLocalityRow(detail: DetailResult): ReceiptRow | null {
   }
 
   return recordedRow("Client locality", displayParts.join(" "));
+}
+
+function variantRow(variantLabel: string, observedEngine: string | null): ReceiptRow {
+  return recordedRow(
+    "Variant",
+    <span class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+      <span>{variantLabel}</span>
+      {observedEngine && (
+        <span class="text-xs text-[var(--bb-data-fg-muted)]" data-testid="receipt-observed-engine">
+          engine that ran: {observedEngine}
+        </span>
+      )}
+    </span>,
+  );
+}
+
+function rankedInRow(outcome: CorpusLabels): ReceiptRow {
+  if (outcome.lanes.length === 0) return recordedRow("Ranked in", "Not ranked");
+  return recordedRow(
+    "Ranked in",
+    <ul class="space-y-0.5" data-testid="receipt-ranked-in">
+      {rankedInTexts(outcome).map((text) => (
+        <li key={text}>{text}</li>
+      ))}
+    </ul>,
+  );
 }
 
 function rankingEligibilityRow(value: boolean | null | undefined): ReceiptRow {

@@ -200,7 +200,7 @@ export async function parseLocalResultText(text: string, fileName = "local-resul
     validation_status: validationStatus,
     cost_usd: normalizedCost.normalized_cost_usd,
     ...normalizedCost,
-    compliance_class: stringOrNull(benchmark.compliance_class),
+    recorded_compliance_class: stringOrNull(benchmark.compliance_class),
     physical_mechanisms: Array.isArray(logicalProfile.physical_mechanisms)
       ? logicalProfile.physical_mechanisms.map(String)
       : undefined,

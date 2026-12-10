@@ -1,4 +1,5 @@
 import { formatScaleFactor } from "@/lib/metricFormatters";
+import { SEQUENCE_URL_KEY, SPEC_SEQUENCE, isSpecSequenceCohortKey } from "@/lib/powerSequence";
 import { CompareCta, isCompareAllAvailable } from "@/components/CompareCta";
 import { PageHeader } from "@/components/PageHeader";
 import { ProvenanceLegend } from "@/components/ProvenanceLegend";
@@ -12,7 +13,8 @@ import type {
   MetaRank,
 } from "@/types";
 import type { ResultRow } from "@/lib/duckdbQueries";
-import { getMetaLeaderboardData, listResults } from "@/lib/duckdbQueries";
+import { listResults } from "@/lib/duckdbQueries";
+import { getLeaderboardData } from "@/lib/identityMedians";
 import { humanizeBenchmark, errMsg } from "@/utils";
 import { canonicalBenchmarkSlug, canonicalPhase, formatBenchmarkLabel } from "@/lib/displayLabels";
 import { MetaLeaderboardSkeleton, SkeletonBlock } from "@/components/LoadingSpinner";
@@ -40,8 +42,9 @@ import { stringSerde, useUrlState } from "@/lib/useUrlState";
 import { useDocumentTitle } from "@/lib/useDocumentTitle";
 import { useOptionalPickingState } from "@/lib/pickingState";
 import { formatTimingExclusion } from "@/lib/displayEligibility";
-import { SubscaleBadge } from "@/components/SubscaleNotice";
-import { isSubscaleTpc, subscaleCohortNote, subscaleTpcName } from "@/lib/subscale";
+import { DerivedResultsNotice } from "@/components/DerivedResultsNotice";
+import { CorpusLabelList, SharedCorpusLabelList } from "@/components/CorpusLabelList";
+import { useCorpusLabels } from "@/lib/useCorpusLabels";
 import {
   buildCompareUrl,
   MAX_COMPARE_SELECTIONS,
@@ -178,7 +181,7 @@ export function Leaderboard({ notice = null }: LeaderboardProps) {
     let cancelled = false;
     setMetaLeaderboardLoaded(false);
     markExplorerPerformance(EXPLORER_PERFORMANCE_MARKS.HOME_LEADERBOARD_DATA_START, { once: true });
-    getMetaLeaderboardData()
+    getLeaderboardData()
       .then((data) => {
         if (!cancelled) {
           markExplorerPerformance(EXPLORER_PERFORMANCE_MARKS.HOME_LEADERBOARD_DATA_READY, {
@@ -281,8 +284,23 @@ export function Leaderboard({ notice = null }: LeaderboardProps) {
     );
     const platforms = metaLeaderboard.platforms
       .map((platform) => {
+        const sourceMedians = platform.medians;
+        const medians = sourceMedians && Object.fromEntries(
+          visibleCohorts.flatMap((cohort) => {
+            const median = sourceMedians[cohort.key];
+            const visible = median?.runs.some((run) => {
+              const result = resultById.get(run.result_id);
+              return result !== undefined && matchesFacetRow(result, facets);
+            });
+            return median && visible ? [[cohort.key, median] as const] : [];
+          }),
+        );
         const ranks = Object.fromEntries(
           visibleCohorts.flatMap((cohort) => {
+            if (medians) {
+              const standing = platform.ranks[cohort.key];
+              return standing && medians[cohort.key] ? [[cohort.key, standing] as const] : [];
+            }
             const rows = cohortPlatformIndex.get(cohort.key)?.get(variantKeyOf(platform)) ?? [];
             const rankedRows = rows
               .filter((row) => {
@@ -309,6 +327,7 @@ export function Leaderboard({ notice = null }: LeaderboardProps) {
         return {
           ...platform,
           ranks,
+          medians,
           avg_rank: avgRank,
           n_cohorts: rankValues.length,
         } satisfies MetaPlatform;
@@ -431,6 +450,7 @@ export function Leaderboard({ notice = null }: LeaderboardProps) {
       params.set("streams", String(cohort.stream_count));
     }
     appendFacetParams(params, facets, new Set(["benchmark", "scale_factor", "phase", "stream_count"]));
+    if (isSpecSequenceCohortKey(cohort.key)) params.set(SEQUENCE_URL_KEY, SPEC_SEQUENCE);
     const query = params.toString();
     return `/results/${cohort.benchmark}/${query ? `?${query}` : ""}`;
   }
@@ -1187,6 +1207,7 @@ function LeaderboardComparePicker({
   const picking = useOptionalPickingState();
   const [localPickedIds, setLocalPickedIds] = useState<string[]>([]);
   const [selectedCohortKey, setSelectedCohortKey] = useState("");
+  const corpusLabels = useCorpusLabels();
   const pickedIds = picking?.pickedIds ?? localPickedIds;
   const filteredComparableResults = results.filter(
     (result) => result.comparison_exclusion_reason === null && matchesFacetRow(result, facets),
@@ -1331,17 +1352,16 @@ function LeaderboardComparePicker({
           <h2 class="text-sm font-semibold text-[var(--bb-fg-primary)]">
             {formatBenchmarkLabel(cohort.benchmark)} SF {cohort.scaleFactor} · {cohort.phase}
             {cohort.phase === "throughput" && cohort.streamCount !== null ? ` · ${cohort.streamCount} streams` : ""}
-            {isSubscaleTpc(cohort.benchmark, cohort.scaleFactor) && (
-              <span class="ml-2 align-middle">
-                <SubscaleBadge testId="leaderboard-cohort-subscale-badge" />
-              </span>
-            )}
           </h2>
-          {subscaleTpcName(cohort.benchmark, cohort.scaleFactor) && (
-            <p class="mt-1 text-xs text-[var(--bb-fg-muted)]" data-testid="leaderboard-cohort-subscale-note">
-              {subscaleCohortNote(subscaleTpcName(cohort.benchmark, cohort.scaleFactor) as string)}
-            </p>
-          )}
+          <SharedCorpusLabelList
+            state={corpusLabels}
+            resultIds={cohort.results.map((result) => result.result_id)}
+            testId="leaderboard-cohort-corpus-labels"
+            class="mt-1"
+          />
+          <div class="mt-1">
+            <DerivedResultsNotice benchmark={cohort.benchmark} testId="leaderboard-cohort-derived-notice" />
+          </div>
           <p class="mt-1 text-xs text-[var(--bb-fg-muted)]">
             {cohort.results.length} {scopeRunsNoun} {cohort.results.length === 1 ? "run is" : "runs are"} available in this cohort.
           </p>
@@ -1384,6 +1404,12 @@ function LeaderboardComparePicker({
                       View receipt
                     </a>
                   </p>
+                  <CorpusLabelList
+                    state={corpusLabels}
+                    resultId={result.result_id}
+                    testId={`leaderboard-corpus-labels-${result.result_id}`}
+                    class="mt-2"
+                  />
                 </li>
               );
             })}

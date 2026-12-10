@@ -42,7 +42,6 @@ function makePlatform(
     display_geomean_ms: 12,
     sample_geomean_ms: 12,
     cost_usd: null,
-    compliance_class: null,
     percentile_stats: null,
     phase_durations: null,
     timings,
@@ -533,7 +532,7 @@ describe("PowerBar", () => {
     expect(midIdx).toBeLessThan(lowIdx);
   });
 
-  it("labels subscale Power@Size as unofficial and marks derived scores", () => {
+  it("marks derived Power@Size scores", () => {
     const summary = makeSummary({
       scale_factor: 0.01,
       platforms: [
@@ -542,7 +541,6 @@ describe("PowerBar", () => {
     });
     const { container } = render(<PowerBar summary={summary} />);
 
-    expect(container.textContent).toContain("Power@Size (subscale, unofficial) - higher is better");
     expect(container.querySelector("title")?.textContent ?? "").toContain("(derived from query timings)");
   });
 
@@ -664,56 +662,30 @@ describe("TimeSeries", () => {
     expect(points[1]?.querySelector("title")?.textContent).not.toContain("1111aaaa");
   });
 
-  it("suppresses trend lines and links runs when same-platform points share a date", () => {
+  it("plots the same-day median once and links to both receipts", () => {
     const entries = [
-      makeEntry({ result_id: "tpch-duckdb-sf0.01-20260403-1111aaaa", run_date: "2026-04-03", display_geomean_ms: 15 }),
+      makeEntry({ result_id: "tpch-duckdb-sf0.01-20260403-1111aaaa", run_date: "2026-04-03", display_geomean_ms: 16 }),
       makeEntry({ result_id: "tpch-duckdb-sf0.01-20260403-2222bbbb", run_date: "2026-04-03", display_geomean_ms: 12 }),
       makeEntry({ result_id: "tpch-duckdb-sf0.01-20260404-3333cccc", run_date: "2026-04-04", display_geomean_ms: 10 }),
     ];
     const { container } = render(<TimeSeries entries={entries} />);
-    const state = container.querySelector('[data-testid="time-series-duplicate-day"]');
-
-    expect(container.querySelector("svg")).toBeNull();
-    expect(state?.textContent).toContain("cannot be ordered in this trend");
-    expect(state?.textContent).toContain("same-day runs");
-    expect(state?.textContent).toMatch(/2026-04-03/);
-    expect(state?.querySelectorAll("[data-result-id]")).toHaveLength(2);
-    expect(state?.querySelector('a[href="/results/r/tpch-duckdb-sf0.01-20260403-1111aaaa"]')).toBeTruthy();
-    expect(state?.querySelector('a[href="/results/r/tpch-duckdb-sf0.01-20260403-2222bbbb#run-receipt"]')).toBeTruthy();
+    const point = container.querySelector('circle[data-run-count="2"]');
+    expect(container.querySelectorAll("circle")).toHaveLength(2);
+    expect(point?.querySelector("title")?.textContent).toContain("median of 2 runs: 14 ms");
+    expect(container.querySelector('a[href="/results/r/tpch-duckdb-sf0.01-20260403-1111aaaa#run-receipt"]')).toBeTruthy();
+    expect(container.querySelector('a[href="/results/r/tpch-duckdb-sf0.01-20260403-2222bbbb#run-receipt"]')).toBeTruthy();
+    expect(container.querySelector('[data-testid="time-series-same-day-note"]')).not.toBeNull();
   });
 
-  it("keeps unaffected platform trend lines when another platform has same-day duplicates", () => {
+  it("draws a trend for two runs that share one day", () => {
     const entries = [
       makeEntry({ result_id: "tpch-duckdb-sf0.01-20260403-1111aaaa", run_date: "2026-04-03", display_geomean_ms: 15 }),
       makeEntry({ result_id: "tpch-duckdb-sf0.01-20260403-2222bbbb", run_date: "2026-04-03", display_geomean_ms: 12 }),
-      makeEntry({
-        result_id: "tpch-polars-sf0.01-20260403-3333cccc",
-        platform: "Polars",
-        platform_id: "polars",
-        run_date: "2026-04-03",
-        display_geomean_ms: 20,
-      }),
-      makeEntry({
-        result_id: "tpch-polars-sf0.01-20260404-4444dddd",
-        platform: "Polars",
-        platform_id: "polars",
-        run_date: "2026-04-04",
-        display_geomean_ms: 18,
-      }),
     ];
     const { container } = render(<TimeSeries entries={entries} />);
-    const duplicateState = container.querySelector('[data-testid="time-series-duplicate-day"]');
-    const plottedIds = Array.from(container.querySelectorAll("circle[data-result-id]")).map(
-      (el) => el.getAttribute("data-result-id"),
-    );
 
-    expect(duplicateState).not.toBeNull();
-    expect(container.querySelector("svg")).not.toBeNull();
-    expect(duplicateState?.querySelectorAll("[data-result-id]")).toHaveLength(2);
-    expect(plottedIds).toEqual([
-      "tpch-polars-sf0.01-20260403-3333cccc",
-      "tpch-polars-sf0.01-20260404-4444dddd",
-    ]);
+    expect(container.textContent).not.toContain("Not enough");
+    expect(container.querySelectorAll('circle[data-run-count="2"]')).toHaveLength(1);
   });
 
   it("keeps point titles unique when platform display names repeat", () => {

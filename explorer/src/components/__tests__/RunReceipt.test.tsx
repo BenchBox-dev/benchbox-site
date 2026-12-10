@@ -2,6 +2,8 @@ import { fireEvent, render, screen, within } from "@testing-library/preact";
 import { describe, expect, it } from "vitest";
 import type { DetailResult } from "@/types";
 import { RunReceipt, planDownloadUrl } from "@/components/RunReceipt";
+import type { CorpusLabels } from "@/lib/corpusLabels";
+import type { CorpusLabelState } from "@/lib/useCorpusLabels";
 
 function makeDetail(overrides: Partial<DetailResult> = {}): DetailResult {
   return {
@@ -70,7 +72,6 @@ function makeDetail(overrides: Partial<DetailResult> = {}): DetailResult {
     cost_status: "unavailable",
     billing_unit: "unknown",
     pricing_region: "unknown",
-    compliance_class: "unofficial_subscale",
     ...overrides,
   };
 }
@@ -350,7 +351,6 @@ describe("RunReceipt", () => {
           },
           test_type: null,
           validation_status: null,
-          compliance_class: null,
           has_tuning: false,
         })}
       />,
@@ -869,31 +869,74 @@ describe("RunReceipt applied-tuning receipt drill-down", () => {
   });
 });
 
-describe("RunReceipt subscale compliance", () => {
-  it("humanizes the compliance class and marks derived Power@Size", () => {
-    render(
-      <RunReceipt
-        detail={makeDetail({ compliance_class: "unofficial_subscale", power_score_source: "derived_from_timings" })}
-        shortId="abc12345"
-        isRankingEligible={true}
-      />,
-    );
+describe("RunReceipt power score source", () => {
+  it("marks derived Power@Size", () => {
+    render(<RunReceipt detail={makeDetail({ power_score_source: "derived_from_timings" })} shortId="abc12345" isRankingEligible={true} />);
 
     const receipt = screen.getByRole("region", { name: "Run receipt" });
-    expect(within(receipt).getByText("Subscale · Unofficial")).toBeTruthy();
     expect(within(receipt).getByText("Power@Size source")).toBeTruthy();
     expect(within(receipt).getByText("Derived from exported query timings")).toBeTruthy();
   });
 
   it("omits the source row for recorded Power@Size", () => {
-    render(
-      <RunReceipt
-        detail={makeDetail({ compliance_class: "unofficial_subscale", power_score_source: "recorded" })}
-        shortId="abc12345"
-        isRankingEligible={true}
-      />,
-    );
+    render(<RunReceipt detail={makeDetail({ power_score_source: "recorded" })} shortId="abc12345" isRankingEligible={true} />);
 
     expect(screen.queryByText("Power@Size source")).toBeNull();
+  });
+});
+
+describe("RunReceipt corpus outcome", () => {
+  const outcome: CorpusLabels = {
+    lanes: ["power_only", "throughput"],
+    laneScores: [
+      { lane: "power_only", score: 310.25 },
+      { lane: "throughput", score: null },
+    ],
+    sentences: ["Derived from TPC-DS, not an official TPC result", "Partial run: not every required phase ran"],
+    comparisonIdentity: "example-service (version not recorded)",
+    comparisonVersion: "version not recorded",
+    observedEngine: "example-engine-columnar",
+    rowCounts: null,
+    iteration: null,
+  };
+
+  function ready(labels: CorpusLabels): CorpusLabelState {
+    return { status: "ready", labels: new Map([["abcdef1234567890", labels]]) };
+  }
+
+  function rowValue(receipt: HTMLElement, label: string): string {
+    return within(receipt).getByText(label).closest("tr, div")?.textContent ?? "";
+  }
+
+  it("lists each lane the rule ranks the result in with that lane's score", () => {
+    render(<RunReceipt detail={makeDetail()} corpusLabels={ready(outcome)} />);
+
+    const lanes = within(screen.getByTestId("receipt-ranked-in")).getAllByRole("listitem").map((item) => item.textContent);
+    expect(lanes).toEqual(["power only lane: 310.3", "throughput lane: no score"]);
+  });
+
+  it("says a result in no lane is not ranked", () => {
+    render(<RunReceipt detail={makeDetail()} corpusLabels={ready({ ...outcome, lanes: [], laneScores: [] })} />);
+
+    expect(rowValue(screen.getByRole("region", { name: "Run receipt" }), "Ranked in")).toContain("Not ranked");
+  });
+
+  it("shows the comparison version and the engine that ran beside the variant", () => {
+    render(<RunReceipt detail={makeDetail({ variant_label: "example-engine (columnar)" })} corpusLabels={ready(outcome)} />);
+
+    const receipt = screen.getByRole("region", { name: "Run receipt" });
+    expect(rowValue(receipt, "Comparison version")).toContain("version not recorded");
+    expect(rowValue(receipt, "Variant")).toContain("example-engine (columnar)");
+    expect(within(receipt).getByTestId("receipt-observed-engine").textContent).toBe("engine that ran: example-engine-columnar");
+  });
+
+  it("marks the class a local file records as unchecked and shows no ranking lane", () => {
+    render(<RunReceipt detail={makeDetail({ recorded_compliance_class: "unofficial_subscale" })} isRankingEligible={false} />);
+
+    const receipt = screen.getByRole("region", { name: "Run receipt" });
+    expect(rowValue(receipt, "Recorded class")).toContain(
+      "unofficial_subscale (as recorded by the BenchBox version that wrote it, not checked)",
+    );
+    expect(within(receipt).queryByText("Ranked in")).toBeNull();
   });
 });

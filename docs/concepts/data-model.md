@@ -54,9 +54,12 @@ Top-level timing and counts.
 - `summary.timing.total_ms`, `avg_ms`, `geometric_mean_ms`: aggregate query timing.
 - `summary.queries.total/passed/failed`: execution counts across all iterations and streams.
 - `summary.validation`: `passed`, `failed`, or `partial`.
-- `benchmark.compliance_class`: for example `unofficial_subscale` below SF1. Subscale TPC-H and TPC-DS runs record
+- `benchmark.compliance_class`: for example `unofficial_subscale` below SF1. The writer stores this value for information
+  only; nothing decides from it. A result's class, ranking lanes and score are derived on read from the facts in the file:
+  the phases that ran, the throughput stream results, the scale factor and the benchmark
+  ([Benchmark Methodology](benchmark-methodology.md#ranking-and-labels)). Subscale TPC-H and TPC-DS runs record
   `summary.tpc_metrics.power_at_size` with `"unofficial": true`; it compares runs within the subscale cohort and is not a
-  TPC result. `unofficial_nonstandard` runs record `{"suppressed": true}` instead.
+  TPC result. Some runs record `{"suppressed": true}` instead, and a score is then recomputed from the query timings.
 
 **Example** (trimmed from a real TPC-H SF0.01 DuckDB run; `tpc_metrics` shows the form current releases write for a
 subscale run):
@@ -153,7 +156,7 @@ Platform-specific metadata lives in `platform`: `driver_package`, resolved and a
 
 ## Validation Results
 
-Correctness verification is the run-level `summary.validation` verdict (`passed`, `failed`, or `partial`), computed by comparing per-query row counts against expected values. Per-query entries carry the outcome as `status` (`SUCCESS`, `ERROR`, or `TIMEOUT`); a failed query includes an error message.
+Correctness verification is the run-level `summary.validation` verdict (`passed`, `failed`, or `partial`). Only TPC-H, TPC-DS and SSB compare per-query row counts against expected values; for every other benchmark `passed` means the data loaded and the queries ran without error ([What PASSED means for each benchmark](benchmark-methodology.md#what-passed-means-for-each-benchmark)). Per-query entries carry the outcome as `status` (`SUCCESS`, `ERROR`, or `TIMEOUT`); a failed query includes an error message.
 
 ## Serialization Formats
 

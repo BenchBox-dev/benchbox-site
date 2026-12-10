@@ -5,7 +5,7 @@ import { paletteColor } from "@/lib/chartTheme";
 import { isRankable } from "@/lib/displayEligibility";
 import { formatPowerScore } from "@/lib/metricFormatters";
 import { formatRunIdentityLabelsForCohort, preserveUniqueAfterTruncation } from "@/lib/runIdentity";
-import { isDerivedPowerScore, isSubscaleTpc, powerScoreTitle } from "@/lib/subscale";
+import { isDerivedPowerScore } from "@/lib/powerScoreSource";
 
 const LABEL_W = 160;
 const ROW_H = 36;
@@ -46,7 +46,7 @@ export function PowerBar({ summary, colorIndexFor }: Props) {
   }
 
   const maxScore = Math.max(...rows.map((r) => r.power_score!));
-  const scoreTitle = powerScoreTitle(isSubscaleTpc(summary.benchmark, summary.scale_factor));
+  const scoreTitle = "Power@Size";
   const plotW = layout.plotWidth;
   const totalH = PADDING_TOP + rows.length * layout.rowHeight + AXIS_H;
 

@@ -20,6 +20,8 @@ import { TuningBadge } from "@/components/TuningBadge";
 import { StatusBadge } from "@/components/StatusBadge";
 import { MethodologyDisclosure } from "@/components/MethodologyDisclosure";
 import { RunReceipt, planDownloadUrl } from "@/components/RunReceipt";
+import { CorpusLabelList } from "@/components/CorpusLabelList";
+import { useCorpusLabels } from "@/lib/useCorpusLabels";
 import { CapturedPlanViewer } from "@/components/CapturedPlanViewer";
 import { ChartPanel } from "@/components/ChartPanel";
 import { useDocumentTitle } from "@/lib/useDocumentTitle";
@@ -37,13 +39,14 @@ import {
   primaryMetricValue,
   type PrimaryMetric,
 } from "@/lib/displayEligibility";
+import { combinedDisclosures } from "@/lib/combinedDisclosure";
 import { formatDurationSeconds, formatLatencyMs, formatScaleFactor } from "@/lib/metricFormatters";
 import { visibleResultIdForRow } from "@/lib/resultLinks";
 import { RunDateChip } from "@/components/RunAge";
 import { PageHeader } from "@/components/PageHeader";
 import { useLocalResultState } from "@/lib/localResultState";
 import { LocalResultPicker } from "@/components/LocalResultPicker";
-import { isDerivedPowerScore, isSubscaleTpc, powerScoreTitle } from "@/lib/subscale";
+import { isDerivedPowerScore } from "@/lib/powerScoreSource";
 
 interface ResultDetailProps extends RoutableProps {
   resultId?: string;
@@ -75,6 +78,7 @@ export function ResultDetail({ resultId = "", source = "public" }: ResultDetailP
     direction: "asc",
   });
   const localResultState = useLocalResultState();
+  const corpusLabels = useCorpusLabels(source !== "local");
   const isLocal = source === "local";
   const detail = detailState?.detail ?? null;
   const primaryMetric = detailState?.primaryMetric ?? "display_geomean_ms";
@@ -250,7 +254,7 @@ export function ResultDetail({ resultId = "", source = "public" }: ResultDetailP
   const isPowerMetric = primaryMetric === "power_score";
   const primaryMetricName = isPowerMetric
     ? [
-        isSubscaleTpc(detail.benchmark, detail.scale_factor) ? powerScoreTitle(true) : primaryMetricLabel(primaryMetric),
+        primaryMetricLabel(primaryMetric),
         ...(isDerivedPowerScore(detail.power_score_source) ? ["derived from query timings"] : []),
       ].join(" · ")
     : primaryMetricLabel(primaryMetric);
@@ -272,6 +276,9 @@ export function ResultDetail({ resultId = "", source = "public" }: ResultDetailP
           <p class="mt-1">
             Viewing <span class="font-medium">{localResultState.preview?.fileName}</span> in this browser tab. This result
             has not been uploaded, reviewed, or added to the public rankings.
+          </p>
+          <p class="mt-1" data-testid="local-result-as-recorded">
+            Everything on this page is what the file says, as recorded by the BenchBox version that wrote it, not checked.
           </p>
         </aside>
       )}
@@ -350,6 +357,7 @@ export function ResultDetail({ resultId = "", source = "public" }: ResultDetailP
       />
 
       <section aria-label="Result summary" class="mb-8">
+        <CorpusLabelList state={corpusLabels} resultId={detail.result_id} testId="detail-corpus-labels" class="mb-3" reportFailure />
         <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-[repeat(auto-fit,minmax(12rem,1fr))]">
           {hasPrimaryMetric && (
             <ResultMetricCard
@@ -378,6 +386,13 @@ export function ResultDetail({ resultId = "", source = "public" }: ResultDetailP
             <TuningSettingsDisclosure bundleUrl={detail.bundle_download_url} />
           ) : null}
         </div>
+        {combinedDisclosures(detail).length > 0 && (
+          <ul class="mt-3 list-disc pl-5 text-xs text-[var(--bb-data-fg-subtle)]" aria-label="Combined run disclosures">
+            {combinedDisclosures(detail).map((note) => (
+              <li key={note}>{note}</li>
+            ))}
+          </ul>
+        )}
       </section>
 
       <div class="space-y-6">
@@ -396,6 +411,7 @@ export function ResultDetail({ resultId = "", source = "public" }: ResultDetailP
             isRankingEligible={isLocal ? false : null}
             reproduceCommand={isLocal ? null : undefined}
             plansUrl={plansUrl}
+            corpusLabels={corpusLabels}
           />
 
           {hasTimings && (

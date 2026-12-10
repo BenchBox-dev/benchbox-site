@@ -812,7 +812,18 @@ This prompt provides:
 
 ## Resources
 
-Resources provide read-only access to BenchBox data. Currently, resources are accessed indirectly through tools.
+Resources provide read-only access to BenchBox data through the MCP `resources/list`, `resources/templates/list` and `resources/read` methods, in addition to the tools that return the same information. Each resource returns JSON text.
+
+| URI | Content |
+|---|---|
+| `benchbox://benchmarks` | The available benchmarks |
+| `benchbox://benchmarks/{name}` | Details and query IDs of one benchmark (resource template) |
+| `benchbox://platforms` | The available database platforms |
+| `benchbox://platforms/{name}` | Details of one platform (resource template) |
+| `benchbox://results/recent` | The most recent benchmark results |
+| `benchbox://system/profile` | The current system profile |
+
+The four URIs without a placeholder are the static resources; the two with `{name}` are the resource templates.
 
 ## Error Handling
 
@@ -839,7 +850,7 @@ Tool failures return a structured error object:
 | `suggestion` | How to resolve the issue; present only when one applies |
 | `retry_hint` | `true` when retrying may succeed; omitted otherwise |
 
-A benchmark that cannot load because a Python package is missing returns `DEPENDENCY_MISSING`. `details` names the benchmark, the missing module and the benchbox extras that provide it, and `suggestion` carries the install command:
+A benchmark that cannot load because a Python package is missing returns `DEPENDENCY_MISSING`. `details` names the benchmark, the missing module and the `benchbox` extras that provide it, and `suggestion` carries the install command:
 
 ```json
 {
@@ -852,7 +863,7 @@ A benchmark that cannot load because a Python package is missing returns `DEPEND
 }
 ```
 
-When no benchbox extra provides the module, `extras` is empty and the suggestion asks you to install the module itself and links the installation guide. The install command in a source checkout is `uv sync --extra <extra>`. Any other failure to load a benchmark is reported as `INTERNAL_ERROR`.
+When no `benchbox` extra provides the module, `extras` is empty and the suggestion asks you to install the module itself and links the installation guide. The install command in a source checkout is `uv sync --extra <extra>`. Any other failure to load a benchmark is reported as `INTERNAL_ERROR`.
 
 Error codes fall into these families:
 

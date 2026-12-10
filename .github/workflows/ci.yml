@@ -3,7 +3,7 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, next]
   workflow_dispatch:
 
 permissions:
@@ -16,6 +16,7 @@ concurrency:
 env:
   SITE_INPUTS: ${{ github.workspace }}/.site-inputs
   CORE_REPO: ${{ vars.CORE_REPO || 'BenchBox-dev/BenchBox' }}
+  DOCS_INPUTS: ${{ (github.base_ref == 'next' || github.ref == 'refs/heads/next') && format('{0}/.site-inputs', github.workspace) || '' }}
 
 jobs:
   bundle:
@@ -77,11 +78,19 @@ jobs:
       - run: npx tsc -p docs-contracts
       - run: npm run lint:comments
       - run: npm run lint:guard
+      - run: npm run lint:corpus-readers
       - run: npm run lint:blog
       - run: npm run lint:docs
       - run: npm run bundle:verify -- --offline
-      - name: Check the site documentation against the bundle's contracts
+      - name: Check that the release pin is a published release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: npm run docs:pin -- --check
+      - name: Check the site documentation against the docs inputs' contracts
         run: npm run docs:check -- --docs-mode block
+      - name: Assemble the authored documentation against the pin
+        if: env.DOCS_INPUTS != ''
+        run: DOCS_INPUTS= npm run docs:assemble -w website
       - name: Check the inventory of core paths that the documentation links to
         run: npm run inventory:core-links -w website -- --check
       - run: npm run typecheck -w explorer
@@ -164,6 +173,7 @@ jobs:
       - run: npm run verify:parity -w website
       - run: npm run verify:not-found -w website
       - run: npm run verify:explorer -w website
+      - run: npm run verify:permalink -w website
       - run: npm run verify:results-embed -w website
       - run: npm run verify:landing -w website
       - name: Check the Pages-shaped Explorer routes against the built site
@@ -177,6 +187,44 @@ jobs:
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: browser-acceptance-report
+          path: |
+            explorer/playwright-report
+            explorer/test-results
+          retention-days: 7
+
+  read-model-labels:
+    name: Read model 21 labels
+    needs: bundle
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      SITE_INPUTS: ${{ github.workspace }}/.site-inputs-read-model
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          name: site-inputs
+          path: .site-inputs
+      - run: npx playwright install --with-deps chromium
+      - name: Stage the read-model 21 inputs
+        run: npm run inputs:read-model -- --out "$SITE_INPUTS"
+      - run: npm run test:e2e:fixtures -w explorer
+      - run: npm run build
+      - name: Check the labels in the Explorer
+        run: npx playwright test --project=chromium --workers=1 --retries=0 e2e/read-model-21
+        working-directory: explorer
+      - name: Check the labels in the built site
+        run: npm run verify:corpus-labels -w website
+      - name: Upload failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: read-model-labels-report
           path: |
             explorer/playwright-report
             explorer/test-results
@@ -202,7 +250,7 @@ jobs:
     timeout-minutes: 5
     strategy:
       matrix:
-        schema: [4, 5]
+        schema: [4, 5, 6]
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
@@ -221,7 +269,7 @@ jobs:
   ci:
     name: ci
     if: always()
-    needs: [bundle, checks, e2e, browser-acceptance, audit, bundle-schema]
+    needs: [bundle, checks, e2e, browser-acceptance, read-model-labels, audit, bundle-schema]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
