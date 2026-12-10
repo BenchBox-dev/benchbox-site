@@ -18,6 +18,16 @@ export interface Environment {
   [key: string]: string | number | boolean | null | undefined;
 }
 
+export type ResourceSettingField = "thread_limit" | "memory_limit";
+
+export interface ResourceSetting {
+  value: string;
+  applied: boolean;
+  note: string | null;
+}
+
+export type ResourceSettings = Partial<Record<ResourceSettingField, ResourceSetting>>;
+
 export interface QueryTiming {
   query_id: string;
   duration_ms: number;
@@ -103,6 +113,7 @@ export interface DetailResult extends CostDeploymentFields, CombinedCohortFields
   comparison_exclusion_reason: string | null;
   ranking_exclusion_reason: string | null;
   environment: Environment;
+  resource_settings?: ResourceSettings;
   queries: QueryTiming[];
   display_timings: QueryDisplayTiming[];
   has_plans: boolean;
