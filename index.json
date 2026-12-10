@@ -593,6 +593,13 @@
       "status": "open",
       "title": "Label not_comparable_gateway cost in the Explorer"
     },
+    "explorer-read-model-24-resource-settings-flag": {
+      "claim": null,
+      "needs": [],
+      "priority": "high",
+      "status": "open",
+      "title": "Support Explorer read model 24 and show unapplied resource settings"
+    },
     "explorer-remove-native-data-layout-reader": {
       "claim": null,
       "needs": [],

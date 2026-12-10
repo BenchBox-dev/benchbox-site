@@ -1,0 +1,18 @@
+{
+  "acceptance": [
+    "explorer build and its contract tests pass against a read-model-24 bundle and a read-model-23 bundle",
+    "A Polars December result page shows thread_limit and memory_limit with the not-applied note; a DuckDB result shows them without the note",
+    "PR merged to the site's integration branch and the next core-bundle deploy succeeds"
+  ],
+  "description": "## Problem\nBenchBox core #4894 (merge 663877972f) raised the Explorer read model to version 24 and added a result_resource_settings table (thread_limit and memory_limit with *_applied booleans and a note \"recorded, not applied by this platform\"). explorer/scripts/explorer-build-contract.mjs on main accepts read models 17 through 23 and throws on 24, so every site build from a core bundle made after 663877972f fails. The owner's 2026-12-09 decision (FLAG) also requires the Explorer to show the value marked as recorded but not applied.\n\n## Change\nAccept read model 24 (keep 17 as the minimum) and render the resource settings on the result page: show each recorded value, and mark it \"recorded, not applied by this platform\" when its applied flag is false. Read models below 24 render as today.\n\n## Decision gates\nNone: design decided by the owner on 2026-12-09 (flag, never hide; derived from adapter capability in core, not platform names).\n\n## Guardrails\nNo platform-name logic in the site. Do not hide or drop the recorded values. No change to stored bundles. Keep read models 17-23 working.",
+  "sessions": [
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:ae862c25f94a21cf3e0fbaa2",
+      "at": "2026-12-10T08:33:24Z",
+      "client": "omp-coding-agent",
+      "op": "create",
+      "op_id": "fac153a5926b49779b90bcc1bf82f2d7",
+      "session_id": "e46f48f5266f421a8419a0796b3e239b"
+    }
+  ]
+}
