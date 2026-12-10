@@ -10,8 +10,8 @@ Package or upload a benchmark result bundle for the BenchBox results platform.
 
 `benchbox submit` has two destinations:
 
-- `--output` packages a local PR-ready bundle for the `published-results`
-  contribution flow. This mode does not use the network or credentials.
+- `--output` packages a local PR-ready bundle for a pull request against the
+  `develop` branch. This mode does not use the network or credentials.
 - `--service` uploads the same canonical bundle to a hosted ingest API. This
   mode requires keyring auth, `BENCHBOX_SUBMIT_TOKEN`, or the lower-precedence
   `BENCHBOX_SERVICE_TOKEN` fallback.
