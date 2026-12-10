@@ -1190,8 +1190,8 @@ describe("duckdbQueries - resource settings", () => {
     expect(mockedQueryRows.mock.calls[0]![0]).toContain("bench.result_resource_settings");
   });
 
-  it("returns no settings for a result without a row", async () => {
-    mockedQueryRows.mockResolvedValueOnce([]);
+  it("returns no settings for an existing result without recorded limits", async () => {
+    mockedQueryRows.mockResolvedValueOnce([{ thread_limit: null, memory_limit: null }]);
     expect(await getResultResourceSettings("r1")).toEqual({});
   });
 

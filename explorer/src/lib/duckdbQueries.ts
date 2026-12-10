@@ -1196,7 +1196,10 @@ export function resourceSettingsFromRow(row: Record<string, unknown> | undefined
 export async function getResultResourceSettings(resultId: string): Promise<ResourceSettings> {
   try {
     const rows = await queryRows<Record<string, unknown>>(
-      "SELECT * FROM bench.result_resource_settings WHERE result_id = ?",
+      `SELECT settings.*
+       FROM bench.result_resource_settings AS settings
+       RIGHT JOIN bench.results AS result USING (result_id)
+       WHERE result.result_id = ?`,
       [resultId],
     );
     return resourceSettingsFromRow(rows[0]);
