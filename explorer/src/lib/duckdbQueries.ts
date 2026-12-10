@@ -1208,12 +1208,26 @@ export async function listSpecSequenceResultIds(benchmark: string): Promise<stri
   return memoizedSnapshotQuery(`spec-sequence-result-ids:${benchmark}`, async () => {
     if (powerSequenceAvailable === false) return [];
     try {
-      const rows = await queryRows<{ result_id: string }>(
-        "SELECT DISTINCT result_id FROM bench.benchmark_rankings WHERE benchmark = ? AND power_sequence IS NOT NULL",
+      const rows = await queryRows<{ result_id: string | null }>(
+        `WITH rankings AS (
+           SELECT count(*)::INTEGER AS total_count
+           FROM bench.benchmark_rankings
+         ),
+         matches AS (
+           SELECT DISTINCT result_id
+           FROM bench.benchmark_rankings
+           WHERE benchmark = ? AND power_sequence IS NOT NULL
+         )
+         SELECT matches.result_id
+         FROM rankings
+         LEFT JOIN matches ON TRUE
+         WHERE rankings.total_count > 0`,
         [benchmark],
       );
       powerSequenceAvailable = true;
-      return rows.map((row) => row.result_id);
+      return rows
+        .map((row) => row.result_id)
+        .filter((id): id is string => typeof id === "string" && id.length > 0);
     } catch (error) {
       if (!isMissingPowerSequenceError(error)) throw error;
       powerSequenceAvailable = false;
