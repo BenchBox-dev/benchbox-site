@@ -444,15 +444,10 @@
       "title": "Tighten or document what the deploy's canonical snapshot digest ignores"
     },
     "contributor-docs-corpus-target-develop-20261208": {
-      "claim": {
-        "expires_at": "2026-12-11T02:53:46Z",
-        "generation": "2b538c0435804b08afe6b71922151f66",
-        "renewals": 0,
-        "worker": "mcp:omp-coding-agent:joe@joe-mac-mini.local:bf8b3c4b58c3a8cdb3b7f71b"
-      },
+      "claim": null,
       "needs": [],
       "priority": "medium",
-      "status": "active",
+      "status": "done",
       "title": "Point contributor result-submission docs at develop with manual review"
     },
     "contributor-plan-viewer-raw-text-note-20261209": {
