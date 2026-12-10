@@ -744,6 +744,34 @@ describe("RunReceipt applied-tuning receipt drill-down", () => {
     expect(within(receipt).getByText("CPU model")).toBeTruthy();
   });
 
+  it("marks a recorded resource setting the platform does not apply and leaves an applied one unmarked", () => {
+    render(
+      <RunReceipt
+        detail={makeDetail({
+          resource_settings: {
+            thread_limit: { value: "8", applied: false, note: "recorded, not applied by this platform" },
+            memory_limit: { value: "12GB", applied: true, note: null },
+          },
+        })}
+      />,
+    );
+
+    const receipt = screen.getByRole("region", { name: "Run receipt" });
+    expect(within(receipt).getByText("Thread limit")).toBeTruthy();
+    expect(within(receipt).getByText(/recorded, not applied by this platform/)).toBeTruthy();
+    expect(within(receipt).getAllByText(/recorded, not applied by this platform/)).toHaveLength(1);
+    expect(within(receipt).getByText("Memory limit")).toBeTruthy();
+    expect(within(receipt).getByText("12GB")).toBeTruthy();
+  });
+
+  it("shows no resource setting rows for a snapshot without them", () => {
+    render(<RunReceipt detail={makeDetail()} />);
+
+    const receipt = screen.getByRole("region", { name: "Run receipt" });
+    expect(within(receipt).queryByText("Thread limit")).toBeNull();
+    expect(within(receipt).queryByText("Memory limit")).toBeNull();
+  });
+
   it("does not mislabel an unsupported CPU evidence value as inferred", () => {
     render(<RunReceipt detail={makeDetail({ environment: { ...makeDetail().environment, cpu_identity_provenance: "typo" as never } })} />);
 

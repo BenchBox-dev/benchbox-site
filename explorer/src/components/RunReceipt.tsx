@@ -283,6 +283,7 @@ export function RunReceipt({
         rowFromString("CPU count", detail.environment.cpu_count),
         memoryRow(detail.environment.memory_gb),
         rowFromString("Python", detail.environment.python),
+        ...resourceSettingRows(detail),
         ...(clientLocalityRow ? [clientLocalityRow] : []),
       ],
     },
@@ -595,6 +596,32 @@ function plansRow(detail: DetailResult, plansUrl: string | null): ReceiptRow {
 function reproduceRow(reproduceCommand: string | null): ReceiptRow {
   if (!reproduceCommand) return missingRow("Reproduce");
   return recordedRow("Reproduce", <code class="min-w-0 break-words font-mono text-xs">{reproduceCommand}</code>);
+}
+
+const RESOURCE_SETTING_LABELS = [
+  ["thread_limit", "Thread limit"],
+  ["memory_limit", "Memory limit"],
+] as const;
+
+function resourceSettingRows(detail: DetailResult): ReceiptRow[] {
+  const rows: ReceiptRow[] = [];
+  for (const [field, label] of RESOURCE_SETTING_LABELS) {
+    const setting = detail.resource_settings?.[field];
+    if (!setting) continue;
+    rows.push(
+      recordedRow(
+        label,
+        setting.applied ? (
+          setting.value
+        ) : (
+          <>
+            {setting.value} <span class="text-xs text-[var(--bb-data-fg-muted)]">({setting.note ?? "recorded, not applied by this platform"})</span>
+          </>
+        ),
+      ),
+    );
+  }
+  return rows;
 }
 
 function memoryRow(value: number | null | undefined): ReceiptRow {

@@ -243,6 +243,11 @@ function PlanDetail({
             {plan.textualPlanTruncated ? "\n[Plan text truncated by the viewer]" : ""}
           </pre>
         ) : null}
+        {document.rawExplainOmitted && !plan.textualPlan && (
+          <p role="note" class="mt-3 text-xs text-[var(--bb-data-fg-muted)]">
+            Raw EXPLAIN text was omitted to keep this plan file under the size limit; the operator tree is complete.
+          </p>
+        )}
         {plan.root && plan.textualPlan && (
           <details class="mt-3 border-t border-[var(--bb-data-border)] pt-2">
             <summary class="cursor-pointer text-sm font-medium">Raw plan output</summary>

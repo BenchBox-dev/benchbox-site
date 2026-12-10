@@ -1,8 +1,10 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { canonicalBenchmarkSlug, formatTrustLabel, formatTuningMode } from "@/lib/displayLabels";
-import { getBenchmarkRanking, listResults, type ResultRow } from "@/lib/duckdbQueries";
+import { isIndexedVisibility } from "@/lib/corpusSummary";
+import { canonicalBenchmarkSlug, formatCohortPhaseLabel, formatTrustLabel, formatTuningMode } from "@/lib/displayLabels";
+import { listResults, listSpecSequenceResultIds, type ResultRow } from "@/lib/duckdbQueries";
+import { SPEC_SEQUENCE, SPEC_SEQUENCE_LABEL, withSpecSequenceLabel } from "@/lib/powerSequence";
 import { formatScoreMetric } from "@/lib/metricFormatters";
 import { fmtGeomean } from "@/utils";
 import { closeResultsSnapshot, openResultsSnapshot, queryRows } from "../src/lib/results-db.ts";
@@ -19,7 +21,7 @@ let summary: ResultsSummary;
 beforeAll(async () => {
   await openResultsSnapshot(snapshotFile());
   rows = await listResults(undefined, { includeHardware: true });
-  summary = await buildResultsSummary(rows, getBenchmarkRanking, identity);
+  summary = await buildResultsSummary(rows, identity);
 });
 
 afterAll(() => closeResultsSnapshot());
@@ -61,6 +63,16 @@ describe("summary pages and the Explorer for one snapshot", () => {
     }
   });
 
+  it("labels spec-sequence rankings separately from ordinary cohorts", async () => {
+    const page = summary.benchmarks.find((candidate) => candidate.id === "tpch")!;
+    const sequenced = page.cohorts.filter((cohort) => cohort.phase.endsWith(SPEC_SEQUENCE_LABEL));
+    const excluded = page.excluded.filter((line) => line.phase.endsWith(SPEC_SEQUENCE_LABEL));
+    const publicIds = new Set(rows.filter((row) => isIndexedVisibility(row.visibility)).map((row) => row.result_id));
+    const expectedIds = (await listSpecSequenceResultIds("tpch")).filter((id) => publicIds.has(id));
+    const shown = [...sequenced.flatMap((cohort) => cohort.ranked), ...excluded];
+    expect(new Set(shown.map((line) => line.resultId))).toEqual(new Set(expectedIds));
+  });
+
   it("builds one receipt per published result, each stating the fields a reader needs", async () => {
     const receipts = await buildReceipts(rows, { snapshotSha256: identity.snapshotSha256, snapshotDate: "2026-11-13" });
     expect(receipts.map((receipt) => receipt.resultId).sort()).toEqual(rows.map((row) => row.result_id).sort());
@@ -75,15 +87,17 @@ describe("summary pages and the Explorer for one snapshot", () => {
   });
 
   it("shows the ranking values the Explorer's ranking table holds", async () => {
-    const stored = await queryRows<{ benchmark: string; scale_factor: number; result_id: string; rank: number; power_score: number; display_geomean_ms: number; primary_metric: string }>(
-      "SELECT benchmark, scale_factor, result_id, rank, power_score, display_geomean_ms, primary_metric FROM bench.benchmark_rankings WHERE phase = 'power' AND stream_count IS NULL AND rank = 1",
+    const stored = await queryRows<{ benchmark: string; scale_factor: number; result_id: string; rank: number; power_score: number; display_geomean_ms: number; primary_metric: string; workload_revision: string | null; power_sequence: string | null }>(
+      "SELECT benchmark, scale_factor, result_id, rank, power_score, display_geomean_ms, primary_metric, workload_revision, power_sequence FROM bench.benchmark_rankings WHERE phase = 'power' AND stream_count IS NULL AND rank = 1",
     );
     let compared = 0;
     for (const best of stored) {
       const page = summary.benchmarks.find((candidate) => candidate.id === canonicalBenchmarkSlug(best.benchmark));
-      const cohort = page?.cohorts.find((candidate) => candidate.scale === `SF ${best.scale_factor}` && candidate.phase === "power");
+      const phaseLabel = formatCohortPhaseLabel("power", null, best.workload_revision);
+      const phase = best.power_sequence === SPEC_SEQUENCE ? withSpecSequenceLabel(phaseLabel) : phaseLabel;
+      const cohort = page?.cohorts.find((candidate) => candidate.scale === `SF ${best.scale_factor}` && candidate.phase === phase);
       const line = cohort?.ranked.find((candidate) => candidate.resultId === best.result_id);
-      expect(line, `${best.benchmark} SF ${best.scale_factor} rank 1`).toBeDefined();
+      expect(line, `${best.benchmark} SF ${best.scale_factor} ${phase} rank 1`).toBeDefined();
       expect(line?.rank).toBe(1);
       if (best.primary_metric === "power_score") expect(line?.score).toBe(formatScoreMetric("power_score", best.power_score));
       expect(line?.geomean).toBe(fmtGeomean(best.display_geomean_ms));
@@ -144,7 +158,6 @@ describe("withdrawn and unpublished results", () => {
     expect(mentions(summary, platformId, withdrawn)).toBe(true);
     const rebuilt = await buildResultsSummary(
       rows.filter((row) => row.platform_id !== platformId),
-      getBenchmarkRanking,
       identity,
     );
     expect(mentions(rebuilt, platformId, withdrawn)).toBe(false);
@@ -156,7 +169,6 @@ describe("withdrawn and unpublished results", () => {
     const hidden = new Set(rows.filter((row) => row.platform_id === platformId).map((row) => row.result_id));
     const rebuilt = await buildResultsSummary(
       rows.map((row) => (hidden.has(row.result_id) ? { ...row, visibility: "withdrawn" } : row)),
-      getBenchmarkRanking,
       identity,
     );
     expect(mentions(rebuilt, platformId, hidden)).toBe(false);

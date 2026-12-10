@@ -1,7 +1,7 @@
 import { render, within } from "@testing-library/preact";
 import { describe, expect, it } from "vitest";
 import { VersionChart } from "@/components/VersionChart";
-import { VERSION_CHART_HEIGHT, VERSION_CHART_WIDTH } from "@/lib/versionChartFrame";
+import { VERSION_CHART_HEIGHT, VERSION_CHART_WIDTH, versionChartLabelsRendered } from "@/lib/versionChartFrame";
 import type { IdentityMedian } from "@/lib/identityMedians";
 
 function median(variantId: string, variantLabel: string, version: string, score: number | null, overrides: Partial<IdentityMedian> = {}): IdentityMedian {
@@ -85,6 +85,16 @@ describe("VersionChart", () => {
       "Engine (GPU)",
     ]);
     expect(within(chart).getByText("Engine by version")).toBeTruthy();
+  });
+
+  it("reports how many class labels the chart was given", () => {
+    expect(renderChart(MATRIX).getByTestId("version-chart").getAttribute("data-label-count")).toBe(String(LABELS.length));
+  });
+
+  it("accepts an empty label group only for a chart without class labels", () => {
+    expect(versionChartLabelsRendered(0, "")).toBe(true);
+    expect(versionChartLabelsRendered(2, "Row counts not checked · Single iteration")).toBe(true);
+    expect(versionChartLabelsRendered(2, "")).toBe(false);
   });
 
   it("marks pre-release builds and leaves out a version without a ranked run", () => {

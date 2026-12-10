@@ -11,6 +11,8 @@ import type {
   CostDeploymentFields,
   DetailResult,
   Environment,
+  ResourceSettingField,
+  ResourceSettings,
   MetaCohort,
   MetaLeaderboard,
   MetaPlatform,
@@ -784,10 +786,13 @@ export async function listBenchmarksWithPublicResults(): Promise<string[]> {
 }
 
 export async function getResultDetailMetrics(resultId: string): Promise<ResultDetailMetricsRow | null> {
-  const rows = await queryRows<ResultDetailMetricsRow>(
-    `SELECT ${RESULT_DETAIL_METRICS_COLUMNS} FROM bench.result_detail_metrics WHERE result_id = ?`,
-    [resultId],
-  );
+  const rows = await queryWithOptionalColumns<ResultDetailMetricsRow>({ combined: true }, ({ combined }) => ({
+    sql: `SELECT ${RESULT_DETAIL_METRICS_COLUMNS}${combined ? ", qphh_at_size, qphds_at_size" : ""}` +
+      " FROM bench.result_detail_metrics" +
+      (combined ? " LEFT JOIN (SELECT result_id, qphh_at_size, qphds_at_size FROM bench.results) USING (result_id)" : "") +
+      " WHERE result_id = ?",
+    params: [resultId],
+  }));
   return rows[0] ?? null;
 }
 
@@ -1110,15 +1115,53 @@ export function detailResultFromWideRow(
   };
 }
 
+const RESOURCE_SETTING_FIELDS: readonly ResourceSettingField[] = ["thread_limit", "memory_limit"];
+
+function isMissingResourceSettingsTableError(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error);
+  return /Catalog Error/i.test(message) && message.includes("result_resource_settings");
+}
+
+export function resourceSettingsFromRow(row: Record<string, unknown> | undefined): ResourceSettings {
+  const settings: ResourceSettings = {};
+  if (!row) return settings;
+  for (const field of RESOURCE_SETTING_FIELDS) {
+    const value = textOrNull(row[field]);
+    if (value === null) continue;
+    settings[field] = { value, applied: row[`${field}_applied`] === true, note: textOrNull(row[`${field}_note`]) };
+  }
+  return settings;
+}
+
+export async function getResultResourceSettings(resultId: string): Promise<ResourceSettings> {
+  try {
+    const rows = await queryRows<Record<string, unknown>>(
+      `WITH results_count AS (
+         SELECT count(*)::INTEGER AS total_count FROM bench.results
+       )
+       SELECT settings.*
+       FROM results_count
+       LEFT JOIN (SELECT * FROM bench.result_resource_settings WHERE result_id = ?) AS settings ON TRUE
+       WHERE results_count.total_count > 0`,
+      [resultId],
+    );
+    return resourceSettingsFromRow(rows[0]);
+  } catch (error) {
+    if (isMissingResourceSettingsTableError(error)) return {};
+    throw error;
+  }
+}
+
 export async function getDetailResult(resultId: string): Promise<DetailResult | null> {
-  const [wide, timingRows, executionRows, supplement] = await Promise.all([
+  const [wide, timingRows, executionRows, supplement, resourceSettings] = await Promise.all([
     getResultDetailMetrics(resultId),
     getQueryDisplayTimings(resultId),
     getQueryExecutions(resultId),
     getResultSupplement(resultId),
+    getResultResourceSettings(resultId),
   ]);
   if (!wide) return null;
-  return detailResultFromWideRow(wide, executionRows, timingRows, supplement);
+  return { ...detailResultFromWideRow(wide, executionRows, timingRows, supplement), resource_settings: resourceSettings };
 }
 
 function streamCountClause(column: string, streamCount: number | null): { sql: string; params: number[] } {
@@ -1205,12 +1248,26 @@ export async function listSpecSequenceResultIds(benchmark: string): Promise<stri
   return memoizedSnapshotQuery(`spec-sequence-result-ids:${benchmark}`, async () => {
     if (powerSequenceAvailable === false) return [];
     try {
-      const rows = await queryRows<{ result_id: string }>(
-        "SELECT DISTINCT result_id FROM bench.benchmark_rankings WHERE benchmark = ? AND power_sequence IS NOT NULL",
+      const rows = await queryRows<{ result_id: string | null }>(
+        `WITH rankings AS (
+           SELECT count(*)::INTEGER AS total_count
+           FROM bench.benchmark_rankings
+         ),
+         matches AS (
+           SELECT DISTINCT result_id
+           FROM bench.benchmark_rankings
+           WHERE benchmark = ? AND power_sequence IS NOT NULL
+         )
+         SELECT matches.result_id
+         FROM rankings
+         LEFT JOIN matches ON TRUE
+         WHERE rankings.total_count > 0`,
         [benchmark],
       );
       powerSequenceAvailable = true;
-      return rows.map((row) => row.result_id);
+      return rows
+        .map((row) => row.result_id)
+        .filter((id): id is string => typeof id === "string" && id.length > 0);
     } catch (error) {
       if (!isMissingPowerSequenceError(error)) throw error;
       powerSequenceAvailable = false;

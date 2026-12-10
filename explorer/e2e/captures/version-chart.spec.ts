@@ -1,7 +1,7 @@
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { expect, test } from "@playwright/test";
-import { VERSION_CHART_HEIGHT, VERSION_CHART_WIDTH } from "../../src/lib/versionChartFrame";
+import { VERSION_CHART_HEIGHT, VERSION_CHART_WIDTH, versionChartLabelsRendered } from "../../src/lib/versionChartFrame";
 import { waitForDataElement, waitForShell } from "../support/fixtures";
 
 const OUTPUT = process.env.VERSION_CHART_CAPTURE ?? "";
@@ -26,8 +26,13 @@ test.describe("@version-chart-capture version chart blog image", () => {
         await waitForShell(page);
         const chart = page.getByTestId("version-chart");
         await waitForDataElement(page, chart);
+        const cohort = new URL(route, "http://capture.invalid").searchParams.get("version_cohort");
+        if (cohort) await expect(page.getByTestId("version-cohort-select")).toHaveValue(cohort);
         await expect(chart.getByTestId("version-chart-legend")).toBeVisible();
-        await expect(chart.getByTestId("version-chart-labels")).not.toBeEmpty();
+        await expect(chart.getByTestId("version-chart-point").first()).toBeVisible();
+        const labelCount = Number(await chart.getAttribute("data-label-count"));
+        const renderedLabels = (await chart.getByTestId("version-chart-labels").textContent()) ?? "";
+        expect(versionChartLabelsRendered(labelCount, renderedLabels)).toBe(true);
         const box = await chart.boundingBox();
         expect(box?.width).toBe(VERSION_CHART_WIDTH);
         expect(box?.height).toBe(VERSION_CHART_HEIGHT);
