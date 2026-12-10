@@ -86,4 +86,4 @@ uv run -- benchbox submit --last --output ./submission
 ```
 
 Follow the generated `CONTRIBUTING.md` and open the PR against the
-`published-results` branch.
+`develop` branch.

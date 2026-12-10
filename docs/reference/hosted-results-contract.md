@@ -167,7 +167,7 @@ Additional rules:
 |---|---|---|---|
 | `pending` | Not used (no ingest) | PR open, CI running | API received |
 | `validated` | Not used | CI passed, awaiting merge | Async validation passed |
-| `accepted` | Maintainer input accepted into the archive | Valid PR merged to `published-results` | Ingest acceptance committed |
+| `accepted` | Maintainer input accepted into the archive | Valid PR merged to `develop` | Ingest acceptance committed |
 | `promotion_pending` | Desired manifest lacks matching receipt | Same | Same |
 | `live` | Matching attested public receipt | Same | Same |
 | `promotion_failed` | Promotion ended without matching receipt | Same | Same |
@@ -644,7 +644,7 @@ submission/
   CONTRIBUTING.md
 ```
 
-The contributor opens a PR against `published-results` by copying the contents
+The contributor opens a PR against `develop` by copying the contents
 of `bundle/` into `results-data/bundles/` and placing
 `<result_filename>.manifest.json` alongside the bundle files. See
 `CONTRIBUTING.md` in the output directory for step-by-step instructions.
