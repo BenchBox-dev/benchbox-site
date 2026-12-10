@@ -5,6 +5,7 @@
     "Size and legend assertions are unchanged",
     "npm test -w explorer passes; PR merged with hosted review SHIP"
   ],
+  "closing_note": "Merged in BenchBox-dev/benchbox-site#343 (merge cba30e8b): the version chart exposes data-label-count and the capture spec requires a non-empty label group exactly when that count is above zero; size, legend and point checks unchanged. The capture passes for /results/p/polars/?version_cohort=ssb%2Fsf10%2Fpower with no spec copy; VersionChart tests cover both the labelled and unlabelled cases. Unblocking it needed site #344 (merge 75e7ed8f): the result-resource-settings lookup added in #338 returned zero rows for results without recorded settings, which queryRows treated as a cold read and retried, stalling the compare page; it now answers a warm snapshot at once.",
   "context": "Owner decisions 2026-12-10 (choice dialog): post_edits = apply_now (the three TPC-DS sentence edits go into #340 now; wording only; figures, charts and TL;DR unchanged); scope of this delivery includes this item's PR; the 2.2.0 study and its site PR are not in scope. In scope; ready. Guardrails below apply: identity Joe Harris, no bypass.",
   "description": "## Problem\nexplorer/e2e/captures/version-chart.spec.ts asserts the chart's version-chart-labels group is not empty. That group holds class labels (for example 'Row counts not checked' or the TPC derivation notice) that a clean cohort legitimately lacks. The Polars SSB SF10 chart (/results/p/polars/?version_cohort=ssb%2Fsf10%2Fpower) renders correctly with an empty group and the capture fails after three retries; the blog image was captured with a temporary spec copy.\n\n## Decision\nAssert the label group only when the cohort has class labels (compare with the labels the page passes to VersionChart); keep the fixed-size and legend checks. No open decision gate.\n\n## Verification\nRun the capture spec against a bundle containing the Polars SSB SF10 runs; run the explorer tests.\n\n## Guardrails\nNo platform-named exceptions; no review, lock, admission or ruleset bypass; no secrets; plain-English durable text; commit as Joe Harris with no agent attribution; one PR in its own repository; hosted review SHIP before merge.",
   "sessions": [
@@ -31,6 +32,15 @@
       "generation": "9f77e39fe84b4aab8f56d95bf1ba257c",
       "op": "take",
       "op_id": "c5a261d208d047d5960d4726e8b77591",
+      "session_id": "e46f48f5266f421a8419a0796b3e239b"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:ae862c25f94a21cf3e0fbaa2",
+      "at": "2026-12-10T19:29:23Z",
+      "client": "omp-coding-agent",
+      "generation": "9f77e39fe84b4aab8f56d95bf1ba257c",
+      "op": "finish",
+      "op_id": "a76fb162d9fa413baacf02fe596a33f9",
       "session_id": "e46f48f5266f421a8419a0796b3e239b"
     }
   ]

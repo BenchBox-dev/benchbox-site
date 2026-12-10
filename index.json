@@ -780,15 +780,10 @@
       "title": "Stop the generated tuning page rendering 'Aliases resolve to another platform's entry: .' when a platform has no aliases"
     },
     "version-chart-capture-requires-class-labels": {
-      "claim": {
-        "expires_at": "2026-12-11T19:29:20Z",
-        "generation": "9f77e39fe84b4aab8f56d95bf1ba257c",
-        "renewals": 0,
-        "worker": "mcp:omp-coding-agent:joe@joe-mac-mini.local:ae862c25f94a21cf3e0fbaa2"
-      },
+      "claim": null,
       "needs": [],
       "priority": "low",
-      "status": "active",
+      "status": "done",
       "title": "Let the version-chart capture accept a chart with no class labels"
     }
   },
