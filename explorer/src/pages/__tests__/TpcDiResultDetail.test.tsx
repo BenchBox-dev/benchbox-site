@@ -25,6 +25,9 @@ const state = vi.hoisted(() => ({
 vi.mock("@/db", () => ({
   queryRows: vi.fn(async (sql: string) => {
     const table = /bench\.(\w+)/.exec(sql)?.[1];
+    if (table === "result_resource_settings" && state.tables[table] === undefined) {
+      throw new Error("Catalog Error: Table with name result_resource_settings does not exist!");
+    }
     if (table === undefined || state.tables[table] === undefined) throw new Error(`unexpected query ${sql}`);
     return state.tables[table];
   }),

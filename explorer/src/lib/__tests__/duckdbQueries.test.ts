@@ -9,6 +9,7 @@ import {
   clearDuckdbQueryCachesForTests,
   listResults,
   getResultDetailMetrics,
+  getResultResourceSettings,
   getQueryDisplayTimings,
   getQueryExecutions,
   getCohortBasisDetails,
@@ -390,6 +391,7 @@ describe("duckdbQueries - SQL targets and parameters", () => {
       mockedQueryRows.mockResolvedValueOnce([]);
       mockedQueryRows.mockResolvedValueOnce([]);
       mockedQueryRows.mockResolvedValueOnce(translatorRows);
+      mockedQueryRows.mockResolvedValueOnce([]);
       return getDetailResult(resultId);
     }
 
@@ -1164,5 +1166,44 @@ describe("workload revisions partition benchmark cohorts", () => {
     const revisionCells = await getBenchmarkMatrixCells("clickbench", 1, "power", null, null, "q43-limit-10-offset-1000");
     expect(revisionCells).toEqual([]);
     expect(mockedQueryRows).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("duckdbQueries - resource settings", () => {
+  it("keeps each recorded value with its applied flag and note", async () => {
+    mockedQueryRows.mockResolvedValueOnce([
+      {
+        result_id: "r1",
+        thread_limit: "8",
+        thread_limit_applied: false,
+        thread_limit_note: "recorded, not applied by this platform",
+        memory_limit: "12GB",
+        memory_limit_applied: true,
+        memory_limit_note: null,
+      },
+    ]);
+
+    expect(await getResultResourceSettings("r1")).toEqual({
+      thread_limit: { value: "8", applied: false, note: "recorded, not applied by this platform" },
+      memory_limit: { value: "12GB", applied: true, note: null },
+    });
+    expect(mockedQueryRows.mock.calls[0]![0]).toContain("bench.result_resource_settings");
+  });
+
+  it("returns no settings for a result without a row", async () => {
+    mockedQueryRows.mockResolvedValueOnce([]);
+    expect(await getResultResourceSettings("r1")).toEqual({});
+  });
+
+  it("returns no settings from a snapshot older than read model 24", async () => {
+    mockedQueryRows.mockRejectedValueOnce(
+      new Error("Catalog Error: Table with name result_resource_settings does not exist!"),
+    );
+    expect(await getResultResourceSettings("r1")).toEqual({});
+  });
+
+  it("does not hide other query failures", async () => {
+    mockedQueryRows.mockRejectedValueOnce(new Error("IO Error: disk"));
+    await expect(getResultResourceSettings("r1")).rejects.toThrow("IO Error");
   });
 });
