@@ -4,9 +4,10 @@ These runs replace `polars-2-version-matrix-run-2026-11-20.md` as the source
 of every timing and memory figure in the post. All 106 completed runs are
 published in the BenchBox corpus (BenchBox-dev/benchbox #4814, #4851, #4871,
 #4877 and #4896, mirrored to `published-results` by #4849, #4868, #4875, #4895
-and #4916). The deployed Results Explorer serves the SSB, ClickBench and TPC-H
-runs; the four TPC-DS runs are published and await the next site deploy. The
-2026-11-20 run was never published.
+and #4916). The deployed Results Explorer serves all of them, including the
+four TPC-DS runs: 2.0.0 default ranks 3 of 7 from three runs and 2.0.0
+streaming ranks 2 of 7 from one run, both in the TPC-DS scale factor 10
+power-only lane. The 2026-11-20 run was never published.
 
 ## What changed from the 2026-11-20 run
 
@@ -140,7 +141,7 @@ Every figure the post cites, from the deployed site-inputs bundle (core run 4844
 | tpcds | default | 2.0.0 | 3 | `tpcds-polars-sf10.0-20261205-bca4bc7a`, `tpcds-polars-sf10.0-20261206-130937d9`, `tpcds-polars-sf10.0-20261206-6521bc12` |
 | tpcds | streaming | 2.0.0 | 1 | `tpcds-polars-sf10.0-20261206-eb051756` |
 
-TPC-DS ids are built from the four `tpcds_sf10_polars_df_2026120*` bundles in `results-data/corpus-inventory.json` on `published-results` (date and the first eight characters of `bundle_sha256`). They are published and not yet in the deployed Explorer; the next site deploy adds them. The streaming run is the round 3 invocation of 2026-12-06 19:26 UTC (`tpcds_sf10_polars_df_20261206_142837_5d01e9ad.json`). It is a single run, so its score has no median.
+TPC-DS ids are built from the four `tpcds_sf10_polars_df_2026120*` bundles in `results-data/corpus-inventory.json` on `published-results` (date and the first eight characters of `bundle_sha256`). They are published and served by the deployed Explorer. The streaming run is the round 3 invocation of 2026-12-06 19:26 UTC (`tpcds_sf10_polars_df_20261206_142837_5d01e9ad.json`). It is a single run, so its score has no median.
 
 ## Results Explorer chart values (R34)
 
