@@ -1203,28 +1203,25 @@ export async function getBenchmarkMatrixCells(
   });
 }
 
-const SNAPSHOT_COUNT_CTE = `snapshot AS (
-  SELECT (SELECT count(*)::INTEGER FROM bench.results) AS results_count,
-         (SELECT count(DISTINCT result_id)::INTEGER FROM bench.result_detail_metrics) AS metrics_count
-)`;
-const SNAPSHOT_WARM_CONDITION = "snapshot.results_count > 0 AND snapshot.metrics_count = snapshot.results_count";
-
 export async function listSpecSequenceResultIds(benchmark: string): Promise<string[]> {
   benchmark = canonicalBenchmarkSlug(benchmark);
   return memoizedSnapshotQuery(`spec-sequence-result-ids:${benchmark}`, async () => {
     if (powerSequenceAvailable === false) return [];
     try {
       const rows = await queryRows<{ result_id: string | null }>(
-        `WITH ${SNAPSHOT_COUNT_CTE},
-              matches AS (
-                SELECT DISTINCT result_id
-                FROM bench.benchmark_rankings
-                WHERE benchmark = ? AND power_sequence IS NOT NULL
-              )
+        `WITH rankings AS (
+           SELECT count(*)::INTEGER AS total_count
+           FROM bench.benchmark_rankings
+         ),
+         matches AS (
+           SELECT DISTINCT result_id
+           FROM bench.benchmark_rankings
+           WHERE benchmark = ? AND power_sequence IS NOT NULL
+         )
          SELECT matches.result_id
-         FROM snapshot
+         FROM rankings
          LEFT JOIN matches ON TRUE
-         WHERE ${SNAPSHOT_WARM_CONDITION}`,
+         WHERE rankings.total_count > 0`,
         [benchmark],
       );
       powerSequenceAvailable = true;
@@ -1682,6 +1679,12 @@ export async function getPrimaryMetricForBenchmark(benchmark: string, phase?: st
 }
 
 const SHORT_ID_PATTERN = /^[0-9a-f]{8,}$/i;
+
+const SNAPSHOT_COUNT_CTE = `snapshot AS (
+  SELECT (SELECT count(*)::INTEGER FROM bench.results) AS results_count,
+         (SELECT count(DISTINCT result_id)::INTEGER FROM bench.result_detail_metrics) AS metrics_count
+)`;
+const SNAPSHOT_WARM_CONDITION = "snapshot.results_count > 0 AND snapshot.metrics_count = snapshot.results_count";
 
 export async function getExistingResultIds(
   resultIds: string[],

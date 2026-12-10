@@ -87,12 +87,12 @@ describe("spec-sequence cohorts in the benchmark queries", () => {
     expect(await listSpecSequenceResultIds("tpch")).toEqual(["spec-1"]);
   });
 
-  it("guards spec-sequence id lookup with the warm snapshot CTE and filters sentinel null rows", async () => {
+  it("guards spec-sequence id lookup with the rankings count CTE and filters sentinel null rows", async () => {
     mockedQueryRows.mockResolvedValueOnce([{ result_id: null }]);
     expect(await listSpecSequenceResultIds("ssb")).toEqual([]);
     const [sql] = mockedQueryRows.mock.calls[0] ?? [];
     expect(sql).toContain("LEFT JOIN matches ON TRUE");
-    expect(sql).toContain("snapshot.metrics_count = snapshot.results_count");
+    expect(sql).toContain("WHERE rankings.total_count > 0");
   });
 });
 
