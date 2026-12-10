@@ -4,6 +4,7 @@
     "Either a PR makes npm run check pass and is merged with hosted review SHIP, or the item is closed with the evidence that the failure pre-dates #338",
     "No suppression of the check or edit of its configuration to hide the error"
   ],
+  "closing_note": "Not a regression, no code change (2026-12-10). On a fresh worktree npm run check fails at the astro step with \"Unable to load your Astro config. Core bundle is missing at <worktree>/.site-inputs\", thrown by website/src/lib/site-inputs.ts:51 (requireSiteInputs) while the config loads. The same failure reproduces on origin/main d9695372 (#338) and its parent f39a991f (#334). After npm run bundle:fetch (site-inputs-827850f6, run 48549830595) npm run check exits 0 on both commits (203 files, 0 errors, 0 warnings). The read-model-24 worktree was most likely checked without fetching the bundle.",
   "context": "Filed 2026-12-10. May be pre-existing.\n\nOwner decisions 2026-12-10 (choice dialog): post_edits = apply_now (the three TPC-DS sentence edits go into #340 now; wording only; figures, charts and TL;DR unchanged); scope of this delivery includes this item's PR; the 2.2.0 study and its site PR are not in scope. In scope: fix if caused by #338, else record as pre-existing with evidence.",
   "description": "## Problem\nnpm run check failed at the website astro check step on a read-model-24 worktree during site #338. Site CI passed, so it may be environment-local or pre-existing. The error text was not recorded.\n\n## Decision (owner, 2026-12-10)\nIn scope. If the failure is caused by #338, fix it in a PR. If it is pre-existing, record that with evidence and close without a code change.\n\n## Verification\nRun npm run check on a clean main checkout before #338 (record the commit and output) and on current main (record the output); bisect to #338 if they differ.\n\n## Guardrails\nNo platform-named exceptions; no review, lock, admission or ruleset bypass; no secrets; plain-English durable text; commit as Joe Harris with no agent attribution; one PR in its own repository; hosted review SHIP before merge.",
   "sessions": [
@@ -30,6 +31,15 @@
       "generation": "dc26bbb8198e458fbd34b6bbbf8da4fd",
       "op": "take",
       "op_id": "538d04a6f8a745b7ba323e8afcda5f49",
+      "session_id": "e46f48f5266f421a8419a0796b3e239b"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:ae862c25f94a21cf3e0fbaa2",
+      "at": "2026-12-10T16:45:16Z",
+      "client": "omp-coding-agent",
+      "generation": "dc26bbb8198e458fbd34b6bbbf8da4fd",
+      "op": "finish",
+      "op_id": "996c5fbf350d470eaf0349fd29517f9e",
       "session_id": "e46f48f5266f421a8419a0796b3e239b"
     }
   ]
