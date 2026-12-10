@@ -143,7 +143,7 @@ you prefer not to set git config or want a different attribution.
    uv run -- python scripts/generate_corpus_inventory.py --write
    ```
 
-5. Commit and open a pull request against the `published-results` branch of [`BenchBox-dev/BenchBox`](https://github.com/BenchBox-dev/BenchBox) (the public repository)
+5. Commit and open a pull request against the `develop` branch of [`BenchBox-dev/BenchBox`](https://github.com/BenchBox-dev/BenchBox) (the public repository)
 
 Use this PR title format:
 
@@ -199,12 +199,14 @@ Overrides never substitute for the `unofficial-research`
 compliance label and vice versa. Expired or malformed artifacts fail
 validation; the mirror lane renders overrides advisory.
 
-Submissions are **data-only**: every file a PR adds under
-`results-data/bundles/` must be a supported `.json` result bundle, companion,
-sidecar manifest, or the inventory. Scripts, workflows, symlinks, executables,
-package manifests, and hidden control paths are rejected. If your submission
-is blocked for a non-`.json` file, remove it and open a separate
-`develop`-targeted PR for any non-data change.
+Submissions are **data-only**: a pull request from a fork may change only
+files under `results-data/bundles/` and `results-data/corpus-inventory.json`,
+and the workflow refuses it before validating anything if it changes any other
+path. Every file it adds under `results-data/bundles/` must be a supported
+`.json` result bundle, companion or sidecar manifest. Scripts, workflows,
+symlinks, executables, package manifests, and hidden control paths are
+rejected. If your submission is blocked for another file, remove it and open a
+separate pull request for any non-data change.
 
 If validation fails, the PR comment will explain what to fix. The workflow also
 checks that `results-data/corpus-inventory.json` matches the submitted bundles.
@@ -217,9 +219,9 @@ uv run -- python scripts/generate_corpus_inventory.py --write
 ### 6. Review and merge
 
 A maintainer reviews the submission for quality and environment consistency.
-Once approved and merged into `published-results`, the bundle enters the
-complete results archive. It does not automatically enter `develop` or the
-curated static Explorer snapshot.
+Once approved and merged into `develop`, the bundle is part of the accepted
+results archive that the Results Explorer is built from.
+Submissions are never merged automatically.
 
 ## What Makes a Good Submission
 
