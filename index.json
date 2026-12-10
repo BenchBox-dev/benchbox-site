@@ -724,10 +724,15 @@
       "title": "Check that a rollback to an artifact built before the known-broken-links allowance was emptied still passes the deploy gates"
     },
     "site-astro-check-fails-on-read-model-24-worktree-20261210": {
-      "claim": null,
+      "claim": {
+        "expires_at": "2026-12-11T16:45:13Z",
+        "generation": "dc26bbb8198e458fbd34b6bbbf8da4fd",
+        "renewals": 0,
+        "worker": "mcp:omp-coding-agent:joe@joe-mac-mini.local:ae862c25f94a21cf3e0fbaa2"
+      },
       "needs": [],
       "priority": "low",
-      "status": "open",
+      "status": "active",
       "title": "Investigate why astro check fails in the website on a read-model-24 worktree"
     },
     "site-browser-acceptance-ci-20261017": {
