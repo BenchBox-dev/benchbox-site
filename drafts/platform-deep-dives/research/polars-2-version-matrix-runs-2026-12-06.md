@@ -1,10 +1,12 @@
 # Polars version matrix: the quiet-host runs, 2026-12-04 to 2026-12-06
 
 These runs replace `polars-2-version-matrix-run-2026-11-20.md` as the source
-of every timing and memory figure in the post. They are staged for the
-BenchBox corpus and are being added in separate core pull requests; until
-those merge, the result ids below are not yet published. The 2026-11-20 run
-was never published.
+of every timing and memory figure in the post. All 106 completed runs are
+published in the BenchBox corpus (BenchBox-dev/benchbox #4814, #4851, #4871,
+#4877 and #4896, mirrored to `published-results` by #4849, #4868, #4875, #4895
+and #4916). The deployed Results Explorer serves the SSB, ClickBench and TPC-H
+runs; the four TPC-DS runs are published and await the next site deploy. The
+2026-11-20 run was never published.
 
 ## What changed from the 2026-11-20 run
 
@@ -23,7 +25,7 @@ was never published.
 |---|---|---|
 | R32 | Core `_project/analysis/polars-version-matrix/findings.md`, `methodology.md` and the analyzer outputs in `ssb-clickbench/`, `tpch/` and `tpcds/` | Every cell, comparison and limit below. |
 | R33 | Run manifests under `~/Developer/benchmark_runs/`: `polars-version-matrix-ssb-clickbench-20261204-quiet` (78 records), `polars-version-matrix-tpch-20261204-quiet` (39) and `polars-version-matrix-tpcds-20261205-quiet` (39) | Per-run outcomes, exit codes, peak footprint, swap and elapsed time. |
-| R34 | Core `results-data/bundles/polars-version-matrix/` (106 runs, staged for the corpus) | The result ids in the last table; the Results Explorer charts. |
+| R34 | Core `results-data/bundles/polars-version-matrix/` (106 runs, published) | The result ids in the last table; the Results Explorer charts. |
 
 ## Figures for the post
 
@@ -50,7 +52,7 @@ The default-engine and streaming comparisons are candidate movers except
 comparison is. 2.1.0 A against 2.0.0 A is a candidate mover on TPC-H only.
 
 1.44.2 A on TPC-H is not reported because one of its three runs grew swap by
-1.13 GiB, past the 1 GiB limit. Its other two runs are staged for the corpus.
+1.13 GiB, past the 1 GiB limit. Its other two runs are published.
 
 Missing results (manifest and analysis): TPC-H has no default-engine result
 for 1.31.0, 1.35.2 or 1.40.1 (every run stopped at the 11 GiB footprint
@@ -96,20 +98,49 @@ of these runs.
 
 ## Result ids (R34)
 
-| Figure | Result ids |
-|---|---|
-| SSB 1.44.2 A | `ssb-polars-sf10.0-20261204-22cf0fb8`, `-dc6915aa`, `-de02f6a2` |
-| SSB 1.44.2 C | `ssb-polars-sf10.0-20261204-28ea589f`, `-69ac0fa3`, `-d37348df` |
-| SSB 2.0.0 A | `ssb-polars-sf10.0-20261204-680c27c2`, `-993127da`, `-b4aa2842` |
-| SSB 2.1.0 A | `ssb-polars-sf10.0-20261204-71acbc29`, `-79a41622`, `-d8e8f45e` |
-| ClickBench 1.44.2 A | `clickbench-polars-sf10.0-20261204-364d6cd1`, `-6bfda2d5`, `-7ba37404` |
-| ClickBench 1.44.2 C | `clickbench-polars-sf10.0-20261204-321537f1`, `-c9f35d37`, `-e039209f` |
-| ClickBench 2.0.0 A | `clickbench-polars-sf10.0-20261204-888aee1a`, `-aa75d45d`, `-c31cebae` |
-| ClickBench 2.1.0 A | `clickbench-polars-sf10.0-20261204-34e58863`, `-48bcc471`, `-858d8305` |
-| TPC-H 1.44.2 C | `tpch-polars-sf10.0-20261204-74d6fcec`, `-7f69b0f3`, `-fccd56af` |
-| TPC-H 2.0.0 A | `tpch-polars-sf10.0-20261204-808b6377`, `-baae1f27`, `-d502a556` |
-| TPC-H 2.1.0 A | `tpch-polars-sf10.0-20261204-2b7f85c9`, `-3fe73328`, `-b89b0d8a` |
-| TPC-DS 2.0.0 A | `tpcds-polars-sf10.0-20261205-bca4bc7a`, `tpcds-polars-sf10.0-20261206-130937d9`, `-6521bc12` |
+Every figure the post cites, from the deployed site-inputs bundle (core run 48448458268). Ids are full result ids; the three ids of a point are its runs.
+
+| Benchmark | Engine | Version | Runs | Result ids |
+|---|---|---|---|---|
+| ssb | default | 1.31.0 | 3 | `ssb-polars-sf10.0-20261204-36e7daba`, `ssb-polars-sf10.0-20261204-7a0e310a`, `ssb-polars-sf10.0-20261204-f63a1c74` |
+| ssb | default | 1.35.2 | 2 | `ssb-polars-sf10.0-20261204-7f08482b`, `ssb-polars-sf10.0-20261204-8b5e7a18` |
+| ssb | default | 1.40.1 | 3 | `ssb-polars-sf10.0-20261204-1d40c2c7`, `ssb-polars-sf10.0-20261204-548e7c71`, `ssb-polars-sf10.0-20261204-6c798950` |
+| ssb | default | 1.44.2 | 3 | `ssb-polars-sf10.0-20261204-22cf0fb8`, `ssb-polars-sf10.0-20261204-dc6915aa`, `ssb-polars-sf10.0-20261204-de02f6a2` |
+| ssb | default | 2.0.0 | 3 | `ssb-polars-sf10.0-20261204-680c27c2`, `ssb-polars-sf10.0-20261204-993127da`, `ssb-polars-sf10.0-20261204-b4aa2842` |
+| ssb | default | 2.1.0 | 3 | `ssb-polars-sf10.0-20261204-71acbc29`, `ssb-polars-sf10.0-20261204-79a41622`, `ssb-polars-sf10.0-20261204-d8e8f45e` |
+| ssb | in-memory | 2.0.0 | 2 | `ssb-polars-sf10.0-20261204-543e27d8`, `ssb-polars-sf10.0-20261204-cfb0138c` |
+| ssb | in-memory | 2.1.0 | 3 | `ssb-polars-sf10.0-20261204-146cd71f`, `ssb-polars-sf10.0-20261204-4f343694`, `ssb-polars-sf10.0-20261204-89f4281e` |
+| ssb | streaming | 1.31.0 | 3 | `ssb-polars-sf10.0-20261204-044f8653`, `ssb-polars-sf10.0-20261204-94255487`, `ssb-polars-sf10.0-20261204-a9c39b2f` |
+| ssb | streaming | 1.40.1 | 3 | `ssb-polars-sf10.0-20261204-41ee6073`, `ssb-polars-sf10.0-20261204-b18e0a4e`, `ssb-polars-sf10.0-20261204-f3e0f1a2` |
+| ssb | streaming | 1.44.2 | 3 | `ssb-polars-sf10.0-20261204-28ea589f`, `ssb-polars-sf10.0-20261204-69ac0fa3`, `ssb-polars-sf10.0-20261204-d37348df` |
+| ssb | streaming | 2.0.0 | 3 | `ssb-polars-sf10.0-20261204-1ef1508f`, `ssb-polars-sf10.0-20261204-340ac467`, `ssb-polars-sf10.0-20261204-caf4066e` |
+| ssb | streaming | 2.1.0 | 3 | `ssb-polars-sf10.0-20261204-83f344e9`, `ssb-polars-sf10.0-20261204-b38d299a`, `ssb-polars-sf10.0-20261204-d8653445` |
+| clickbench | default | 1.31.0 | 3 | `clickbench-polars-sf10.0-20261204-0d97800e`, `clickbench-polars-sf10.0-20261204-2568d9d4`, `clickbench-polars-sf10.0-20261204-6a3fcec0` |
+| clickbench | default | 1.35.2 | 3 | `clickbench-polars-sf10.0-20261204-a6138751`, `clickbench-polars-sf10.0-20261204-c047a867`, `clickbench-polars-sf10.0-20261204-d16c01a4` |
+| clickbench | default | 1.40.1 | 3 | `clickbench-polars-sf10.0-20261204-3c8f5693`, `clickbench-polars-sf10.0-20261204-8b071a37`, `clickbench-polars-sf10.0-20261204-a9e90a7e` |
+| clickbench | default | 1.44.2 | 3 | `clickbench-polars-sf10.0-20261204-364d6cd1`, `clickbench-polars-sf10.0-20261204-6bfda2d5`, `clickbench-polars-sf10.0-20261204-7ba37404` |
+| clickbench | default | 2.0.0 | 3 | `clickbench-polars-sf10.0-20261204-888aee1a`, `clickbench-polars-sf10.0-20261204-aa75d45d`, `clickbench-polars-sf10.0-20261204-c31cebae` |
+| clickbench | default | 2.1.0 | 3 | `clickbench-polars-sf10.0-20261204-34e58863`, `clickbench-polars-sf10.0-20261204-48bcc471`, `clickbench-polars-sf10.0-20261204-858d8305` |
+| clickbench | in-memory | 2.0.0 | 3 | `clickbench-polars-sf10.0-20261204-30acfeea`, `clickbench-polars-sf10.0-20261204-32681c0b`, `clickbench-polars-sf10.0-20261204-50a6ebb6` |
+| clickbench | in-memory | 2.1.0 | 3 | `clickbench-polars-sf10.0-20261204-80bc0792`, `clickbench-polars-sf10.0-20261204-b3a9efaa`, `clickbench-polars-sf10.0-20261204-e4073219` |
+| clickbench | streaming | 1.31.0 | 3 | `clickbench-polars-sf10.0-20261204-160e9e3d`, `clickbench-polars-sf10.0-20261204-e473cb70`, `clickbench-polars-sf10.0-20261204-fbefb827` |
+| clickbench | streaming | 1.40.1 | 3 | `clickbench-polars-sf10.0-20261204-5cbdfe59`, `clickbench-polars-sf10.0-20261204-730cdb49`, `clickbench-polars-sf10.0-20261204-e4f5c695` |
+| clickbench | streaming | 1.44.2 | 3 | `clickbench-polars-sf10.0-20261204-321537f1`, `clickbench-polars-sf10.0-20261204-c9f35d37`, `clickbench-polars-sf10.0-20261204-e039209f` |
+| clickbench | streaming | 2.0.0 | 3 | `clickbench-polars-sf10.0-20261204-4405c938`, `clickbench-polars-sf10.0-20261204-c30fb660`, `clickbench-polars-sf10.0-20261204-ee8b7afd` |
+| clickbench | streaming | 2.1.0 | 3 | `clickbench-polars-sf10.0-20261204-2e32d249`, `clickbench-polars-sf10.0-20261204-742105b4`, `clickbench-polars-sf10.0-20261204-c7a7ea9b` |
+| tpch | default | 1.44.2 | 2 | `tpch-polars-sf10.0-20261204-d5a8ad62`, `tpch-polars-sf10.0-20261204-e786172c` |
+| tpch | default | 2.0.0 | 3 | `tpch-polars-sf10.0-20261204-808b6377`, `tpch-polars-sf10.0-20261204-baae1f27`, `tpch-polars-sf10.0-20261204-d502a556` |
+| tpch | default | 2.1.0 | 3 | `tpch-polars-sf10.0-20261204-2b7f85c9`, `tpch-polars-sf10.0-20261204-3fe73328`, `tpch-polars-sf10.0-20261204-b89b0d8a` |
+| tpch | in-memory | 2.1.0 | 3 | `tpch-polars-sf10.0-20261204-6935042a`, `tpch-polars-sf10.0-20261204-8964c56c`, `tpch-polars-sf10.0-20261204-da7836c2` |
+| tpch | streaming | 1.31.0 | 3 | `tpch-polars-sf10.0-20261204-00f1d2f5`, `tpch-polars-sf10.0-20261204-683adbf5`, `tpch-polars-sf10.0-20261204-7b7f4641` |
+| tpch | streaming | 1.40.1 | 3 | `tpch-polars-sf10.0-20261204-1a013bdb`, `tpch-polars-sf10.0-20261204-74237894`, `tpch-polars-sf10.0-20261204-aa24b8f4` |
+| tpch | streaming | 1.44.2 | 3 | `tpch-polars-sf10.0-20261204-74d6fcec`, `tpch-polars-sf10.0-20261204-7f69b0f3`, `tpch-polars-sf10.0-20261204-fccd56af` |
+| tpch | streaming | 2.0.0 | 3 | `tpch-polars-sf10.0-20261204-21db81b9`, `tpch-polars-sf10.0-20261204-2d0afaf5`, `tpch-polars-sf10.0-20261204-8a44122f` |
+| tpch | streaming | 2.1.0 | 3 | `tpch-polars-sf10.0-20261204-1336a014`, `tpch-polars-sf10.0-20261204-ed0ee446`, `tpch-polars-sf10.0-20261204-f487817c` |
+| tpcds | default | 2.0.0 | 3 | `tpcds-polars-sf10.0-20261205-bca4bc7a`, `tpcds-polars-sf10.0-20261206-130937d9`, `tpcds-polars-sf10.0-20261206-6521bc12` |
+| tpcds | streaming | 2.0.0 | 1 | `tpcds-polars-sf10.0-20261206-eb051756` |
+
+TPC-DS ids are built from the four `tpcds_sf10_polars_df_2026120*` bundles in `results-data/corpus-inventory.json` on `published-results` (date and the first eight characters of `bundle_sha256`). They are published and not yet in the deployed Explorer; the next site deploy adds them. The streaming run is the round 3 invocation of 2026-12-06 19:26 UTC (`tpcds_sf10_polars_df_20261206_142837_5d01e9ad.json`). It is a single run, so its score has no median.
 
 ## Results Explorer chart values (R34)
 
@@ -142,10 +173,14 @@ it.
   memory changes (#30405, #30524).
 - Findings, methodology and analysis JSON link to core commit `021d737b4a`
   (December analysis) instead of the November commit `3e09d4f43`.
-- Chart paragraphs carry `<!-- recapture from deployed Explorer -->`. The
+- Chart paragraphs were marked for recapture. The
   chart alt text and the values above come from the Explorer snapshot, which
   the analysis and manifests do not reproduce exactly: geometric means
   recomputed from the replay results differ by up to 3%.
+- The charts are recaptured from the deployed Explorer inputs and the markers
+  are removed. Alt text uses the deployed version medians: milliseconds to
+  three significant figures, power scores to the nearest whole number.
+- The TPC-DS 2.0.0 streaming run is described as a published single run.
 
 - Default-engine gain: 36% to 53% on three benchmarks became 48% to 52% on
   SSB and ClickBench (1.9x to 2.1x). TPC-H has no 1.44 default-engine figure.

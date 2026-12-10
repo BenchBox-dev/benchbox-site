@@ -115,18 +115,15 @@ The Results Explorer charts these runs and the older 1.x releases by version, on
 
 Two points on the SSB chart are medians of two runs, not three: 1.35 with its defaults and 2.0 on the in-memory engine. In each case one run passed our swap limit. TPC-DS has no chart, because only one version has any result.
 
-<!-- recapture from deployed Explorer -->
-![Results Explorer chart of Polars on SSB at scale factor 10: geometric mean query time by version, one line per engine. The default line falls from 387 ms on 1.44.2 to 244 ms on 2.0.0 and 245 ms on 2.1.0. The streaming line falls from 285 ms on 1.44.2 to 244 ms on 2.1.0. The in-memory line is 425 ms on 2.0.0 and 433 ms on 2.1.0. Earlier points show 1.31.0, 1.35.2 and 1.40.1.](../images/polars_2_ssb_sf10_version_chart.png)
+![Results Explorer chart of Polars on SSB at scale factor 10: geometric mean query time by version, one line per engine, lower is better. The default line is 427 ms on 1.31.0, 377 ms on 1.35.2, 404 ms on 1.40.1, 387 ms on 1.44.2, 244 ms on 2.0.0 and 245 ms on 2.1.0. The streaming line is 293 ms on 1.31.0 and 1.40.1, 285 ms on 1.44.2, 248 ms on 2.0.0 and 244 ms on 2.1.0. The in-memory line is 425 ms on 2.0.0 and 433 ms on 2.1.0. The 1.35.2 default point and the 2.0.0 in-memory point are medians of two runs.](../images/polars_2_ssb_sf10_version_chart.png)
 
 *SSB at scale factor 10, from the [Results Explorer](https://benchbox.dev/results/p/polars/?version_cohort=ssb%2Fsf10%2Fpower).*
 
-<!-- recapture from deployed Explorer -->
-![Results Explorer chart of Polars on ClickBench at scale factor 10: geometric mean query time by version, one line per engine. The default line falls from 41.6 ms on 1.44.2 to 26.7 ms on 2.0.0 and 24.3 ms on 2.1.0. The streaming line falls from 26.3 ms on 1.44.2 to 24.2 ms on 2.1.0. The in-memory line is 45.7 ms on 2.0.0 and 40.0 ms on 2.1.0. Earlier points show 1.31.0, 1.35.2 and 1.40.1.](../images/polars_2_clickbench_sf10_version_chart.png)
+![Results Explorer chart of Polars on ClickBench at scale factor 10: geometric mean query time by version, one line per engine, lower is better. The default line is 45.2 ms on 1.31.0, 41.1 ms on 1.35.2, 41.6 ms on 1.40.1 and 1.44.2, 26.7 ms on 2.0.0 and 24.3 ms on 2.1.0. The streaming line is 32.5 ms on 1.31.0, 27.2 ms on 1.40.1, 26.3 ms on 1.44.2, 25.8 ms on 2.0.0 and 24.2 ms on 2.1.0. The in-memory line is 45.7 ms on 2.0.0 and 40.0 ms on 2.1.0.](../images/polars_2_clickbench_sf10_version_chart.png)
 
 *ClickBench at scale factor 10, from the [Results Explorer](https://benchbox.dev/results/p/polars/?version_cohort=clickbench%2Fsf10%2Fpower%2Fq43-limit-10-offset-1000). The Explorer marks these runs "Row counts not checked" because it has no ClickBench reference. We checked their row counts against DuckDB.*
 
-<!-- recapture from deployed Explorer -->
-![Results Explorer chart of Polars on TPC-H at scale factor 10: power score by version, one line per engine, higher is better. The default line rises from 102,053 on 1.44.2 to 146,499 on 2.0.0 and 163,231 on 2.1.0. The streaming line rises from 126,612 on 1.44.2 to 163,071 on 2.1.0, with earlier points for 1.31.0 and 1.40.1. The in-memory point for 2.1.0 is 108,820.](../images/polars_2_tpch_sf10_version_chart.png)
+![Results Explorer chart of Polars on TPC-H at scale factor 10: power score by version, one line per engine, higher is better. The default line is 102,053 on 1.44.2, 146,499 on 2.0.0 and 163,231 on 2.1.0. The streaming line is 85,438 on 1.31.0, 126,054 on 1.40.1, 126,612 on 1.44.2, 139,151 on 2.0.0 and 163,071 on 2.1.0. The in-memory point for 2.1.0 is 108,820. The 1.44.2 default point is the median of two runs.](../images/polars_2_tpch_sf10_version_chart.png)
 
 *TPC-H at scale factor 10, from the [Results Explorer](https://benchbox.dev/results/p/polars/?version_cohort=tpch%2Fsf10%2Fpower). The 1.44 default point is the median of the two runs that stayed within our limits.*
 
@@ -141,7 +138,7 @@ TPC-DS is the largest of the four benchmarks, and the only one where a 2.x run w
 | 1.44, default (in-memory) | Did not finish. Every run went past our 11 GiB memory limit and was stopped. |
 | 1.44, streaming | Peak memory matched 2.0, but the machine swapped 2.6 to 6.9 GiB in every run, so these runs are not reported. |
 | 2.0, default (streaming) | 39.35 s |
-| 2.0, streaming (set explicitly) | One of three runs finished. The other two went past our resource limits. No time reported. |
+| 2.0, streaming (set explicitly) | One of three runs finished, so this is a single run, not a median. It is published and ranks 2 of 7 in the Results Explorer's TPC-DS scale factor 10 power-only lane. The other two runs went past our resource limits. No time reported. |
 | 2.1, default (streaming) | Did not finish. Two runs passed our 11 GiB limit within 17 seconds, and the machine stopped the third. |
 
 2.0 with its defaults finished every run, with a peak of 7.7 GiB and without spilling to disk.

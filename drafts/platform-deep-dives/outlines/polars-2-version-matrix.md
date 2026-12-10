@@ -97,9 +97,7 @@ follow-up post will cover it. Say plainly that 2.2.0 was not measured.
    streaming, 2.0 default, 2.1 default. Then three short paragraphs: default
    settings (48% to 52% on SSB and ClickBench), already on streaming (12% to
    26%), staying in memory (no gain). Then the Results Explorer version charts
-   for SSB, ClickBench and TPC-H. Each chart paragraph carries
-   `<!-- recapture from deployed Explorer -->` until the charts are recaptured
-   from the deployed Explorer. Say which charts use geometric mean query time
+   for SSB, ClickBench and TPC-H. The charts are recaptures from the deployed Explorer inputs. Say which charts use geometric mean query time
    (SSB, ClickBench) and which the power score (TPC-H), that the table uses
    totals, and which chart points are two-run medians (SSB 1.35.2 default,
    SSB 2.0.0 in-memory, TPC-H 1.44.2 default). TPC-DS has no chart.
@@ -126,6 +124,5 @@ follow-up post will cover it. Say plainly that 2.2.0 was not measured.
    post covers it.
 2. Check the state of Polars issues #30608 and #30981.
 3. Re-check the reproduce command against the pinned BenchBox release.
-4. Recapture the three charts from the deployed Explorer, remove the
-   recapture comments, and restore "published" in the research note with the
-   result ids.
+4. After the next site deploy, check that the Explorer shows the four published
+   TPC-DS runs and that the post's TPC-DS row still matches it.
