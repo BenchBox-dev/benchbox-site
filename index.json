@@ -650,15 +650,10 @@
       "title": "Owner editorial check of the multi-warehouse post before publication"
     },
     "next-adopt-result-schema-2-12-20261211": {
-      "claim": {
-        "expires_at": "2026-12-12T21:02:50Z",
-        "generation": "39b485949032497fa86364e10f0fe980",
-        "renewals": 0,
-        "worker": "mcp:omp-coding-agent:joe@joe-mac-mini.local:309e613182a7fb5c1bc35185"
-      },
+      "claim": null,
       "needs": [],
       "priority": "high",
-      "status": "active",
+      "status": "done",
       "title": "next: adopt result schema 2.12 in the public contracts and local preview fixture"
     },
     "next-branch-ci-and-alert": {
