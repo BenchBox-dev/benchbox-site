@@ -1,0 +1,19 @@
+{
+  "acceptance": [
+    "public-contracts.md on next states result schema 2.12 and docs:check passes in block mode against a current bundle.",
+    "A result-schema-2.12.json local preview fixture exists and the preview schema coverage tests pass.",
+    "The PR into next is green and squash-merged."
+  ],
+  "context": "Found on 2026-12-11 when PR #353 failed the docs contract check after core #4966 landed.",
+  "description": "## Problem\nCore BenchBox-dev/benchbox#4966 (d499cdda8d, 2026-12-11) made result schema 2.12 current: it adds an optional `platform` field to the TPC-DI ETL evidence block. The site's docs contract check now fails on `next` against the current core bundle: \"[public-contract-claims] reference/public-contracts.md: source-derived claim is missing or stale: Current result schema version: `2.12`\". Every PR into `next` fails `ci` until this is fixed (seen on #353).\n\n## Expected outcome\n`docs/reference/public-contracts.md` on `next` states result schema 2.12, and the local preview has a schema 2.12 producer fixture, following the 2.11 adoption in #331.\n\n## Decision gates\n- If the current core bundle's `doc-contracts.json` does not list 2.12, stop: the site change must wait for a core bundle that does.\n- If 2.12 needs Explorer behavior beyond accepting the version (for example showing `etl.platform`), file that as its own item; this item only adopts the version.\n\n## Verification rubric\n- `npm run docs:check -- --docs-mode block` passes against a freshly fetched bundle.\n- The local preview schema coverage tests pass, including the new 2.12 fixture.\n- `ci` is green on the PR into `next`.\n\n## Guardrails\n- Work in a worktree under `/Users/joe/Developer/worktrees/benchbox-site.wt-*`; Node only; commit as Joe Harris with no agent attribution.\n- This change exists only for `next` (the schema-list code lives there); PR into `next`, squash-merge when `ci` is green.\n- Copy the 2.11 fixture's shape; do not hand-edit other fixtures or the core bundle.",
+  "sessions": [
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:309e613182a7fb5c1bc35185",
+      "at": "2026-12-11T18:13:53Z",
+      "client": "omp-coding-agent",
+      "op": "create",
+      "op_id": "fa63a116e175772f093251cbc5d68158",
+      "session_id": "634580b997cd40a488fc62e7096d5d94"
+    }
+  ]
+}

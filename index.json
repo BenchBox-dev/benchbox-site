@@ -649,6 +649,13 @@
       "status": "open",
       "title": "Owner editorial check of the multi-warehouse post before publication"
     },
+    "next-adopt-result-schema-2-12-20261211": {
+      "claim": null,
+      "needs": [],
+      "priority": "high",
+      "status": "open",
+      "title": "next: adopt result schema 2.12 in the public contracts and local preview fixture"
+    },
     "next-branch-ci-and-alert": {
       "claim": null,
       "needs": [
