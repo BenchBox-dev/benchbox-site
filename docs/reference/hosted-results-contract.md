@@ -250,6 +250,25 @@ vocabulary (Section 2.4) are defined once in
 inventory, and explorer read model all import it rather than re-deriving the
 strings.
 
+#### Result origin
+
+Each result's detail page, run-receipt page and embed also shows an origin
+line. It is read from two fields of the published snapshot and nothing else:
+the result's recorded `producer` (read model 25 and later) and its trust label
+above. The first rule that applies wins:
+
+| Condition | Origin shown |
+|---|---|
+| `producer` absent, `not_recorded` or unrecognised (every earlier snapshot, and every bundle accepted before the field existed) | Origin not recorded |
+| `producer` is `ci` | Produced by CI |
+| `producer` is `manual` and the trust label is `community-submission` | Community submission |
+| `producer` is `manual` and the trust label is `vendor-supplied` | Vendor submission |
+| `producer` is `manual` and the trust label is `maintainer-run` | Submitted by maintainer |
+
+The origin is informational, has no list filter and never changes ranking. The
+site infers nothing for a bundle that records no producer, so a community or
+vendor bundle without one reads "Origin not recorded".
+
 ### 2.4 Funding Disclosure
 
 Independent of `result_source`, every result may declare how the run was funded.

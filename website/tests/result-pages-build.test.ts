@@ -80,7 +80,7 @@ describe.skipIf(site === undefined)("built result permalink pages", () => {
       expect(html, row.result_id).toContain('id="run-receipt"');
       expect(html, row.result_id).toContain(`rel="canonical" href="https://benchbox.dev/results/r/${row.result_id}"`);
       expect(html, row.result_id).toContain(`sha256:${sha}`);
-      for (const label of ["Benchmark", "Platform", "Platform version", "Scale factor", "Phase", "Run date", "Geomean query time", "Ranking status", "Ranking reason", "Trust label", "Tuning mode", "Execution mode", "Bundle JSON"]) {
+      for (const label of ["Benchmark", "Platform", "Platform version", "Scale factor", "Phase", "Run date", "Geomean query time", "Ranking status", "Ranking reason", "Origin", "Trust label", "Tuning mode", "Execution mode", "Bundle JSON"]) {
         expect(html, `${row.result_id} ${label}`).toContain(`<th scope="row">${label}</th>`);
       }
       expect(html, row.result_id).toContain("Cite as:");

@@ -32,6 +32,7 @@ function published(overrides: Partial<PublishedEmbedResult> = {}): PublishedEmbe
     scale: "SF 1",
     runDate: "2026-10-07",
     trust: "Maintainer run",
+    origin: "Submitted by maintainer",
     metric: { id: "display_geomean_ms", label: "Geomean query time", direction: "lower is better", text: "29.4 ms" },
     ranked: true,
     rankingNote: null,
@@ -73,6 +74,11 @@ describe("cited result", () => {
     const { container } = cited(resolvesTo(published()));
     await waitFor(() => expect(screen.getByRole("status").textContent).toContain("same value"));
     expect(container.querySelector("figure")!.textContent).toContain("29.4 ms");
+  });
+
+  it("shows the origin from the current snapshot", async () => {
+    const { container } = cited(resolvesTo(published({ origin: "Produced by CI" })));
+    await waitFor(() => expect(container.querySelector("[data-testid=embed-origin]")!.textContent).toBe("Produced by CI"));
   });
 
   it("keeps the cited value and reports a different current value instead of replacing it", async () => {
@@ -120,6 +126,15 @@ describe("current results", () => {
     expect(rows[1]!.textContent).toContain("Not ranked here.");
     expect(rows[2]!.textContent).toContain("Withdrawn");
     expect(rows[2]!.textContent).not.toContain("ms");
+  });
+
+  it("shows each row's origin", async () => {
+    const { container } = current(
+      ids,
+      resolvesTo(published(), published({ resultId: ids[1]!, origin: "Origin not recorded" }), withdrawn(ids[2]!)),
+    );
+    await waitFor(() => expect(container.querySelectorAll("[data-testid=embed-origin]")).toHaveLength(2));
+    expect([...container.querySelectorAll("[data-testid=embed-origin]")].map((node) => node.textContent)).toEqual(["Submitted by maintainer", "Origin not recorded"]);
   });
 
   it("reports that the snapshot could not be loaded instead of showing stale rows", async () => {

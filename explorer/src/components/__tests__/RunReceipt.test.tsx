@@ -968,3 +968,18 @@ describe("RunReceipt corpus outcome", () => {
     expect(within(receipt).queryByText("Ranked in")).toBeNull();
   });
 });
+
+describe("RunReceipt origin", () => {
+  it.each([
+    [undefined, "community-submission", "Origin not recorded"],
+    ["ci", "maintainer-run", "Produced by CI"],
+    ["manual", "community-submission", "Community submission"],
+    ["manual", "vendor-supplied", "Vendor submission"],
+    ["manual", "maintainer-run", "Submitted by maintainer"],
+  ])("shows the origin for producer %s and trust label %s", (producer, trustLabel, expected) => {
+    render(<RunReceipt detail={makeDetail({ producer, trust_label: trustLabel })} shortId="abc12345" isRankingEligible={true} />);
+    const receipt = screen.getByRole("region", { name: "Run receipt" });
+    expect(within(receipt).getByText("Origin")).toBeTruthy();
+    expect(within(receipt).getByText(expected)).toBeTruthy();
+  });
+});

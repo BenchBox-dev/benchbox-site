@@ -8,10 +8,11 @@ import {
   primaryMetricLabel,
   type PrimaryMetric,
 } from "@/lib/displayEligibility";
-import { detailResultFromWideRow, getPrimaryMetricForBenchmark, getResultDetailMetrics, type ResultDetailMetricsRow } from "@/lib/duckdbQueries";
+import { detailResultFromWideRow, getPrimaryMetricForBenchmark, getResultDetailMetrics, getResultProducer, type ResultDetailMetricsRow } from "@/lib/duckdbQueries";
 import { loadCorpusLabels } from "@/lib/corpusLabelQueries";
 import { corpusLabelTexts, type CorpusLabels } from "@/lib/corpusLabels";
 import { formatScaleFactor } from "@/lib/metricFormatters";
+import { originLabel } from "@/lib/resultOrigin";
 import { resultDetailHref } from "@/lib/resultLinks";
 import { formatRunDate } from "@/lib/runAge";
 import { humanizeBenchmark } from "@/utils";
@@ -31,6 +32,7 @@ export interface PublishedEmbedResult {
   scale: string;
   runDate: string;
   trust: string;
+  origin: string;
   metric: EmbedMetric;
   ranked: boolean;
   rankingNote: string | null;
@@ -59,6 +61,7 @@ export function presentEmbedResult(
   row: ResultDetailMetricsRow | null,
   primaryMetric: PrimaryMetric,
   corpusLabels?: CorpusLabels,
+  producer?: string | null,
 ): EmbedResult {
   if (row === null) return { state: "withdrawn", resultId, cause: "absent" };
   if (!isPublishedVisibility(row.visibility)) return { state: "withdrawn", resultId, cause: "not-public" };
@@ -73,6 +76,7 @@ export function presentEmbedResult(
     scale: formatScaleFactor(detail.scale_factor),
     runDate: formatRunDate(detail.run_date),
     trust: formatTrustLabel(detail.trust_label),
+    origin: originLabel(producer, detail.trust_label),
     metric: {
       id: primaryMetric,
       label: primaryMetricLabel(primaryMetric),
@@ -92,7 +96,7 @@ export async function loadEmbedResult(resultId: string): Promise<EmbedResult> {
   if (row === null) return presentEmbedResult(resultId, null, "display_geomean_ms");
   const primaryMetric = await getPrimaryMetricForBenchmark(row.benchmark, canonicalPhase(row.test_type));
   const labels = (await loadCorpusLabels()).get(resultId);
-  return presentEmbedResult(resultId, row, primaryMetric, labels);
+  return presentEmbedResult(resultId, row, primaryMetric, labels, await getResultProducer(resultId));
 }
 
 export async function loadEmbedResults(resultIds: readonly string[]): Promise<EmbedResult[]> {
