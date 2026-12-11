@@ -48,7 +48,7 @@ The `make` target rolls up an entire sweep results directory. The direct module 
 
 - `clean` — `benchbox.validation.bundle` produced 0 errors and 0 warnings.
 - `warning_only` — 0 errors, ≥1 warning. Submittable, but worth a glance.
-- `error` — ≥1 error. Bundle would be rejected by published-results CI.
+- `error` — ≥1 error. Bundle would be rejected by submission CI.
 - `refused-by-cli` — `benchbox submit` refuses the bundle on its
   TPC-DS compliance guardrail
   (`benchmark.compliance_class` in `unofficial_subscale` /
