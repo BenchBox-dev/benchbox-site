@@ -409,10 +409,15 @@
       "title": "Audit docs on main for statements about unreleased core and move them to next"
     },
     "automate-release-docs-pull-request": {
-      "claim": null,
+      "claim": {
+        "expires_at": "2026-12-12T17:53:36Z",
+        "generation": "1766a275f6f147689590c78934d130a9",
+        "renewals": 0,
+        "worker": "mcp:omp-coding-agent:joe@joe-mac-mini.local:5357c5b29abc425fa89bb88b"
+      },
       "needs": [],
       "priority": "medium-high",
-      "status": "open",
+      "status": "active",
       "title": "Turn a core release into a ready docs release pull request without waiting for a person to notice"
     },
     "blog-draft-byte-sha-of-snapshot-stale-20261029": {
