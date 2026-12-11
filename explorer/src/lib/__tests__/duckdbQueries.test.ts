@@ -1195,6 +1195,12 @@ describe("duckdbQueries - resource settings", () => {
     expect(await getResultResourceSettings("r1")).toEqual({});
   });
 
+  it("returns no settings, and is not retried as a cold read, when a warm snapshot has no row for the result", async () => {
+    mockedQueryRows.mockResolvedValueOnce([{ result_id: null, thread_limit: null, memory_limit: null }]);
+    expect(await getResultResourceSettings("r1")).toEqual({});
+    expect(mockedQueryRows.mock.calls[0]![0]).toMatch(/LEFT JOIN[\s\S]*total_count > 0/);
+  });
+
   it("returns no settings from a snapshot older than read model 24", async () => {
     mockedQueryRows.mockRejectedValueOnce(
       new Error("Catalog Error: Table with name result_resource_settings does not exist!"),
