@@ -1152,16 +1152,41 @@ export async function getResultResourceSettings(resultId: string): Promise<Resou
   }
 }
 
+function isMissingResultProducerTableError(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error);
+  return /Catalog Error/i.test(message) && message.includes("result_producer");
+}
+
+export async function getResultProducer(resultId: string): Promise<string | null> {
+  try {
+    const rows = await queryRows<{ producer: unknown }>(
+      `WITH results_count AS (
+         SELECT count(*)::INTEGER AS total_count FROM bench.results
+       )
+       SELECT recorded.producer
+       FROM results_count
+       LEFT JOIN (SELECT producer FROM bench.result_producer WHERE result_id = ?) AS recorded ON TRUE
+       WHERE results_count.total_count > 0`,
+      [resultId],
+    );
+    return textOrNull(rows[0]?.producer);
+  } catch (error) {
+    if (isMissingResultProducerTableError(error)) return null;
+    throw error;
+  }
+}
+
 export async function getDetailResult(resultId: string): Promise<DetailResult | null> {
-  const [wide, timingRows, executionRows, supplement, resourceSettings] = await Promise.all([
+  const [wide, timingRows, executionRows, supplement, resourceSettings, producer] = await Promise.all([
     getResultDetailMetrics(resultId),
     getQueryDisplayTimings(resultId),
     getQueryExecutions(resultId),
     getResultSupplement(resultId),
     getResultResourceSettings(resultId),
+    getResultProducer(resultId),
   ]);
   if (!wide) return null;
-  return { ...detailResultFromWideRow(wide, executionRows, timingRows, supplement), resource_settings: resourceSettings };
+  return { ...detailResultFromWideRow(wide, executionRows, timingRows, supplement), resource_settings: resourceSettings, producer };
 }
 
 function streamCountClause(column: string, streamCount: number | null): { sql: string; params: number[] } {

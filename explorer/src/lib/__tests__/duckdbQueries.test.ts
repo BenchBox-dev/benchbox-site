@@ -9,6 +9,7 @@ import {
   clearDuckdbQueryCachesForTests,
   listResults,
   getResultDetailMetrics,
+  getResultProducer,
   getResultResourceSettings,
   getQueryDisplayTimings,
   getQueryExecutions,
@@ -352,14 +353,21 @@ describe("duckdbQueries - SQL targets and parameters", () => {
       resultId: string,
       wideRow: ResultDetailMetricsRow,
       translatorRows: Record<string, unknown>[] = [],
+      producer: string | null = null,
     ) {
       mockedQueryRows.mockResolvedValueOnce([wideRow]);
       mockedQueryRows.mockResolvedValueOnce([]);
       mockedQueryRows.mockResolvedValueOnce([]);
       mockedQueryRows.mockResolvedValueOnce(translatorRows);
       mockedQueryRows.mockResolvedValueOnce([]);
+      mockedQueryRows.mockResolvedValueOnce([{ producer }]);
       return getDetailResult(resultId);
     }
+
+    it("carries the recorded producer onto the detail result", async () => {
+      const detail = await fetchDetail("produced", makeWideRow({ result_id: "produced" }), [], "ci");
+      expect(detail?.producer).toBe("ci");
+    });
 
     it("carries CPU identity from the wide row through to the environment", async () => {
       const detail = await fetchDetail(
@@ -1177,5 +1185,29 @@ describe("duckdbQueries - resource settings", () => {
   it("does not hide other query failures", async () => {
     mockedQueryRows.mockRejectedValueOnce(new Error("IO Error: disk"));
     await expect(getResultResourceSettings("r1")).rejects.toThrow("IO Error");
+  });
+});
+
+describe("duckdbQueries - result producer", () => {
+  it("returns the recorded producer", async () => {
+    mockedQueryRows.mockResolvedValueOnce([{ producer: "ci" }]);
+    expect(await getResultProducer("r1")).toBe("ci");
+    expect(mockedQueryRows.mock.calls[0]![0]).toContain("bench.result_producer");
+  });
+
+  it("returns no producer when a warm snapshot has no row for the result", async () => {
+    mockedQueryRows.mockResolvedValueOnce([{ producer: null }]);
+    expect(await getResultProducer("r1")).toBeNull();
+    expect(mockedQueryRows.mock.calls[0]![0]).toMatch(/LEFT JOIN[\s\S]*total_count > 0/);
+  });
+
+  it("returns no producer from a snapshot older than read model 25", async () => {
+    mockedQueryRows.mockRejectedValueOnce(new Error("Catalog Error: Table with name result_producer does not exist!"));
+    expect(await getResultProducer("r1")).toBeNull();
+  });
+
+  it("does not hide other query failures", async () => {
+    mockedQueryRows.mockRejectedValueOnce(new Error("IO Error: disk"));
+    await expect(getResultProducer("r1")).rejects.toThrow("IO Error");
   });
 });
