@@ -14,6 +14,8 @@ posts and their images live in `blog/`.
 | `building-benchbox/research/tpch-benchbox-measurements-2026-03-02.json` | keep | Measurement data behind the DuckDB TPC-H extension comparison post; `tpch-extension-vs-benchbox-implementation.md` cites it. |
 | `building-benchbox/research/tpch-extension-vs-benchbox-measurements-2026-03-02.json` | keep | Measurement data behind the same post; the validation note cites it. |
 | `charts/charts.json`, `charts/data/*.json` | keep | Chart definitions and inputs for `scripts/render-blog-charts.mjs`, moved from core's chart scripts. |
+| `platform-deep-dives/images/polars_2_{ssb,clickbench,tpch}_sf10_version_chart.png` | keep | Results Explorer version charts of the published Polars runs at scale factor 10, captured with `explorer/e2e/captures/version-chart.spec.ts` for the Polars 2.x draft, which links to them. |
+| `platform-deep-dives/images/polars_2_{ssb,clickbench,tpch}_sf10_version_chart.png` (recapture) | keep | Exact 2240x1120 recaptures of the Results Explorer routes `/results/p/polars/?version_cohort=ssb%2Fsf10%2Fpower`, `...clickbench%2Fsf10%2Fpower%2Fq43-limit-10-offset-1000` and `...tpch%2Fsf10%2Fpower`, made with `explorer/e2e/captures/version-chart.spec.ts` against the certified site-inputs bundle from core run 48448458268, which carries the same 602 results that benchbox.dev serves. The SSB capture used a copy of the spec without its class-labels assertion, because SSB has no class labels and the spec wrongly requires one. |
 
 ## Not carried over
 
