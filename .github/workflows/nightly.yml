@@ -193,7 +193,10 @@ jobs:
         run: |
           set -euo pipefail
           NUMBER="$(gh issue list --repo "$REPO" --label docs-release-pending --state open --json number --jq '.[0].number // empty')"
-          BODY="$(printf 'Core has published a release that the documentation does not yet describe.\n\nRun `npm run docs:pin -- <tag>` on `next` by pull request, then open the `next` into `main` pull request.\n\nRun: %s\n\n```\n' "$RUN_URL"; cat pending.txt; printf '```\n')"
+          RELEASE="$(sed -n 's/^docs:pin: newest release is \(v[0-9]*\.[0-9]*\.[0-9]*\),.*/\1/p' pending.txt)"
+          git fetch --quiet --depth=1 origin todo-state
+          GATED="$(node scripts/release-gated-items.mjs FETCH_HEAD "$RELEASE" "$REPO")"
+          BODY="$(printf 'Core has published a release that the documentation does not yet describe.\n\nRun `npm run docs:pin -- <tag>` on `next` by pull request, then open the `next` into `main` pull request.\n\n%s\n\nRun: %s\n\n```\n' "$GATED" "$RUN_URL"; cat pending.txt; printf '```\n')"
           if [ -n "$NUMBER" ]; then
             gh issue comment "$NUMBER" --repo "$REPO" --body "$BODY"
           else
