@@ -443,6 +443,13 @@
       "status": "done",
       "title": "Tighten or document what the deploy's canonical snapshot digest ignores"
     },
+    "clickhouse-tuning-modifications-page-20261211": {
+      "claim": null,
+      "needs": [],
+      "priority": "high",
+      "status": "open",
+      "title": "Document known ClickHouse setting modifications and the queries they help"
+    },
     "contributor-docs-corpus-target-develop-20261208": {
       "claim": null,
       "needs": [],
