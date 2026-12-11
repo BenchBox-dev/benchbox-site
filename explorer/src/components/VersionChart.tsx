@@ -122,6 +122,7 @@ export function VersionChart({ title, subtitle, labels, metric, medians }: Props
     <div ref={containerRef} class="w-full">
       <figure
         data-testid="version-chart"
+        data-label-count={labels.length}
         class="m-0 overflow-hidden rounded-md border border-[var(--bb-data-border)] bg-[var(--bb-surface-data)]"
         style={{ width: `${width}px`, height: `${height}px` }}
       >

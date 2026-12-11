@@ -543,12 +543,12 @@ fail-closed floor until that mode is on and the inventory supports it.
 The package phase reads `package.submit_terminal_state` from YAML. The
 four values are:
 
-- `local-stage` — `benchbox submit --output <dir>`; no upstream action
+- `local-stage` — `benchbox publish run <result> --target <dir>`; no upstream action
 - `cloud-uploaded` — `benchbox submit --service <url>`; requires `package.service`
-- `draft-pr` — open PR vs `published-results`, no auto-merge
-- `merged-to-published-results` — open PR vs `published-results`, auto-merge
+- `draft-pr` — stages the bundle locally like `local-stage`; opening the PR against `develop` is a manual step
+- `merged-to-develop` — stages the bundle locally like `local-stage`; opening and merging the PR against `develop` is a manual step
 
-PR-opening modes delegate to the existing `published-results` flow.
+Both PR modes print a warning that PR opening is not automated yet.
 
 ## Cross-scale coverage assertion (opt-in)
 

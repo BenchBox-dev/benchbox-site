@@ -172,15 +172,15 @@ When your PR is opened, the **Validate Submission** workflow runs automatically.
 - **Sanity checks** - no all-zero timings, no negative durations, valid platform/benchmark names
 - **Cache evidence** - a recorded session cache-control receipt must confirm the cache is disabled; on Snowflake/Redshift a bundle declaring an enabled result cache without a disabling receipt is refused; all-SUCCESS runs with zero rows everywhere are flagged
 - **Timing plausibility (warnings only)** - `timing-plateau` (implausibly tight per-query band), `small-scale-floor` (tiny data answered slowly), `scale-invariant` (timings flat across a 10x scale span), and informational `floor-outlier` (fastest query far above the peer median). Warnings never fail validation; sub-millisecond rows are timer noise and excluded from the evidence
-- **Scale gate** - TPC-H and TPC-DS results below scale factor 1, and gateway-routed runs, are refused; power-only, throughput-only, partial, full specification and non-standard-scale results are accepted, as are other benchmarks. The gate reads the facts in the bundle, not the stored `benchmark.compliance_class`, which is information only. Maintainers validating their own corpus bundles can opt in to one exemption with `scripts/validate_submission.py --trust-internal-source` (library: `validate_bundles(..., trust_internal_source=True)`): a bundle whose own manifest sidecar names it in `bundle_file` and carries `result_source: internal` may then be a subscale or gateway-routed run. The flag is off by default and the submission CI never passes it, so a community PR cannot self-declare its way past the rule; bundles with no sidecar, or with `community` or `vendor` as the source, stay refused even with the flag, and the trusted-mirror lane still skips the rule. The derived class is not a TPC audit, certification or compliance claim. TPC-derived results are labelled "Derived from <benchmark>" and do not comply with the TPC specification
+- **Scale gate** - TPC-H and TPC-DS results below scale factor 1, and gateway-routed runs, are refused; power-only, throughput-only, partial, full specification and non-standard-scale results are accepted, as are other benchmarks. The gate reads the facts in the bundle, not the stored `benchmark.compliance_class`, which is information only. Maintainers validating their own corpus bundles can opt in to one exemption with `scripts/validate_submission.py --trust-internal-source` (library: `validate_bundles(..., trust_internal_source=True)`): a bundle whose own manifest sidecar names it in `bundle_file` and carries `result_source: internal` may then be a subscale or gateway-routed run. The flag is off by default and the submission CI never passes it, so a community PR cannot self-declare its way past the rule; bundles with no sidecar, or with `community` or `vendor` as the source, stay refused even with the flag. The derived class is not a TPC audit, certification or compliance claim. TPC-derived results are labelled "Derived from <benchmark>" and do not comply with the TPC specification
 - **Query-set coverage** - the normalized query IDs must cover the benchmark's canonical query set (e.g. TPC-H Q1–Q22 in any Q-prefixed, bare, or padded spelling); the benchmark id is matched case-insensitively
 - **Cost provenance** - direct cost totals require `normalized_cost` provenance; totals alongside `cost_status: unavailable` are refused
 - **Metadata extraction** - a summary comment is posted on the PR showing what the submission adds
 
 Community submissions must include a manifest, execute at least one query, and
 report `summary.validation=passed` with no failed measurement evidence.
-Truthful partial results are accepted only from the trusted maintainer mirror
-path and remain excluded from rankings.
+Truthful partial results from maintainer runs can reach the corpus only through
+a maintainer pull request to `develop`, and remain excluded from rankings.
 
 `passed` checks row counts only for TPC-H, TPC-DS and SSB. For every other benchmark it means the data loaded and the queries ran without error; no answers are checked ([What PASSED means for each benchmark](concepts/benchmark-methodology.md#what-passed-means-for-each-benchmark)).
 
@@ -197,7 +197,7 @@ authorizes. Approval is required on every PR that adds or touches a
 covered bundle, including PRs that reuse an unchanged override.
 Overrides never substitute for the `unofficial-research`
 compliance label and vice versa. Expired or malformed artifacts fail
-validation; the mirror lane renders overrides advisory.
+validation.
 
 Submissions are **data-only**: a pull request from a fork may change only
 files under `results-data/bundles/` and `results-data/corpus-inventory.json`,
