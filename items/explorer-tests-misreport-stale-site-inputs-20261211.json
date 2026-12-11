@@ -1,0 +1,18 @@
+{
+  "acceptance": [
+    "A stale local bundle makes the Explorer unit tests stop at startup with a message that names the bundle's core commit and says to run npm run bundle:fetch.",
+    "A current bundle runs the suite unchanged; site ci is green on the PR, which merges to main and then next."
+  ],
+  "context": "Seen on 2026-12-11 while verifying the main-into-next merge (benchbox-site #348).",
+  "description": "## Problem\nOn 2026-12-11, with the primary clone's `.site-inputs` bundle older than current core, `npx vitest run src/pages/__tests__/TpcDiResultDetail.test.tsx` failed 4 tests with \"Schema 2.10 is not supported. Local preview accepts BenchBox result schemas 2.0, 2.1, 2.2, and 2.3.\" The same tests pass in CI, which fetches a current bundle. The Vite config reads the supported schema list from the bundle (`readResultSchemaVersions` via `siteInputsPath`), so a stale bundle surfaces as a product-looking schema refusal, not as \"your bundle is out of date\". A missing bundle already fails fast with a clear \"Run npm run bundle:fetch\" message; a stale one does not.\n\n## Expected outcome\nWhen the local bundle is older than the tests need, the test run stops at startup with a message naming the bundle's core commit, the schema the tests need, and the fix (`npm run bundle:fetch`).\n\n## Decision gates\n- Pick the freshness signal from what the bundle already records (its core SHA or schema list). If no existing field can decide staleness, stop and propose the field in the site PR body; do not invent a new bundle contract without a matching core change.\n- Do not make tests silently skip on a stale bundle; failing clearly is the goal.\n\n## Verification rubric\n- With a bundle whose schema list lacks a version the fixtures use, `npm test` in `explorer/` fails at startup with the new message; with a current bundle, the suite runs as before.\n- `npm run check`, `npm run lint:docs` and `npm run test:docs-contracts` pass; site `ci` is green.\n\n## Guardrails\n- Work in a worktree under `/Users/joe/Developer/worktrees/benchbox-site.wt-*`; Node only. Commit as Joe Harris with no agent attribution.\n- Land with a PR to main, squash-merge when `ci` is green, then merge main into next with a merge commit.\n- Do not change the bundle format produced by core `scripts/site_inputs.py` in this item.",
+  "sessions": [
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:309e613182a7fb5c1bc35185",
+      "at": "2026-12-11T14:03:46Z",
+      "client": "omp-coding-agent",
+      "op": "create",
+      "op_id": "a7734c4cd823ea480be8d0db2d59ec26",
+      "session_id": "634580b997cd40a488fc62e7096d5d94"
+    }
+  ]
+}

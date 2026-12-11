@@ -614,6 +614,13 @@
       "status": "dropped",
       "title": "Keep native TPC Parquet comparisons separate in the Results Explorer"
     },
+    "explorer-tests-misreport-stale-site-inputs-20261211": {
+      "claim": null,
+      "needs": [],
+      "priority": "low",
+      "status": "open",
+      "title": "Explorer unit tests fail with a misleading schema error when the local .site-inputs bundle is out of date"
+    },
     "first-default-docs-pin-run": {
       "claim": null,
       "needs": [],
