@@ -98,9 +98,15 @@ The first command runs TPC-H in ClickHouse local mode. The second runs it with a
 - `--platform-option password=PASS` - Password for server authentication
 - `--platform-option secure=true` - Use TLS connection
 
-`--platform-option max_threads=N`, `max_memory_usage=X` and
-`max_execution_time=S` set the session caps in both modes. See
-[ClickHouse Settings and Tuning](clickhouse-tuning.md) for the settings
+The platform options `max_threads`, `max_memory_usage` and
+`max_execution_time` set the session caps in both modes:
+
+```bash
+benchbox run --platform clickhouse-local --benchmark tpch \
+  --platform-option max_threads=4
+```
+
+See [ClickHouse Settings and Tuning](clickhouse-tuning.md) for the settings
 BenchBox applies and the ones you can apply yourself.
 
 ## Performance Characteristics
