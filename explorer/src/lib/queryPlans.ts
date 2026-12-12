@@ -180,28 +180,24 @@ function textualPlan(plan: unknown, planRecord: JsonObject | null): { text: stri
 const QUALIFIED_KEY = /^(.+?)#(\d+)(?::(.*))?$/;
 const ITERATION_SUFFIX = /^(.*):i([1-9]\d*)$/;
 
-function labeledPhase(qualifier: string | undefined, iteration: string | null, hasSecondPowerRun: boolean): string | undefined {
-  if (qualifier === undefined) return undefined;
-  const variant = ITERATION_SUFFIX.exec(qualifier);
-  const exactIteration = variant?.[2] === iteration;
-  const phase = exactIteration ? variant?.[1] : qualifier;
-  const run =
-    phase === "power:2"
-      ? "power run 2"
-      : phase === "power" && (hasSecondPowerRun || exactIteration)
-        ? "power run 1"
-        : phase;
-  return exactIteration ? `${run} · iteration ${iteration}` : run;
+function keyWithoutIteration(id: string, iteration: string | null): string {
+  const variant = ITERATION_SUFFIX.exec(id);
+  return variant && variant[2] === iteration ? variant[1]! : id;
 }
 
 function planLabel(plan: CapturedQueryPlan, secondPowerRuns: ReadonlySet<string>): string {
   const { id, queryId, iteration } = plan;
-  const qualified = QUALIFIED_KEY.exec(id);
-  if (!qualified) return id === queryId ? id : `${queryId} (${id})`;
-  const [, base, stream, qualifier] = qualified;
-  const phase = labeledPhase(qualifier, iteration, secondPowerRuns.has(`${base}#${stream}`));
-  const label = [base, `stream ${stream}`, phase].filter((part) => part).join(" · ");
-  return normalizeQueryIdForMatch(base!) === normalizeQueryIdForMatch(queryId) ? label : `${queryId} (${label})`;
+  const key = keyWithoutIteration(id, iteration);
+  const qualified = QUALIFIED_KEY.exec(key);
+  if (!qualified && key === id) return id === queryId ? id : `${queryId} (${id})`;
+  const [, base = key, stream, qualifier] = qualified ?? [];
+  let phase = qualifier;
+  if (qualifier === "power:2") phase = "power run 2";
+  if (qualifier === "power" && secondPowerRuns.has(`${base}#${stream}`)) phase = "power run 1";
+  const label = [base, stream === undefined ? null : `stream ${stream}`, phase, key === id ? null : `iteration ${iteration}`]
+    .filter((part) => part)
+    .join(" · ");
+  return normalizeQueryIdForMatch(base) === normalizeQueryIdForMatch(queryId) ? label : `${queryId} (${label})`;
 }
 
 function parseVariants(value: unknown): PlanVariant[] {
@@ -222,7 +218,8 @@ function parseEntry(id: string, value: unknown): CapturedQueryPlan | null {
   const text = textualPlan(plan, planRecord);
   if (!root && text.text === null) return null;
 
-  const queryId = displayValue(planRecord?.query_id) ?? displayValue(entry?.query_id) ?? id;
+  const iteration = displayValue(entry?.iteration);
+  const queryId = displayValue(planRecord?.query_id) ?? displayValue(entry?.query_id) ?? keyWithoutIteration(id, iteration);
   return {
     id,
     label: id,
@@ -231,7 +228,7 @@ function parseEntry(id: string, value: unknown): CapturedQueryPlan | null {
     estimatedCost: displayValue(planRecord?.estimated_cost),
     estimatedRows: displayValue(planRecord?.estimated_rows),
     fingerprint: displayValue(planRecord?.plan_fingerprint) ?? displayValue(entry?.fingerprint),
-    iteration: displayValue(entry?.iteration),
+    iteration,
     runType: displayValue(entry?.run_type),
     variants: entry?.fingerprint_varied === true ? parseVariants(entry.fingerprint_variants) : [],
     root,
@@ -302,9 +299,8 @@ export function parseQueryPlanDocument(payload: unknown): QueryPlanDocument {
     .filter((plan): plan is CapturedQueryPlan => plan !== null);
   const secondPowerRuns = new Set<string>();
   for (const { id, iteration } of plans) {
-    const variant = ITERATION_SUFFIX.exec(id);
-    const key = variant?.[2] === iteration ? variant[1]! : id;
-    if (key.endsWith(":power:2") && QUALIFIED_KEY.test(key)) secondPowerRuns.add(key.slice(0, -":power:2".length));
+    const qualified = QUALIFIED_KEY.exec(keyWithoutIteration(id, iteration));
+    if (qualified?.[3] === "power:2") secondPowerRuns.add(`${qualified[1]}#${qualified[2]}`);
   }
   for (const plan of plans) plan.label = planLabel(plan, secondPowerRuns);
   const captureFailures = document.capture_failures;

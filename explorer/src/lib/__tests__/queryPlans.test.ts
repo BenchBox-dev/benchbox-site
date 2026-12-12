@@ -174,6 +174,25 @@ describe("plans companions written by core", () => {
     ]);
   });
 
+  it("labels captures with omitted phases or streams without implying a second power run", () => {
+    const entry = { plan: "SCAN lineitem", run_type: "measurement", iteration: 1 };
+    const parsed = parseQueryPlanDocument({
+      queries: {
+        "Q8#0:power:i1": entry,
+        "Q8#0::i1": entry,
+        "Q8#0:i1": entry,
+        "Q8:i1": entry,
+      },
+    });
+
+    expect(plansForQuery(parsed.plans, "8").map((plan) => plan.label)).toEqual([
+      "Q8 · stream 0 · power · iteration 1",
+      "Q8 · stream 0 · iteration 1",
+      "Q8 · stream 0 · iteration 1",
+      "Q8 · iteration 1",
+    ]);
+  });
+
   it("reads the plan text of a Polars run and not the serialized plan object", () => {
     const parsed = parseQueryPlanDocument(polarsText);
 
