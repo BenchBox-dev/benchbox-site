@@ -401,7 +401,7 @@ describe("CapturedPlanViewer with plans companions written by core", () => {
 
     const warning = await screen.findByRole("region", { name: "Plan stability" });
     expect(warning).toHaveTextContent("The plan changed between executions: 2 different plans were captured");
-    expect(warning).toHaveTextContent("The plan shown is the last one captured.");
+    expect(screen.queryByRole("combobox")).toBeNull();
     const items = within(within(warning).getByRole("list")).getAllByRole("listitem");
     expect(items.map((item) => item.textContent)).toEqual([
       "a1f0c3d2".repeat(8) + " (measurement iteration 1)",
@@ -424,6 +424,39 @@ describe("CapturedPlanViewer with plans companions written by core", () => {
 
     expect(await screen.findByText("<img src=x onerror=alert(1)>", { exact: false })).toBeTruthy();
     expect(container.querySelector("img")).toBeNull();
+  });
+});
+
+describe("CapturedPlanViewer run and iteration selection", () => {
+  it("selects distinct measured plans without expanding identical compact captures", async () => {
+    const earlier = fingerprintVaried.queries["Q1#0:power"];
+    const later = duckdbMultiStream.queries["Q1#0:power"];
+    stubSidecar({
+      ...duckdbMultiStream,
+      queries: {
+        "Q1#0:power": later,
+        "Q1#0:power:i1": { ...earlier, iteration: 1 },
+        "Q1#0:power:2": later,
+        "Q1#1:throughput": duckdbMultiStream.queries["Q1#1:throughput"],
+      },
+    });
+    render(<CapturedPlanViewer plansUrl="/results/r1.plans.json" queryId="1" />);
+    fireEvent.click(screen.getByRole("button", { name: "View query plans" }));
+
+    const selector = await screen.findByRole("combobox", { name: "Captured plan" });
+    expect(within(selector).getAllByRole("option").map((option) => option.textContent)).toEqual([
+      "Q1 · stream 0 · power run 1",
+      "Q1 · stream 0 · power run 1 · iteration 1",
+      "Q1 · stream 0 · power run 2",
+      "Q1 · stream 1 · throughput",
+    ]);
+    fireEvent.change(selector, { target: { value: "Q1#0:power:i1" } });
+    expect(screen.getByText(`Plan fingerprint: ${earlier.fingerprint}`)).toBeTruthy();
+    expect(screen.getByText("Captured from: measurement iteration 1")).toBeTruthy();
+    fireEvent.change(selector, { target: { value: "Q1#0:power:2" } });
+    expect(screen.getByText(`Plan fingerprint: ${later.fingerprint}`)).toBeTruthy();
+    expect(screen.getByText("Captured from: measurement iteration 3")).toBeTruthy();
+    expect(screen.queryByText(`Plan fingerprint: ${earlier.fingerprint}`)).toBeNull();
   });
 });
 
