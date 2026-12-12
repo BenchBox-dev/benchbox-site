@@ -52,7 +52,7 @@ rows, so wider embeddings mean fewer vectors per scale factor. `vector_queries` 
 |        768 |              1,666 |            16,666 |         166,666 |
 |      1,536 |                833 |             8,333 |          83,333 |
 
-The default of 128 dimensions gives the same data as earlier releases. In earlier releases the table held 1,000,000 vectors per scale factor at every dimension count, so a non-default `dimensions` value now produces more vectors (below 128) or fewer vectors (above 128) per scale factor, and data cached by an earlier release with non-default dimensions is regenerated. Dimensions from 1 to 1,048,576 are supported on the native generator.
+The default of 128 dimensions gives the same data as earlier releases. In earlier releases the table held 1,000,000 vectors per scale factor at every dimension count, so a non-default `dimensions` value now produces more vectors (below 128) or fewer vectors (above 128) per scale factor, and data cached by an earlier release with non-default dimensions is regenerated. Dimensions up to 65,536 use the native generator; widths above 65,536 currently use the legacy generator, which is much slower.
 
 ## Usage
 
@@ -72,7 +72,7 @@ The first command uses the defaults: 128-dimensional vectors at SF=1 (1M vectors
 
 | Option       | Default | Description                    |
 | ------------ | ------: | ------------------------------ |
-| `dimensions` |     128 | Embedding vector dimensionality (1 to 1,048,576); sets the vector count per scale factor |
+| `dimensions` |     128 | Embedding vector dimensionality (1 to 1,048,576; widths above 65,536 currently use the legacy generator); sets the vector count per scale factor |
 
 ## Platform Support
 
