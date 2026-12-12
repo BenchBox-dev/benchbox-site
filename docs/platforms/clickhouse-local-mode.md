@@ -99,7 +99,9 @@ The first command runs TPC-H in ClickHouse local mode. The second runs it with a
 - `--platform-option secure=true` - Use TLS connection
 
 The platform options `max_threads`, `max_memory_usage` and
-`max_execution_time` set the session caps in both modes:
+`max_execution_time` configure the primary session in both modes. Local
+throughput streams use a separate memory limit of 3 GiB by default.
+For example, to set four threads:
 
 ```bash
 benchbox run --platform clickhouse-local --benchmark tpch \
