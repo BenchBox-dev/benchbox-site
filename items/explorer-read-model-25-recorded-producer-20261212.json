@@ -5,6 +5,7 @@
     "The recorded producer field from core #4970 is either shown or explicitly ignored, with the choice stated in the PR description",
     "The PR merges with ci green; afterwards a rerun of ci on an open next PR (for example #360) passes the Explorer steps"
   ],
+  "context": "2026-12-12 correction: the Explorer change this item asks for already exists. Site PR #352 (feat(explorer): accept read model 25 and show each result's origin) merged into main on 2026-12-11 as 2d3730ca0d, before this item was filed; origin/main has LATEST_READ_MODEL_VERSION = 25 and origin/next still has 24 (next is 2 commits behind main). The remaining work is only bringing main into next, which repository policy does after site-code merges to main. Proposed owner decision: drop this item as a duplicate of #352 and track the main-to-next merge instead; it is not dropped until the owner decides.",
   "description": "Core #5006 (4d779d7ad1, 2026-12-11) made read model 25 the default Explorer output; #4970 added each result's recorded producer in that model. The newest certified develop bundle (core 59a0822785) carries read_model_version 25, and explorer/scripts/explorer-build-contract.mjs accepts 17 through 24. Every pull request into next therefore fails 'lint, types, unit tests and build', 'Explorer browser suite', 'Site browser acceptance' and 'ci' with 'Explorer read-model version 17 through 24 expected, got 25' (seen on #359 run 48928180367 and #360 run 48936306422). Prior art: explorer-read-model-24-resource-settings-flag (done) added model 24 the same way.\n\nWork: raise LATEST_READ_MODEL_VERSION to 25, read the new producer field where core documents it, keep models 17 to 24 readable, and update fixtures and tests.\n\nDecision gate: if model 25 changes a field the Explorer renders (not only adds one), list each change and get the owner's decision on how the Explorer shows it before merging.\n\nGuardrails: change only the Explorer and its fixtures; no change to core or to the bundle verifier's accepted schemas; do not lower MINIMUM_READ_MODEL_VERSION; do not skip or mark advisory any failing check; identity Joe Harris, no agent attribution; merge to the branch the repository's release-pin rules require (main for site code, then merge main into next).",
   "links": [
     "explorer/scripts/explorer-build-contract.mjs",
@@ -18,6 +19,14 @@
       "client": "omp-coding-agent",
       "op": "create",
       "op_id": "ca667425b0966b5100b21f888656f7da",
+      "session_id": "567cf3d52e254a26962b2e3561766e22"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:506c8b28ba0dfadde482e8b4",
+      "at": "2026-12-12T12:39:02Z",
+      "client": "omp-coding-agent",
+      "op": "update",
+      "op_id": "3a649d7231b91404d9fb51298c15818e",
       "session_id": "567cf3d52e254a26962b2e3561766e22"
     }
   ]
