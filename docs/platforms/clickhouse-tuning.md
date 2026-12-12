@@ -59,7 +59,9 @@ benchbox run --platform clickhouse-server --benchmark tpch \
 ```
 
 Each local throughput stream opens a separate session. Its memory budget
-defaults to 3 GiB, replacing the primary session's memory limit. The stream
+defaults to 3 GiB or the primary session's limit, whichever is lower.
+A primary limit of zero means unlimited and leaves the 3 GiB default in place.
+An explicit `stream_max_memory_usage` takes precedence. The stream
 sets `max_bytes_before_external_group_by` and `max_bytes_before_external_sort`
 to half its budget unless you set those thresholds in `clickhouse_settings`.
 
