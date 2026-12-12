@@ -1,15 +1,10 @@
 {
   "acceptance": [
-    "The page lists every modification in the description with setting, value, queries helped, engine version, measured effect and how to apply it",
-    "Every number matches the core measurement item or a merged BenchBox PR, with its engine version",
-    "Always-set settings are documented with their reason, including the cache and correlated-subquery settings",
-    "The page is linked from the ClickHouse server, local and performance-tuning pages and builds without warnings",
-    "Gate: lands after the three core items merge, so documented option names match released behaviour; the PR merges through the site workflow"
-  ],
-  "acceptance_met": [
-    "The page lists every modification in the description with setting, value, queries helped, engine version, measured effect and how to apply it",
-    "Every number matches the core measurement item or a merged BenchBox PR, with its engine version",
-    "Always-set settings are documented with their reason, including the cache and correlated-subquery settings"
+    "Show strict exact allowlist, session and per-query examples, local 3 GiB stream overrides and spill defaults, primary snapshots and limited load coverage. Remove unknown opt-in and forced predicate setting.",
+    "Label timed vs fresh-client sweeps, version and scope; no guessed thread count, legacy replay promise or unmeasured speed claims. Provide usable inline or pinned-source example and all-query thread warning.",
+    "Explain retained correctness and cache controls, budgets, opt-in optimizer, and how to reproduce each measured change.",
+    "Server, local and performance links work. Run lint:docs, docs:check on certified develop inputs, build and inspect rendered page.",
+    "Verify actual core merge and CI on corrected PR head before squash-merging #360 into next; record SHA and check results."
   ],
   "context": "2026-12-12 status: page written on benchbox-site branch docs/clickhouse-tuning-page from next (commits f58e2c8c and ab093a07, local, not pushed), at docs/platforms/clickhouse-tuning.md, linked from clickhouse-server.md, clickhouse-local-mode.md, advanced/performance-tuning.md and nav.yml; npm run lint:docs passes. Numbers come from the 26.8.46.6 and chDB 4.5.0 measurements in core PR #5001, not the older 105 s and 34 s figures in this description, which no measurement item or merged PR supports. Grace-hash rows say 'Not measured' until clickhouse-legacy-join-settings-effect-26-8-20261212 (core tracker) lands. Gate: #4995, #4998 and #4999 merged; open the PR into next after core #5001 merges, then run docs:check and the site build.\n\n2026-12-12: the page's measured numbers (Q5 88.0 s, UAT wall times) were taken while the harness still set max_threads=8; core re-runs at true defaults are 48910171502, 48910175065 and 48910178393 on #5001's head. Update the page numbers from those runs before opening the PR. The branch docs/clickhouse-tuning-page is local only; push it when opening the PR into next.\n\n2026-12-12: all three core PRs and #5001 merged (#4995 2fb4174034, #4998 96ea961174, #4999 26b291d483, #5001 66fb8cce79), so option names match the code. PR https://github.com/BenchBox-dev/benchbox-site/pull/360 into next is open with the page and links. Checks run: npm run lint:docs passes; docs:check against the newest develop bundle (core 59a0822785) reports no violation on these pages; npm run convert renders the page. Site CI fails on every next PR because the Explorer does not accept read model 25 (tracked by explorer-read-model-25-recorded-producer-20261212, now a need of this item). Rerun ci on #360 after that lands, then squash-merge.\n\n2026-12-12: dropped the read-model-25 need as a duplicate of #352; the blocker is next lagging main, which a main-into-next merge PR fixes before #360 lands.",
   "decisions": [
@@ -23,7 +18,7 @@
       "text": "Owner 2026-12-11: add a ClickHouse tuning documentation page listing the known setting modifications and which queries they help. BenchBox core moves ClickHouse to vendor defaults, and the former overrides become opt-in via tuning configs and platform options. Keep the correlated-subquery and cache-hygiene settings and document them. Full decision list: release-v0-6-0-20261124 in BenchBox-dev/BenchBox."
     }
   ],
-  "description": "Owner request 2026-12-11: a ClickHouse tuning documentation page that lists the known setting modifications and which queries they help with.\n\nBenchBox core is moving ClickHouse to vendor defaults (core tracker items clickhouse-remove-speed-and-stale-overrides-20261211, clickhouse-tuning-config-settings-maps-20261211, clickhouse-session-caps-platform-options-20261211 in BenchBox-dev/BenchBox). Settings that BenchBox used to force become opt-in through tuning configs and platform options. This page tells users what each one does, which benchmark queries it helps, and the measured evidence.\n\nWrite a new page, for example docs/platforms/clickhouse-tuning.md, linked from docs/platforms/clickhouse-server.md, clickhouse-local-mode.md and docs/advanced/performance-tuning.md, covering:\n1. Policy: BenchBox runs ClickHouse at vendor defaults for the engine version in use; the harness deviates only for SQL correctness or a measured capacity failure, each deviation is recorded in results.\n2. Known modifications, one row each, with setting, value, benchmark and queries it helps, engine versions measured, measured effect, and how to apply it (tuning-config clickhouse_settings or clickhouse_query_settings, or --platform-option): Data Vault Q5 query_plan_optimize_join_order_limit=0 (26.8: about 105 s to about 7 s with grace_hash, 34 s at defaults to 2.5 s alone); Data Vault Q5 and Q21 join_algorithm=grace_hash with grace_hash_join_initial_buckets=8; TPC-H Q21 join_algorithm=hash; TPC-Havoc 5_v8 grace_hash on clickhouse-local; max_threads; max_memory_usage and max_execution_time defaults (8GB, 300 s) as the documented budget; the opt-in tuned pack (max_bytes_in_join, external group-by and sort thresholds, optimize_aggregation_in_order, group_by_two_level_threshold).\n3. Settings BenchBox always sets and why (owner decision: keep and document): join_use_nulls=1 and joined_subquery_requires_alias=0 for SQL semantics; use_uncompressed_cache=0 and the query-cache settings for cache hygiene, which also matter on servers whose profiles enable the query cache; allow_experimental_correlated_subqueries=1 and enable_optimize_predicate_expression=1, which equal 26.8 defaults but matter on older servers; load settings (max_insert_block_size, CSV parsing, parquet missing columns) and table layout choices.\n4. The example tuning file that restores 0.5.x join settings.\nUse numbers only from the measurement item clickhouse-defaults-measure-20261211 and merged PRs; state the engine version for every number.\n",
+  "description": "Correct #360 on next. Cross-store manual gate: verify BenchBox core clickhouse-strict-settings-integrity-20261212 and corrected release claims before landing. No direct main publication or unsupported promises. Use existing docs navigation and example, not a new compatibility mode.",
   "links": [
     "https://github.com/BenchBox-dev/benchbox/pull/4987"
   ],
@@ -74,6 +69,14 @@
       "client": "omp-coding-agent",
       "op": "update",
       "op_id": "f4e3152e4898e02ef978a2045fd478a4",
+      "session_id": "567cf3d52e254a26962b2e3561766e22"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:506c8b28ba0dfadde482e8b4",
+      "at": "2026-12-12T14:03:52Z",
+      "client": "omp-coding-agent",
+      "op": "update",
+      "op_id": "c3ec17c494f339792656fa879a2bd53c",
       "session_id": "567cf3d52e254a26962b2e3561766e22"
     }
   ]
