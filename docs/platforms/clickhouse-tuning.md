@@ -38,7 +38,8 @@ comparable between 0.5.x and 0.6.0.
 
 BenchBox also sets load settings, such as the insert block size and CSV
 parsing options, and chooses table layouts. A tuning file cannot change the
-settings in the table above.
+settings in the table above, except `enable_optimize_predicate_expression`,
+which affects only speed.
 
 ## Run budget
 
