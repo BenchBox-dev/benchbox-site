@@ -3,6 +3,17 @@
     "Test realistic legacy, run 1/2, same query different measured iteration plans and identical compact cases. Select distinct plans and verify rendered content; retain old links and raw omission notice. 2 MB limit unchanged.",
     "Verify real browser surface, update reader docs as needed, merge and deploy per site procedure before core seed publication. Record release, SHA, checks and URL. Core live check follows in verify-live-sf1-plan-viewer-urls-after-scheduled-seed-20261209."
   ],
+  "decisions": [
+    {
+      "actor": "SeedViewer",
+      "id": 1,
+      "kind": "decision",
+      "recorded_at": "2026-12-12T15:05:21Z",
+      "session": "d884774e842046b2a989b09e16145bf1",
+      "source": "Owner choice dialog 2026-12-12",
+      "text": "Normal reviewed site deployment authorized. Do not override snapshot or production protections. Preserve distinct measured variants."
+    }
+  ],
   "description": "BenchBox #5031 adds a run qualifier to plan keys. Coordinate with core seed-plan-companions-refused-by-intake-verifier-20261212 before coding. Keep old keys, links and raw omission display. Add explicit run and iteration labels and selection without inventing data. No cap, schema, publication or snapshot protection changes.",
   "sessions": [
     {
@@ -11,6 +22,14 @@
       "client": "omp-coding-agent",
       "op": "create",
       "op_id": "df5365641721421ba60dc8c932309dda",
+      "session_id": "d884774e842046b2a989b09e16145bf1"
+    },
+    {
+      "actor": "SeedViewer",
+      "at": "2026-12-12T15:05:21Z",
+      "client": "omp-coding-agent",
+      "op": "decide",
+      "op_id": "ad7dcb36070f490f9b2998bf60c24d12",
       "session_id": "d884774e842046b2a989b09e16145bf1"
     }
   ]
