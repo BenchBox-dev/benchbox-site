@@ -807,6 +807,13 @@
       "status": "done",
       "title": "Stop the generated tuning page rendering 'Aliases resolve to another platform's entry: .' when a platform has no aliases"
     },
+    "vector-search-scale-docs": {
+      "claim": null,
+      "needs": [],
+      "priority": "high",
+      "status": "open",
+      "title": "Document size-based Vector Search scaling and width rollout"
+    },
     "version-chart-capture-requires-class-labels": {
       "claim": null,
       "needs": [],

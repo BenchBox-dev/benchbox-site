@@ -1,0 +1,17 @@
+{
+  "acceptance": [
+    "Explain max(1, floor(1,000,000 × 128 / dimensions × SF)), 100 queries, approximate data size, unchanged 128, 1,536 example, cache refresh and applicable backend limits on both reference pages.",
+    "Check links, rendered docs and site CI; publish accurate interim behavior and verify final width status against shipped core."
+  ],
+  "description": "Continue site #359, coordinate with BenchBox #5021. Width gate changes only after core adoption evidence.\nGuardrails: Site worktree only; use site review and CI into next. No manual production deployment, edits to accepted data or ranking bypass.",
+  "sessions": [
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:1188ca8136084b58ea18cd61",
+      "at": "2026-12-12T13:36:49Z",
+      "client": "omp-coding-agent",
+      "op": "create",
+      "op_id": "03137f3ed8144895b0cd576424ebff43",
+      "session_id": "21f636a1d24944bea8dfcc3b37814c9d"
+    }
+  ]
+}
