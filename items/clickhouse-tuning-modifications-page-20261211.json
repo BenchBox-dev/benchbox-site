@@ -6,6 +6,11 @@
     "The page is linked from the ClickHouse server, local and performance-tuning pages and builds without warnings",
     "Gate: lands after the three core items merge, so documented option names match released behaviour; the PR merges through the site workflow"
   ],
+  "acceptance_met": [
+    "The page lists every modification in the description with setting, value, queries helped, engine version, measured effect and how to apply it",
+    "Always-set settings are documented with their reason, including the cache and correlated-subquery settings"
+  ],
+  "context": "2026-12-12 status: page written on benchbox-site branch docs/clickhouse-tuning-page from next (commits f58e2c8c and ab093a07, local, not pushed), at docs/platforms/clickhouse-tuning.md, linked from clickhouse-server.md, clickhouse-local-mode.md, advanced/performance-tuning.md and nav.yml; npm run lint:docs passes. Numbers come from the 26.8.46.6 and chDB 4.5.0 measurements in core PR #5001, not the older 105 s and 34 s figures in this description, which no measurement item or merged PR supports. Grace-hash rows say 'Not measured' until clickhouse-legacy-join-settings-effect-26-8-20261212 (core tracker) lands. Gate: #4995, #4998 and #4999 merged; open the PR into next after core #5001 merges, then run docs:check and the site build.",
   "decisions": [
     {
       "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:340e7f324e43bab5810af985",
@@ -37,6 +42,14 @@
       "op": "decide",
       "op_id": "86ed6ef9e1cf1670af150338f53526d3",
       "session_id": "4fe78433dcf14d18b27eb28e4eee6d9b"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:506c8b28ba0dfadde482e8b4",
+      "at": "2026-12-12T00:54:40Z",
+      "client": "omp-coding-agent",
+      "op": "update",
+      "op_id": "92c6a053d498c642200f84abad35d3f6",
+      "session_id": "567cf3d52e254a26962b2e3561766e22"
     }
   ]
 }
