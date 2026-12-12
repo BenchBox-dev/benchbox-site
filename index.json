@@ -604,7 +604,7 @@
       "claim": null,
       "needs": [],
       "priority": "high",
-      "status": "open",
+      "status": "blocked",
       "title": "Verify Explorer comparability for decimal DataFrame results"
     },
     "explorer-read-model-24-resource-settings-flag": {
