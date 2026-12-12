@@ -11,7 +11,7 @@
     "Every number matches the core measurement item or a merged BenchBox PR, with its engine version",
     "Always-set settings are documented with their reason, including the cache and correlated-subquery settings"
   ],
-  "context": "2026-12-12 status: page written on benchbox-site branch docs/clickhouse-tuning-page from next (commits f58e2c8c and ab093a07, local, not pushed), at docs/platforms/clickhouse-tuning.md, linked from clickhouse-server.md, clickhouse-local-mode.md, advanced/performance-tuning.md and nav.yml; npm run lint:docs passes. Numbers come from the 26.8.46.6 and chDB 4.5.0 measurements in core PR #5001, not the older 105 s and 34 s figures in this description, which no measurement item or merged PR supports. Grace-hash rows say 'Not measured' until clickhouse-legacy-join-settings-effect-26-8-20261212 (core tracker) lands. Gate: #4995, #4998 and #4999 merged; open the PR into next after core #5001 merges, then run docs:check and the site build.\n\n2026-12-12: the page's measured numbers (Q5 88.0 s, UAT wall times) were taken while the harness still set max_threads=8; core re-runs at true defaults are 48910171502, 48910175065 and 48910178393 on #5001's head. Update the page numbers from those runs before opening the PR. The branch docs/clickhouse-tuning-page is local only; push it when opening the PR into next.\n\n2026-12-12: all three core PRs and #5001 merged (#4995 2fb4174034, #4998 96ea961174, #4999 26b291d483, #5001 66fb8cce79), so option names match the code. PR https://github.com/BenchBox-dev/benchbox-site/pull/360 into next is open with the page and links. Checks run: npm run lint:docs passes; docs:check against the newest develop bundle (core 59a0822785) reports no violation on these pages; npm run convert renders the page. Site CI fails on every next PR because the Explorer does not accept read model 25 (tracked by explorer-read-model-25-recorded-producer-20261212, now a need of this item). Rerun ci on #360 after that lands, then squash-merge.",
+  "context": "2026-12-12 status: page written on benchbox-site branch docs/clickhouse-tuning-page from next (commits f58e2c8c and ab093a07, local, not pushed), at docs/platforms/clickhouse-tuning.md, linked from clickhouse-server.md, clickhouse-local-mode.md, advanced/performance-tuning.md and nav.yml; npm run lint:docs passes. Numbers come from the 26.8.46.6 and chDB 4.5.0 measurements in core PR #5001, not the older 105 s and 34 s figures in this description, which no measurement item or merged PR supports. Grace-hash rows say 'Not measured' until clickhouse-legacy-join-settings-effect-26-8-20261212 (core tracker) lands. Gate: #4995, #4998 and #4999 merged; open the PR into next after core #5001 merges, then run docs:check and the site build.\n\n2026-12-12: the page's measured numbers (Q5 88.0 s, UAT wall times) were taken while the harness still set max_threads=8; core re-runs at true defaults are 48910171502, 48910175065 and 48910178393 on #5001's head. Update the page numbers from those runs before opening the PR. The branch docs/clickhouse-tuning-page is local only; push it when opening the PR into next.\n\n2026-12-12: all three core PRs and #5001 merged (#4995 2fb4174034, #4998 96ea961174, #4999 26b291d483, #5001 66fb8cce79), so option names match the code. PR https://github.com/BenchBox-dev/benchbox-site/pull/360 into next is open with the page and links. Checks run: npm run lint:docs passes; docs:check against the newest develop bundle (core 59a0822785) reports no violation on these pages; npm run convert renders the page. Site CI fails on every next PR because the Explorer does not accept read model 25 (tracked by explorer-read-model-25-recorded-producer-20261212, now a need of this item). Rerun ci on #360 after that lands, then squash-merge.\n\n2026-12-12: dropped the read-model-25 need as a duplicate of #352; the blocker is next lagging main, which a main-into-next merge PR fixes before #360 lands.",
   "decisions": [
     {
       "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:340e7f324e43bab5810af985",
@@ -66,6 +66,14 @@
       "client": "omp-coding-agent",
       "op": "update",
       "op_id": "5df8571280cf28b9249fc71716c98dd9",
+      "session_id": "567cf3d52e254a26962b2e3561766e22"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:506c8b28ba0dfadde482e8b4",
+      "at": "2026-12-12T12:52:34Z",
+      "client": "omp-coding-agent",
+      "op": "update",
+      "op_id": "f4e3152e4898e02ef978a2045fd478a4",
       "session_id": "567cf3d52e254a26962b2e3561766e22"
     }
   ]
