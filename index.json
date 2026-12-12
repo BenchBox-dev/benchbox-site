@@ -634,15 +634,10 @@
       "title": "Remove the unused native data_layout support from the Results Explorer"
     },
     "explorer-run-iteration-plan-selection-20261212": {
-      "claim": {
-        "expires_at": "2026-12-13T15:10:16Z",
-        "generation": "5d8c8bf516ed47e6bc74fd993bf3e7d4",
-        "renewals": 0,
-        "worker": "ViewerDelivery"
-      },
+      "claim": null,
       "needs": [],
       "priority": "high",
-      "status": "active",
+      "status": "done",
       "title": "Render distinct official power runs and measured plan iterations in Explorer"
     },
     "explorer-separate-native-tpc-parquet-layout": {
