@@ -3,6 +3,7 @@
     "Fast release with matching pin still lists eligible blocked tasks with links on release PR. Cover no items, later versions, untrusted text and existing PR behavior.",
     "Run release workflow and selector tests, workflow lint and required site CI. Merge through main and preserve next docs during sync."
   ],
+  "closing_note": "Site #363 merged at 46653bec74032f03a4ebd2a48376ea9027a943e5 after CI and 37 focused tests. #364 synchronized main into next without changing queued docs, 27 selector/workflow tests and CI passed; merge 5b5a532844b4521465bb92e2d52ae5996d9610ab. Existing release PRs receive a comment, not a body edit.",
   "context": "Merged #363 on main at 46653bec74032f03a4ebd2a48376ea9027a943e5. Sync #364 into next preserves queued docs. Focused selector and workflow tests passed (27 on merged tree, 37 including surrounding tests on branch).",
   "decisions": [
     {
@@ -57,6 +58,15 @@
       "client": "omp-coding-agent",
       "op": "update",
       "op_id": "db81dcdff05ee31d528f39d0617b2e23",
+      "session_id": "567cf3d52e254a26962b2e3561766e22"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:506c8b28ba0dfadde482e8b4",
+      "at": "2026-12-12T22:13:25Z",
+      "client": "omp-coding-agent",
+      "generation": "32efc3af421e480193aa0d53d8a153e8",
+      "op": "finish",
+      "op_id": "aea5732a3ab817b1fcff94865f486931",
       "session_id": "567cf3d52e254a26962b2e3561766e22"
     }
   ]
