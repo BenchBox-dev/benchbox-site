@@ -445,7 +445,9 @@
     },
     "clickhouse-tuning-modifications-page-20261211": {
       "claim": null,
-      "needs": [],
+      "needs": [
+        "explorer-read-model-25-recorded-producer-20261212"
+      ],
       "priority": "high",
       "status": "open",
       "title": "Document known ClickHouse setting modifications and the queries they help"
