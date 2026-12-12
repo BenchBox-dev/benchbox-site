@@ -59,9 +59,9 @@ test("app tokens are minted for named repositories with the permissions the step
 test("an app token reaches only the steps that need it", () => {
   const holders = (job) => job.steps.filter((step) => JSON.stringify(step.env ?? {}).includes("steps.core.outputs.token") || JSON.stringify(step.env ?? {}).includes("steps.site.outputs.token")).map((step) => step.name);
   assert.deepEqual(holders(pin), ["Pin the release", "Commit the pin and push its branch", "Open the pin pull request"]);
-  assert.deepEqual(holders(release), ["Open the release pull request"]);
+  assert.deepEqual(holders(release), ["Note the gated tracker items on the existing release pull request", "Open the release pull request"]);
   const text = JSON.stringify(workflow);
-  assert.equal(text.match(/steps\.(core|site)\.outputs\.token/g).length, 4);
+  assert.equal(text.match(/steps\.(core|site)\.outputs\.token/g).length, 5);
 });
 
 test("the pin step uses the default docs:pin path", () => {
@@ -136,9 +136,25 @@ test("stage 2 acts only when next's pin tag is above main's and no pull request 
   assert.ok(compare.run.includes('--base main --state all --search "\\"$TITLE\\" in:title"'));
   assert.ok(compare.run.includes('TITLE="Release documentation for $NEXT_TAG"'));
   assert.ok(compare.run.includes("--base main --state open --json number,title,body"));
-  for (const name of ["Mint a token for this repository", "Open the release pull request"]) {
-    assert.equal(release.steps.find((step) => step.name === name).if, "steps.pins.outputs.release == 'true'");
-  }
+  assert.equal(release.steps.find((step) => step.name === "Open the release pull request").if, "steps.pins.outputs.release == 'true'");
+});
+
+test("the tracker notice reaches a new release pull request and an existing open one without rewriting it", () => {
+  const compare = release.steps.find((step) => step.id === "pins");
+  assert.ok(compare.run.includes('echo "existing=$NAMING" >> "$GITHUB_OUTPUT"'));
+  assert.ok(compare.run.includes('if [ "$TITLED_STATE" = "OPEN" ]; then'));
+  const gated = release.steps.find((step) => step.id === "gated");
+  assert.equal(gated.if, "steps.pins.outputs.release == 'true' || steps.pins.outputs.existing != ''");
+  assert.ok(gated.run.includes('node scripts/release-gated-items.mjs FETCH_HEAD "$TAG" "$REPO"'));
+  assert.ok(gated.run.includes("todo-state"));
+  assert.equal(gated.env.GH_TOKEN, "${{ github.token }}");
+  assert.ok(allScripts.includes('GATED="$(cat "$RUNNER_TEMP/gated.md")"'));
+  assert.ok(release.steps.find((step) => step.name === "Open the release pull request").run.includes("$GATED"));
+  const note = release.steps.find((step) => (step.name ?? "").startsWith("Note the gated"));
+  assert.equal(note.if, "steps.pins.outputs.release != 'true' && steps.pins.outputs.existing != '' && steps.gated.outputs.found == 'true'");
+  assert.ok(note.run.includes('MARKER="release-gated-items:$TAG"'));
+  assert.ok(note.run.includes('gh pr comment "$NUMBER"'));
+  assert.ok(!/gh pr (edit|close|review)|--edit-last/.test(note.run));
 });
 
 test("the release pull request lists the documentation commits and gives the hold-back steps", () => {

@@ -60,3 +60,27 @@ test("the issue text links each gated item and says so when there are none", () 
     /^- \[`a`\]\(https:\/\/github\.com\/o\/r\/blob\/todo-state\/items\/a\.json\) \(requires 0\.6\.0\): Publish a$/m,
   );
 });
+
+test("tracker text cannot add mentions, links, markup or lines to the notice", () => {
+  const text = formatGatedItems([{ id: "a", title: "Hi @owner\n- [x](https://evil.example) <b>www.evil.example</b> `code`", required: "0.6.0" }], "o/r");
+  assert.equal(text.split("\n").length, 3);
+  assert.ok(!text.includes("@owner"));
+  assert.ok(!text.includes("](https://evil"));
+  assert.ok(!text.includes("<b>"));
+  assert.ok(!text.includes("www.evil"));
+});
+
+test("an item id that is not a plain file name is skipped", (t) => {
+  const cwd = store(t, [
+    { id: "ok-1", status: "blocked", context: "requires_release: 0.6.0" },
+    { id: "bad)](evil", status: "blocked", context: "requires_release: 0.6.0" },
+  ]);
+  assert.deepEqual(releaseGatedItems({ cwd, ref: "HEAD", release: "v0.6.0" }).map((item) => item.id), ["ok-1"]);
+});
+
+test("a later version, a lower tag order and no items each give the right notice", (t) => {
+  const cwd = store(t, [{ id: "later", status: "blocked", context: "requires_release: 0.10.0" }]);
+  assert.deepEqual(releaseGatedItems({ cwd, ref: "HEAD", release: "v0.9.9" }), []);
+  assert.equal(formatGatedItems(releaseGatedItems({ cwd, ref: "HEAD", release: "v0.9.9" }), "o/r"), "No blocked tracker item waits on this release.");
+  assert.equal(releaseGatedItems({ cwd, ref: "HEAD", release: "v0.10.0" }).length, 1);
+});
