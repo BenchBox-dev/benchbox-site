@@ -607,6 +607,13 @@
       "status": "done",
       "title": "Support Explorer read model 24 and show unapplied resource settings"
     },
+    "explorer-read-model-25-recorded-producer-20261212": {
+      "claim": null,
+      "needs": [],
+      "priority": "high",
+      "status": "open",
+      "title": "Support Explorer read model 25 so pull requests into next build again"
+    },
     "explorer-remove-native-data-layout-reader": {
       "claim": null,
       "needs": [],
