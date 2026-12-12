@@ -3,6 +3,10 @@
     "Test realistic legacy, run 1/2, same query different measured iteration plans and identical compact cases. Select distinct plans and verify rendered content; retain old links and raw omission notice. 2 MB limit unchanged.",
     "Verify real browser surface, update reader docs as needed, merge and deploy per site procedure before core seed publication. Record release, SHA, checks and URL. Core live check follows in verify-live-sf1-plan-viewer-urls-after-scheduled-seed-20261209."
   ],
+  "acceptance_met": [
+    "Test realistic legacy, run 1/2, same query different measured iteration plans and identical compact cases. Select distinct plans and verify rendered content; retain old links and raw omission notice. 2 MB limit unchanged."
+  ],
+  "context": "PR #365 head 7585a8b1e7b9362dfa07745c6cb58a2e8de4af98 reviewed with required finding fixed. Chromium verified existing result and Download plans routes against certified core bundle 2fc1c0282ae10b23226de0373f42804634e52b84, Site Inputs run 48946210332; local sidecar fixture composed from actual DuckDB Q1 captures verified run 1/2, distinct iteration fingerprints and trees, compact Q2, phase-less Q8, and raw EXPLAIN omission. Certified snapshot unmodified. 109 focused tests, Explorer typecheck and comment/boundary/Markdown/docs contract checks passed.",
   "decisions": [
     {
       "actor": "SeedViewer",
@@ -39,6 +43,14 @@
       "generation": "5d8c8bf516ed47e6bc74fd993bf3e7d4",
       "op": "take",
       "op_id": "859d00df362f5901e193e9b940dea928",
+      "session_id": "b30643696def4b52bf12762e7b1e299c"
+    },
+    {
+      "actor": "ViewerDelivery",
+      "at": "2026-12-12T15:20:11Z",
+      "client": "omp-coding-agent",
+      "op": "update",
+      "op_id": "6f00ec0eccd2f1c375f32032a05788bc",
       "session_id": "b30643696def4b52bf12762e7b1e299c"
     }
   ]
