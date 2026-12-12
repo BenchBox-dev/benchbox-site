@@ -3,6 +3,7 @@
     "Fast release with matching pin still lists eligible blocked tasks with links on release PR. Cover no items, later versions, untrusted text and existing PR behavior.",
     "Run release workflow and selector tests, workflow lint and required site CI. Merge through main and preserve next docs during sync."
   ],
+  "context": "Merged #363 on main at 46653bec74032f03a4ebd2a48376ea9027a943e5. Sync #364 into next preserves queued docs. Focused selector and workflow tests passed (27 on merged tree, 37 including surrounding tests on branch).",
   "decisions": [
     {
       "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:506c8b28ba0dfadde482e8b4",
@@ -48,6 +49,14 @@
       "generation": "32efc3af421e480193aa0d53d8a153e8",
       "op": "take",
       "op_id": "0948b4c466474024e5ea5bb0d812aaa4",
+      "session_id": "567cf3d52e254a26962b2e3561766e22"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:506c8b28ba0dfadde482e8b4",
+      "at": "2026-12-12T15:21:38Z",
+      "client": "omp-coding-agent",
+      "op": "update",
+      "op_id": "db81dcdff05ee31d528f39d0617b2e23",
       "session_id": "567cf3d52e254a26962b2e3561766e22"
     }
   ]
