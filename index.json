@@ -600,6 +600,13 @@
       "status": "open",
       "title": "Label not_comparable_gateway cost in the Explorer"
     },
+    "explorer-native-decimal-series": {
+      "claim": null,
+      "needs": [],
+      "priority": "high",
+      "status": "open",
+      "title": "Verify Explorer comparability for decimal DataFrame results"
+    },
     "explorer-read-model-24-resource-settings-flag": {
       "claim": null,
       "needs": [],

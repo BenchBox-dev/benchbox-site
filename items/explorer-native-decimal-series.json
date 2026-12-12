@@ -1,0 +1,17 @@
+{
+  "acceptance": [
+    "Fixture and browser verification: decimal vs Float64 money series remain separate; same types and equivalent configs rank together across native/legacy. Old bundles remain visible.",
+    "Verify deployed export or Explorer and record IDs and build. Reuse existing behavior if already correct."
+  ],
+  "description": "Consume the reviewed BenchBox decimal identity contract. Generator alone never splits a cohort (ADR 4).\nGuardrails: Site worktree only; use site review and CI into next. No manual production deployment, edits to accepted data or ranking bypass.",
+  "sessions": [
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:1188ca8136084b58ea18cd61",
+      "at": "2026-12-12T13:36:51Z",
+      "client": "omp-coding-agent",
+      "op": "create",
+      "op_id": "76ee66be083b44018f94e31cbb37e5a0",
+      "session_id": "21f636a1d24944bea8dfcc3b37814c9d"
+    }
+  ]
+}
