@@ -1,6 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { parse } from "yaml";
 
 const read = (name) => readFileSync(new URL(`../.github/workflows/${name}`, import.meta.url), "utf8");
@@ -150,4 +153,20 @@ test("the nightly reminder opens its issue only on exit code 1", () => {
   assert.equal(issue.if, "steps.pending.outputs.code == '1'");
   assert.ok(issue.run.includes("--label docs-release-pending"));
   assert.ok(issue.run.includes("--force"));
+});
+
+test("the nightly issue lists the blocked tracker items that wait on the newest release", () => {
+  const issue = nightly.jobs["docs-release-pending"].steps.find((step) => (step.name ?? "").includes("issue"));
+  const lines = issue.run.split("\n");
+  const release = lines.find((line) => line.startsWith("RELEASE="));
+  const dir = mkdtempSync(path.join(tmpdir(), "nightly-release-"));
+  try {
+    writeFileSync(path.join(dir, "pending.txt"), "docs:pin: newest release is v1.10.0, release pin is v1.2.3\n");
+    assert.equal(execFileSync("bash", ["-c", `${release}; printf %s "$RELEASE"`], { cwd: dir, encoding: "utf8" }), "v1.10.0");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+  assert.ok(lines.includes("git fetch --quiet --depth=1 origin todo-state"));
+  assert.ok(issue.run.includes('node scripts/release-gated-items.mjs FETCH_HEAD "$RELEASE" "$REPO"'));
+  assert.ok(lines.find((line) => line.startsWith("BODY=")).includes('"$GATED"'));
 });

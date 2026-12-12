@@ -81,6 +81,7 @@ export function CitedResultView({ citation, live }: { citation: Citation; live: 
           <p class="result-embed__meta">
             Run on <time datetime={citation.runDate}>{citation.runDate}</time>
           </p>
+          {current?.state === "published" ? <p class="result-embed__origin" data-testid="embed-origin">{current.origin}</p> : null}
           {current?.state === "published" ? <EmbedLabels labels={current.corpusLabels} label="Corpus labels in the current snapshot" /> : null}
         </>
       )}
@@ -136,6 +137,7 @@ function CurrentRow({ resultId, result, pending }: { resultId: string; result: E
       <td>
         <span class="result-embed__value">{result.metric.text}</span> <span class="result-embed__metric-label">{result.metric.label}</span>
         {result.displayNote ? <span class="result-embed__note">{result.displayNote}</span> : null}
+        <span class="result-embed__note" data-testid="embed-origin">{result.origin}</span>
         <EmbedLabels labels={result.corpusLabels} label="Corpus labels" />
       </td>
       <td>{result.ranked ? "Ranked" : <span class="result-embed__note">{result.rankingNote}</span>}</td>

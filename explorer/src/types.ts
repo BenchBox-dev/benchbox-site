@@ -114,6 +114,7 @@ export interface DetailResult extends CostDeploymentFields, CombinedCohortFields
   ranking_exclusion_reason: string | null;
   environment: Environment;
   resource_settings?: ResourceSettings;
+  producer?: string | null;
   queries: QueryTiming[];
   display_timings: QueryDisplayTiming[];
   has_plans: boolean;

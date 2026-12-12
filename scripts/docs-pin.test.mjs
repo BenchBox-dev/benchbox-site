@@ -236,13 +236,12 @@ test("--pending exits 0 when the pin is the latest release", async () => {
   assert.equal((await pendingStatus(pinDir)).code, 0);
 });
 
-test("--pending exits 1 naming both tags when a newer release exists", async () => {
+test("--pending exits 1 naming both tags in the form the nightly issue parses", async () => {
   const pinDir = await pinned();
   stubApi({ releases: [{ tag_name: "v1.2.3" }, { tag_name: "v1.10.0" }, { tag_name: "v1.9.0" }] });
   const result = await pendingStatus(pinDir);
   assert.equal(result.code, 1);
-  assert.match(result.message, /v1\.10\.0/);
-  assert.match(result.message, /v1\.2\.3/);
+  assert.equal(result.message, "newest release is v1.10.0, release pin is v1.2.3");
 });
 
 test("--pending exits 2 on an API error", async () => {
