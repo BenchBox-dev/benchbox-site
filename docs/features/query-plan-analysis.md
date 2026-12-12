@@ -239,6 +239,13 @@ uncaptured execution, the same unit as `plans_captured`, not individual executio
 
 ## Viewing Plans
 
+On a Results Explorer result page, select **View query plans** under **Execution
+plans**. The **Captured plan** menu distinguishes streams, official power runs,
+and measured iterations when the published plan file records them separately.
+If repeated executions share a plan, the file can contain one representative
+capture rather than an entry for every iteration. Older files can show a
+fingerprint history without a selectable plan for each fingerprint.
+
 ### Tree View (Default)
 
 Display a plan as an ASCII tree:
