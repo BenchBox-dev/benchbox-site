@@ -718,9 +718,9 @@
     },
     "release-gated-notice-independent-of-pin-20261212": {
       "claim": {
-        "expires_at": "2026-12-13T14:05:24Z",
-        "generation": "d2147396577240d28907ee20365a0f18",
-        "renewals": 0,
+        "expires_at": "2026-12-13T14:05:47Z",
+        "generation": "32efc3af421e480193aa0d53d8a153e8",
+        "renewals": 1,
         "worker": "mcp:omp-coding-agent:joe@joe-mac-mini.local:506c8b28ba0dfadde482e8b4"
       },
       "needs": [],
