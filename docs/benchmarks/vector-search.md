@@ -37,13 +37,13 @@ kNN, and approximate (ANN) search over synthetic embedding data.
 
 ## Scale Factors
 
-The scale factor sets the size of the generated data, not the vector count: SF 1 is about 1 GB of raw output at any dimension count. The `vectors` table holds
+The scale factor controls the total number of vector components rather than the number of vectors. The `vectors` table holds
 
 ```text
 vectors = max(1, floor(1,000,000 x 128 / dimensions x SF))
 ```
 
-rows, so wider embeddings mean fewer vectors per scale factor. `vector_queries` always holds 100 query vectors, at every scale factor and dimension count.
+rows, so wider embeddings mean fewer vectors per scale factor. At SF 1 the default width produces about 1.3 GB of uncompressed output. Total bytes vary with width because each row also carries an ID, category, and document ID. At one dimension, the extra rows bring SF 1 delimited output to about 5 GB. `vector_queries` always holds 100 query vectors, at every scale factor and dimension count.
 
 | Dimensions | Vectors at SF 0.01 | Vectors at SF 0.1 | Vectors at SF 1 |
 | ---------: | -----------------: | ----------------: | --------------: |
@@ -66,7 +66,7 @@ benchbox run --platform duckdb --benchmark vector_search --scale 1.0 \
   --benchmark-option dimensions=768
 ```
 
-The first command uses the defaults: 128-dimensional vectors at SF=1 (1M vectors). The second uses smaller vectors (200,000 of them at SF=0.1) for quick tests, and the third uses higher-dimensional embeddings (166,666 vectors at SF=1, still about 1 GB).
+The first command uses the defaults: 128-dimensional vectors at SF=1 (1M vectors). The second uses smaller vectors (200,000 of them at SF=0.1), and the third uses higher-dimensional embeddings (166,666 vectors at SF=1).
 
 ## Benchmark Options
 
