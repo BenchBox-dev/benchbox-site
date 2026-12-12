@@ -26,6 +26,7 @@ import { VersionLabel } from "@/components/VersionLabel";
 import { SITE_ORIGIN } from "@/components/siteOrigin";
 import { isDerivedPowerScore } from "@/lib/powerScoreSource";
 import { formatCitationLine, formatHardwareBasis, formatHardwareClass, MANAGED_HARDWARE_CLASS } from "@/lib/hardwareClass";
+import { originLabel } from "@/lib/resultOrigin";
 import { CorpusLabelList } from "@/components/CorpusLabelList";
 import { corpusLabelTexts, rankedInTexts, type CorpusLabels } from "@/lib/corpusLabels";
 import type { CorpusLabelState } from "@/lib/useCorpusLabels";
@@ -330,6 +331,7 @@ export function RunReceipt({
     {
       title: "Integrity",
       rows: [
+        recordedRow("Origin", originLabel(detail.producer, detail.trust_label)),
         rowFromString("Trust", detail.trust_label, formatTrustLabel),
         rowFromString("Funding", detail.funding, formatFunding),
         rowFromString("Visibility", detail.visibility, formatVisibility),

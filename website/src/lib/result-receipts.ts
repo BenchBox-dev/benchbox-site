@@ -1,6 +1,6 @@
 import { canonicalBenchmarkSlug, canonicalPhase, formatArchitecture, formatBenchmarkLabel, formatCpuFamily, formatExecutionMode, formatMemoryGb, formatPhaseWithStreams, formatTrustLabel, formatTuningMode } from "@/lib/displayLabels";
 import { formatTimingExclusion, normalizePrimaryMetric, type PrimaryMetric } from "@/lib/displayEligibility";
-import { detailResultFromWideRow, getPrimaryMetricForBenchmark, getResultDetailMetrics, getResultSupplement, type ResultDetailMetricsRow, type ResultRow } from "@/lib/duckdbQueries";
+import { detailResultFromWideRow, getPrimaryMetricForBenchmark, getResultDetailMetrics, getResultProducer, getResultSupplement, type ResultDetailMetricsRow, type ResultRow } from "@/lib/duckdbQueries";
 import { formatCitationLine, formatHardwareBasis, formatHardwareClass, knownDefectText, MANAGED_HARDWARE_CLASS, type HardwareFields } from "@/lib/hardwareClass";
 import { formatScaleFactor } from "@/lib/metricFormatters";
 import { embedFacts, presentEmbedResult } from "@/lib/resultEmbed";
@@ -79,6 +79,7 @@ export function buildReceipt(
   snapshot: ReceiptSnapshot,
   hardware: HardwareFields & { tpc_di_rps?: number | null } = {},
   corpusLabels?: CorpusLabels,
+  producer?: string | null,
 ): ResultReceipt {
   const detail = detailResultFromWideRow(wide, [], []);
   const benchmarkId = canonicalBenchmarkSlug(detail.benchmark);
@@ -89,7 +90,7 @@ export function buildReceipt(
   const platformWithVersion = version === null ? detail.platform : `${detail.platform} ${version}`;
   const runDate = formatRunDate(detail.run_date);
   const metric = normalizePrimaryMetric(primaryMetric);
-  const embedded = presentEmbedResult(detail.result_id, wide, metric, corpusLabels, hardware.tpc_di_rps ?? null);
+  const embedded = presentEmbedResult(detail.result_id, wide, metric, corpusLabels, hardware.tpc_di_rps ?? null, producer);
   if (embedded.state !== "published") throw new Error(`result ${detail.result_id} is not published, so it cannot get a permalink page`);
   const facts = embedFacts(embedded);
   const metricValue = facts.metric.text;
@@ -153,6 +154,7 @@ export function buildReceipt(
       rows: [
         { label: "Ranking status", value: rankingStatus },
         { label: "Ranking reason", value: rankingReason },
+        { label: "Origin", value: embedded.origin },
         { label: "Trust label", value: formatTrustLabel(detail.trust_label) },
         ...(corpusLabels ? [{ label: "Ranked in", value: corpusLabels.lanes.length === 0 ? "Not ranked" : rankedInTexts(corpusLabels).join("; ") }] : []),
         { label: "Validation status", value: recorded(wide.validation_status, (raw) => raw.replace(/[_-]+/g, " ")) },
@@ -221,7 +223,7 @@ export async function buildReceipts(
       metric = await getPrimaryMetricForBenchmark(wide.benchmark, phase);
       metrics.set(key, metric);
     }
-    receipts.push(buildReceipt(wide, metric, snapshot, await getResultSupplement(row.result_id), labels.get(row.result_id)));
+    receipts.push(buildReceipt(wide, metric, snapshot, await getResultSupplement(row.result_id), labels.get(row.result_id), await getResultProducer(row.result_id)));
   }
   return receipts.sort((left, right) => left.resultId.localeCompare(right.resultId));
 }

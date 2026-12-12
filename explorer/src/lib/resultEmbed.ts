@@ -12,6 +12,7 @@ import {
   detailResultFromWideRow,
   getPrimaryMetricForBenchmark,
   getResultDetailMetrics,
+  getResultProducer,
   getTpcDiScores,
   type ResultDetailMetricsRow,
 } from "@/lib/duckdbQueries";
@@ -19,6 +20,7 @@ import { isTpcDiBenchmark } from "@/lib/tpcDi";
 import { loadCorpusLabels } from "@/lib/corpusLabelQueries";
 import { corpusLabelTexts, type CorpusLabels } from "@/lib/corpusLabels";
 import { formatScaleFactor } from "@/lib/metricFormatters";
+import { originLabel } from "@/lib/resultOrigin";
 import { resultDetailHref } from "@/lib/resultLinks";
 import { formatRunDate } from "@/lib/runAge";
 import { humanizeBenchmark } from "@/utils";
@@ -38,6 +40,7 @@ export interface PublishedEmbedResult {
   scale: string;
   runDate: string;
   trust: string;
+  origin: string;
   metric: EmbedMetric;
   ranked: boolean;
   rankingNote: string | null;
@@ -67,6 +70,7 @@ export function presentEmbedResult(
   primaryMetric: PrimaryMetric,
   corpusLabels?: CorpusLabels,
   tpcDiRps: number | null = null,
+  producer?: string | null,
 ): EmbedResult {
   if (row === null) return { state: "withdrawn", resultId, cause: "absent" };
   if (!isPublishedVisibility(row.visibility)) return { state: "withdrawn", resultId, cause: "not-public" };
@@ -81,6 +85,7 @@ export function presentEmbedResult(
     scale: formatScaleFactor(detail.scale_factor),
     runDate: formatRunDate(detail.run_date),
     trust: formatTrustLabel(detail.trust_label),
+    origin: originLabel(producer, detail.trust_label),
     metric: {
       id: primaryMetric,
       label: primaryMetricLabel(primaryMetric),
@@ -101,7 +106,7 @@ export async function loadEmbedResult(resultId: string): Promise<EmbedResult> {
   const primaryMetric = await getPrimaryMetricForBenchmark(row.benchmark, canonicalPhase(row.test_type));
   const labels = (await loadCorpusLabels()).get(resultId);
   const tpcDiRps = isTpcDiBenchmark(row.benchmark) ? ((await getTpcDiScores()).get(resultId) ?? null) : null;
-  return presentEmbedResult(resultId, row, primaryMetric, labels, tpcDiRps);
+  return presentEmbedResult(resultId, row, primaryMetric, labels, tpcDiRps, await getResultProducer(resultId));
 }
 
 export async function loadEmbedResults(resultIds: readonly string[]): Promise<EmbedResult[]> {
