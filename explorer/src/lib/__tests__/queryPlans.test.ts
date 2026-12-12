@@ -157,6 +157,23 @@ describe("plans companions written by core", () => {
     expect(plansForQuery(parsed.plans, "6")).toEqual([]);
   });
 
+  it("separates second-run variants from phase and requires matching iteration metadata", () => {
+    const entry = duckdbMultiStream.queries["Q1#0:power"];
+    const parsed = parseQueryPlanDocument({
+      queries: {
+        "Q1#0:power:2:i3": entry,
+        "Q1#0:power:2:i7": entry,
+        "Q2#0:power": { ...entry, plan: { ...entry.plan, query_id: "2" } },
+      },
+    });
+
+    expect(parsed.plans.map((plan) => plan.label)).toEqual([
+      "Q1 · stream 0 · power run 2 · iteration 3",
+      "Q1 · stream 0 · power:2:i7",
+      "Q2 · stream 0 · power",
+    ]);
+  });
+
   it("reads the plan text of a Polars run and not the serialized plan object", () => {
     const parsed = parseQueryPlanDocument(polarsText);
 

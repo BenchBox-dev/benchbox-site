@@ -178,12 +178,29 @@ function textualPlan(plan: unknown, planRecord: JsonObject | null): { text: stri
 }
 
 const QUALIFIED_KEY = /^(.+?)#(\d+)(?::(.*))?$/;
+const ITERATION_SUFFIX = /^(.*):i([1-9]\d*)$/;
 
-function planLabel(id: string, queryId: string): string {
+function labeledPhase(qualifier: string | undefined, iteration: string | null, hasSecondPowerRun: boolean): string | undefined {
+  if (qualifier === undefined) return undefined;
+  const variant = ITERATION_SUFFIX.exec(qualifier);
+  const exactIteration = variant?.[2] === iteration;
+  const phase = exactIteration ? variant?.[1] : qualifier;
+  const run =
+    phase === "power:2"
+      ? "power run 2"
+      : phase === "power" && (hasSecondPowerRun || exactIteration)
+        ? "power run 1"
+        : phase;
+  return exactIteration ? `${run} · iteration ${iteration}` : run;
+}
+
+function planLabel(plan: CapturedQueryPlan, secondPowerRuns: ReadonlySet<string>): string {
+  const { id, queryId, iteration } = plan;
   const qualified = QUALIFIED_KEY.exec(id);
   if (!qualified) return id === queryId ? id : `${queryId} (${id})`;
-  const [, base, stream, testType] = qualified;
-  const label = [base, `stream ${stream}`, testType].filter((part) => part).join(" · ");
+  const [, base, stream, qualifier] = qualified;
+  const phase = labeledPhase(qualifier, iteration, secondPowerRuns.has(`${base}#${stream}`));
+  const label = [base, `stream ${stream}`, phase].filter((part) => part).join(" · ");
   return normalizeQueryIdForMatch(base!) === normalizeQueryIdForMatch(queryId) ? label : `${queryId} (${label})`;
 }
 
@@ -208,7 +225,7 @@ function parseEntry(id: string, value: unknown): CapturedQueryPlan | null {
   const queryId = displayValue(planRecord?.query_id) ?? displayValue(entry?.query_id) ?? id;
   return {
     id,
-    label: planLabel(id, queryId),
+    label: id,
     queryId,
     platform: displayValue(planRecord?.platform),
     estimatedCost: displayValue(planRecord?.estimated_cost),
@@ -283,6 +300,13 @@ export function parseQueryPlanDocument(payload: unknown): QueryPlanDocument {
   const plans = queryEntries(document.queries)
     .map(([id, value]) => parseEntry(id, value))
     .filter((plan): plan is CapturedQueryPlan => plan !== null);
+  const secondPowerRuns = new Set<string>();
+  for (const { id, iteration } of plans) {
+    const variant = ITERATION_SUFFIX.exec(id);
+    const key = variant?.[2] === iteration ? variant[1]! : id;
+    if (key.endsWith(":power:2") && QUALIFIED_KEY.test(key)) secondPowerRuns.add(key.slice(0, -":power:2".length));
+  }
+  for (const plan of plans) plan.label = planLabel(plan, secondPowerRuns);
   const captureFailures = document.capture_failures;
 
   return {
