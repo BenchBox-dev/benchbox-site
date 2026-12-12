@@ -613,7 +613,7 @@
       "claim": null,
       "needs": [],
       "priority": "high",
-      "status": "open",
+      "status": "dropped",
       "title": "Support Explorer read model 25 so pull requests into next build again"
     },
     "explorer-remove-native-data-layout-reader": {
