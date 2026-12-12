@@ -93,7 +93,7 @@ export function CapturedPlanViewer({ plansUrl, queryId }: CapturedPlanViewerProp
       ) : (
         <>
           <p class="mb-3 text-sm text-[var(--bb-data-fg-muted)]">
-            View captured plans by query. Plan details are shown as text from the published sidecar.
+            View captured plans by query, run, or iteration when available in the published plan file.
           </p>
           <button
             type="button"
@@ -188,7 +188,7 @@ function PlanDetail({
     <div>
       {plans.length > 1 && (
         <label class="mb-3 block text-sm font-medium text-[var(--bb-data-fg-primary)]">
-          Query
+          Captured plan
           <select
             class="input mt-1 block w-full max-w-sm"
             value={plan.id}
@@ -271,7 +271,7 @@ function PlanStabilityWarning({ plan }: { plan: CapturedQueryPlan }) {
       <p class="font-medium">
         The plan changed between executions: {plan.variants.length} different plans were captured for this query.
       </p>
-      <p class="mt-1">The plan shown is the last one captured.</p>
+      <p class="mt-1">Fingerprint history can include executions without a separately selectable plan.</p>
       <ul class="mt-2 space-y-1 text-xs" aria-label="Plan fingerprints seen">
         {plan.variants.map((variant) => (
           <li key={variant.fingerprint} class="break-all">
