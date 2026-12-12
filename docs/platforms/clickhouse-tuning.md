@@ -99,18 +99,18 @@ benchbox run --platform clickhouse-server --benchmark datavault --scale 1 \
 ## Known modifications
 
 All measurements below are at scale factor 1 on a GitHub-hosted runner with
-4 vCPUs (AMD EPYC 7763) and 16 GB of RAM. The server ran ClickHouse
-26.8.46.6 in a container limited to 12 GB; the embedded engine was chDB 4.5.0.
-Every query returned the expected rows at defaults, with no out-of-memory
-errors.
+4 vCPUs and 16 GB of RAM, with `max_threads` left to the engine. The server
+ran ClickHouse 26.8.46.6 in a container limited to 12 GB; the embedded engine
+was chDB 4.5.0. Every query returned the expected rows at defaults, with no
+out-of-memory errors.
 
 | Benchmark and query | Setting | Engine | Measured at defaults | Measured with the setting | How to apply |
 |---|---|---|---|---|---|
-| Data Vault Q5 | `query_plan_optimize_join_order_limit = 0` | 26.8.46.6 | 88.0 s median, 2.06 GiB | 5.3 s, 2.36 GiB (single run) | `clickhouse_query_settings` |
-| Data Vault Q5 | `query_plan_optimize_join_order_limit = 16` | 26.8.46.6 | 88.0 s median | 0.5 s, 0.26 GiB (single run) | `clickhouse_query_settings` |
-| Data Vault Q5 and Q21 | `join_algorithm = 'grace_hash'`, `grace_hash_join_initial_buckets = 8` | 26.8.46.6 | Q5 88.0 s, Q21 1.0 s median | Not measured on 26.8 | `clickhouse_query_settings` |
-| TPC-H Q21 | `join_algorithm = 'hash'` | 26.8.46.6 | 0.1 s | 0.1 s | `clickhouse_query_settings` |
-| TPC-Havoc 5_v8 | `join_algorithm = 'grace_hash'`, `grace_hash_join_initial_buckets = 8` | chDB 4.5.0 | 1.3 s | Not measured on chDB 4.5.0 | `clickhouse_query_settings` |
+| Data Vault Q5 | `query_plan_optimize_join_order_limit = 0` | 26.8.46.6 | 50.8 s median, 2.01 GiB | 4.1 s, 2.36 GiB (single run) | `clickhouse_query_settings` |
+| Data Vault Q5 | `query_plan_optimize_join_order_limit = 16` | 26.8.46.6 | 50.8 s median | 0.4 s, 0.26 GiB (single run) | `clickhouse_query_settings` |
+| Data Vault Q5 and Q21 | `join_algorithm = 'grace_hash'`, `grace_hash_join_initial_buckets = 8` | 26.8.46.6 | Q5 50.8 s, Q21 0.8 s median | Not measured on 26.8 | `clickhouse_query_settings` |
+| TPC-H Q21 | `join_algorithm = 'hash'` | 26.8.46.6 | 0.15 s median | 0.1 s (single run, with `max_threads = 8`) | `clickhouse_query_settings` |
+| TPC-Havoc 5_v8 | `join_algorithm = 'grace_hash'`, `grace_hash_join_initial_buckets = 8` | chDB 4.5.0 | 1.6 s | Not measured on chDB 4.5.0 | `clickhouse_query_settings` |
 | Every query | `max_threads` | 26.8.46.6 | ClickHouse chooses | Before 0.6.0, BenchBox set 8 (server) or 4 (local) | `--platform-option` or `clickhouse_settings` |
 
 Data Vault Q5 joins 14 tables, more than the default join-reordering limit of
@@ -118,9 +118,9 @@ Data Vault Q5 joins 14 tables, more than the default join-reordering limit of
 [ClickHouse issue 140281](https://github.com/ClickHouse/ClickHouse/issues/140281).
 
 With every setting above left at its default, the full SF1 runs on 26.8.46.6
-take 468.6 s for Data Vault, 25.5 s for TPC-H and 464.5 s for TPC-Havoc on
-`clickhouse-server`. On `clickhouse-local` they take 31.3 s for TPC-H and
-283.2 s for TPC-Havoc. All are within the 1200 s budget.
+take 505.4 s for Data Vault, 28.5 s for TPC-H and 463.9 s for TPC-Havoc on
+`clickhouse-server`. On `clickhouse-local` they take 32.9 s for TPC-H and
+299.5 s for TPC-Havoc. All are within the 1200 s budget.
 
 ### Tuned session pack
 
