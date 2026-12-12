@@ -4,6 +4,7 @@
     "Verify deployed export or Explorer and record IDs and build. Reuse existing behavior if already correct."
   ],
   "blocked_reason": "Wait for reviewed core DataFrame decimal series contract and fixture.",
+  "context": "Core fixture contract at 850e6eede4 (local, await review): same Polars/SF/workload and platform.config.engine_requested=streaming, distinct run IDs; absent money_columns => polars+streaming, decimal => polars+streaming=decimal. Opaque variant_id; =decimal precedes ^container. Unknown values including float64 must not split. Dask/cuDF omit money_columns. Verify before implementation against merged core.",
   "description": "Consume the reviewed BenchBox decimal identity contract. Generator alone never splits a cohort (ADR 4).\nGuardrails: Site worktree only; use site review and CI into next. No manual production deployment, edits to accepted data or ranking bypass.",
   "sessions": [
     {
@@ -20,6 +21,14 @@
       "client": "omp-coding-agent",
       "op": "update",
       "op_id": "97e92b22a4d5498291529139c87fcd2f",
+      "session_id": "21f636a1d24944bea8dfcc3b37814c9d"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:1188ca8136084b58ea18cd61",
+      "at": "2026-12-12T14:17:02Z",
+      "client": "omp-coding-agent",
+      "op": "update",
+      "op_id": "f21ba58e497d4a0eb8be84f1809f0ad5",
       "session_id": "21f636a1d24944bea8dfcc3b37814c9d"
     }
   ]
