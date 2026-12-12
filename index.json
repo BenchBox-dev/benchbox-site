@@ -716,6 +716,13 @@
       "status": "dropped",
       "title": "Public-site visual regression reported every /results/ page changed for a PR that cannot affect rendering"
     },
+    "release-gated-notice-independent-of-pin-20261212": {
+      "claim": null,
+      "needs": [],
+      "priority": "medium",
+      "status": "open",
+      "title": "Show release-gated tracker items on the docs release PR even when the pin catches up before nightly"
+    },
     "release-pin-hardening-leftovers": {
       "claim": null,
       "needs": [],

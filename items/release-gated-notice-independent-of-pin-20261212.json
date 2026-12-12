@@ -1,0 +1,17 @@
+{
+  "acceptance": [
+    "Fast release with matching pin still lists eligible blocked tasks with links on release PR. Cover no items, later versions, untrusted text and existing PR behavior.",
+    "Run release workflow and selector tests, workflow lint and required site CI. Merge through main and preserve next docs during sync."
+  ],
+  "description": "#354 only lists blocked tasks when the docs pin lags. Reuse scripts/release-gated-items.mjs on the existing release PR path, independent of that nightly check. Site main only, then sync next by merge PR if necessary. No new release gate, auto-unblock, deployment, or tracker writes from CI.",
+  "sessions": [
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:506c8b28ba0dfadde482e8b4",
+      "at": "2026-12-12T14:03:50Z",
+      "client": "omp-coding-agent",
+      "op": "create",
+      "op_id": "39dd9abe7d1ccb2ec0e33193b0fdcf00",
+      "session_id": "567cf3d52e254a26962b2e3561766e22"
+    }
+  ]
+}
