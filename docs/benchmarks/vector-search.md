@@ -37,11 +37,22 @@ kNN, and approximate (ANN) search over synthetic embedding data.
 
 ## Scale Factors
 
-| Scale | Vectors | Notes                               |
-| ----: | ------: | ----------------------------------- |
-|  0.01 |  ~10 K  | Quick smoke test                    |
-|   0.1 | ~100 K  | Dev / CI                            |
-|   1.0 |   ~1 M  | Default - representative workload   |
+The scale factor controls the total number of vector components rather than the number of vectors. The `vectors` table holds
+
+```text
+vectors = max(1, floor(1,000,000 x 128 / dimensions x SF))
+```
+
+rows, so wider embeddings mean fewer vectors per scale factor. At SF 1 the default width produces about 1.3 GB of uncompressed output. Total bytes vary with width because each row also carries an ID, category, and document ID. At one dimension, the extra rows bring SF 1 delimited output to about 5 GB. `vector_queries` always holds 100 query vectors, at every scale factor and dimension count.
+
+| Dimensions | Vectors at SF 0.01 | Vectors at SF 0.1 | Vectors at SF 1 |
+| ---------: | -----------------: | ----------------: | --------------: |
+|         64 |             20,000 |           200,000 |       2,000,000 |
+|        128 |             10,000 |           100,000 |       1,000,000 |
+|        768 |              1,666 |            16,666 |         166,666 |
+|      1,536 |                833 |             8,333 |          83,333 |
+
+The default of 128 dimensions gives the same data as earlier releases. In earlier releases the table held 1,000,000 vectors per scale factor at every dimension count, so a non-default `dimensions` value now produces more vectors (below 128) or fewer vectors (above 128) per scale factor, and data cached by an earlier release with non-default dimensions is regenerated. Dimensions up to 65,536 use the native generator; widths above 65,536 currently use the legacy generator, which is much slower.
 
 ## Usage
 
@@ -55,13 +66,13 @@ benchbox run --platform duckdb --benchmark vector_search --scale 1.0 \
   --benchmark-option dimensions=768
 ```
 
-The first command uses the defaults: 128-dimensional vectors at SF=1 (about 1M vectors). The second uses smaller vectors for quick tests, and the third uses higher-dimensional embeddings.
+The first command uses the defaults: 128-dimensional vectors at SF=1 (1M vectors). The second uses smaller vectors (200,000 of them at SF=0.1), and the third uses higher-dimensional embeddings (166,666 vectors at SF=1).
 
 ## Benchmark Options
 
 | Option       | Default | Description                    |
 | ------------ | ------: | ------------------------------ |
-| `dimensions` |     128 | Embedding vector dimensionality |
+| `dimensions` |     128 | Embedding vector dimensionality (1 to 1,048,576; widths above 65,536 currently use the legacy generator); sets the vector count per scale factor |
 
 ## Platform Support
 
