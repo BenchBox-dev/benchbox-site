@@ -209,24 +209,55 @@ jobs:
             exit 0
           fi
           TITLE="Release documentation for $NEXT_TAG"
-          TITLED="$(gh pr list --repo "$REPO" --base main --state all --search "\"$TITLE\" in:title" --json number,title | jq -r --arg title "$TITLE" '[.[] | select(.title == $title) | .number] | first // empty')"
+          echo "tag=$NEXT_TAG" >> "$GITHUB_OUTPUT"
+          MATCHES="$(gh pr list --repo "$REPO" --base main --state all --search "\"$TITLE\" in:title" --json number,title,state | jq -c --arg title "$TITLE" '[.[] | select(.title == $title)] | sort_by(.state != "OPEN")')"
+          TITLED="$(jq -r 'first | .number // empty' <<< "$MATCHES")"
+          TITLED_STATE="$(jq -r 'first | .state // empty' <<< "$MATCHES")"
           if [ -n "$TITLED" ]; then
             echo "pull request #$TITLED titled \"$TITLE\" already exists"
             echo "release=false" >> "$GITHUB_OUTPUT"
+            if [ "$TITLED_STATE" = "OPEN" ]; then
+              echo "existing=$TITLED" >> "$GITHUB_OUTPUT"
+            fi
             exit 0
           fi
           NAMING="$(gh pr list --repo "$REPO" --base main --state open --json number,title,body | jq -r --arg tag "$NEXT_TAG" '[.[] | select((.title + " " + (.body // "")) | test(($tag | gsub("\\."; "\\.")) + "([^0-9]|$)")) | .number] | first // empty')"
           if [ -n "$NAMING" ]; then
             echo "open pull request #$NAMING into main already names $NEXT_TAG"
             echo "release=false" >> "$GITHUB_OUTPUT"
+            echo "existing=$NAMING" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           echo "release=true" >> "$GITHUB_OUTPUT"
-          echo "tag=$NEXT_TAG" >> "$GITHUB_OUTPUT"
           echo "main_tag=$MAIN_TAG" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        if: steps.pins.outputs.release == 'true' || steps.pins.outputs.existing != ''
+        with:
+          node-version-file: .nvmrc
+      - name: List the blocked tracker items that wait on the release
+        id: gated
+        if: steps.pins.outputs.release == 'true' || steps.pins.outputs.existing != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.pins.outputs.tag }}
+          SERVER: ${{ github.server_url }}
+        run: |
+          set -uo pipefail
+          if git fetch --quiet --depth=1 "https://x-access-token:${GH_TOKEN}@${SERVER#https://}/${REPO}.git" todo-state && GATED="$(node scripts/release-gated-items.mjs FETCH_HEAD "$TAG" "$REPO")"; then
+            printf '%s\n' "$GATED" > "$RUNNER_TEMP/gated.md"
+            if printf '%s' "$GATED" | grep -q '^- '; then
+              echo "found=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "found=false" >> "$GITHUB_OUTPUT"
+            fi
+          else
+            echo "the tracker items for $TAG could not be listed" >&2
+            printf '%s\n' "The blocked tracker items that wait on this release could not be listed; check the tracker." > "$RUNNER_TEMP/gated.md"
+            echo "found=false" >> "$GITHUB_OUTPUT"
+          fi
       - name: Mint a token for this repository
         id: site
-        if: steps.pins.outputs.release == 'true'
+        if: steps.pins.outputs.release == 'true' || (steps.pins.outputs.existing != '' && steps.gated.outputs.found == 'true')
         uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1
         with:
           app-id: ${{ secrets.SITE_BRIDGE_APP_ID }}
@@ -234,6 +265,21 @@ jobs:
           owner: BenchBox-dev
           repositories: benchbox-site
           permission-pull-requests: write
+      - name: Note the gated tracker items on the existing release pull request
+        if: steps.pins.outputs.release != 'true' && steps.pins.outputs.existing != '' && steps.gated.outputs.found == 'true'
+        env:
+          GH_TOKEN: ${{ steps.site.outputs.token }}
+          NUMBER: ${{ steps.pins.outputs.existing }}
+          TAG: ${{ steps.pins.outputs.tag }}
+        run: |
+          set -euo pipefail
+          MARKER="release-gated-items:$TAG"
+          if gh pr view "$NUMBER" --repo "$REPO" --json comments --jq '.comments[].body' | grep -qF "$MARKER"; then
+            echo "pull request #$NUMBER already carries the tracker notice for $TAG"
+            exit 0
+          fi
+          BODY="$(printf '<!-- %s -->\n' "$MARKER"; cat "$RUNNER_TEMP/gated.md")"
+          gh pr comment "$NUMBER" --repo "$REPO" --body "$BODY"
       - name: Open the release pull request
         if: steps.pins.outputs.release == 'true'
         env:
@@ -242,6 +288,7 @@ jobs:
           MAIN_TAG: ${{ steps.pins.outputs.main_tag }}
         run: |
           set -euo pipefail
+          GATED="$(cat "$RUNNER_TEMP/gated.md")"
           FILES="$(git diff --stat=100 origin/main origin/next -- docs blog | head -n 200)"
           PIN_COMMIT="$(git log --first-parent origin/next --format=%H -S"\"tag\": \"$MAIN_TAG\"" -- release-pin/pin.json | tail -n 1)"
           SINCE=""
@@ -259,6 +306,8 @@ jobs:
           \`\`\`
 
           $SINCE
+
+          $GATED
 
           \`next\` documents core \`develop\`, which runs ahead of the release, so some passages may not be true at \`$TAG\`. \`ci\` runs \`docs:check\` against the new pin, which fails only on the facts core exports in \`doc-contracts.json\`; every other passage passes \`ci\`, so review each documentation change on \`next\` since the previous pin against the source at \`$TAG\`. Hold back each passage that is not true at the release:
 
