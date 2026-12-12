@@ -444,10 +444,15 @@
       "title": "Tighten or document what the deploy's canonical snapshot digest ignores"
     },
     "clickhouse-tuning-modifications-page-20261211": {
-      "claim": null,
+      "claim": {
+        "expires_at": "2026-12-13T14:07:50Z",
+        "generation": "7ccda99186f64d7988dd74f15b5b1cf6",
+        "renewals": 0,
+        "worker": "chdocs-20261212"
+      },
       "needs": [],
       "priority": "high",
-      "status": "open",
+      "status": "active",
       "title": "Document known ClickHouse setting modifications and the queries they help"
     },
     "contributor-docs-corpus-target-develop-20261208": {
