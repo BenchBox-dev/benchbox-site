@@ -233,7 +233,9 @@ versioned core bundle; it reads nothing else from core.
 - The Nightly workflow opens or updates the `docs-release-pending` issue when
   core has published a release newer than the pin. It remains the backstop when the Release docs workflow cannot
   open the pin pull request, and the owner then acts on it by hand with
-  `npm run docs:pin -- <tag>`.
+  `npm run docs:pin -- <tag>`. The issue lists the blocked tracker items that
+  wait on that release (see "Tracker"); the owner unblocks them when the issue
+  opens.
 - Compatibility window: site code on `main` must read the pinned release's
   `docs-data` and `doc-contracts.json`. Code on `next` must read both the pin
   and the newest develop bundle until the next release is pinned.
@@ -369,6 +371,11 @@ Adaptations to keep:
 - Work that needs changes in both repositories is tracked in core, with
   links to the site paths it touches.
 - Change tracker state only through the server, never by editing the branch.
+- An item that waits on a core release is blocked, with the line
+  `requires_release: X.Y.Z` (the first release that unblocks it) on its own
+  line in its context. The `docs-release-pending` issue lists every blocked
+  item whose `requires_release` is at or below the newest release; the owner
+  unblocks each one when the issue opens.
 
 ## Code comments
 

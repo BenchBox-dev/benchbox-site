@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { formatPrimaryMetric, primaryMetricLabel } from "@/lib/displayEligibility";
 import { canonicalPhase } from "@/lib/displayLabels";
 import { getBenchmarkRanking, getDetailResult, getPrimaryMetricForBenchmark, getResultDetailMetrics } from "@/lib/duckdbQueries";
+import { buildReceipt } from "../src/lib/result-receipts.ts";
 import { loadEmbedResult, loadEmbedResults, presentEmbedResult } from "@/lib/resultEmbed";
 import { closeResultsSnapshot, openResultsSnapshot, queryRows } from "../src/lib/results-db.ts";
 import { siteInputsPath } from "../src/lib/site-inputs.ts";
@@ -80,5 +81,25 @@ describe("withdrawn results", () => {
       });
     }
     expect(presentEmbedResult(row!.result_id, row!, "power_score").state).toBe("published");
+  });
+});
+
+describe("origin label", () => {
+  const cases: [string | undefined, string, string][] = [
+    [undefined, "community-submission", "Origin not recorded"],
+    ["ci", "maintainer-run", "Produced by CI"],
+    ["manual", "community-submission", "Community submission"],
+    ["manual", "vendor-supplied", "Vendor submission"],
+    ["manual", "maintainer-run", "Submitted by maintainer"],
+  ];
+
+  it.each(cases)("shows the same label on the embed and the result page for producer %s with trust label %s", async (producer, trustLabel, expected) => {
+    const row = { ...(await getResultDetailMetrics(resultIds[0]!))!, trust_label: trustLabel };
+    const embedded = presentEmbedResult(row.result_id, row, "power_score", undefined, null, producer);
+    if (embedded.state !== "published") throw new Error("expected a published result");
+    const receipt = buildReceipt(row, "power_score", { snapshotSha256: "0".repeat(64), snapshotDate: "2026-12-11", accessedOn: "2026-12-11" }, {}, undefined, producer);
+    const origin = receipt.sections.flatMap((section) => section.rows).find((entry) => entry.label === "Origin");
+    expect(embedded.origin).toBe(expected);
+    expect(origin?.value).toBe(expected);
   });
 });
