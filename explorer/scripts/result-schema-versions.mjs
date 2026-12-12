@@ -18,3 +18,18 @@ export function resultSchemaVersionsFromContract(docContracts, resultSchema = nu
   }
   return range;
 }
+
+const FIXTURE_NAME = /^result-schema-(2\.(?:0|[1-9]\d*))\.json$/;
+
+export function fixtureSchemaVersions(fileNames) {
+  return fileNames.flatMap((name) => FIXTURE_NAME.exec(name)?.[1] ?? []);
+}
+
+export function staleBundleMessage(supported, fixtureVersions, coreSha) {
+  const missing = fixtureVersions.filter((version) => !supported.includes(version));
+  if (missing.length === 0) {
+    return null;
+  }
+  const needed = missing.reduce((latest, version) => (Number(version.slice(2)) > Number(latest.slice(2)) ? version : latest));
+  return `The core bundle (core commit ${coreSha}) lists result schemas up to ${supported.at(-1)}, but the test fixtures need ${needed}. Run npm run bundle:fetch at the repository root.`;
+}

@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { resultSchemaVersionRange, resultSchemaVersionsFromContract } from "../../../scripts/result-schema-versions.mjs";
+import { fixtureSchemaVersions, resultSchemaVersionRange, resultSchemaVersionsFromContract, staleBundleMessage } from "../../../scripts/result-schema-versions.mjs";
 import { SUPPORTED_RESULT_SCHEMA_VERSIONS } from "@/lib/localResult";
 import { siteInputsPath } from "@/test/siteInputs";
 
@@ -33,5 +33,25 @@ describe("result schema versions derived from the core bundle", () => {
     const schemaPath = siteInputsPath("result-bundle.schema.json");
     const schema = existsSync(schemaPath) ? JSON.parse(readFileSync(schemaPath, "utf8")) : null;
     expect(resultSchemaVersionsFromContract(docContracts, schema)).toEqual([...SUPPORTED_RESULT_SCHEMA_VERSIONS]);
+  });
+});
+
+describe("stale bundle detection for the preview fixtures", () => {
+  it("picks result schema fixtures out of a directory listing", () => {
+    expect(fixtureSchemaVersions(["result-schema-2.0.json", "result-schema-2.10.json", "notes.md", "result-schema-3.0.json"])).toEqual([
+      "2.0",
+      "2.10",
+    ]);
+  });
+
+  it("names the core commit, the needed schema and the fix when the bundle lacks a fixture schema", () => {
+    const message = staleBundleMessage(["2.0", "2.1", "2.2"], ["2.0", "2.2", "2.10", "2.4"], "abc123");
+    expect(message).toContain("core commit abc123");
+    expect(message).toContain("need 2.10");
+    expect(message).toContain("npm run bundle:fetch");
+  });
+
+  it("accepts a bundle that lists every fixture schema", () => {
+    expect(staleBundleMessage(["2.0", "2.1"], ["2.0", "2.1"], "abc123")).toBeNull();
   });
 });
