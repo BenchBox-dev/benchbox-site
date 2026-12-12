@@ -206,7 +206,11 @@ versioned core bundle; it reads nothing else from core.
   `docs-release-pending` issue. The same workflow, on each push to `next`,
   opens `Release documentation for <tag>` from `next` into `main` when
   `next`'s pin tag is above `main`'s and no pull request into `main` has that
-  title in any state or names the tag while open. Its body lists the files whose
+  title in any state or names the tag while open. Its body also lists the
+  blocked tracker items that wait on the tag (see "Tracker"), whatever the
+  nightly pin lag; when an open pull request already exists for the tag, the
+  workflow adds that list once as a comment and never edits the pull request.
+  Its body lists the files whose
   content differs between `main` and `next` and the documentation commits on
   `next` since the previous pin; releases squash into `main`, so a plain
   `main..next` log would list every commit ever made on `next`. It uses the
