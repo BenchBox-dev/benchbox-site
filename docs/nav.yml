@@ -81,6 +81,7 @@ groups:
           - platforms/duckdb.md
           - platforms/clickhouse-local-mode.md
           - platforms/clickhouse-server.md
+          - platforms/clickhouse-tuning.md
           - platforms/datafusion.md
           - platforms/cedardb.md
           - platforms/gizmosql.md

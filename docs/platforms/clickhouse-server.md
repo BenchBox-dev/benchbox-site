@@ -46,13 +46,15 @@ benchbox run --platform clickhouse-server --benchmark tpch \
 
 ## Performance Options
 
-These carry BenchBox defaults rather than ClickHouse's own, and are set as
-session settings on each connection.
+The memory and time limits are BenchBox's run budget, set as session settings
+on each connection. `max_threads` is left to ClickHouse unless you set it.
+[ClickHouse Settings and Tuning](clickhouse-tuning.md) lists every setting
+BenchBox applies and the ones you can apply yourself.
 
 | Option | Default | Description |
 |---|---|---|
 | `max_memory_usage` | `8GB` | Per-query memory limit |
-| `max_threads` | `8` | Query parallelism (`clickhouse-local` defaults to `4`) |
+| `max_threads` | not set | Query parallelism; ClickHouse chooses it when unset |
 | `max_execution_time` | `300` | Per-query timeout in seconds |
 | `insert_block_size` | `65536` | Rows per native streaming insert block |
 | `send_receive_timeout` | `300` | Driver socket timeout in seconds |
