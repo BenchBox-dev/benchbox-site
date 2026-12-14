@@ -540,6 +540,7 @@ predeclared
 preemptible
 prepull
 prestodb
+prewhere
 procpid
 protocolv
 prql
