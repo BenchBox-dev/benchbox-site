@@ -445,8 +445,8 @@
     },
     "clickhouse-tuning-modifications-page-20261211": {
       "claim": {
-        "expires_at": "2026-12-13T14:07:50Z",
-        "generation": "7ccda99186f64d7988dd74f15b5b1cf6",
+        "expires_at": "2026-12-15T23:49:36Z",
+        "generation": "ae14f1a246d84693bd14dbe7c1c4e7fc",
         "renewals": 0,
         "worker": "chdocs-20261212"
       },
