@@ -4,6 +4,11 @@
     "Generated vector query recipes use supported DuckDB examples, not DataFusion. Test rendered output, docs checks and applicable lint.",
     "CI passes, main PR squash-merges and main is synced to next without removing unreleased work."
   ],
+  "acceptance_met": [
+    "Released guide, support table and launch correction agree on exact / filtered SQL, two probes and no automatic index or reported recall. Cite ANN-Benchmarks as inspiration not equivalence.",
+    "Generated vector query recipes use supported DuckDB examples, not DataFusion. Test rendered output, docs checks and applicable lint."
+  ],
+  "context": "Branch fix/vector-released-claims at b487989d9e, PR https://github.com/BenchBox-dev/benchbox-site/pull/371 targets main. Local docs and blog lint, contracts, link inventory, comment lint, website type check and 25 focused tests passed. Read rendered guide introduction and attribution in browser. Next already documents size-normalized vector scaling; preserve that text during sync.",
   "decisions": [
     {
       "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:534a66cc8641b57e458dc4e8",
@@ -40,6 +45,14 @@
       "generation": "25c0f5a8710a4881b7099ac8e6a2ec85",
       "op": "take",
       "op_id": "81397411ff4b422face246ddff2135ab",
+      "session_id": "8a418700445344e5bf9597ec7687d1af"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:534a66cc8641b57e458dc4e8",
+      "at": "2026-12-15T00:30:10Z",
+      "client": "omp-coding-agent",
+      "op": "update",
+      "op_id": "f62e3f9463a44ba29f507902b4694994",
       "session_id": "8a418700445344e5bf9597ec7687d1af"
     }
   ]
