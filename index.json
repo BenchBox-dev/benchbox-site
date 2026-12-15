@@ -608,7 +608,7 @@
     "explorer-native-decimal-series": {
       "claim": null,
       "needs": [],
-      "priority": "high",
+      "priority": "medium",
       "status": "blocked",
       "title": "Verify Explorer comparability for decimal DataFrame results"
     },
