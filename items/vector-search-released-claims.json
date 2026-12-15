@@ -4,6 +4,17 @@
     "Generated vector query recipes use supported DuckDB examples, not DataFusion. Test rendered output, docs checks and applicable lint.",
     "CI passes, main PR squash-merges and main is synced to next without removing unreleased work."
   ],
+  "decisions": [
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:534a66cc8641b57e458dc4e8",
+      "id": 1,
+      "kind": "decision",
+      "recorded_at": "2026-12-15T00:02:52Z",
+      "session": "8a418700445344e5bf9597ec7687d1af",
+      "source": "Owner choice dialog, 2026-12-14, delivery=implement",
+      "text": "Also track and implement the accepted benchmark and site changes in their respective repositories. Use explicit unsupported-platform errors where verified loading or execution is unavailable, without live cloud spend."
+    }
+  ],
   "description": "Correct released documentation independently of new ANN support. Compare the pinned release and support-status rationale; name the synthetic workload and its inspiration without claiming external conformance. Explain that Q5 repeats Q1 without verified indexing, and correct the historical recall claim and unsupported DataFusion recipe. No edits to the release pin, no publication of unreleased behavior on main, no changes to planned scaling. Use main PR then sync next; cross-repository new ANN behavior belongs to core.",
   "sessions": [
     {
@@ -12,6 +23,14 @@
       "client": "omp-coding-agent",
       "op": "create",
       "op_id": "d410c70ac4dc421988ec74723a519e6f",
+      "session_id": "8a418700445344e5bf9597ec7687d1af"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:534a66cc8641b57e458dc4e8",
+      "at": "2026-12-15T00:02:52Z",
+      "client": "omp-coding-agent",
+      "op": "decide",
+      "op_id": "6eafcc969f354e6b86ba23a10f2ef8a7",
       "session_id": "8a418700445344e5bf9597ec7687d1af"
     }
   ]
