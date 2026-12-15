@@ -7,6 +7,7 @@
   "acceptance_met": [
     "CI passes, main PR squash-merges and main is synced to next without removing unreleased work."
   ],
+  "closing_note": "Released corrections and DuckDB examples passed required CI, squash-merged via https://github.com/BenchBox-dev/benchbox-site/pull/371 (50caeb63a2). Reviewed all listed removals; https://github.com/BenchBox-dev/benchbox-site/pull/372 passed required CI and merged main into next with merge commit 916e500337, preserving unreleased scaling. Unreleased ANN behavior remains in the cross-repository core item.",
   "context": "Branch fix/vector-released-claims at b487989d9e, PR https://github.com/BenchBox-dev/benchbox-site/pull/371 targets main. Local docs and blog lint, contracts, link inventory, comment lint, website type check and 25 focused tests passed. Read rendered guide introduction and attribution in browser. Next already documents size-normalized vector scaling; preserve that text during sync.\n\nReleased site PR 371 passed CI and squash-merged to main at 50caeb63a2a0175c08c54a4fe8af99c64a64f076. Checked every next-deletions file against the merge: only outdated launch, execution, engine-support or recall claims removed; the next scale-factor changes remain. Merge PR https://github.com/BenchBox-dev/benchbox-site/pull/372 via gh pr merge 372 --merge once required CI is green.",
   "decisions": [
     {
@@ -85,6 +86,15 @@
       "client": "omp-coding-agent",
       "op": "update",
       "op_id": "b323e13939944c2cada632a8ad0d5cb0",
+      "session_id": "8a418700445344e5bf9597ec7687d1af"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:534a66cc8641b57e458dc4e8",
+      "at": "2026-12-15T01:37:56Z",
+      "client": "omp-coding-agent",
+      "generation": "25c0f5a8710a4881b7099ac8e6a2ec85",
+      "op": "finish",
+      "op_id": "1e54f1e979bc4c66bac07aacdda13c82",
       "session_id": "8a418700445344e5bf9597ec7687d1af"
     }
   ]
