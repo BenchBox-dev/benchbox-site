@@ -11,9 +11,8 @@ Python API reference for the Vector Search benchmark.
 ## Overview
 
 Vector Search generates `vectors` (the synthetic corpus) and `vector_queries`
-(100 query vectors). Its six exact and filtered kNN queries use only two of
-those vectors: Q1–Q5 use probe 1 and Q6 uses probe 2. The released loader does
-not build an HNSW index, and normal results do not report recall.
+(100 query vectors). Q1–Q5 use probe 1 and Q6 uses probe 2. Only an indexed
+DuckDB run of Q5 reports recall. See [measuring approximate search](../../../benchmarks/vector-search.md#measuring-approximate-search-on-duckdb).
 
 | Query | What it returns |
 | --- | --- |
@@ -21,7 +20,7 @@ not build an HNSW index, and normal results do not report recall.
 | `Q2` | Top 10 by L2 distance, ascending |
 | `Q3` | Top 10 by cosine similarity within one category |
 | `Q4` | Top 100 by cosine similarity |
-| `Q5` | Top 10 by cosine similarity; repeats `Q1`'s SQL |
+| `Q5` | Approximate top 10 by cosine similarity using DuckDB VSS |
 | `Q6` | Top 20 by cosine similarity within three categories |
 
 ## `benchbox.VectorSearch`
@@ -41,7 +40,9 @@ Creates a Vector Search benchmark that generates synthetic embedding data and se
 | `dimensions` | `int` | `128` | Length of each embedding. Keyword-only, at least 1. |
 | `**kwargs` | keyword arguments | none | `verbose` (`bool` or `int`) and `quiet` (`bool`) set the log level. |
 
-The constructor creates no files. Data is written by `generate_data()`.
+The constructor creates no files. `generate_data()` records the embedding
+width in the dataset identity. Changing `dimensions` in the same directory
+requires regeneration, as does a manifest without width information.
 
 ### Returns
 
@@ -125,7 +126,7 @@ The returned dict is not stored: `benchmark.tables` stays empty.
 | `clickhouse` | `Array(Float32)` |
 | `bigquery` | `ARRAY<FLOAT64>` |
 | `spark`, `databricks`, `doris`, `starrocks`, `lakesail`, `pyspark`, `velox` | `ARRAY<REAL>` |
-| `mysql` | `VECTOR(8, F32)` |
+| `singlestore` | `VECTOR(8, F32)` |
 | other | `REAL[8]` |
 
 With `tuning_config=None`, no keys are emitted. A `UnifiedTuningConfiguration()` with its default primary-key setting adds `PRIMARY KEY` to `vectors.id` and `vector_queries.query_id`.
@@ -136,33 +137,42 @@ for vector columns.
 
 ## Query methods
 
-### get_query(query_id, \*, params=None)
+### get_query(query_id, \*, params=None, dialect=None, platform_version=None)
 
 <span id="benchbox.vector_search.VectorSearch.get_query"></span>
 
-`get_query(query_id, *, params=None) -> str` returns one query as DuckDB SQL.
+`get_query(query_id, *, params=None, dialect=None, platform_version=None) -> str`
+returns one SQL template. Q5 requires the benchmark's temporary DuckDB index
+and probe; it is not a standalone SQL example.
 
 | Name | Type | Default | Meaning |
 | --- | --- | --- | --- |
 | `query_id` | `str` | required | `"Q1"` to `"Q6"`, case-insensitive (`"q1"` works). An integer is rejected, although the signature allows `int`. |
 | `params` | `None` | `None` | Queries are static. Any value other than `None`, even `{}`, raises `ValueError`. |
+| `dialect` | `str` or `None` | `None` | SQL target, for example `postgresql`. Defaults to DuckDB. |
+| `platform_version` | `str` or `None` | `None` | Engine version for compatibility checks, for example `3.3.15` for StarRocks. |
 
-Raises `ValueError` for an unknown id (`Invalid query ID: 'Q9'. Available: Q1, Q2, Q3, Q4, Q5, Q6`) and for `params`. The wrapper has no `dialect` argument: `get_query("Q1", dialect="postgresql")` raises `TypeError`. Get dialect text from `get_queries()`.
+An unknown ID or non-null `params` raises `ValueError`. A query excluded by
+the requested dialect or version raises `QuerySkippedError`, a `ValueError`
+subclass, with a reason.
 
-### get_queries(dialect=None)
+### get_queries(dialect=None, platform_version=None)
 
 <span id="benchbox.vector_search.VectorSearch.get_queries"></span>
 
-`get_queries(dialect=None) -> dict[str, str]` returns all six queries keyed `"Q1"` to `"Q6"`. `None` returns DuckDB SQL. These dialects return rewritten SQL for every query: `postgresql` (`1 - (v.embedding <=> q.query_vector)`), `clickhouse` (`cosineDistance`), `snowflake` (`VECTOR_COSINE_SIMILARITY`), `spark`, `databricks`, `velox`, `starrocks` and `doris`. Any other name, including `postgres` and `bigquery`, returns the DuckDB SQL.
+`get_queries(dialect=None, platform_version=None) -> dict[str, str]` returns a
+mapping keyed by query ID, omitting unsupported queries. DuckDB has six templates.
+Other dialects omit Q5. `get_queries(dialect="starrocks", platform_version="3.3.15")`
+also omits Q2. Without a version the StarRocks preview includes Q2.
 
 These are SQL renderings, not a list of platforms that can load the data and
 run the benchmark. See [Vector Search platform support](../../../benchmarks/vector-search.md#platform-support).
 
-### get_all_queries()
+### get_all_queries(dialect=None, platform_version=None)
 
 <span id="benchbox.vector_search.VectorSearch.get_all_queries"></span>
 
-`get_all_queries() -> dict[str, str]` returns the DuckDB SQL of all six queries, the same as `get_queries()`.
+`get_all_queries()` accepts the same arguments and returns the same mapping as `get_queries()`.
 
 ### validate_query_result(query_id, rows)
 
