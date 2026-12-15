@@ -10,7 +10,10 @@ Python API reference for the Vector Search benchmark.
 
 ## Overview
 
-Vector Search measures similarity-search queries over a table of synthetic embeddings. It generates two tables, `vectors` (the corpus) and `vector_queries` (100 query vectors), and serves six queries: exact kNN by cosine similarity and by L2 distance, filtered kNN, a large-k query for recall ground truth, an approximate-search query and a multi-category filtered query. The queries use each platform's own vector functions, so the benchmark gives a different SQL text per dialect.
+Vector Search generates `vectors` (the synthetic corpus) and `vector_queries`
+(100 query vectors). Its six exact and filtered kNN queries use only two of
+those vectors: Q1–Q5 use probe 1 and Q6 uses probe 2. The released loader does
+not build an HNSW index, and normal results do not report recall.
 
 | Query | What it returns |
 | --- | --- |
@@ -18,7 +21,7 @@ Vector Search measures similarity-search queries over a table of synthetic embed
 | `Q2` | Top 10 by L2 distance, ascending |
 | `Q3` | Top 10 by cosine similarity within one category |
 | `Q4` | Top 100 by cosine similarity |
-| `Q5` | Top 10 by cosine similarity; the SQL is the same as `Q1`'s, and it is approximate only when the platform has a vector index |
+| `Q5` | Top 10 by cosine similarity; repeats `Q1`'s SQL |
 | `Q6` | Top 20 by cosine similarity within three categories |
 
 ## `benchbox.VectorSearch`
@@ -127,6 +130,10 @@ The returned dict is not stored: `benchmark.tables` stays empty.
 
 With `tuning_config=None`, no keys are emitted. A `UnifiedTuningConfiguration()` with its default primary-key setting adds `PRIMARY KEY` to `vectors.id` and `vector_queries.query_id`.
 
+The emitted types describe schema SQL, not adapter loading support. For
+example, `VECTOR(FLOAT, 8)` does not imply direct Snowflake `COPY INTO` support
+for vector columns.
+
 ## Query methods
 
 ### get_query(query_id, \*, params=None)
@@ -147,6 +154,9 @@ Raises `ValueError` for an unknown id (`Invalid query ID: 'Q9'. Available: Q1, Q
 <span id="benchbox.vector_search.VectorSearch.get_queries"></span>
 
 `get_queries(dialect=None) -> dict[str, str]` returns all six queries keyed `"Q1"` to `"Q6"`. `None` returns DuckDB SQL. These dialects return rewritten SQL for every query: `postgresql` (`1 - (v.embedding <=> q.query_vector)`), `clickhouse` (`cosineDistance`), `snowflake` (`VECTOR_COSINE_SIMILARITY`), `spark`, `databricks`, `velox`, `starrocks` and `doris`. Any other name, including `postgres` and `bigquery`, returns the DuckDB SQL.
+
+These are SQL renderings, not a list of platforms that can load the data and
+run the benchmark. See [Vector Search platform support](../../../benchmarks/vector-search.md#platform-support).
 
 ### get_all_queries()
 

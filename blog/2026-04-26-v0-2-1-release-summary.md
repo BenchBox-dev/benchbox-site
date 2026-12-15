@@ -14,7 +14,12 @@ meta_description: "BenchBox v0.2.1 adds six new platform adapters, Vector Search
 
 > v0.2.1 is an expansion release: Six new platform adapters. Two new benchmarks.
 
-**TL;DR**: New platforms: Apache Doris, CedarDB, StarRocks, SingleStore, QuestDB, and Apache Gluten + Velox. New benchmarks: Vector Search (recall@k + latency across 6 kNN/ANN queries) and FlightData (20 aviation analytics queries). NYC Taxi expands to four trip-record types. Scale factor changes to harmonize the meaning of SF=1 data sizes across 7 benchmarks.
+**TL;DR**: New platforms: Apache Doris, CedarDB, StarRocks, SingleStore, QuestDB, and Apache Gluten + Velox. New benchmarks: Vector Search (six exact and filtered similarity queries) and FlightData (20 aviation analytics queries). NYC Taxi expands to four trip-record types. Scale factor changes to harmonize the meaning of SF=1 data sizes across 7 benchmarks.
+
+> **Correction:** The original v0.2.1 announcement said Vector Search
+> exercised approximate indexes and reported recall@k alongside latency.
+> The release did neither: it did not build a vector index, Q5 repeated
+> Q1's exact-search SQL, and ordinary results did not include recall@k.
 
 > Current behavior note: the public `joinorder` benchmark now uses the fixed
 > canonical IMDb 2013 JOB dataset at `--scale 1` only. The scalable synthetic
@@ -32,7 +37,7 @@ BenchBox v0.2.1 shipped on **April 26, 2026**. v0.2.0 hardened the core pipeline
 - **Six new platform adapters**: Apache Doris, CedarDB, StarRocks, SingleStore, QuestDB, Apache Gluten + Velox.
 - **Scale factor harmonization** across 7 benchmarks: CoffeeShop, JoinOrder, AMPLab, H2ODB, TSBS DevOps, NYC Taxi, and FlightData now target roughly 1 GB uncompressed at SF=1.
 - **DataFrame mode coverage expanded** to five more benchmarks: Metadata Primitives, Transaction Primitives, TPC-Havoc, FlightData, and JoinOrder.
-- **Vector Search benchmark** introduces BenchBox's first correctness-and-latency metric pair: 6 kNN/ANN queries reporting recall@k alongside latency.
+- **Vector Search benchmark** adds six exact and filtered similarity queries over synthetic embeddings.
 - **FlightData benchmark** adds 20 analytical queries over US BTS on-time aviation data, with DataFrame support.
 - **NYC Taxi expansion** adds Green Taxi, For-Hire Vehicle (FHV), and High-Volume FHV trip records alongside Yellow Taxi.
 - **TPC-DS-OBT now defaults to Parquet output**. Use `--benchmark-option output_format=dat` to keep the old behavior.
@@ -44,7 +49,7 @@ BenchBox v0.2.1 shipped on **April 26, 2026**. v0.2.0 hardened the core pipeline
 | -------------------------- | ---------------------------------------------------------------------- | ----------------------------------------------------------------------- |
 | New platforms              | Doris, CedarDB, StarRocks, SingleStore, QuestDB, Gluten+Velox          | Broader MPP and analytics engine coverage across the adapter catalog    |
 | Scale factor harmonization | 7 adjustable benchmarks target roughly 1 GB at SF=1                    | Cross-benchmark size intuition holds when running the same scale factor |
-| Vector Search benchmark    | 6 kNN/ANN queries; recall@k + latency; 6 dialect variants              | First BenchBox benchmark with a correctness metric alongside latency    |
+| Vector Search benchmark    | Six exact and filtered similarity queries over synthetic embeddings   | A baseline for comparing vector retrieval in SQL                        |
 | FlightData benchmark       | 20 analytical queries over BTS aviation data; DataFrame ready          | New analytical workload with real-world high-cardinality data shape     |
 | NYC Taxi expansion         | Green, FHV, HVFHV trip records via `--benchmark-option taxi_types=...` | Run NYC Taxi against a wider slice of the actual taxi fleet             |
 | Unofficial TPC-DS scales   | SF<1 supported via bundled patched dsdgen (non-comparable)             | Fast iteration on TPC-DS without spec-scale data sizes                  |
@@ -67,9 +72,11 @@ v0.2.1 is an expansion release: six new platform adapters, two new benchmarks, a
 
 ### Vector Search
 
-Vector Search is the first BenchBox benchmark where the headline metric is a pair. Each query reports both **recall@k** (correctness: what fraction of the true k nearest neighbors were returned) alongside **latency**. Comparing two engines on latency alone misses whether they returned the same answers.
-
-The benchmark includes 6 kNN/ANN queries with dialect variants for DuckDB, pgvector, Snowflake, ClickHouse, StarRocks, and Doris. It works for both exact-search engines (kNN) and approximate-index engines (HNSW, IVF) on the same workload. The recall@k metric makes the accuracy/latency tradeoff visible rather than hidden.
+Vector Search measures exact k-nearest-neighbor (kNN) SQL with and without
+metadata filters. It generates synthetic embeddings so readers can compare
+query timings without an embedding service. BenchBox shipped dialect variants
+as SQL text; a variant does not establish that the platform can load the data
+and run all six queries. Try the DuckDB baseline:
 
 ```bash
 benchbox run --platform duckdb --benchmark vector_search --scale 0.01
@@ -170,7 +177,7 @@ benchbox run --platform clickhouse-local --benchmark tpch --scale 0.01 --dry-run
 benchbox run --platform duckdb --benchmark coffeeshop --scale 1 --force datagen
 ```
 
-4. Try the Vector Search benchmark on a supported platform to see the recall@k metric flow:
+4. Try the Vector Search benchmark on DuckDB to time exact and filtered similarity queries:
 
 ```bash
 benchbox run --platform duckdb --benchmark vector_search --scale 0.01
