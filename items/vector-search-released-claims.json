@@ -18,6 +18,15 @@
       "session": "8a418700445344e5bf9597ec7687d1af",
       "source": "Owner choice dialog, 2026-12-14, delivery=implement",
       "text": "Also track and implement the accepted benchmark and site changes in their respective repositories. Use explicit unsupported-platform errors where verified loading or execution is unavailable, without live cloud spend."
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:534a66cc8641b57e458dc4e8",
+      "id": 2,
+      "kind": "decision",
+      "recorded_at": "2026-12-15T01:31:19Z",
+      "session": "8a418700445344e5bf9597ec7687d1af",
+      "source": "Owner choice dialog: cleanup yes",
+      "text": "Remove only session-generated node_modules, website/node_modules, website/.astro and website/.generated in benchbox-site.wt-vector-released-claims after local verification. Reinstall when needed."
     }
   ],
   "description": "Correct released documentation independently of new ANN support. Compare the pinned release and support-status rationale; name the synthetic workload and its inspiration without claiming external conformance. Explain that Q5 repeats Q1 without verified indexing, and correct the historical recall claim and unsupported DataFusion recipe. No edits to the release pin, no publication of unreleased behavior on main, no changes to planned scaling. Use main PR then sync next; cross-repository new ANN behavior belongs to core.",
@@ -61,6 +70,14 @@
       "client": "omp-coding-agent",
       "op": "update",
       "op_id": "08f4b42b4b6e4b5688cfbeff0089d42d",
+      "session_id": "8a418700445344e5bf9597ec7687d1af"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:534a66cc8641b57e458dc4e8",
+      "at": "2026-12-15T01:31:19Z",
+      "client": "omp-coding-agent",
+      "op": "decide",
+      "op_id": "a8f4a25e9661479ab70f10eb8494e8bc",
       "session_id": "8a418700445344e5bf9597ec7687d1af"
     }
   ]
