@@ -833,6 +833,13 @@
       "status": "done",
       "title": "Stop the generated tuning page rendering 'Aliases resolve to another platform's entry: .' when a platform has no aliases"
     },
+    "vector-search-released-claims": {
+      "claim": null,
+      "needs": [],
+      "priority": "high",
+      "status": "open",
+      "title": "Correct released Vector Search claims and runnable examples"
+    },
     "vector-search-scale-docs": {
       "claim": null,
       "needs": [],

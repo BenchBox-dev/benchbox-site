@@ -1,0 +1,18 @@
+{
+  "acceptance": [
+    "Released guide, support table and launch correction agree on exact / filtered SQL, two probes and no automatic index or reported recall. Cite ANN-Benchmarks as inspiration not equivalence.",
+    "Generated vector query recipes use supported DuckDB examples, not DataFusion. Test rendered output, docs checks and applicable lint.",
+    "CI passes, main PR squash-merges and main is synced to next without removing unreleased work."
+  ],
+  "description": "Correct released documentation independently of new ANN support. Compare the pinned release and support-status rationale; name the synthetic workload and its inspiration without claiming external conformance. Explain that Q5 repeats Q1 without verified indexing, and correct the historical recall claim and unsupported DataFusion recipe. No edits to the release pin, no publication of unreleased behavior on main, no changes to planned scaling. Use main PR then sync next; cross-repository new ANN behavior belongs to core.",
+  "sessions": [
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:534a66cc8641b57e458dc4e8",
+      "at": "2026-12-15T00:02:18Z",
+      "client": "omp-coding-agent",
+      "op": "create",
+      "op_id": "d410c70ac4dc421988ec74723a519e6f",
+      "session_id": "8a418700445344e5bf9597ec7687d1af"
+    }
+  ]
+}
