@@ -834,10 +834,15 @@
       "title": "Stop the generated tuning page rendering 'Aliases resolve to another platform's entry: .' when a platform has no aliases"
     },
     "vector-search-released-claims": {
-      "claim": null,
+      "claim": {
+        "expires_at": "2026-12-16T00:02:55Z",
+        "generation": "25c0f5a8710a4881b7099ac8e6a2ec85",
+        "renewals": 0,
+        "worker": "mcp:omp-coding-agent:joe@joe-mac-mini.local:534a66cc8641b57e458dc4e8"
+      },
       "needs": [],
       "priority": "high",
-      "status": "open",
+      "status": "active",
       "title": "Correct released Vector Search claims and runnable examples"
     },
     "vector-search-scale-docs": {
