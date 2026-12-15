@@ -77,6 +77,40 @@ goldenCase("no-aliases", () => {
 });
 
 describe("query pages", () => {
+  it("preserves the Vector Search reference SQL without recommending DataFusion execution", () => {
+    const data = docsData();
+    const [flat] = data.queries.benchmarks;
+    const sql = "SELECT ARRAY_COSINE_SIMILARITY(v.embedding, q.query_vector) FROM vectors v CROSS JOIN vector_queries q";
+    data.queries.benchmarks = [{
+      ...flat,
+      id: "vector_search",
+      display_name: "Vector Search",
+      overview_slug: "vector-search",
+      query_count: 1,
+      seed_driven: false,
+      tpc_derived: false,
+      recipe: { import_line: "from benchbox import VectorSearch", class_name: "VectorSearch" },
+      queries: [{
+        ...flat.queries[0],
+        id: "Q1",
+        native_key: "Q1",
+        native_key_repr: "'Q1'",
+        dataframe: null,
+        dataframe_renderings: [],
+        sql: { dialect: "datafusion", is_template: false, sql, pretty_sql: sql },
+      }],
+    }];
+
+    const pages = renderQueryPages(data);
+    const page = pages.get("benchmarks/queries/vector_search/q1.md");
+    expect(page).toContain("Rendered for **DataFusion**");
+    expect(page).toContain("not executable on DataFusion");
+    expect(page).toContain(`\`\`\`sql\n${sql}\n\`\`\``);
+    expect(page).toContain("Get the native DuckDB SQL");
+    expect(page).toContain("print(bench.get_query('Q1'))");
+    expect(page).not.toContain('dialect="datafusion"');
+  });
+
   it("fails on a group that lists an unknown query", () => {
     const data = docsData();
     const grouped = data.queries.benchmarks[1];

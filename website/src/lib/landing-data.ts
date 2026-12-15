@@ -222,7 +222,7 @@ export const benchmarkGroups: CardGroup[] = [
       {
         "href": "/docs/benchmarks/vector-search.html",
         "title": "Vector Search",
-        "description": "Vector similarity search with kNN, ANN, and filtered queries on embedding data.",
+        "description": "Exact and filtered vector similarity search on synthetic embeddings.",
         "meta": "Embeddings • 6 queries",
         "linkLabel": "Vector Search Documentation →"
       }

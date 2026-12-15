@@ -281,11 +281,10 @@ Planned platform and benchmark additions, including DataFrame support expansion 
 **Vector Similarity Search Benchmark.**
 
 - **CLI name**: `vector_search`
-- **Purpose**: Exact and approximate similarity search over embedding vectors
-- **Queries**: 6 queries - exact kNN (cosine + L2), filtered kNN, ground truth, ANN, multi-category
+- **Purpose**: Exact and filtered similarity search as a SQL retrieval baseline
+- **Queries**: 6 queries over two probe vectors, including a top-100 query and a repeat of the top-10 cosine query
 - **Schema**: Synthetic embeddings, 128-dim default (configurable)
-- **Platform Support**: DuckDB (primary), pgvector, ClickHouse, Snowflake, StarRocks, Doris
-- **Use Cases**: Vector database evaluation, ANN recall testing, embedding store comparison
+- **Reference platform**: DuckDB; see the benchmark page for dialect and execution limits
 
 ### BenchBox Experimental
 

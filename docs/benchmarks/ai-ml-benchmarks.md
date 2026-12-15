@@ -8,21 +8,19 @@ Benchmarks for AI / ML workloads that modern cloud databases increasingly handle
 
 ## Why AI/ML Benchmarks?
 
-Analytical databases are absorbing workloads that used to require dedicated ML infrastructure. **Vector similarity search** - kNN / ANN over embedding vectors - is the most mature case: DuckDB, PostgreSQL (pgvector), ClickHouse, Snowflake, StarRocks, and Doris all ship array / vector types with distance functions.
-
-Vector workloads differ from OLAP:
-
-- **High-dimensional distance computations** dominate CPU cost
-- **Recall vs. latency trade-offs** depend on ANN index choice (HNSW, IVF)
-- **Data shapes are different** - fixed-length arrays and large row counts
-
-BenchBox ships repeatable vector-search queries with synthetic embeddings so you can compare engines without depending on an external embedding service.
+Analytical databases can retrieve similar vectors and filter them by metadata
+in the same SQL query. BenchBox uses reproducible synthetic embeddings so you
+can compare that retrieval work without an external embedding service.
 
 ## AI/ML Benchmarks in BenchBox
 
-| Benchmark | Focus | Target Platforms |
+| Benchmark | Focus | Reference platform |
 | --- | --- | --- |
-| **Vector Search** | kNN / ANN similarity search over embedding vectors | DuckDB, pgvector, ClickHouse, Snowflake, StarRocks, Doris |
+| **Vector Search** | Exact and filtered kNN over synthetic embeddings | DuckDB |
+
+The released benchmark does not build an ANN index or report recall in
+normal results. See the benchmark page for the distinction between platform
+execution and dialect renderings.
 
 Synthetic embeddings are generated locally with a fixed seed, so there is no per-query API cost regardless of scale.
 

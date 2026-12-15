@@ -10,9 +10,17 @@ tags: [advanced, concept, vector-search, custom-benchmark]
 >
 > **Query templates:** [every Vector Search query](queries/vector_search/index.md)
 
-The Vector Search benchmark tests similarity-search performance across OLAP
-databases that support array/vector operations. It covers exact kNN, filtered
-kNN, and approximate (ANN) search over synthetic embedding data.
+Vector Search compares exact k-nearest-neighbor (kNN) SQL with and without
+metadata filters on analytical databases. The same synthetic embeddings let
+you compare how engines rank vectors and what changes when a query filters the
+candidate rows. This is a baseline for the retrieval step, not a measure of
+embedding relevance or retrieval-augmented generation (RAG) quality.
+
+[ANN-Benchmarks](https://ann-benchmarks.com/) inspired the methodology:
+use a common workload and distinguish search speed from retrieval accuracy.
+We surveyed [VectorDBBench](https://github.com/zilliztech/VectorDBBench) for
+workload context. BenchBox generates its own data; it does not use either
+project's datasets or claim conformance with either benchmark.
 
 ## Overview
 
@@ -22,18 +30,25 @@ kNN, and approximate (ANN) search over synthetic embedding data.
 | **Data Source**     | Synthetic embeddings (reproducible)                 |
 | **Default Dimensions** | 128                                              |
 | **Primary Target**  | DuckDB (`array_cosine_similarity`, `array_distance`) |
-| **Dialect Variants**| pgvector, ClickHouse, Snowflake, StarRocks, Doris  |
 
 ## Query Coverage
 
-| ID / Area               | Description                                              |
-| ----------------------- | -------------------------------------------------------- |
-| Exact kNN (cosine)      | Exact k-nearest neighbors by cosine similarity           |
-| Exact kNN (L2)          | Exact k-nearest neighbors by Euclidean distance          |
-| Filtered kNN            | Metadata predicate + distance ordering                   |
-| Large-k ground truth    | Ground-truth generation for recall evaluation            |
-| ANN search              | Same SQL form; relies on HNSW index from load phase      |
-| Multi-category filtered | Multi-predicate filtered similarity search               |
+| ID | Workload |
+| --- | --- |
+| Q1 | Top 10 by cosine similarity |
+| Q2 | Top 10 by Euclidean (L2) distance |
+| Q3 | Top 10 by cosine similarity within one category |
+| Q4 | Top 100 by cosine similarity (large-k query) |
+| Q5 | Repeats Q1's top-10 cosine SQL |
+| Q6 | Top 20 by cosine similarity within three categories |
+
+<span id="notes"></span>
+
+The six queries use only two distinct probe vectors: Q1–Q5 use probe 1 and
+Q6 uses probe 2. The released benchmark does not build an HNSW index during
+loading. Q5 does not demonstrate indexed approximate nearest-neighbor (ANN)
+execution, and Q4 is a larger exact result, not a recall measurement. Normal
+BenchBox results do not report recall.
 
 ## Scale Factors
 
@@ -65,25 +80,16 @@ The first command uses the defaults: 128-dimensional vectors at SF=1 (about 1M v
 
 ## Platform Support
 
-Vector Search targets engines with native array / vector operations:
+DuckDB is the reference platform for the end-to-end examples above. BenchBox
+also renders dialect-specific SQL for engines such as PostgreSQL (using
+`pgvector`), ClickHouse, Snowflake, StarRocks, and Doris. A SQL rendering alone
+does not establish that a platform can create the schema, load the embeddings,
+and run all six queries. For known restrictions, see the
+[compatibility matrix](../compat/capability-matrix.md).
 
-| Platform        | Support      | Notes                                                   |
-| --------------- | ------------ | ------------------------------------------------------- |
-| DuckDB          | Primary      | Native `array_cosine_similarity` / `array_distance`     |
-| PostgreSQL      | Via pgvector | Requires `pgvector` extension                           |
-| ClickHouse      | Yes          | Dialect variant uses ClickHouse vector ops              |
-| Snowflake       | Yes          | Dialect variant uses Snowflake vector ops               |
-| StarRocks       | Yes          | Dialect variant uses StarRocks vector distance fns      |
-| Doris           | Yes          | Dialect variant uses Doris array distance fns           |
-
-## Notes
-
-- Synthetic data is reproducible - the same seed produces identical embeddings
-  across runs.
-- ANN queries reuse kNN SQL but rely on an HNSW (or equivalent) index being
-  built during the `load` phase.
-- Recall is evaluated against the large-k ground-truth query; compare
-  approximate vs. exact results after a run.
+In particular, the Snowflake `VECTOR` SQL is not a recipe for loading directly
+into a `VECTOR` column with `COPY INTO`. The DataFusion rendering in the query
+catalog is for reference only, not executable on DataFusion.
 
 ## See Also
 
