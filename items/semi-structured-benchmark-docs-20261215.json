@@ -39,6 +39,7 @@
     }
   ],
   "description": "Core PR BenchBox-dev/benchbox#5073 adds the experimental semi_structured benchmark (Parquet VARIANT, JSON and nested layouts; SS01-SS21; Spark 4 and DataFusion readers; document-platform SQL). The site has no benchmark page or Python API page for it. Its usage walkthroughs live here; the core README keeps its section and links to this page.",
+  "drop_reason": "Moved to the BenchBox core tracker as semi-structured-site-docs: benchbox-site AGENTS.md tracks work that spans both repositories in core.",
   "sessions": [
     {
       "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:ea0a0346f26c07b17e80da70",
@@ -94,6 +95,14 @@
       "client": "omp-coding-agent",
       "op": "update",
       "op_id": "3ddf6acd74414be0a2e176c125e06c9f",
+      "session_id": "c15eecb5413949faaa7ad2569e8daa9a"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:ea0a0346f26c07b17e80da70",
+      "at": "2026-12-16T15:12:19Z",
+      "client": "omp-coding-agent",
+      "op": "drop",
+      "op_id": "e82043ddb01f41828a70ccea37733b09",
       "session_id": "c15eecb5413949faaa7ad2569e8daa9a"
     }
   ]
