@@ -9,7 +9,7 @@ tags: [intermediate, concept, tpc-di]
 # TPC-DI Benchmark
 
 > [!IMPORTANT]
-> TPC-DI in BenchBox was reworked and reopened on DuckDB only, as an experimental benchmark. A run needs scale factor 3 or more (the standard scale factors are 3, 5, 10 and 100) and reports `TPC_DI_RPS` when its audit passes, with the audit evidence in the result. The local results database stores TPC-DI results without ranking them; published results are ranked by `TPC_DI_RPS` at scale factors 3 and 5. Earlier results were withdrawn because they did not measure the TPC-DI workload. The rest of this page has not been updated for the rework yet.
+> TPC-DI in BenchBox was reworked and is a beta benchmark with three audited SQL platforms: DuckDB, DataFusion and ClickHouse Local (chDB). A run needs scale factor 3 or more (the standard scale factors are 3, 5, 10 and 100) and reports `TPC_DI_RPS` when its audit passes, with the audit evidence in the result. The local results database stores TPC-DI results without ranking them; published results are ranked by `TPC_DI_RPS` at scale factors 3 and 5. Earlier results were withdrawn because they did not measure the TPC-DI workload. The rest of this page has not been updated for the rework yet.
 
 > **CLI name:** `tpcdi` - use `benchbox run --benchmark tpcdi`
 
