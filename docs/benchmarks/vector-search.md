@@ -39,16 +39,46 @@ project's datasets or claim conformance with either benchmark.
 | Q2 | Top 10 by Euclidean (L2) distance |
 | Q3 | Top 10 by cosine similarity within one category |
 | Q4 | Top 100 by cosine similarity (large-k query) |
-| Q5 | Repeats Q1's top-10 cosine SQL |
+| Q5 | Approximate cosine top 10 with DuckDB's HNSW index |
 | Q6 | Top 20 by cosine similarity within three categories |
 
 <span id="notes"></span>
 
-The six queries use only two distinct probe vectors: Q1–Q5 use probe 1 and
-Q6 uses probe 2. The released benchmark does not build an HNSW index during
-loading. Q5 does not demonstrate indexed approximate nearest-neighbor (ANN)
-execution, and Q4 is a larger exact result, not a recall measurement. Normal
-BenchBox results do not report recall.
+Q1–Q5 use probe 1 and Q6 uses probe 2. On unit vectors, cosine and L2 give
+essentially the same ranking. Q2 measures the cost of a different operator.
+Q4 requests a larger exact result; it is not the reference for Q5.
+
+## Measuring approximate search on DuckDB
+
+To run Q5, install the [DuckDB VSS extension](https://duckdb.org/docs/stable/core_extensions/vss.html)
+once for the DuckDB version and user that run BenchBox. In that DuckDB session, run:
+
+```sql
+INSTALL vss;
+```
+
+BenchBox does not install extensions for this workload. It loads VSS, obtains
+the exact top 10 from the original table with Q1, and builds a cosine HNSW
+index on a temporary copy of the IDs and embeddings. Allow memory for that
+copy and the index. Neither setup nor the reference search counts toward Q5
+latency. The index does not persist in the database.
+
+BenchBox checks the plan for `HNSW_INDEX_SCAN`. Without VSS or that operator,
+Q5 is skipped, not timed as a scan. A dry run shows the candidate SQL, but
+does not prepare its temporary table or probe, verify the plan or measure recall.
+
+In result bundles from schema 2.13, `benchmark.vector_search` reports:
+
+- `recall_at_10`: the fraction of the ten exact IDs that Q5 returned, averaged
+  over successful measurements. Seven matching IDs means 0.7, regardless of order.
+- `latency_ms`: p50, p95 and p99 for those measurements.
+- `queries_per_second`: measured calls divided by their total execution time in seconds.
+- `measurements`, `probe_id`, `query_id` and `operator`: the sample count and
+  the search these numbers describe.
+
+This is a serial rate for repeated searches with **one probe**, not concurrent
+serving throughput. A single measurement cannot characterize tail latency.
+Earlier versions repeated Q1 for Q5, so their Q5 timings are not comparable.
 
 ## Scale Factors
 
@@ -98,9 +128,11 @@ does not establish that a platform can create the schema, load the embeddings,
 and run all six queries. For known restrictions, see the
 [compatibility matrix](../compat/capability-matrix.md).
 
-In particular, the Snowflake `VECTOR` SQL is not a recipe for loading directly
-into a `VECTOR` column with `COPY INTO`. The DataFusion rendering in the query
-catalog is for reference only, not executable on DataFusion.
+BenchBox refuses Vector Search runs on BigQuery, DataFusion SQL, QuestDB,
+Redshift, SQLite and Snowflake. BigQuery cannot load repeated vector fields
+from CSV, and Snowflake cannot `COPY INTO` a `VECTOR` column directly.
+StarRocks versions before 3.4 skip Q2 because they lack `l2_distance`.
+Only DuckDB with VSS can provide the indexed Q5 measurement.
 
 ## See Also
 
