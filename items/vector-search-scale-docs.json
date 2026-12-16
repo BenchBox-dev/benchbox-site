@@ -5,7 +5,7 @@
     "Verify docs/benchmarks/vector-search.md and sf1-calibrated-sizes.md agree on unchanged default, 100 probes, cache regeneration, interim width errors and supported alternatives. Render both, check links and examples, preserve Q5 skip/timing limits, and record required CI and merge SHA. No live cloud runs, manual deployment, edited result data or relaxed budgets.",
     "Reconcile docs/reference/python-api/benchmarks/vector-search.md with both benchmark pages. The API currently says 1,000,000 × SF regardless of width. Verify scale and dimensions bounds, backend choice, data reuse, CLI and Python counts at 128, 384, 768 and 1536 against the same version. Refresh or clearly version the 0.4.1 sample output. Exercise the Python generate/load/Q1 example and reconcile path, format and row shape. Check the released branch separately; do not describe pending scaling as shipped."
   ],
-  "context": "Supersedes the original component formula. The owner’s vector_size_equal_per_width decision is recorded on the core scale item. Keep #374 verified ANN guidance and released main separate. The two repos cannot express cross-store needs; check core evidence before merge.\n\nInclude the Python API reference and examples in the same correction. Coordinate with core vector-search-width-and-scale-study and site vector-search-scenario-cookbook; examples consume the sizing contract, not the other way around.",
+  "context": "Supersedes the original component formula. The owner’s vector_size_equal_per_width decision is recorded on the core scale item. Keep #374 verified ANN guidance and released main separate. The two repos cannot express cross-store needs; check core evidence before merge.\n\nInclude the Python API reference and examples in the same correction. Coordinate with core vector-search-width-and-scale-study and site vector-search-scenario-cookbook; examples consume the sizing contract, not the other way around.\n\nSite #380 documents the verified fixed-count 0.4.2 behavior pending core #5021. API generate/load/Q1 snippet exercised. Reconcile all three pages with the actual adopted sizing model when #5021 lands. Do not close on the interim guidance.",
   "description": "Site #359 merged to next as a774ea47b2, but its component-only formula and ~5 GB narrow-width claim describe the old model. The BenchBox #5021 proposal uses benchbox-datagen 0.4.4 modeled row sizes, including row metadata. Prepare corrections now; coordinate merge with vector-search-constant-size-scale-adoption in BenchBox. The final native width lift belongs to vector-search-native-width-docs-after-adoption.",
   "links": [
     "https://github.com/BenchBox-dev/benchbox-site/pull/359",
@@ -43,6 +43,14 @@
       "client": "omp-coding-agent",
       "op": "update",
       "op_id": "b781449fd87f4870a17563ba8725a841",
+      "session_id": "8a418700445344e5bf9597ec7687d1af"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:534a66cc8641b57e458dc4e8",
+      "at": "2026-12-16T14:45:04Z",
+      "client": "omp-coding-agent",
+      "op": "update",
+      "op_id": "bbe5065998084b4ab580ff972a808387",
       "session_id": "8a418700445344e5bf9597ec7687d1af"
     }
   ]
