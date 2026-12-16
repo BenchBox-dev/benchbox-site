@@ -782,15 +782,10 @@
       "title": "Confirm owner release and production rendering of the nine migrated articles"
     },
     "retire-oxbow-posts": {
-      "claim": {
-        "expires_at": "2026-12-17T16:10:40Z",
-        "generation": "1074d91cc93043a899dc94f01cf64690",
-        "renewals": 0,
-        "worker": "mcp:omp-coding-agent:joe@joe-mac-mini.local:ecf17afbb62cc94c332c148c"
-      },
+      "claim": null,
       "needs": [],
       "priority": "high",
-      "status": "active",
+      "status": "done",
       "title": "Recreate nine Oxbow articles and illustrations as native BenchBox blog posts"
     },
     "review-held-and-inconclusive-docs": {
