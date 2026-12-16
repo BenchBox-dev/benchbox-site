@@ -66,6 +66,15 @@
       "op": "update",
       "op_id": "6e592d13557d468ca4db62cb3b603ab6",
       "session_id": "ba2cdaa5a9ca4139b01cdd5baa84b1c3"
+    },
+    {
+      "actor": "where-site-contract-1797429694",
+      "at": "2026-12-16T14:42:00Z",
+      "client": "omp-coding-agent",
+      "generation": "001acc585f164f76b818d70f696b3420",
+      "op": "release",
+      "op_id": "898e5b79775347e480139e8be475130f",
+      "session_id": "ba2cdaa5a9ca4139b01cdd5baa84b1c3"
     }
   ]
 }
