@@ -6,7 +6,7 @@
     "Run lint:blog and site build; check nine canonical URLs, dates, search, tags, archive, feed ordering, heading links and visuals across mobile/desktop, light/dark. Record actual checks and draft PR; do not merge."
   ],
   "blocked_reason": "External dependency: verify Oxbow retire-sources closure and matching manifest before claiming.",
-  "context": "Owner choice dialog, 2026-12-16: draft PRs only. Joe owns merges, export, email, Cloudflare and registrar changes. No live writes, payment, deletion, automated subscriptions or publication by agents. Keep private material and accounts out of public branches, tracker text and logs.",
+  "context": "Owner choice dialog, 2026-12-16: draft PRs only. Joe owns merges, export, email, Cloudflare and registrar changes. No live writes, payment, deletion, automated subscriptions or publication by agents. Keep private material and accounts out of public branches, tracker text and logs.\n\nKeep breakpoints for editorial review: four essays; two experiments with chart-by-chart reconciliation and linked result evidence; three AI articles with prev/next. No partial merge. Fail if migration text replaces excerpts or if authorship differs. Verify the other destination via its branch before live checks.",
   "description": "External gate: Oxbow/retire-sources complete, matching public feed and images. Prepare one coherent review branch under blog/ with independently reviewable prose, experiment and AI slices. Use existing publishing conventions. Do not touch core or Explorer rankings.",
   "links": [
     "drafts/PUBLISHING.md",
@@ -28,6 +28,14 @@
       "client": "omp-coding-agent",
       "op": "update",
       "op_id": "58215aaaf9844627bc4cc1b4ec3a1475",
+      "session_id": "d854f8b3091044299f1a6d0a993f88fd"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:ecf17afbb62cc94c332c148c",
+      "at": "2026-12-16T16:07:45Z",
+      "client": "omp-coding-agent",
+      "op": "update",
+      "op_id": "7a20586a3d82426b95f2949ba668b868",
       "session_id": "d854f8b3091044299f1a6d0a993f88fd"
     }
   ]
