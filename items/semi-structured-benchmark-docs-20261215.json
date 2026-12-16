@@ -8,6 +8,17 @@
     "The pull request targets next and is merged."
   ],
   "context": "Decision gate: start only after BenchBox-dev/benchbox#5073 is merged and npm run bundle:fetch returns a certified develop bundle that lists semi_structured; if docs:check needs a contract fact the bundle lacks, stop and report instead of editing contracts. Guardrails: unreleased documentation goes to next, never main; no performance numbers from smoke runs; the document-platform section states that SQL generation alone does not establish runtime support; no live cloud spend. Core counterpart: BenchBox tracker item semi-structured-docs.",
+  "decisions": [
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:ea0a0346f26c07b17e80da70",
+      "id": 1,
+      "kind": "decision",
+      "recorded_at": "2026-12-16T14:32:05Z",
+      "session": "c15eecb5413949faaa7ad2569e8daa9a",
+      "source": "owner, ask dialog on the semi_structured documentation follow-up",
+      "text": "Walkthroughs (layout comparison, cross-engine comparison, troubleshooting) live on the site benchmark page; the core README section stays as it is and links to that page."
+    }
+  ],
   "description": "Core PR BenchBox-dev/benchbox#5073 adds the experimental semi_structured benchmark (Parquet VARIANT, JSON and nested layouts; SS01-SS21; Spark 4 and DataFusion readers; document-platform SQL). The site has no benchmark page or Python API page for it. Its usage walkthroughs live here; the core README keeps its section and links to this page.",
   "sessions": [
     {
@@ -16,6 +27,14 @@
       "client": "omp-coding-agent",
       "op": "create",
       "op_id": "80ea258c2cb1449a86b12dadca77e571",
+      "session_id": "c15eecb5413949faaa7ad2569e8daa9a"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:ea0a0346f26c07b17e80da70",
+      "at": "2026-12-16T14:32:05Z",
+      "client": "omp-coding-agent",
+      "op": "decide",
+      "op_id": "2fe43e9257ba427c8732e53e19741009",
       "session_id": "c15eecb5413949faaa7ad2569e8daa9a"
     }
   ]
