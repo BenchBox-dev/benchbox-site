@@ -11,6 +11,7 @@
     "Label timed vs fresh-client sweeps, version and scope; no guessed thread count, legacy replay promise or unmeasured speed claims. Provide usable inline or pinned-source example and all-query thread warning.",
     "Explain retained correctness and cache controls, budgets, opt-in optimizer, and how to reproduce each measured change."
   ],
+  "closing_note": "Corrective https://github.com/BenchBox-dev/benchbox-site/pull/370 squash-merged into next as e4a5e31e2ee35e348ea9d635169683c7bc7e5a52 after core #5043 merged (394feebbbf). Verified on head c46dce4e: CI 49717077671 green (11 checks), blocking docs-contracts ok against certified bundle from core c23f26733f (contains #5043); locally rebuilt against bundle 8be715444a with docs:check ok, inspected the rendered clickhouse-tuning page (sections, Known modifications table, predicate and separate-client caveats) and confirmed internal links return 200. Original #360 (90f4e7fb08) merged before #5043; this PR carries the correction.",
   "context": "Original #360 merged to next at 90f4e7fb08c945be4ef348b20931ec10aa9c6d39 before core #5043 despite the ordering requirement. Corrective draft https://github.com/BenchBox-dev/benchbox-site/pull/370 at 7a682504f6667836e8f1f000a1078e4d1ffb949b targets next; keep draft pending core. Verified 29/29 allowed settings, lint:docs, blocking docs:check, core-link inventory. CI 49425701542 passed including build and browser suites; visual comparison 49425701541 passed. Verified CI used certified bundle 49068833986 for f3ce2dc26d62c81065b9ce4df85847a1a5eb5795, before #5043. After core merge, reinstall with Node 22.23.4, fetch certified descendant bundle, run blocking docs contracts and build with DOCS_INPUTS and SITE_INPUTS set, inspect rendered links and example, check final CI before ready and squash to next only.\n\n2026-12-16: #5043 merged (394feebbbf). #370 CI rerun 49425701542 attempt 2 fetched bundle from core 16e115f23a (contains #5043). ClickHouse page passed; the one blocking docs-contracts violation is unrelated read_primitives drift in benchmarks/support-status.md (157 vs 213 queries), fixed by open site PR #376. After #376 merges into next: merge next into #370, rerun CI, inspect the rendered page, mark ready, squash-merge.",
   "decisions": [
     {
@@ -157,6 +158,15 @@
       "client": "omp-coding-agent",
       "op": "update",
       "op_id": "11b037d68a7f537df9819aa0f49d1331",
+      "session_id": "4ea6d8fc738041848e7730124577e49b"
+    },
+    {
+      "actor": "chdocs-20261212",
+      "at": "2026-12-16T05:48:06Z",
+      "client": "omp-coding-agent",
+      "generation": "ae14f1a246d84693bd14dbe7c1c4e7fc",
+      "op": "finish",
+      "op_id": "6c6f22e45887f6af95652767a761cccb",
       "session_id": "4ea6d8fc738041848e7730124577e49b"
     }
   ]
