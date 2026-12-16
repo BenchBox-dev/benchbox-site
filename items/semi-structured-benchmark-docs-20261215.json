@@ -3,6 +3,7 @@
     "docs/benchmarks/semi-structured.md covers overview, experimental status, events, layouts, storage and research options, SS01-SS21, the fixed-mix scoring rules and the recorded gaps (DataFusion mixed layout, synthetic events only), and credits Ramona C. Truta's study, her sqlbenchdag harness and datafusion-variant.",
     "The page has three walkthroughs: a layout comparison ending in build_comparison_report with guidance on reading matched ratios; DuckDB versus Spark and DataFusion naming the matched settings (threads, iterations, same files) and the result fields to compare; troubleshooting for DuckDB 1.5 versus 2.x, the Spark JDK, the Rust reader build and the mixed-layout ValueError.",
     "docs/reference/python-api/benchmarks/semi-structured.md follows the existing Python API page format: SemiStructured parameters including the events mapping, generate_data, run_writes, read_external, run_documents and build_comparison_report.",
+    "Contract facts that change with the new benchmark are updated from the bundle's doc-contracts.json, not by hand: the benchmark API snapshot marker in reference/public-contracts.md, the benchmark counts in design/architecture.md, development/result-integrity-validation.md and reference/cli/utilities.md, the SemiStructured heading that satisfies api-symbols, and a semi_structured row in benchmarks/sf1-calibrated-sizes.md matching the core baseline size.",
     "Both pages are listed in docs/nav.yml; npm run lint:docs, npm run docs:check against the certified develop bundle and the site build pass.",
     "Every command and snippet on both pages was executed once against core develop at or after the bundle commit; generated run data was deleted.",
     "The pull request targets next and is merged."
@@ -52,6 +53,14 @@
       "client": "omp-coding-agent",
       "op": "decide",
       "op_id": "6490ae84bc514f2db1ed61fb3a172e66",
+      "session_id": "c15eecb5413949faaa7ad2569e8daa9a"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:ea0a0346f26c07b17e80da70",
+      "at": "2026-12-16T14:34:37Z",
+      "client": "omp-coding-agent",
+      "op": "update",
+      "op_id": "47d321dc615d4580b8ec1d572586cd78",
       "session_id": "c15eecb5413949faaa7ad2569e8daa9a"
     }
   ]
