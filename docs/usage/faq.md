@@ -31,7 +31,7 @@ See the [Platform Selection Guide](../platforms/platform-selection-guide.md) and
 
 ### Which benchmarks are available?
 
-BenchBox includes **22** public-discovery benchmarks, with examples across:
+BenchBox includes **23** public-discovery benchmarks, with examples across:
 
 - **TPC Standards**: TPC-H, TPC-DS, TPC-DI, TPC-DS-OBT, TPC-H Skew, TPC-Havoc
 - **Academic Benchmarks**: SSB, AMPLab, JoinOrder

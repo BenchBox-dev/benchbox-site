@@ -71,6 +71,7 @@ groups:
           - benchmarks/tpc-ds-obt.md
           - benchmarks/tpc-ds-obt-lineage.md
           - benchmarks/datavault.md
+          - benchmarks/semi-structured.md
   - label: Platforms
     items:
       - platforms/platform-selection-guide.md
@@ -240,6 +241,7 @@ groups:
               - reference/python-api/benchmarks/metadata-primitives.md
               - reference/python-api/benchmarks/nyctaxi.md
               - reference/python-api/benchmarks/tpcds-obt.md
+              - reference/python-api/benchmarks/semi-structured.md
           - reference/python-api/dataframe-query.md
           - reference/python-api/dataframe-runtime.md
           - reference/python-api/results.md

@@ -14,7 +14,7 @@ Experimental benchmarks in BenchBox share one or more of these characteristics:
 
 **Limited adoption**: Benchmarks that address real needs but haven't achieved widespread industry acceptance. They may become standards or remain niche tools.
 
-**Specialized focus**: Benchmarks targeting emerging workloads (AI/ML, time-series, metadata) that don't fit traditional OLAP categories. The methodology for testing these workloads is still evolving.
+**Specialized focus**: Benchmarks targeting emerging workloads (AI/ML, time-series, metadata, semi-structured data) that don't fit traditional OLAP categories. The methodology for testing these workloads is still evolving.
 
 **Research-oriented**: Benchmarks designed to explore database behavior under unusual conditions (skewed data, adversarial queries) rather than measure typical performance.
 
@@ -51,6 +51,7 @@ workloads.
 | **TPC-H Skew** | Data skew effects on query performance | Methodology validation |
 | **TPC-DS-OBT** | TPC-DS on a single denormalized "One Big Table" schema | Active development |
 | **Data Vault** | Data Vault 2.0 modeling patterns | Schema finalization |
+| **Semi-Structured** | Parquet VARIANT shredding layouts compared with JSON text and typed nested columns | Active development |
 
 ### Graduation Criteria
 
@@ -68,6 +69,7 @@ Experimental benchmarks may graduate to standard categories when they meet these
 - [TPC-DS-OBT Benchmark](tpc-ds-obt.md)
 - [TPC-DS OBT column lineage](tpc-ds-obt-lineage.md)
 - [TPC-H Data Vault Benchmark](datavault.md)
+- [Semi-Structured Benchmark](semi-structured.md)
 
 ## See Also
 
