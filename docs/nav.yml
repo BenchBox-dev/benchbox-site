@@ -57,6 +57,7 @@ groups:
       - page: benchmarks/benchbox-primitives.md
         items:
           - benchmarks/read-primitives.md
+          - benchmarks/where-simplification.md
           - benchmarks/write-primitives.md
           - benchmarks/transaction-primitives.md
           - benchmarks/metadata-primitives.md

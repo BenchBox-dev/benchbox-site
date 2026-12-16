@@ -280,6 +280,12 @@ benchbox run --benchmark tpchavoc --platform snowflake
 
 The commands run all queries, specific variants, and all variants of one query. There is no pattern option, so list the variants explicitly. The last command shows that variance across variants is reported in the result bundle.
 
+### Compare equivalent WHERE filters
+
+A dashboard may add a quantity limit that another filter already implies. To test this on Q6, or compare repeated and factored conditions on Q19, select `6_v1,19_v1` and add `--benchmark-option paired=true`. The comparisons run separately from the 220 numbered variants and do not change their scores. DataFrame runs use `Q6v1,Q19v1` and compare shipping filters after the join.
+
+See [Run the same comparison on revenue queries](where-simplification.md#run-the-same-comparison-on-revenue-queries) for a worked example.
+
 ## Performance Characteristics
 
 ### Expected Query Time Variance
