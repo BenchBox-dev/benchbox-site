@@ -9,6 +9,7 @@
     "Pass blocking docs contracts, affected lint and local result schema/preview tests against the same inputs. Recheck if certification advances.",
     "Merge the separate green main-to-next sync PR #379 preserving main ancestry, then refresh the guide PR #378."
   ],
+  "closing_note": "Site #379 merged into next as 07b3f61d preserving main. Verified 2.0 through 2.13 against the latest successful certified bundle 542023334d32 at merge, validated the preview fixture, 61 focused tests and blocking contracts passed. Refreshed #378; docs contracts and link inventory passed.",
   "context": "Site #379 passed contracts but the unrelated version badge assertion requires a main-to-next sync first.\n\nThe two gates block one another on next. #379 now includes main as second parent to bring in the badge fix. No unreleased text removed.",
   "decisions": [
     {
@@ -100,6 +101,15 @@
       "client": "omp-coding-agent",
       "op": "update",
       "op_id": "b6643ca281f042d1968671e31b4fbaec",
+      "session_id": "ba2cdaa5a9ca4139b01cdd5baa84b1c3"
+    },
+    {
+      "actor": "where-site-contract-1797429694",
+      "at": "2026-12-16T16:55:51Z",
+      "client": "omp-coding-agent",
+      "generation": "d1ee84d132ed4d05b99ca9957fe691f9",
+      "op": "finish",
+      "op_id": "360e19396b56481c9c7717728751e529",
       "session_id": "ba2cdaa5a9ca4139b01cdd5baa84b1c3"
     }
   ]
