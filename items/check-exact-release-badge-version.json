@@ -1,0 +1,20 @@
+{
+  "acceptance": [
+    "Run the built index routes test against the released pin and certified prerelease input, with neither built check skipped.",
+    "Land the test-only PR to main after CI, then sync main into next by merge PR. Check for unreleased text loss and confirm next contains the fix before the schema and guide PRs."
+  ],
+  "description": "The built-site test only captures numeric triples, rejecting the certified 0.6.0rc1 version. Compare the displayed version to the exact docs input. Keep duplicate, absent and wrong badge protection and the docs landing assertion. No runtime, pin, CI exception or deployment change.",
+  "links": [
+    "https://github.com/BenchBox-dev/benchbox-site/pull/379"
+  ],
+  "sessions": [
+    {
+      "actor": "where-site-contract-1797429694",
+      "at": "2026-12-16T14:41:51Z",
+      "client": "omp-coding-agent",
+      "op": "create",
+      "op_id": "27457e52fac2491c85239ca020098edf",
+      "session_id": "ba2cdaa5a9ca4139b01cdd5baa84b1c3"
+    }
+  ]
+}
