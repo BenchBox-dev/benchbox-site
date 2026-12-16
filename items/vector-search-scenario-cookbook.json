@@ -6,6 +6,7 @@
     "Follow every scenario from a fresh environment on its documented version. Verify rendered pages, internal and pinned example links, discovery, snippets and required site CI. Record the corresponding core SHAs and reviewed next merges. Check advertised capabilities against evidence before extending to new engines or workload modes.",
     "Guardrails: No manual production deployment, release claims ahead of main, unverified commands, invented measurements, secret-bearing results, automatic extension downloads or paid cloud execution."
   ],
+  "context": "Site #380 2eda22e721 covers seven scenarios, linked from the API page, coordinated with core #5091. Markdown, spelling, development-input conversion, Astro check and Chrome inspection of converted pages passed. Full Astro preview stopped under memory pressure; certified contract currently fails on the unrelated public-contracts.md version claim tracked by #379. No release or version promotion.",
   "description": "The current guide lists commands and the API shows a basic Q1 call. Help users choose an experiment, run it and interpret the result. Link from the benchmark guide, Python reference and examples navigation. Publish usable sections incrementally on next.",
   "links": [
     "https://github.com/BenchBox-dev/BenchBox/pull/5054",
@@ -27,6 +28,14 @@
       "generation": "a9b3875b6a2441dc9303924718e027d6",
       "op": "take",
       "op_id": "43f43eaef4bd4f51b4e3b5ef5c72241f",
+      "session_id": "8a418700445344e5bf9597ec7687d1af"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:534a66cc8641b57e458dc4e8",
+      "at": "2026-12-16T14:45:02Z",
+      "client": "omp-coding-agent",
+      "op": "update",
+      "op_id": "f7d1263fb51b46f4b4baf0a72103ea63",
       "session_id": "8a418700445344e5bf9597ec7687d1af"
     }
   ]
