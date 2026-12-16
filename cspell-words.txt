@@ -4,6 +4,7 @@ aadsts
 abfs
 abfss
 ablog
+abroniewski
 abstractmethod
 accountadmin
 acctbal
@@ -178,6 +179,7 @@ distkey
 distmember
 dists
 diststyle
+djouallah
 docname
 docnames
 docstrings
@@ -385,6 +387,7 @@ middlebox
 miib
 milovidov
 mimalloc
+mimoune
 mirchev
 misclaims
 misdescribes

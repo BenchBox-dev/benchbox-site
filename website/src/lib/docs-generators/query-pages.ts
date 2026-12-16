@@ -53,13 +53,16 @@ function catalogTable(queries: QueryRecord[]): string[] {
   return rows;
 }
 
-function sqlSection(query: QueryRecord): string[] {
+function sqlSection(query: QueryRecord, vectorSearch: boolean): string[] {
   if (query.sql === null) return ["_This query could not be rendered as standalone SQL._", ""];
   const label = query.reference_dialect_label ?? query.sql.dialect;
   let note =
     query.sql.dialect === "default"
       ? "Rendered in the benchmark's native SQL with default parameters (no dialect translation available)."
       : `Rendered for **${label}** with default parameters.`;
+  if (vectorSearch && query.sql.dialect === "datafusion") {
+    note += " This rendering is for reference only and is not executable on DataFusion. Use the DuckDB recipe below.";
+  }
   if (query.sql.is_template) note += " Parameter placeholders are shown literally.";
   return [note, "", fence(query.sql.pretty_sql, "sql"), ""];
 }
@@ -73,18 +76,17 @@ function dataframeSection(query: QueryRecord): string[] {
 function recipes(queries: QueriesData, benchmark: BenchmarkRecord, query: QueryRecord): string[] {
   const scale = formatScale(benchmark.default_scale);
   const lines: string[] = [];
-  let recipe: string;
-  if (benchmark.supports_dialect_translation) {
-    recipe =
-      `${benchmark.recipe.import_line}\n\n` +
-      `bench = ${benchmark.recipe.class_name}(scale_factor=${scale})            # your scale factor\n` +
+  let recipe =
+    `${benchmark.recipe.import_line}\n\n` +
+    `bench = ${benchmark.recipe.class_name}(scale_factor=${scale})            # your scale factor\n`;
+  if (benchmark.id === "vector_search") {
+    recipe += `print(bench.get_query(${query.native_key_repr}))`;
+  } else if (benchmark.supports_dialect_translation) {
+    recipe +=
       `queries = bench.get_queries(dialect="${queries.reference_dialect}")   # your platform's dialect; drop dialect= for native SQL\n` +
       `print(queries[${query.native_key_repr}])`;
   } else {
-    recipe =
-      `${benchmark.recipe.import_line}\n\n` +
-      `bench = ${benchmark.recipe.class_name}(scale_factor=${scale})            # your scale factor\n` +
-      `print(bench.get_queries()[${query.native_key_repr}])`;
+    recipe += `print(bench.get_queries()[${query.native_key_repr}])`;
   }
   lines.push(fence(recipe, "python"), "");
   if (benchmark.seed_driven && /^[0-9]+$/.test(query.id)) {
@@ -127,11 +129,14 @@ function queryPage(queries: QueriesData, benchmark: BenchmarkRecord, query: Quer
   if (query.description) lines.push(query.description, "");
   if (query.answer_set_note) lines.push(query.answer_set_note, "");
   if (query.subscale_note) lines.push(query.subscale_note, "");
-  lines.push("## Representative SQL", "", ...sqlSection(query));
+  const vectorSearch = benchmark.id === "vector_search";
+  lines.push("## Representative SQL", "", ...sqlSection(query, vectorSearch));
   lines.push("## Representative DataFrame", "", ...dataframeSection(query));
   lines.push("## Get the exact query for your run", "");
   lines.push(
-    "The blocks above are representative. To get the precise statement a specific platform runs at a specific scale, substitute your own values:",
+    vectorSearch
+      ? "Get the native DuckDB SQL for this query:"
+      : "The blocks above are representative. To get the precise statement a specific platform runs at a specific scale, substitute your own values:",
     "",
   );
   lines.push(...recipes(queries, benchmark, query));
@@ -148,7 +153,9 @@ function benchmarkIndex(queries: QueriesData, benchmark: BenchmarkRecord): strin
     "",
     `> [${benchmark.display_name} overview](${TO_BENCHMARKS}${benchmark.overview_slug}.md)`,
     "",
-    `Representative SQL and DataFrame renderings for each of the ${benchmark.query_count} ${benchmark.display_name} queries. Every page also shows how to extract the exact query for a given platform and scale.`,
+    benchmark.id === "vector_search"
+      ? `Representative SQL for each of the ${benchmark.query_count} ${benchmark.display_name} queries. The renderings are not evidence of platform support. Every page shows how to get the native DuckDB SQL.`
+      : `Representative SQL and DataFrame renderings for each of the ${benchmark.query_count} ${benchmark.display_name} queries. Every page also shows how to extract the exact query for a given platform and scale.`,
     "",
   ];
   if (benchmark.tpc_derived) header.push(queries.tpc_notice, "");
@@ -181,7 +188,7 @@ function topIndex(benchmarks: BenchmarkRecord[]): string {
     "",
     "# Query Templates",
     "",
-    "Representative SQL and DataFrame renderings for every query in every BenchBox benchmark, one page per query. Each page shows a DataFusion rendering with default parameters and a short recipe for extracting the exact query a specific platform runs at a specific scale.",
+    "One page per BenchBox query, with representative SQL or DataFrame renderings where available. Each page includes a recipe for extracting SQL; a reference rendering does not establish platform support.",
     "",
     "| Benchmark | Queries |",
     "|---|---|",

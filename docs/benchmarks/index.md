@@ -219,7 +219,7 @@ Planned platform and benchmark additions, including DataFrame support expansion 
 
 - **CLI name**: `read_primitives`
 - **Purpose**: Individual database operation testing
-- **Queries**: 157 primitive operation queries across 31 categories
+- **Queries**: 213 primitive operation queries across 31 categories
 - **Schema**: TPC-H schema for familiar data patterns
 - **Scale**: Lightweight focused testing
 - **Use Cases**: Unit testing, regression detection, optimizer sniff tests, development validation
@@ -281,11 +281,10 @@ Planned platform and benchmark additions, including DataFrame support expansion 
 **Vector Similarity Search Benchmark.**
 
 - **CLI name**: `vector_search`
-- **Purpose**: Exact and approximate similarity search over embedding vectors
-- **Queries**: 6 queries - exact kNN (cosine + L2), filtered kNN, ground truth, ANN, multi-category
+- **Purpose**: Exact and filtered similarity search as a SQL retrieval baseline
+- **Queries**: 6 queries over two probe vectors, including a top-100 query and a repeat of the top-10 cosine query
 - **Schema**: Synthetic embeddings, 128-dim default (configurable)
-- **Platform Support**: DuckDB (primary), pgvector, ClickHouse, Snowflake, StarRocks, Doris
-- **Use Cases**: Vector database evaluation, ANN recall testing, embedding store comparison
+- **Reference platform**: DuckDB; see the benchmark page for dialect and execution limits
 
 ### BenchBox Experimental
 
@@ -486,7 +485,7 @@ for query_id in regression_queries:
 | TPC-DS     | Q1, Q6, Q11        | Q14, Q67, Q78          | 99            |
 | SSB        | Q1.1-Q1.3          | Q4.1-Q4.3              | 13            |
 | Join Order | 2-3 table joins    | 6+ table joins         | 113           |
-| Primitives | Single-table scans | Complex aggregations | 157           |
+| Primitives | Single-table scans | Complex aggregations | 213           |
 | ClickBench | Simple scans       | Multi-column analytics | 43            |
 
 **Note:** Execution times vary significantly based on platform, hardware, and configuration. Run benchmarks to establish baselines for your environment.

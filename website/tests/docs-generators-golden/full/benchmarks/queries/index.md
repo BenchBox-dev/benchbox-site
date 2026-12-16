@@ -6,7 +6,7 @@ tags: [reference, query-template]
 
 # Query Templates
 
-Representative SQL and DataFrame renderings for every query in every BenchBox benchmark, one page per query. Each page shows a DataFusion rendering with default parameters and a short recipe for extracting the exact query a specific platform runs at a specific scale.
+One page per BenchBox query, with representative SQL or DataFrame renderings where available. Each page includes a recipe for extracting SQL; a reference rendering does not establish platform support.
 
 | Benchmark | Queries |
 |---|---|
