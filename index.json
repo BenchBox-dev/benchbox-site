@@ -784,6 +784,13 @@
       "status": "done",
       "title": "Check that a rollback to an artifact built before the known-broken-links allowance was emptied still passes the deploy gates"
     },
+    "semi-structured-benchmark-docs-20261215": {
+      "claim": null,
+      "needs": [],
+      "priority": "medium",
+      "status": "open",
+      "title": "Document the experimental semi_structured Parquet VARIANT benchmark with usage walkthroughs"
+    },
     "site-astro-check-fails-on-read-model-24-worktree-20261210": {
       "claim": null,
       "needs": [],
