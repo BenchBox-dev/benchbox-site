@@ -48,8 +48,8 @@ benchbox run --platform clickhouse-server --benchmark tpch \
 
 The memory and time limits are BenchBox's run budget, set as session settings
 on each connection. `max_threads` is left to ClickHouse unless you set it.
-[ClickHouse Settings and Tuning](clickhouse-tuning.md) lists every setting
-BenchBox applies and the ones you can apply yourself.
+[ClickHouse Settings and Tuning](clickhouse-tuning.md) explains the required
+join settings, cache controls and performance settings you can change.
 
 | Option | Default | Description |
 |---|---|---|
