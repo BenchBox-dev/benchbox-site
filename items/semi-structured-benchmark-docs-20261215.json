@@ -28,6 +28,15 @@
       "session": "c15eecb5413949faaa7ad2569e8daa9a",
       "source": "owner, ask dialog on the semi_structured documentation follow-up",
       "text": "Examples: two DuckDB scripts in the existing example pattern, a smoke run and an envelope-versus-unshredded layout comparison ending in build_comparison_report; Spark and DataFusion stay documented steps, not scripts."
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:ea0a0346f26c07b17e80da70",
+      "id": 3,
+      "kind": "decision",
+      "recorded_at": "2026-12-16T15:10:49Z",
+      "session": "c15eecb5413949faaa7ad2569e8daa9a",
+      "source": "owner, ask dialog after finding the docs-contract sequencing rule in scripts/check_docs_contract_changes.py",
+      "text": "Open the full benchbox-site PR (benchmark page with walkthroughs, Python API page, contract facts) into next before BenchBox-dev/benchbox#5073 merges; merge it once a certified develop bundle includes semi_structured. Supersedes shipping the site pages after the core merge."
     }
   ],
   "description": "Core PR BenchBox-dev/benchbox#5073 adds the experimental semi_structured benchmark (Parquet VARIANT, JSON and nested layouts; SS01-SS21; Spark 4 and DataFusion readers; document-platform SQL). The site has no benchmark page or Python API page for it. Its usage walkthroughs live here; the core README keeps its section and links to this page.",
@@ -70,6 +79,14 @@
       "client": "omp-coding-agent",
       "op": "update",
       "op_id": "c24804e5076748d6894aa1d7e041d3d8",
+      "session_id": "c15eecb5413949faaa7ad2569e8daa9a"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:ea0a0346f26c07b17e80da70",
+      "at": "2026-12-16T15:10:49Z",
+      "client": "omp-coding-agent",
+      "op": "decide",
+      "op_id": "48078083c5964ae6955dc0ef6357935c",
       "session_id": "c15eecb5413949faaa7ad2569e8daa9a"
     }
   ]
