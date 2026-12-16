@@ -4,6 +4,17 @@
     "Pass blocking docs contracts, affected lint and local result schema/preview tests against the same inputs. Recheck if certification advances.",
     "Squash merge a separate green PR into next before refreshing site PR #378."
   ],
+  "decisions": [
+    {
+      "actor": "where-site-contract-1797429694",
+      "id": 1,
+      "kind": "decision",
+      "recorded_at": "2026-12-16T14:02:10Z",
+      "session": "ba2cdaa5a9ca4139b01cdd5baa84b1c3",
+      "source": "Owner choice dialog 2026-12-16, contract=separate",
+      "text": "Authorize a separate site-only task and PR to reconcile the schema reference on next, verify the accepted versions, then merge the guide."
+    }
+  ],
   "description": "The site still states 2.12 while the latest certified bundle declares 2.13. Verify current and accepted versions against the certified input and matching core policy at merge; update next only. Follow the local preview coverage convention from site PR #355 if needed. No release pin, production, runtime policy or guard changes.",
   "links": [
     "https://github.com/BenchBox-dev/benchbox-site/pull/378",
@@ -16,6 +27,14 @@
       "client": "omp-coding-agent",
       "op": "create",
       "op_id": "6e715511b55e4473929023c3a0ee55b1",
+      "session_id": "ba2cdaa5a9ca4139b01cdd5baa84b1c3"
+    },
+    {
+      "actor": "where-site-contract-1797429694",
+      "at": "2026-12-16T14:02:10Z",
+      "client": "omp-coding-agent",
+      "op": "decide",
+      "op_id": "f01a52403d7a468380475434fedab606",
       "session_id": "ba2cdaa5a9ca4139b01cdd5baa84b1c3"
     }
   ]
