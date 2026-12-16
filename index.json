@@ -834,7 +834,7 @@
         "vector-search-scale-docs"
       ],
       "priority": "medium",
-      "status": "open",
+      "status": "blocked",
       "title": "Verify final native Vector Search width guidance after BenchBox adopts byte caps"
     },
     "vector-search-released-claims": {

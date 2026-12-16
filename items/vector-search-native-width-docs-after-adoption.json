@@ -4,6 +4,7 @@
     "Compare the two scale reference pages, CLI help and actual default, explicit native and explicit legacy behavior at 65536, 65537, 131072, 1048576 and above the limit. Verify both allowed and rejected cases, precise alternatives, and distinguish uncertified performance from unsupported input.",
     "Render changed pages and examples, check links and required site CI, and record the reviewed next merge. Leave main to the normal release sync. No manual deployment, live cloud, accepted-result changes or new performance claims without measurements."
   ],
+  "blocked_reason": "Await merged BenchBox native-vector-byte-cap-adoption and its verified width matrix; #5021 alone does not lift the cap.",
   "description": "Keep the interim native limit separate from the later width lift. Cross-store gate: BenchBox native-vector-byte-cap-adoption must merge and publish evidence for each newly supported width. A wheel release, scale PR or a single successful run is insufficient.",
   "links": [
     "https://github.com/BenchBox-dev/BenchBox/pull/5021"
@@ -15,6 +16,14 @@
       "client": "omp-coding-agent",
       "op": "create",
       "op_id": "4e3871b54e9f4d969eef992143524cbd",
+      "session_id": "8a418700445344e5bf9597ec7687d1af"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:534a66cc8641b57e458dc4e8",
+      "at": "2026-12-16T12:39:16Z",
+      "client": "omp-coding-agent",
+      "op": "update",
+      "op_id": "49d82cb43d99406391cae60a46be5a58",
       "session_id": "8a418700445344e5bf9597ec7687d1af"
     }
   ]
