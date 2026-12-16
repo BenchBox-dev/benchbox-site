@@ -9,6 +9,7 @@
     "Reconcile the benchmark API counts, supported result schema range and TPC-DI status against the same source in reference/public-contracts.md and benchmarks/support-status.md. Check related preview fixtures and linked references. At 96a00b22188f95771c219b3a076a55c147fba050 the snapshot has 23 registry entries, schema 2.14 and TPC-DI beta.",
     "Verify fetched-input docs:check with zero violations, lint and render changed pages, and require passing site CI including browser checks. Record the next merge and rerun #380 against it. Do not change release claims, pin an older bundle, relax checks or publish to production."
   ],
+  "closing_note": "Site #386 and #387 merged together at 4e764dce15c0f3c8d0da993d00bd9b435b09bc74. Certified bundle 93780b6d: schema 2.14, TPC-DI beta. 88 focused tests, rendered pages, docs checks and full CI (49899849103) passed. Checked clean local merged tree of #380 b816f6d with next using certified ab7c9260: docs:check block passed, no violations. No edits to #380, pin or production.",
   "context": "Also prerequisite for site #378: run 49852123360 reports schema 2.14 at 96a00b2. Do not change guide or merge #380. Verify both can consume corrected next.\n\nPR #386 f88f001 passes contracts, build and both browser suites but next fails dependency audit. Owner approved separate lockfile patch PR. Require combined checks before next merge.",
   "description": "Site #380 is blocked by three existing contract mismatches after the certified development bundle changed. Resolve independently of Vector Search. Site #384 targets a different future snapshot.",
   "links": [
@@ -73,6 +74,15 @@
       "client": "omp-coding-agent",
       "op": "update",
       "op_id": "80a968afd17c4eaf8bd122524bf36c42",
+      "session_id": "ba2cdaa5a9ca4139b01cdd5baa84b1c3"
+    },
+    {
+      "actor": "where-site-contract-1797429694",
+      "at": "2026-12-16T21:05:28Z",
+      "client": "omp-coding-agent",
+      "generation": "55200979b6f4456b94e384873b6c2fb4",
+      "op": "finish",
+      "op_id": "9a9965bd4bd04242b8c2fb7b5cd8af95",
       "session_id": "ba2cdaa5a9ca4139b01cdd5baa84b1c3"
     }
   ]
