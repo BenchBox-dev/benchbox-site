@@ -3,6 +3,7 @@
     "Record PR merge, deploy receipt and matching release revision. Verify all nine HTTPS URLs return 200 without login or redirects and self-canonical metadata.",
     "Check text, relocation links after personal release, local images, search, tag and author pages, archive, feed and sitemap if supported. Record failures and stop cutover; recover via approved fix or deploy rollback. Report to Oxbow retire-release."
   ],
+  "blocked_reason": "Owner merge and successful deployment of both destination PRs required; record production evidence first.",
   "context": "Owner choice dialog, 2026-12-16: draft PRs only. Joe owns merges, export, email, Cloudflare and registrar changes. No live writes, payment, deletion, automated subscriptions or publication by agents. Keep private material and accounts out of public branches, tracker text and logs.",
   "description": "Joe merges after editorial and CI approval. Verify successful production deploy, not just main or PR state. No release from this task by an agent.",
   "links": [
@@ -16,6 +17,14 @@
       "client": "omp-coding-agent",
       "op": "create",
       "op_id": "91e9590a5ef64cd6bbc03b1fcbd2a846",
+      "session_id": "d854f8b3091044299f1a6d0a993f88fd"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:ecf17afbb62cc94c332c148c",
+      "at": "2026-12-16T16:06:19Z",
+      "client": "omp-coding-agent",
+      "op": "update",
+      "op_id": "89ef9beab51a4d71abd25514f83ef48d",
       "session_id": "d854f8b3091044299f1a6d0a993f88fd"
     }
   ]
