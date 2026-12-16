@@ -444,15 +444,10 @@
       "title": "Tighten or document what the deploy's canonical snapshot digest ignores"
     },
     "check-exact-release-badge-version": {
-      "claim": {
-        "expires_at": "2026-12-17T14:42:02Z",
-        "generation": "51c432db624e48cc9490e04e4bf6568e",
-        "renewals": 0,
-        "worker": "where-site-contract-1797429694"
-      },
+      "claim": null,
       "needs": [],
       "priority": "high",
-      "status": "active",
+      "status": "done",
       "title": "Check the exact home page version badge for releases and release candidates"
     },
     "clickhouse-tuning-modifications-page-20261211": {

@@ -7,6 +7,7 @@
     "Run the built index routes test against the released pin and certified prerelease input, with neither built check skipped.",
     "Land the test-only PR to main after CI, then sync main into next by merge PR. Check for unreleased text loss and confirm next contains the fix before the schema and guide PRs."
   ],
+  "closing_note": "Merged site #381 on main (6e7ae36f), synchronized into next through #379 (07b3f61d) with main ancestry confirmed. All five index route tests passed against each built version 0.5.1 and 0.6.0rc1; required hosted checks passed.",
   "context": "Site #381 passed hosted CI, squash merged on main as 6e7ae36f. The only main delta is the badge test; no documentation deletion. Integrating main through #379 because a bare sync cannot pass next’s schema contract and the schema change alone cannot pass the prerelease badge check. Use merge commit to preserve ancestry.",
   "decisions": [
     {
@@ -71,6 +72,15 @@
       "client": "omp-coding-agent",
       "op": "update",
       "op_id": "1a639cb2f1ed4bcb9cbe93162fd14705",
+      "session_id": "ba2cdaa5a9ca4139b01cdd5baa84b1c3"
+    },
+    {
+      "actor": "where-site-contract-1797429694",
+      "at": "2026-12-16T16:55:32Z",
+      "client": "omp-coding-agent",
+      "generation": "51c432db624e48cc9490e04e4bf6568e",
+      "op": "finish",
+      "op_id": "f7ec09bcf14e4d8fa6c087c33ab81ecd",
       "session_id": "ba2cdaa5a9ca4139b01cdd5baa84b1c3"
     }
   ]
