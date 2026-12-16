@@ -691,7 +691,9 @@
         "renewals": 0,
         "worker": "where-site-contract-1797429694"
       },
-      "needs": [],
+      "needs": [
+        "check-exact-release-badge-version"
+      ],
       "priority": "high",
       "status": "active",
       "title": "Align the next result contract and preview coverage with the certified core schema"

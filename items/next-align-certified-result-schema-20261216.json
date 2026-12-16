@@ -8,6 +8,7 @@
     "Check certified producer and consumer versions, update public-contracts and provide matching local preview fixture coverage. Never advertise an uncertified version.",
     "Pass blocking docs contracts, affected lint and local result schema/preview tests against the same inputs. Recheck if certification advances."
   ],
+  "context": "Site #379 passed contracts but the unrelated version badge assertion requires a main-to-next sync first.",
   "decisions": [
     {
       "actor": "where-site-contract-1797429694",
@@ -56,6 +57,14 @@
       "client": "omp-coding-agent",
       "op": "update",
       "op_id": "c55da58f12954f598760c967d4cfd8f0",
+      "session_id": "ba2cdaa5a9ca4139b01cdd5baa84b1c3"
+    },
+    {
+      "actor": "where-site-contract-1797429694",
+      "at": "2026-12-16T14:41:58Z",
+      "client": "omp-coding-agent",
+      "op": "update",
+      "op_id": "6e592d13557d468ca4db62cb3b603ab6",
       "session_id": "ba2cdaa5a9ca4139b01cdd5baa84b1c3"
     }
   ]
