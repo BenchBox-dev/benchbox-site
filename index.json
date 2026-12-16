@@ -772,6 +772,15 @@
       "status": "done",
       "title": "Highlight the Results header link on /result-summaries/ pages"
     },
+    "retire-oxbow-live": {
+      "claim": null,
+      "needs": [
+        "retire-oxbow-posts"
+      ],
+      "priority": "high",
+      "status": "open",
+      "title": "Confirm owner release and production rendering of the nine migrated articles"
+    },
     "retire-oxbow-posts": {
       "claim": null,
       "needs": [],
