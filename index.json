@@ -776,7 +776,7 @@
       "claim": null,
       "needs": [],
       "priority": "high",
-      "status": "open",
+      "status": "blocked",
       "title": "Recreate nine Oxbow articles and illustrations as native BenchBox blog posts"
     },
     "review-held-and-inconclusive-docs": {
