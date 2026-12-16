@@ -6,7 +6,7 @@
     "Follow every scenario from a fresh environment on its documented version. Verify rendered pages, internal and pinned example links, discovery, snippets and required site CI. Record the corresponding core SHAs and reviewed next merges. Check advertised capabilities against evidence before extending to new engines or workload modes.",
     "Guardrails: No manual production deployment, release claims ahead of main, unverified commands, invented measurements, secret-bearing results, automatic extension downloads or paid cloud execution."
   ],
-  "context": "Site #380 2eda22e721 covers seven scenarios, linked from the API page, coordinated with core #5091. Markdown, spelling, development-input conversion, Astro check and Chrome inspection of converted pages passed. Full Astro preview stopped under memory pressure; certified contract currently fails on the unrelated public-contracts.md version claim tracked by #379. No release or version promotion.\n\nBenchBox #5091 merged at 1dd4127080ca05c622ddc39be84cf5dfe399d508. Verified both pinned links. After #379 merged, updated site #380 to b816f6d0 and marked ready. Local certified-input docs:check is now green. Prior browser and visual checks passed; require current-head checks and merge before closing.",
+  "context": "Site #380 2eda22e721 covers seven scenarios, linked from the API page, coordinated with core #5091. Markdown, spelling, development-input conversion, Astro check and Chrome inspection of converted pages passed. Full Astro preview stopped under memory pressure; certified contract currently fails on the unrelated public-contracts.md version claim tracked by #379. No release or version promotion.\n\nBenchBox #5091 merged at 1dd4127080ca05c622ddc39be84cf5dfe399d508. Verified both pinned links. After #379 merged, updated site #380 to b816f6d0 and marked ready. Local certified-input docs:check is now green. Prior browser and visual checks passed; require current-head checks and merge before closing.\n\nHead b816f6d0: local checks passed with certified 54202333. CI job 153648635356 fetched newer 96a00b22 and identified three unrelated violations (API snapshot, schema 2.14, TPC-DI beta). After alignment refresh next, retain both sizing rows if #384 has landed, recheck pinned links, docs and browser CI, merge #380 and record the SHA. No release promotion.",
   "description": "The current guide lists commands and the API shows a basic Q1 call. Help users choose an experiment, run it and interpret the result. Link from the benchmark guide, Python reference and examples navigation. Publish usable sections incrementally on next.",
   "links": [
     "https://github.com/BenchBox-dev/BenchBox/pull/5054",
@@ -53,6 +53,14 @@
       "generation": "a9b3875b6a2441dc9303924718e027d6",
       "op": "release",
       "op_id": "990eb33dd552494588233668375ec04e",
+      "session_id": "8a418700445344e5bf9597ec7687d1af"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:534a66cc8641b57e458dc4e8",
+      "at": "2026-12-16T17:52:58Z",
+      "client": "omp-coding-agent",
+      "op": "update",
+      "op_id": "01e857a2b03c4201b50e592427f7af4a",
       "session_id": "8a418700445344e5bf9597ec7687d1af"
     }
   ]

@@ -899,7 +899,9 @@
     },
     "vector-search-scenario-cookbook": {
       "claim": null,
-      "needs": [],
+      "needs": [
+        "certified-next-contract-alignment-20261216"
+      ],
       "priority": "high",
       "status": "open",
       "title": "Publish a question-led Vector Search cookbook with seven worked examples"
