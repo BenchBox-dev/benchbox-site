@@ -3,6 +3,9 @@
     "Run the built index routes test against the released pin and certified prerelease input, with neither built check skipped.",
     "Land the test-only PR to main after CI, then sync main into next by merge PR. Check for unreleased text loss and confirm next contains the fix before the schema and guide PRs."
   ],
+  "acceptance_met": [
+    "Run the built index routes test against the released pin and certified prerelease input, with neither built check skipped."
+  ],
   "decisions": [
     {
       "actor": "where-site-contract-1797429694",
@@ -42,6 +45,14 @@
       "generation": "51c432db624e48cc9490e04e4bf6568e",
       "op": "take",
       "op_id": "456dc9581cf447b4be22c5520c6d1089",
+      "session_id": "ba2cdaa5a9ca4139b01cdd5baa84b1c3"
+    },
+    {
+      "actor": "where-site-contract-1797429694",
+      "at": "2026-12-16T14:44:53Z",
+      "client": "omp-coding-agent",
+      "op": "update",
+      "op_id": "d80547cb193346d197ddfc64bac8b33f",
       "session_id": "ba2cdaa5a9ca4139b01cdd5baa84b1c3"
     }
   ]
