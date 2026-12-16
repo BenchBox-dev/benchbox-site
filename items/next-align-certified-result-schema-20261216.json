@@ -4,6 +4,10 @@
     "Pass blocking docs contracts, affected lint and local result schema/preview tests against the same inputs. Recheck if certification advances.",
     "Squash merge a separate green PR into next before refreshing site PR #378."
   ],
+  "acceptance_met": [
+    "Check certified producer and consumer versions, update public-contracts and provide matching local preview fixture coverage. Never advertise an uncertified version.",
+    "Pass blocking docs contracts, affected lint and local result schema/preview tests against the same inputs. Recheck if certification advances."
+  ],
   "decisions": [
     {
       "actor": "where-site-contract-1797429694",
@@ -44,6 +48,14 @@
       "generation": "001acc585f164f76b818d70f696b3420",
       "op": "take",
       "op_id": "0e37f4595eef4eb9b5f23aa3344bc8cb",
+      "session_id": "ba2cdaa5a9ca4139b01cdd5baa84b1c3"
+    },
+    {
+      "actor": "where-site-contract-1797429694",
+      "at": "2026-12-16T14:03:23Z",
+      "client": "omp-coding-agent",
+      "op": "update",
+      "op_id": "c55da58f12954f598760c967d4cfd8f0",
       "session_id": "ba2cdaa5a9ca4139b01cdd5baa84b1c3"
     }
   ]
