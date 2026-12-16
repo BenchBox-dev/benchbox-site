@@ -828,6 +828,15 @@
       "status": "done",
       "title": "Stop the generated tuning page rendering 'Aliases resolve to another platform's entry: .' when a platform has no aliases"
     },
+    "vector-search-native-width-docs-after-adoption": {
+      "claim": null,
+      "needs": [
+        "vector-search-scale-docs"
+      ],
+      "priority": "medium",
+      "status": "open",
+      "title": "Verify final native Vector Search width guidance after BenchBox adopts byte caps"
+    },
     "vector-search-released-claims": {
       "claim": null,
       "needs": [],
