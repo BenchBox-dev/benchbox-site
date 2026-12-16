@@ -1,0 +1,24 @@
+{
+  "acceptance": [
+    "Decision gate: Verify current main vs next behavior first. Cross-store prerequisites cannot use needs: check BenchBox vector-search-duckdb-quickstart-examples, vector-search-width-and-scale-study and vector-search-result-analysis-and-regressions for merged executable paths and exact revisions before publishing corresponding links. Begin the quickstart independently; verify vector-search-scale-docs before landing sizing claims.",
+    "Cover seven questions: local smoke and preview; exact Q1 vs verified Q5; 128/384/768/1536 widths; category-filtered RAG candidates; scale and index break-even; Python JSON analysis; and version regression detection. Explain Q1/Q2 and Q1/Q4 comparisons too. Give each a decision question, prerequisites, commands, expected structure, worked interpretation, limitations, cleanup and next step.",
+    "Use a traceable bounded DuckDB result for a worked table with actual counts, timing units, sample count, recall and serial rate. Show absent VSS, incomparable revisions, changed row counts at fixed scale, no break-even and insufficient samples. Distinguish synthetic neighbor recall from RAG quality, repeated probes from independent observations and serial rate from concurrency.",
+    "Follow every scenario from a fresh environment on its documented version. Verify rendered pages, internal and pinned example links, discovery, snippets and required site CI. Record the corresponding core SHAs and reviewed next merges. Check advertised capabilities against evidence before extending to new engines or workload modes.",
+    "Guardrails: No manual production deployment, release claims ahead of main, unverified commands, invented measurements, secret-bearing results, automatic extension downloads or paid cloud execution."
+  ],
+  "description": "The current guide lists commands and the API shows a basic Q1 call. Help users choose an experiment, run it and interpret the result. Link from the benchmark guide, Python reference and examples navigation. Publish usable sections incrementally on next.",
+  "links": [
+    "https://github.com/BenchBox-dev/BenchBox/pull/5054",
+    "https://github.com/BenchBox-dev/benchbox-site/pull/374"
+  ],
+  "sessions": [
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:534a66cc8641b57e458dc4e8",
+      "at": "2026-12-16T13:11:07Z",
+      "client": "omp-coding-agent",
+      "op": "create",
+      "op_id": "a055a565462d4532820bb316fdc49f57",
+      "session_id": "8a418700445344e5bf9597ec7687d1af"
+    }
+  ]
+}

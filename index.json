@@ -851,6 +851,13 @@
       "status": "open",
       "title": "Correct Vector Search scale tables for the released row-size model on next"
     },
+    "vector-search-scenario-cookbook": {
+      "claim": null,
+      "needs": [],
+      "priority": "high",
+      "status": "open",
+      "title": "Publish a question-led Vector Search cookbook with seven worked examples"
+    },
     "version-chart-capture-requires-class-labels": {
       "claim": null,
       "needs": [],
