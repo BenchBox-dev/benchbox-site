@@ -35,6 +35,15 @@
       "op": "take",
       "op_id": "c354fe461c1f4e65a7071b465fee9ad3",
       "session_id": "ba2cdaa5a9ca4139b01cdd5baa84b1c3"
+    },
+    {
+      "actor": "where-site-contract-1797429694",
+      "at": "2026-12-16T20:29:54Z",
+      "client": "omp-coding-agent",
+      "generation": "98c8abc48c444531aac0956105e198cc",
+      "op": "release",
+      "op_id": "b4f6b4943f1945769b3cc39c50e528e3",
+      "session_id": "ba2cdaa5a9ca4139b01cdd5baa84b1c3"
     }
   ]
 }
