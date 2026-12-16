@@ -19,6 +19,8 @@ The TPC-DI (Transaction Processing Performance Council - Data Integration) bench
 
 Unlike other TPC benchmarks that primarily test query performance, TPC-DI evaluates the entire data integration process, including data transformation, data quality validation, slowly changing dimensions (SCD), and the loading of both historical and incremental data.
 
+BenchBox's TPC-DI ETL is based on Shannon Barrow's [databricks-tpc-di](https://github.com/shannon-barrow/databricks-tpc-di) (MIT). See [Credits](#credits) for the other projects this implementation draws on.
+
 ## Key Features
 
 - **Data Integration focus** - Tests ETL processes rather than just query performance
@@ -658,6 +660,12 @@ LEFT JOIN DimSecurity s ON st.Symbol = s.Symbol AND s.IsCurrent = 1;
 - [TPC-DS Benchmark](tpc-ds.md) - Complex analytical queries
 - [Architecture Guide](../design/architecture.md) - BenchBox design principles
 - [Advanced-level Usage](../advanced/index.md) - Complex benchmark scenarios
+
+## Credits
+
+- **[databricks-tpc-di](https://github.com/shannon-barrow/databricks-tpc-di)** by Shannon Barrow and the databricks-tpc-di contributors (MIT). BenchBox's TPC-DI ETL is based on it: BenchBox adapts its SQL to run the same way on each supported platform and records every departure from it.
+- **[djouallah/tpcdi](https://github.com/djouallah/tpcdi)** by Mimoune Djouallah (MIT). This DuckDB implementation was the reference for adapting the ETL SQL to DuckDB, and BenchBox compares its DuckDB results with it.
+- **[abroniewski/TPC-DI-MS-SQL-Benchmark](https://github.com/abroniewski/TPC-DI-MS-SQL-Benchmark)**. BenchBox ships the copy of the specification's audit, validation and visibility SQL shared in this repository, unmodified. That SQL is copyright the TPC.
 
 ## External Resources
 
