@@ -445,7 +445,9 @@
     },
     "certified-next-contract-alignment-20261216": {
       "claim": null,
-      "needs": [],
+      "needs": [
+        "site-vite-preact-audit-20261216"
+      ],
       "priority": "high",
       "status": "open",
       "title": "Align next’s benchmark snapshot, result schema and TPC-DI status with the certified development bundle"
