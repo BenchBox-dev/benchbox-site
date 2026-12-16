@@ -8,6 +8,7 @@
     "Every command and snippet on both pages was executed once against core develop at or after the bundle commit; generated run data was deleted.",
     "The pull request targets next and is merged."
   ],
+  "blocked_reason": "Waits for BenchBox-dev/benchbox#5073 to merge and for a certified develop bundle that lists semi_structured (npm run bundle:fetch).",
   "context": "Decision gate: start only after BenchBox-dev/benchbox#5073 is merged and npm run bundle:fetch returns a certified develop bundle that lists semi_structured; if docs:check needs a contract fact the bundle lacks, stop and report instead of editing contracts. Guardrails: unreleased documentation goes to next, never main; no performance numbers from smoke runs; the document-platform section states that SQL generation alone does not establish runtime support; no live cloud spend. Core counterpart: BenchBox tracker item semi-structured-docs.",
   "decisions": [
     {
@@ -61,6 +62,14 @@
       "client": "omp-coding-agent",
       "op": "update",
       "op_id": "47d321dc615d4580b8ec1d572586cd78",
+      "session_id": "c15eecb5413949faaa7ad2569e8daa9a"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:ea0a0346f26c07b17e80da70",
+      "at": "2026-12-16T14:34:48Z",
+      "client": "omp-coding-agent",
+      "op": "update",
+      "op_id": "c24804e5076748d6894aa1d7e041d3d8",
       "session_id": "c15eecb5413949faaa7ad2569e8daa9a"
     }
   ]
