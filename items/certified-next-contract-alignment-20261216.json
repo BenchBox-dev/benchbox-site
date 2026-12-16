@@ -4,6 +4,7 @@
     "Reconcile the benchmark API counts, supported result schema range and TPC-DI status against the same source in reference/public-contracts.md and benchmarks/support-status.md. Check related preview fixtures and linked references. At 96a00b22188f95771c219b3a076a55c147fba050 the snapshot has 23 registry entries, schema 2.14 and TPC-DI beta.",
     "Verify fetched-input docs:check with zero violations, lint and render changed pages, and require passing site CI including browser checks. Record the next merge and rerun #380 against it. Do not change release claims, pin an older bundle, relax checks or publish to production."
   ],
+  "context": "Also prerequisite for site #378: run 49852123360 reports schema 2.14 at 96a00b2. Do not change guide or merge #380. Verify both can consume corrected next.",
   "description": "Site #380 is blocked by three existing contract mismatches after the certified development bundle changed. Resolve independently of Vector Search. Site #384 targets a different future snapshot.",
   "links": [
     "https://github.com/BenchBox-dev/benchbox-site/actions/runs/49852860577/job/153648635356",
@@ -17,6 +18,14 @@
       "op": "create",
       "op_id": "b915b76d37b5444683124abcc5a43d0f",
       "session_id": "8a418700445344e5bf9597ec7687d1af"
+    },
+    {
+      "actor": "where-site-contract-1797429694",
+      "at": "2026-12-16T19:13:44Z",
+      "client": "omp-coding-agent",
+      "op": "update",
+      "op_id": "87542be8182c432792d645aad38166ec",
+      "session_id": "ba2cdaa5a9ca4139b01cdd5baa84b1c3"
     }
   ]
 }
