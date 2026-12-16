@@ -136,7 +136,10 @@ Only DuckDB with VSS can provide the indexed Q5 measurement.
 
 ## Scenario cookbook
 
-Use a checkout of BenchBox `develop` with the verified Q5 workload and `uv`.
+Use `uv` and the BenchBox checkout from the
+[worked examples](https://github.com/BenchBox-dev/BenchBox/blob/1dd4127080ca05c622ddc39be84cf5dfe399d508/examples/use_cases/vector_search.md).
+Run the [neighbor check](https://github.com/BenchBox-dev/BenchBox/blob/1dd4127080ca05c622ddc39be84cf5dfe399d508/examples/use_cases/vector_search.py)
+to inspect returned IDs, not just timings.
 The examples below use Bash from the repository root. Version 0.5.1 does not
 measure ANN recall. Keep the same DuckDB version and user for extension setup
 and the run. The five exact queries work without VSS.
