@@ -797,7 +797,7 @@
       "claim": null,
       "needs": [],
       "priority": "medium",
-      "status": "blocked",
+      "status": "open",
       "title": "Document the experimental semi_structured Parquet VARIANT benchmark with usage walkthroughs"
     },
     "site-astro-check-fails-on-read-model-24-worktree-20261210": {
