@@ -12,7 +12,7 @@ tags: [intermediate, concept, read-primitives, custom-benchmark, performance]
 
 ## Overview
 
-The Read Primitives benchmark provides focused testing of fundamental database operations without the complexity of business logic. It offers systematic testing of specific database capabilities through 157 primitive SQL queries organized into 31 operation categories.
+The Read Primitives benchmark provides focused testing of fundamental database operations without the complexity of business logic. It offers systematic testing of specific database capabilities through 213 primitive SQL queries organized into 31 operation categories.
 
 The benchmark uses the familiar TPC-H schema for data generation while focusing on isolated testing of individual database features. This approach enables developers to identify performance regressions, validate database engine optimizations, and perform focused hardware and configuration comparisons.
 
@@ -41,7 +41,7 @@ The targeted-perf workload provides systematic testing of:
 
 #### 2. Optimizer Sniff Tests
 
-The 13 `optimizer_*` queries are based on **Justin Jaffray's optimizer sniff test** concepts, which provide focused tests for common query optimizer patterns.
+Thirteen of the `optimizer_*` queries are based on **Justin Jaffray's optimizer sniff test** concepts, which provide focused tests for common query optimizer patterns.
 
 - **Author**: Justin Jaffray
 - **Source**: [A Sniff Test for Some Query Optimizers](https://buttondown.com/jaffray/archive/a-sniff-test-for-some-query-optimizers/)
@@ -61,6 +61,8 @@ These queries test optimizer capabilities including:
 - Subquery transformation (IN to EXISTS)
 - Set operation optimization
 - Runtime filter generation
+
+The 56 `optimizer_simplify_*` queries are BenchBox's own. Each uses a WHERE clause that is equivalent to a simpler filter, covering redundant bounds, contradictions, Boolean logic, sets, NULLs, conditional filters and transitive reasoning, so a run shows whether the optimizer simplifies the predicate.
 
 See [Optimizer Tests Documentation](../advanced/optimizer-tests.md) for detailed information.
 
@@ -87,7 +89,7 @@ These extensions reflect modern SQL:2016+ features and real-world analytical wor
 
 ## Key Features
 
-- **157 comprehensive primitive queries** covering fundamental database operations
+- **213 comprehensive primitive queries** covering fundamental database operations
 - **31 operation categories** for systematic testing (aggregation, joins, filters, window functions, etc.)
 - **Query categorization system** with metadata-driven organization
 - **Optimized data generation** leveraging existing TPC-H infrastructure
@@ -109,7 +111,7 @@ The Read Primitives benchmark provides:
 
 ## Query Categories
 
-The 157 primitive queries are organized into 31 categories, each targeting specific database operations:
+The 213 primitive queries are organized into 31 categories, each targeting specific database operations:
 
 ### Core Operation Categories
 
