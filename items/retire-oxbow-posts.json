@@ -1,0 +1,25 @@
+{
+  "acceptance": [
+    "Four essays (DeWitt, Good Actually, Broken, Egress), DataFusion, DuckDB and AI 1–3 retain original Joe Harris titles, dates, subtitles, limitations, evidence, tables, code, references and footnotes. No launch post or subscriber CTAs.",
+    "Each shows a dated relocation note before body linking to https://joeharris76.com/2026/12/retiring-oxbow-research.html. Maintain AI navigation, historical price/terms context, DataFusion 51.0.0, DuckDB 1.5.0.dev311; no silent updates to results.",
+    "Match all artwork against originals including galleries; use local browser-safe blog/images with meaningful alt. Test without Substack/CDN. No raw private material, drafts, Python or reranking.",
+    "Run lint:blog and site build; check nine canonical URLs, dates, search, tags, archive, feed ordering, heading links and visuals across mobile/desktop, light/dark. Record actual checks and draft PR; do not merge."
+  ],
+  "context": "Owner choice dialog, 2026-12-16: draft PRs only. Joe owns merges, export, email, Cloudflare and registrar changes. No live writes, payment, deletion, automated subscriptions or publication by agents. Keep private material and accounts out of public branches, tracker text and logs.",
+  "description": "External gate: Oxbow/retire-sources complete, matching public feed and images. Prepare one coherent review branch under blog/ with independently reviewable prose, experiment and AI slices. Use existing publishing conventions. Do not touch core or Explorer rankings.",
+  "links": [
+    "drafts/PUBLISHING.md",
+    "https://oxbowresearch.com/archive",
+    "https://oxbowresearch.com/feed"
+  ],
+  "sessions": [
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:ecf17afbb62cc94c332c148c",
+      "at": "2026-12-16T16:06:11Z",
+      "client": "omp-coding-agent",
+      "op": "create",
+      "op_id": "c5a11efb695e4db4a7c7b92f01339f04",
+      "session_id": "d854f8b3091044299f1a6d0a993f88fd"
+    }
+  ]
+}

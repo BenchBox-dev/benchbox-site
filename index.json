@@ -772,6 +772,13 @@
       "status": "done",
       "title": "Highlight the Results header link on /result-summaries/ pages"
     },
+    "retire-oxbow-posts": {
+      "claim": null,
+      "needs": [],
+      "priority": "high",
+      "status": "open",
+      "title": "Recreate nine Oxbow articles and illustrations as native BenchBox blog posts"
+    },
     "review-held-and-inconclusive-docs": {
       "claim": null,
       "needs": [],
