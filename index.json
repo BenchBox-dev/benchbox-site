@@ -677,6 +677,13 @@
       "status": "done",
       "title": "next: adopt result schema 2.12 in the public contracts and local preview fixture"
     },
+    "next-align-certified-result-schema-20261216": {
+      "claim": null,
+      "needs": [],
+      "priority": "high",
+      "status": "open",
+      "title": "Align the next result contract and preview coverage with the certified core schema"
+    },
     "next-branch-ci-and-alert": {
       "claim": null,
       "needs": [
