@@ -5,8 +5,7 @@
     "Match all artwork against originals including galleries; use local browser-safe blog/images with meaningful alt. Test without Substack/CDN. No raw private material, drafts, Python or reranking.",
     "Run lint:blog and site build; check nine canonical URLs, dates, search, tags, archive, feed ordering, heading links and visuals across mobile/desktop, light/dark. Record actual checks and draft PR; do not merge."
   ],
-  "blocked_reason": "External dependency: verify Oxbow retire-sources closure and matching manifest before claiming.",
-  "context": "Owner choice dialog, 2026-12-16: draft PRs only. Joe owns merges, export, email, Cloudflare and registrar changes. No live writes, payment, deletion, automated subscriptions or publication by agents. Keep private material and accounts out of public branches, tracker text and logs.\n\nKeep breakpoints for editorial review: four essays; two experiments with chart-by-chart reconciliation and linked result evidence; three AI articles with prev/next. No partial merge. Fail if migration text replaces excerpts or if authorship differs. Verify the other destination via its branch before live checks.",
+  "context": "Owner choice dialog, 2026-12-16: draft PRs only. Joe owns merges, export, email, Cloudflare and registrar changes. No live writes, payment, deletion, automated subscriptions or publication by agents. Keep private material and accounts out of public branches, tracker text and logs.\n\nKeep breakpoints for editorial review: four essays; two experiments with chart-by-chart reconciliation and linked result evidence; three AI articles with prev/next. No partial merge. Fail if migration text replaces excerpts or if authorship differs. Verify the other destination via its branch before live checks.\n\nThe public archive has been captured and reconciled to the ten feed entries, with all 19 originals accounted for. The nine article paths are approved.",
   "description": "External gate: Oxbow/retire-sources complete, matching public feed and images. Prepare one coherent review branch under blog/ with independently reviewable prose, experiment and AI slices. Use existing publishing conventions. Do not touch core or Explorer rankings.",
   "links": [
     "drafts/PUBLISHING.md",
@@ -36,6 +35,14 @@
       "client": "omp-coding-agent",
       "op": "update",
       "op_id": "7a20586a3d82426b95f2949ba668b868",
+      "session_id": "d854f8b3091044299f1a6d0a993f88fd"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:ecf17afbb62cc94c332c148c",
+      "at": "2026-12-16T16:10:37Z",
+      "client": "omp-coding-agent",
+      "op": "update",
+      "op_id": "33160626cc444686bd0cac7d34633d83",
       "session_id": "d854f8b3091044299f1a6d0a993f88fd"
     }
   ]
