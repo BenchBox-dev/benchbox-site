@@ -863,15 +863,10 @@
       "title": "Fix the site-parity header shrink-toggle mismatch between docs and results sites"
     },
     "site-vite-preact-audit-20261216": {
-      "claim": {
-        "expires_at": "2026-12-17T20:30:06Z",
-        "generation": "e6503b4840f8449b977ea585c51b4f83",
-        "renewals": 0,
-        "worker": "where-site-contract-1797429694"
-      },
+      "claim": null,
       "needs": [],
       "priority": "high",
-      "status": "active",
+      "status": "done",
       "title": "Resolve the vulnerable nested Vite version used by the site Preact integration"
     },
     "tracker-store-schema4-cutover": {

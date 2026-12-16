@@ -9,6 +9,7 @@
     "Use clean npm ci, check both audit:high scripts, verify the site build and browser acceptance. A failed gate blocks landing, not a reason to bypass it.",
     "Separate PR. Account for the reciprocal docs:check failure on next by building the lockfile PR on the certified contract correction if necessary. Require full passing combined CI on #386 before landing on next. Record both heads, no production publication."
   ],
+  "closing_note": "Site #387 merged to next at 4e764dce15c0f3c8d0da993d00bd9b435b09bc74 with #386, head 4a1a3f33dc. Vite 8.3.8 and PostCSS 8.5.33 for Preact only. npm ci, both audit:high checks, 1,945-page build and certified-next CI including both browser suites passed.",
   "decisions": [
     {
       "actor": "where-site-contract-1797429694",
@@ -56,6 +57,15 @@
       "client": "omp-coding-agent",
       "op": "update",
       "op_id": "8ddb0646e5234d74830b75e5aa016ea3",
+      "session_id": "ba2cdaa5a9ca4139b01cdd5baa84b1c3"
+    },
+    {
+      "actor": "where-site-contract-1797429694",
+      "at": "2026-12-16T21:05:21Z",
+      "client": "omp-coding-agent",
+      "generation": "e6503b4840f8449b977ea585c51b4f83",
+      "op": "finish",
+      "op_id": "e5625d8310cb4d8092d5354d9be665d1",
       "session_id": "ba2cdaa5a9ca4139b01cdd5baa84b1c3"
     }
   ]
