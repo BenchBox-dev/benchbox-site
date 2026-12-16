@@ -3,6 +3,17 @@
     "Run the built index routes test against the released pin and certified prerelease input, with neither built check skipped.",
     "Land the test-only PR to main after CI, then sync main into next by merge PR. Check for unreleased text loss and confirm next contains the fix before the schema and guide PRs."
   ],
+  "decisions": [
+    {
+      "actor": "where-site-contract-1797429694",
+      "id": 1,
+      "kind": "decision",
+      "recorded_at": "2026-12-16T14:41:54Z",
+      "session": "ba2cdaa5a9ca4139b01cdd5baa84b1c3",
+      "source": "Owner choice dialog, 2026-12-16, rc=yes",
+      "text": "Authorize a separate test-only change to compare the actual version badge against the supplied version on release and prerelease builds."
+    }
+  ],
   "description": "The built-site test only captures numeric triples, rejecting the certified 0.6.0rc1 version. Compare the displayed version to the exact docs input. Keep duplicate, absent and wrong badge protection and the docs landing assertion. No runtime, pin, CI exception or deployment change.",
   "links": [
     "https://github.com/BenchBox-dev/benchbox-site/pull/379"
@@ -14,6 +25,14 @@
       "client": "omp-coding-agent",
       "op": "create",
       "op_id": "27457e52fac2491c85239ca020098edf",
+      "session_id": "ba2cdaa5a9ca4139b01cdd5baa84b1c3"
+    },
+    {
+      "actor": "where-site-contract-1797429694",
+      "at": "2026-12-16T14:41:54Z",
+      "client": "omp-coding-agent",
+      "op": "decide",
+      "op_id": "62c1e016f9034a0e8479ef1a996bdb34",
       "session_id": "ba2cdaa5a9ca4139b01cdd5baa84b1c3"
     }
   ]
