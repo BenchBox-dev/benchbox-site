@@ -443,6 +443,13 @@
       "status": "done",
       "title": "Tighten or document what the deploy's canonical snapshot digest ignores"
     },
+    "certified-next-contract-alignment-20261216": {
+      "claim": null,
+      "needs": [],
+      "priority": "high",
+      "status": "open",
+      "title": "Align next’s benchmark snapshot, result schema and TPC-DI status with the certified development bundle"
+    },
     "check-exact-release-badge-version": {
       "claim": null,
       "needs": [],
