@@ -62,8 +62,9 @@ where available; otherwise the generator baseline.
   (0.4 GiB) and clickbench (0.5 GiB) sit below.
 - `vector_search` was measured at the default 128 dimensions: 1,000,000 vectors
   and 100 probes at SF 1. With benchbox-datagen 0.4.4, wider embeddings mean
-  fewer rows, not identical file sizes. Regenerate older caches. Above 65,536
-  dimensions use the legacy backend. See [counts and limits](vector-search.md#scale-factors).
+  fewer rows, not identical file sizes. Regenerate older caches. Widths above
+  65,536 dimensions fail until benchbox-datagen supports them. See
+  [counts and limits](vector-search.md#scale-factors).
 - TPC-H, TPC-DS, SSB, and DataVault follow external spec or derived
   semantics and were never harmonization targets.
 - `read_primitives` and `ai_primitives` reuse TPC-H source data, so they
