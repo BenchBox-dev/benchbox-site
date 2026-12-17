@@ -680,10 +680,15 @@
       "title": "Keep next level with main after each merge to main"
     },
     "multi-warehouse-post-editorial-check-20261204": {
-      "claim": null,
+      "claim": {
+        "expires_at": "2026-12-18T21:32:41Z",
+        "generation": "8aac6278786848edb6118fdbe5f532ae",
+        "renewals": 0,
+        "worker": "mcp:omp-coding-agent:joe@joe-mac-mini.local:87fb873a6b582c1d44951c3a"
+      },
       "needs": [],
       "priority": "medium",
-      "status": "open",
+      "status": "active",
       "title": "Owner editorial check of the multi-warehouse post before publication"
     },
     "next-adopt-result-schema-2-12-20261211": {
