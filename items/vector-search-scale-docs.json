@@ -5,7 +5,7 @@
     "Verify docs/benchmarks/vector-search.md and sf1-calibrated-sizes.md agree on unchanged default, 100 probes, cache regeneration, interim width errors and supported alternatives. Render both, check links and examples, preserve Q5 skip/timing limits, and record required CI and merge SHA. No live cloud runs, manual deployment, edited result data or relaxed budgets.",
     "Reconcile docs/reference/python-api/benchmarks/vector-search.md with both benchmark pages. The API currently says 1,000,000 × SF regardless of width. Verify scale and dimensions bounds, backend choice, data reuse, CLI and Python counts at 128, 384, 768 and 1536 against the same version. Refresh or clearly version the 0.4.1 sample output. Exercise the Python generate/load/Q1 example and reconcile path, format and row shape. Check the released branch separately; do not describe pending scaling as shipped."
   ],
-  "context": "Supersedes the original component formula. The owner’s vector_size_equal_per_width decision is recorded on the core scale item. Keep #374 verified ANN guidance and released main separate. The two repos cannot express cross-store needs; check core evidence before merge.\n\nInclude the Python API reference and examples in the same correction. Coordinate with core vector-search-width-and-scale-study and site vector-search-scenario-cookbook; examples consume the sizing contract, not the other way around.\n\nSite #380 documents the verified fixed-count 0.4.2 behavior pending core #5021. API generate/load/Q1 snippet exercised. Reconcile all three pages with the actual adopted sizing model when #5021 lands. Do not close on the interim guidance.",
+  "context": "Supersedes the original component formula. The owner’s vector_size_equal_per_width decision is recorded on the core scale item. Keep #374 verified ANN guidance and released main separate. The two repos cannot express cross-store needs; check core evidence before merge.\n\nInclude the Python API reference and examples in the same correction. Coordinate with core vector-search-width-and-scale-study and site vector-search-scenario-cookbook; examples consume the sizing contract, not the other way around.\n\nSite #380 documents the verified fixed-count 0.4.2 behavior pending core #5021. API generate/load/Q1 snippet exercised. Reconcile all three pages with the actual adopted sizing model when #5021 lands. Do not close on the interim guidance.\n\nSite #380 e69cd35b targets next. Core 3a9a708747 with 0.4.4: all 21 count cells match the wheel, including 81,270 at SF1 width 1536. CLI and Python default and legacy loads agreed at SF0.01 for 64/128/384/768/1536. Python sample returned 10 neighbors. Certified contracts, Markdown, spelling, pinned links, conversion and Astro check passed. Await hosted gates.",
   "description": "Site #359 merged to next as a774ea47b2, but its component-only formula and ~5 GB narrow-width claim describe the old model. The BenchBox #5021 proposal uses benchbox-datagen 0.4.4 modeled row sizes, including row metadata. Prepare corrections now; coordinate merge with vector-search-constant-size-scale-adoption in BenchBox. The final native width lift belongs to vector-search-native-width-docs-after-adoption.",
   "links": [
     "https://github.com/BenchBox-dev/benchbox-site/pull/359",
@@ -69,6 +69,14 @@
       "generation": "69247be59ab34da39a779a096c1024f9",
       "op": "take",
       "op_id": "94c3be548b6340971793405d86ff9574",
+      "session_id": "21a5b5f460fb4ecf863c7ca23de6230b"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:cba61201d7363cba01423942",
+      "at": "2026-12-17T13:46:51Z",
+      "client": "omp-coding-agent",
+      "op": "update",
+      "op_id": "75b17340513bc6a22244326e8e57cc8d",
       "session_id": "21a5b5f460fb4ecf863c7ca23de6230b"
     }
   ]
