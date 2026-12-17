@@ -10,6 +10,7 @@ meta_description: "Since 1983 many database vendors forbade independent benchmar
 
 Since 1983 many database vendors forbade independent benchmarks. That's started to change in 2021. Here's the current status of benchmark publication rights in 2026.
 
+> [!NOTE]
 > I first published this article on Oxbow Research on February 5, 2026. I’ve [retired Oxbow Research](https://joeharris76.com/2026/12/retiring-oxbow-research.html) and moved my writing about benchmarking and analytics to the BenchBox blog. This article reflects what was known at the time. The survey covers terms I reviewed in January 2026. Check current agreements before publishing results.
 
 <span id="§tldr"></span>

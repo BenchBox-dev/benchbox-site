@@ -10,6 +10,7 @@ meta_description: "A 2018 study examined 16 published database benchmark papers.
 
 A 2018 study examined 16 published database benchmark papers. Not one reported enough information to reproduce the results.
 
+> [!NOTE]
 > I first published this article on Oxbow Research on February 16, 2026. I’ve [retired Oxbow Research](https://joeharris76.com/2026/12/retiring-oxbow-research.html) and moved my writing about benchmarking and analytics to the BenchBox blog. This article reflects what was known at the time.
 
 TL;DR: Can you trust database benchmarks? Mostly no. Vendors test their own homework, TPC audits cost $100K, and community benchmarks freeze the day they're published. If you're picking a platform this quarter, the data you need barely exists.

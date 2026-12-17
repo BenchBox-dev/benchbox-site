@@ -10,6 +10,7 @@ meta_description: "I benchmarked every DuckDB minor release from 1.0.0 through t
 
 I benchmarked every DuckDB minor release from 1.0.0 through the 1.5.0 dev build on TPC-H, TPC-DS, ClickBench, and SSB. The results tell a clear story of DuckDB quickly improving.
 
+> [!NOTE]
 > I first published this article on Oxbow Research on February 27, 2026. I’ve [retired Oxbow Research](https://joeharris76.com/2026/12/retiring-oxbow-research.html) and moved my writing about benchmarking and analytics to the BenchBox blog. This article reflects what was known at the time. The original text identifies the pre-release build as `1.5.0.dev311`, while the charts label it `1.5.0-dev7422`. I’ve kept both labels. These are not results for the final 1.5 release.
 
 **TL;DR**: Is upgrading from DuckDB v1.0.0 worth it? Yes. v1.5.0-dev is 1.67× faster on TPC-H, 1.84× faster on ClickBench, and 1.45× faster on SSB, with a 1.73× higher TPC-DS Power@Size score.
