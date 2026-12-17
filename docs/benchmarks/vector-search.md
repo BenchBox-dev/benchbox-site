@@ -82,22 +82,28 @@ Earlier versions repeated Q1 for Q5, so their Q5 timings are not comparable.
 
 ## Scale Factors
 
-With benchbox-datagen 0.4.2, scale sets the number of vectors independently
-of embedding width. The `vectors` table holds
-
-```text
-vectors = max(1, floor(1,000,000 x SF))
-```
-
-rows at every dimension count. `vector_queries` always holds 100 query vectors. Width changes bytes and per-row work instead: at SF 1 the default 128-dimension corpus is about 1.3 GB of uncompressed output (1.25 GiB, measured), and wider embeddings produce proportionally larger files. Only the 128-dimension size is measured; see [calibrated SF 1 sizes](sf1-calibrated-sizes.md).
+On the development branch, scale targets a modeled data volume, not a fixed
+number of rows. Wider embeddings leave room for fewer vectors. Both generators
+use `benchbox_datagen.vector_search_vectors(scale_factor, dimensions)` from
+benchbox-datagen 0.4.4. The default width of 128 still gives one million
+vectors at SF 1. `vector_queries` always contains 100 probes.
 
 | Dimensions | Vectors at SF 0.01 | Vectors at SF 0.1 | Vectors at SF 1 |
-| ---------: | -----------------: | ----------------: | --------------: |
-| 64, 128, 384, 768 or 1,536 | 10,000 | 100,000 | 1,000,000 |
+| ---: | ---: | ---: | ---: |
+| 1 | 345,999 | 3,459,998 | 34,599,983 |
+| 64 | 19,865 | 198,656 | 1,986,566 |
+| 128 | 10,000 | 100,000 | 1,000,000 |
+| 384 | 3,297 | 32,977 | 329,774 |
+| 768 | 1,637 | 16,377 | 163,770 |
+| 1,536 | 812 | 8,127 | 81,270 |
+| 65,536 | 17 | 176 | 1,767 |
 
-The native generator supports widths through 65,536. Use `--datagen-backend legacy`
-for wider embeddings. Changing width invalidates generated data. For small
-runnable experiments, start with the [scenario cookbook](#scenario-cookbook).
+These are row counts, not file sizes. Only the default width was measured
+in the [SF 1 calibration](sf1-calibrated-sizes.md). The native generator
+accepts up to 65,536 dimensions. For larger widths through 1,048,576,
+select `--datagen-backend legacy` explicitly. Both require the sizing wheel.
+Regenerate older datasets and reload DuckDB after upgrading or changing width.
+For small runnable experiments, start with the [scenario cookbook](#scenario-cookbook).
 
 ## Usage
 
@@ -111,7 +117,7 @@ benchbox run --platform duckdb --benchmark vector_search --scale 1.0 \
   --benchmark-option dimensions=768
 ```
 
-The first command uses the defaults: 128-dimensional vectors at SF=1 (1M vectors). The second uses 64-dimension vectors at SF=0.1 (100,000 of them), and the third uses 768-dimension embeddings at SF=1 (still 1M vectors, with a larger file).
+The three commands generate 1,000,000, 198,656 and 163,770 vectors respectively.
 
 ## Benchmark Options
 
@@ -136,9 +142,9 @@ Only DuckDB with VSS can provide the indexed Q5 measurement.
 
 ## Scenario cookbook
 
-Use `uv` and the BenchBox checkout from the
-[worked examples](https://github.com/BenchBox-dev/BenchBox/blob/1dd4127080ca05c622ddc39be84cf5dfe399d508/examples/use_cases/vector_search.md).
-Run the [neighbor check](https://github.com/BenchBox-dev/BenchBox/blob/1dd4127080ca05c622ddc39be84cf5dfe399d508/examples/use_cases/vector_search.py)
+Use `uv` and the development checkout from the
+[worked examples](https://github.com/BenchBox-dev/BenchBox/blob/3a9a708747514adf45439612befa5d94687bbeb1/examples/use_cases/vector_search.md).
+Run the [neighbor check](https://github.com/BenchBox-dev/BenchBox/blob/3a9a708747514adf45439612befa5d94687bbeb1/examples/use_cases/vector_search.py)
 to inspect returned IDs, not just timings.
 The examples below use Bash from the repository root. Version 0.5.1 does not
 measure ANN recall. Keep the same DuckDB version and user for extension setup
@@ -175,6 +181,10 @@ measurement, not zero recall. The seed does not rotate the probe vectors.
 With VSS installed, run `vector_run indexed 0.01 64`. Check the operator,
 measurement count and recall in the JSON using the Python recipe below.
 Compare Q1 and Q5 only within the same run, using the same probe and top ten.
+
+The following historical example predates volume-based sizing. At the same
+scale and width, 0.4.4 generates 19,865 vectors. Do not compare timings
+across these datasets.
 
 A DuckDB 2.0.1 development run with benchbox-datagen 0.4.2, 10,000 vectors,
 64 dimensions, Zstandard level 3 and three measurements per query gave:
@@ -214,11 +224,12 @@ done
 du -sh "$work"/width-*
 ```
 
-Compare Q1 and Q2 to isolate operator choice, then Q1 across widths. Inspect
-`tables.vectors.rows` first: only equal counts isolate width at a fixed scale.
-At 10,000 rows, the float components alone grow from about 5 to 61 MB. The
-folder also contains the database and results. Record the backend and data
-identity; do not reuse an old database with a different embedding width.
+Compare Q1 and Q2 within each run to isolate operator choice. Check
+`tables.vectors.rows`: the four runs search 10,000, 3,297, 1,637 and 812
+vectors respectively. A faster Q1 at a larger width may simply scan fewer
+rows. This compares fixed scale, not the cost of width alone. The directory
+sizes include databases and results. Record the backend and data identity
+and use a fresh database for each width.
 
 ### At what size would an index pay for itself?
 

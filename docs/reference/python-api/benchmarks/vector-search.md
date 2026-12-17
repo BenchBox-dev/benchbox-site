@@ -36,15 +36,18 @@ Creates a Vector Search benchmark that generates synthetic embedding data and se
 
 | Name | Type | Default | Meaning |
 | --- | --- | --- | --- |
-| `scale_factor` | `float` | `1.0` | Corpus size: `1_000_000 * scale_factor` vectors, so 0.01 gives 10,000 and 0.1 gives 100,000. Must be positive. Values of 1 or more must be whole numbers. The constructor checks nothing else. The range that applies when the benchmark is run is in [Scale factors](../../../benchmarks/index.md#scale-factors). |
+| `scale_factor` | `float` | `1.0` | Modeled data volume. Must be positive; values of 1 or more must be whole numbers. At SF 0.01, 128 dimensions give 10,000 vectors but 1,536 give 812. See [counts by width](../../../benchmarks/vector-search.md#scale-factors). |
 | `output_dir` | `str`, `Path` or `None` | `None` | Directory for generated data files. When `None`, the directory is `benchmark_runs/datagen/vector_search_<sf token>` under the current directory (for example `vector_search_sf001` for 0.01), or under `$BENCHBOX_OUTPUT_DIR/datagen` when that variable is set. |
-| `dimensions` | `int` | `128` | Length of each embedding. Keyword-only, at least 1. The native generator supports up to 65,536. |
+| `dimensions` | `int` | `128` | Keyword-only embedding length, 1 to 1,048,576. Native generation is the default through 65,536. Above that, use `"legacy"`; explicitly selecting `"native"` fails. |
 | `datagen_backend` | `str` or `None` | `None` | Select `"native"` or `"legacy"` explicitly, or use the benchmark default. |
 | `**kwargs` | keyword arguments | none | `verbose` (`bool` or `int`) and `quiet` (`bool`) set the log level. |
 
 The constructor creates no files. `generate_data()` records the embedding
 width in the dataset identity. Changing `dimensions` in the same directory
-requires regeneration, as does a manifest without width information.
+requires regeneration, as does a manifest without width information or
+matching row counts. After upgrading to benchbox-datagen 0.4.4, regenerate
+older caches and reload the database. The legacy generator uses the same
+wheel to size the corpus.
 
 ### Returns
 
@@ -52,7 +55,7 @@ A `VectorSearch` instance. It subclasses `BaseBenchmark`; see [Base Benchmark AP
 
 ### Raises
 
-- `ValueError` when `scale_factor` is zero or negative (`Scale factor must be positive`), is 1 or more and not a whole number, or when `dimensions` is below 1 (`dimensions must be >= 1, got 0`).
+- `ValueError` when `scale_factor` is zero or negative, is 1 or more and not a whole number, or when `dimensions` is outside the supported range.
 - `TypeError` when `scale_factor` is not a number, or `dimensions` is passed by position.
 
 ### Example
