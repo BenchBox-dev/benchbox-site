@@ -3,7 +3,7 @@ blogpost: true
 date: [TODO: set on publication]
 author: Joe Harris
 series: building-benchbox
-post_number: 24
+post_number: 25
 type: architecture-design
 requires_release: 0.6.0
 tags: benchbox, benchmarking, data-generation, rust, tpc-h, tpc-ds, tpc-di, architecture

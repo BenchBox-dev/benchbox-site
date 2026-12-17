@@ -2,7 +2,7 @@
 
 > The BenchBox blog publication queue: one row per unpublished
 > actionable article.
-> **Last updated:** 2026-12-09
+> **Last updated:** 2026-12-17
 
 ## How this queue works
 
@@ -37,8 +37,10 @@
 
 | Article | Source | Priority | Owner | Next action | Facts verified | Blockers / notes |
 | ------- | ------ | -------- | ----- | ----------- | ------------- | ---------------- |
+| Did DuckDB use the index? Checking vector search recall and latency | [Draft](benchbox-in-action/drafts/08-duckdb-vector-recall-latency.md) | - | Joe / author | Review the example against the release | - | Requires BenchBox 0.6.0 |
 | BenchBox in action: when the same query needs different code | [Draft](benchbox-in-action/drafts/06-platform-specific-optimization-patterns.md) | High | Joe / author | Human editorial check and review | 2026-11-20 | Remeasured on an idle machine 2026-11-19 and 2026-11-20, including the complete DataFrame queries on BenchBox 0.5.0 and 0.5.1; see [evidence](benchbox-in-action/research/multi-warehouse-patterns-remeasured-2026-11-11.md). Carries `requires_release: 0.5.1` |
-| Moving BenchBox data and query generation to Rust | [Draft](building-benchbox/drafts/24-moving-generation-to-benchbox-datagen.md) | Medium | Joe / author | Human editorial check and review | - | Carries `requires_release: 0.6.0`; describes output contracts and legacy retirement as upcoming |
+| BenchBox in action: did the database drop the weaker filter? | [Draft](benchbox-in-action/drafts/08-where-filter-simplification.md) | Medium | Joe / author | Human editorial check and review | 2026-12-17 | Requires BenchBox 0.6.0. See the [outline](benchbox-in-action/outlines/08-where-filter-simplification.md). |
+| Moving BenchBox data and query generation to Rust | [Draft](building-benchbox/drafts/25-moving-generation-to-benchbox-datagen.md) | Medium | Joe / author | Human editorial check and review | - | Carries `requires_release: 0.6.0`; describes output contracts and legacy retirement as upcoming |
 | How the Results Explorer qualifies comparisons | [Draft](building-benchbox/drafts/17-results-explorer-qualifies-comparisons.md) | Medium | Joe / author | Resolve hold with Joe, then editorial check | - | Publication withheld |
 | Free trials intro: a benchmarker's guide | [Draft](free-trial-benchmarking/drafts/00-series-intro.md) | Medium | Joe / author | Human editorial check and review | never | Time-sensitive: trial terms change; verify before publish |
 | Free trial benchmarking: Snowflake | [Draft](free-trial-benchmarking/drafts/01-snowflake.md) | Medium | Joe / author | Human editorial check and review | never | Time-sensitive: trial terms change; verify before publish |
@@ -65,6 +67,7 @@
 | DuckDB architecture claim notes | [Claim notes](platform-deep-dives/drafts/duckdb-architecture.md) | Unset (Joe) | Joe / author | Shape into a post draft or attach to its post; human editorial check | - | Supporting note, not a post draft; corrects an "under 10 seconds" TPC-H SF10 claim with measured M4 wall times; evidence in [verification notes](platform-deep-dives/research/duckdb-architecture-verification-2026-02-20.md) |
 | Polars 2.x is up to 2x faster. Should you upgrade? | [Draft](platform-deep-dives/drafts/polars-2-version-matrix.md) | Unset (Joe) | Joe / author | Human editorial check and review; set publication date | 2026-11-21 | Time-sensitive: a Polars release after 2.1.0 dates the post and may change the query 4 memory result; Polars issues #30608 and #30981 were open on 2026-11-21. Evidence lives in `drafts/platform-deep-dives/research/`; verify claims against it |
 | Three memory checks that measured the wrong thing | [Draft](building-benchbox/drafts/23-memory-checks-that-measured-the-wrong-thing.md) | Unset (Joe) | Joe / author | Human editorial check and review; set publication date | - | Split from the Polars 2.x upgrade post; publish after it so this post can link to it. Evidence lives in `drafts/platform-deep-dives/research/` |
+| A Parquet VARIANT benchmark, built on Ramona C. Truta's study | [Draft](building-benchbox/drafts/24-parquet-variant-benchmark.md) | Unset (Joe) | Joe / author | Human editorial check and review; set publication date | 2026-12-17 | Time-sensitive: describes unreleased behavior and carries `requires_release: 0.6.0`. Publish after core PR 5073 (benchmark), core PR 5105 (example scripts) and site PR 384 (benchmark page) merge. Not reviewed or endorsed by Ramona C. Truta. Outline: [outline](building-benchbox/outlines/24-parquet-variant-benchmark.md) |
 
 ---
 
