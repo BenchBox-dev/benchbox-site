@@ -99,9 +99,11 @@ vectors at SF 1. `vector_queries` always contains 100 probes.
 | 65,536 | 17 | 176 | 1,767 |
 
 These are row counts, not file sizes. Only the default width was measured
-in the [SF 1 calibration](sf1-calibrated-sizes.md). The native generator
-accepts up to 65,536 dimensions. For larger widths through 1,048,576,
-select `--datagen-backend legacy` explicitly. Both require the sizing wheel.
+in the [SF 1 calibration](sf1-calibrated-sizes.md). Vector Search is generated
+by benchbox-datagen only, and it accepts up to 65,536 dimensions. A larger
+width fails by name until benchbox-datagen supports wider vectors.
+`--datagen-backend legacy` is refused: BenchBox 0.5.1 was the last release
+with the legacy NumPy generator.
 Regenerate older datasets and reload DuckDB after upgrading or changing width.
 For small runnable experiments, start with the [scenario cookbook](#scenario-cookbook).
 
@@ -123,7 +125,7 @@ The three commands generate 1,000,000, 198,656 and 163,770 vectors respectively.
 
 | Option       | Default | Description                    |
 | ------------ | ------: | ------------------------------ |
-| `dimensions` | 128 | Positive embedding width. The native generator accepts up to 65,536 dimensions. |
+| `dimensions` | 128 | Positive embedding width, up to 65,536. A larger width fails when data is generated. |
 
 ## Platform Support
 
