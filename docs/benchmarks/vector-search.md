@@ -102,7 +102,7 @@ These are row counts, not file sizes. Only the default width was measured
 in the [SF 1 calibration](sf1-calibrated-sizes.md). Vector Search is generated
 by benchbox-datagen only, and it accepts up to 65,536 dimensions. A larger
 width fails by name until benchbox-datagen supports wider vectors.
-`--datagen-backend legacy` is refused: BenchBox 0.6.0rc1 was the last release
+`--datagen-backend legacy` is refused: BenchBox 0.5.1 was the last release
 with the legacy NumPy generator.
 Regenerate older datasets and reload DuckDB after upgrading or changing width.
 For small runnable experiments, start with the [scenario cookbook](#scenario-cookbook).
