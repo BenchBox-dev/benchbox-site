@@ -5,6 +5,17 @@
     "meta_description agrees with the body"
   ],
   "context": "Moved here 2026-12-04 from core item site-multi-warehouse-post-correction-20261112 (finished), whose decision gate listed these owner choices.",
+  "decisions": [
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:87fb873a6b582c1d44951c3a",
+      "id": 1,
+      "kind": "decision",
+      "recorded_at": "2026-12-17T20:29:37Z",
+      "session": "119ca8df2f264ebcb2e8faf82d0621a1",
+      "source": "owner choice dialog 2026-12-17",
+      "text": "Owner choices on the five points: (1) keep the H1 'BenchBox in action: when the same query needs different code'; (2) change meta_description to 'fastest in 39 of 40 tests across four engines' so it agrees with the body; (3) publication date: keep holding the post in drafts (no date set yet); (4) keep the full length (~3,900 words); (5) confirm post_number 7."
+    }
+  ],
   "description": "## Problem\nThe multi-warehouse post (drafts/benchbox-in-action/drafts/06-platform-specific-optimization-patterns.md) was remeasured and merged to main in #143 (dd66342, 2026-11-20). It stays in drafts/ until the owner's editorial check, as drafts/PUBLICATION_SCHEDULE.md records. Five choices were left to the owner:\n1. The H1 wording.\n2. meta_description says a third pattern is fastest 'on all four engines'; the body says 39 of 40 cases (the exception: DuckDB 2.0.0 at 100K, where n_unique was 16% faster).\n3. The publication date; 'November 20, 2026' is a placeholder.\n4. Length: about 3,900 words against the 1,500-3,000 guideline.\n5. post_number is 7; confirm.\n\n## Change\nApply the owner's choices, move the post to blog/ with its publication date, and keep requires_release: 0.5.1 (already released).\n\n## Guardrails\nAgents change these five only on the owner's instruction. Numbers come from drafts/benchbox-in-action/research/multi-warehouse-patterns-remeasured-2026-11-11.md; do not change a figure without rerunning its measurement.",
   "sessions": [
     {
@@ -14,6 +25,14 @@
       "op": "create",
       "op_id": "a144cdce926543648437c421ee427ed8",
       "session_id": "e48b5e94577a47b8af6f5bb403fe4dd9"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:87fb873a6b582c1d44951c3a",
+      "at": "2026-12-17T20:29:37Z",
+      "client": "omp-coding-agent",
+      "op": "decide",
+      "op_id": "305d48094d9d4d018a748363b775cb92",
+      "session_id": "119ca8df2f264ebcb2e8faf82d0621a1"
     }
   ]
 }
