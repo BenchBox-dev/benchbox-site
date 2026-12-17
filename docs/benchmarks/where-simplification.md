@@ -12,7 +12,7 @@ A dashboard asks for quantities above 25. A second control adds a minimum of 10.
 
 [Install BenchBox](../usage/installation.md) with the `duckdb` extra. Use the `dataframe-polars` extra for the Polars comparison below. The examples use a small local dataset to inspect behavior, not to rank engines.
 
-To run all four examples and check the saved results together, use the [executable comparison](https://github.com/BenchBox-dev/BenchBox/blob/494627f6d2a7ab77f41cf9cab80211d8016bc94e/examples/use_cases/where_simplification.sh) from a BenchBox checkout with Bash and `jq` installed:
+To run all four examples and check the saved results together, use the [executable comparison](https://github.com/BenchBox-dev/BenchBox/blob/922f4ed51948e6a99f6d121883e693ca0b29f16e/examples/use_cases/where_simplification.sh) from a BenchBox checkout with Bash and `jq` installed:
 
 ```bash
 uv run --extra duckdb --extra dataframe-polars -- bash examples/use_cases/where_simplification.sh
@@ -45,7 +45,8 @@ Open the result JSON saved by the run. With `jq`, replace `result.json` with tha
 jq '.execution.paired_diagnostics.cases[] | select(.width == null) |
   {query_id, correctness, warm_values, submission, median_ratio,
    reference: .reference.plan.residual_predicates,
-   challenge: .challenge.plan.residual_predicates, plan_comparison}' result.json
+   challenge: .challenge.plan.residual_predicates, residual_comparison,
+   rows_scanned: .challenge.plan.work.rows_scanned, plan_comparison}' result.json
 ```
 
 Here are selected fields from the redundant-bound case on DuckDB 2.0.1 with eight threads:
@@ -57,7 +58,11 @@ Here are selected fields from the redundant-bound case on DuckDB 2.0.1 with eigh
   "warm_values": [30085, 30085],
   "submission": "preserved",
   "reference": ["(l_quantity > 25.00)"],
-  "challenge": ["(l_quantity > 25.00)"]
+  "challenge": ["(l_quantity > 25.00)"],
+  "residual_comparison": {
+    "status": "compared", "matched": 1, "reference_total": 1, "challenge_only": []
+  },
+  "rows_scanned": 60175
 }
 ```
 
@@ -75,7 +80,7 @@ DuckDB eliminated the scan in both forms. The scan counter was unavailable, not 
 
 1. **Check the values.** `warm_values` lists the reference first. `match` means the scalar results agreed on this input, including timed samples. Equal counts do not prove the same rows matched. Stop on `mismatch` or `missing_reference`. A saved benchmark can still have failed diagnostics. For `unsupported`, read `reason` rather than counting a failure or a success.
 2. **Check what reached the engine.** Compare `reference.submitted` and `challenge.submitted`. If `submission` is `rewritten_or_reformatted`, BenchBox could not verify that the distinct forms survived translation. Do not credit the optimizer.
-3. **Inspect remaining filters.** `retained` counts *reference* predicates found in the challenge plan. It does not mean the redundant condition survived. Look for challenge-only predicates and check the expressions. No residual baseline, as with a constant false filter, calls for inspecting scan evidence instead.
+3. **Inspect remaining filters.** In `residual_comparison`, `matched` counts predicates from the reference that also appear in the challenge. Here `retained` means the stricter bound survived. Check `challenge_only` for extra expressions. If `reference_total` is zero, inspect the scan instead. An absent comparison or `status: unknown` is not evidence of elimination.
 4. **Check the work.** `static_elimination` describes the plan before execution. `runtime_avoidance` and `work.rows_scanned` describe execution. Returning zero rows is not the same as scanning zero rows. Compare `settings.layout` and `scan_control` under `execution.paired_diagnostics`: an index or Parquet pruning can reduce work without removing a predicate. Missing metrics are unknown, not zeros.
 5. **Interpret timings last.** `median_ratio` is the median of paired challenge times divided by reference times. Above 1 means the challenge took longer. Check the individual `samples` and repeat noisy runs. A missing ratio is not a tie. Similar times alone do not show that the plans are equivalent.
 
@@ -92,7 +97,9 @@ for platform in sqlite polars-df; do
 done
 ```
 
-SQLite 3.53.1 and Polars 2.1.0 (ten threads) both returned 30,085 for the redundant bound and zero for the contradiction, matching their references. Both reported `plan_comparison: unknown`. We can compare their answers with DuckDB's, but cannot tell from these runs whether they avoided the scan.
+SQLite 3.53.1 and Polars 2.1.0 (ten threads) both returned 30,085 for the redundant bound and zero for the contradiction, matching their references. Both reported `plan_comparison: unknown`.
+
+On SQLite the constant-false reference took a median of 0.008 ms and the impossible range took 2.176 ms. Before attributing the gap to an optimizer rule, look at `settings.layout.indexes`. This table had three indexes, with `l_quantity` among the indexed columns. That tells us an index was available, not whether SQLite used it. Polars reported no native plan metrics. Neither run establishes that the engine avoided a scan.
 
 Paired plan comparisons are available for DuckDB and PostgreSQL. SQLite, DataFusion SQL, ClickHouse Local, Polars and pandas can supply paired results without that plan evidence. For NULL-sensitive cases check dialect semantics before comparing engines. In particular, [ClickHouse treats NULL in IN lists differently](https://clickhouse.com/docs/sql-reference/operators/in#null-processing). BenchBox skips `optimizer_simplify_null_not_in` there.
 
@@ -110,6 +117,22 @@ In the first run, inspect `cases` with a `width`. DuckDB kept just `(l_quantity 
 
 The selected query enables a family of diagnostic expressions. The generated queries have their own IDs and do not add scored queries. Omitting `--queries` runs the full catalog and enables all five families when widths are requested.
 
+### Separate planning from scanning
+
+In the DuckDB run above, each side scanned 60,175 rows at every width. The table shows the challenge median from the timed samples and the planner and optimizer times from the separate analyzed plan, in milliseconds.
+
+| Bounds | Challenge median | Paired ratio | Planner | Optimizer |
+|---:|---:|---:|---:|---:|
+| 2 | 0.216 | 1.07 | 0.024 | 0.040 |
+| 4 | 0.183 | 1.19 | 0.028 | 0.046 |
+| 8 | 0.212 | 1.43 | 0.051 | 0.078 |
+| 16 | 0.284 | 1.90 | 0.051 | 0.091 |
+| 32 | 0.423 | 2.80 | 0.081 | 0.149 |
+
+At width 32 the plan was still simple, but processing the wider expression took more time in the profile. Inspect `challenge.plan.work.planner_ms` and `optimizer_ms`. Do not subtract these from `challenge.median_ms`: they came from a different execution. With two rounds and sub-millisecond samples, treat the difference as a reason to repeat the experiment, not a performance ranking.
+
+Repeat the first DuckDB command with `--scale 0.02`. Both forms returned 60,277 and scanned 120,515 rows at every width. The width-32 ratio was 2.53. Both runs used native tables without indexes, but `settings.layout.columns.l_quantity.nullable` was false at 0.01 and true at 0.02. These runs show the same simplification at two sizes, not the effect of scale alone.
+
 ## Run the same comparison on revenue queries
 
 ```bash
@@ -120,13 +143,17 @@ benchbox run --platform duckdb --benchmark tpchavoc \
 
 [TPC-Havoc](tpc-havoc.md) tests whether the same pattern matters to an aggregate. Compare **revenue**, not row counts:
 
-- **Q6:** The dashboard keeps 1994 and quantities below 24. Does it matter if the application also asks for dates in 1993–1995 and quantities below 50?
+- **Q6:** With seed 42, the query kept 1997 shipments with discounts from 0.05 through 0.07 and quantities below 25. The dashboard added a wider date range and a quantity limit of 50. Neither condition should change revenue.
 - **Q19:** Compare three branches that repeat join and shipping conditions with one join and a shared shipping filter. DataFrames use `Q6v1,Q19v1` and join explicitly in both forms, so only the placement of the shipping conditions varies.
 
-DuckDB returned `1193053.2253` for both Q6 forms and `22923.0280` for both Q19 forms. This command did not request plans, so the matching revenues alone tell us nothing about which conditions DuckDB removed. These are separate diagnostic pairs, not comparisons between numbered variants or official TPC-H scores.
+DuckDB returned `1272913.9338` for both Q6 forms and `60053.7630` for both Q19 forms. Repeat with `--seed 43`: Q6 used 1993 and a quantity limit of 24, returning `550624.6896`. Both Q19 forms returned `NULL`, not zero. A matching empty result is weak evidence; keep a nonempty case too. Neither command requested plans, so the values alone do not show which conditions DuckDB removed.
+
+Inspect `execution.paired_diagnostics.parameters["6"]` and `["19"]` for the actual inputs. The numbered queries select the diagnostic families, not a replay of the selected variant's SQL. The scored variants and diagnostic pairs share the same inputs. Without a seed they use the default TPC-H parameters. The extra comparisons do not contribute to a TPC-H score.
 
 ## Check for a regression after an upgrade
 
 Save each bundle separately. Repeat the same command after upgrading only the engine. Keep the data, scale, seed, threads, storage layout, tuning and iteration count fixed. Record engine versions from `execution.paired_diagnostics.settings`. Match cases by `query_id`, `reference_id` and width, and report missing or skipped cases separately. Compare only shared query IDs when the catalog changes.
+
+For TPC-Havoc Q6 and Q19, older scored SQL runs could use fixed inputs even when a seed was supplied. Check `benchmark.query_revisions` before comparing SQL timings. If the revisions differ, rerun the baseline with the same inputs rather than treating the change as an engine regression.
 
 Start with a changed result, a new residual filter or a scan that used to be absent. If only the timing changed, repeat at a representative scale and inspect the control scan before attributing the difference to the optimizer.
