@@ -11,6 +11,8 @@ meta_description: "Free ingress, cheap storage, 18x egress markup. The asymmetry
 Free ingress, cheap storage, 18x egress markup. The asymmetry is intentional.
 
 > [!NOTE]
+> **Originally published on Oxbow Research**
+>
 > I first published this article on Oxbow Research on February 18, 2026. I’ve [retired Oxbow Research](https://joeharris76.com/2026/12/retiring-oxbow-research.html) and moved my writing about benchmarking and analytics to the BenchBox blog. This article reflects what was known at the time. The prices and transfer policies below are historical, not current quotes.
 
 **TL;DR**: Cloud egress is priced at 18-24x wholesale cost to create switching costs, not recover bandwidth expenses. But internet egress is only part of the story: the cross-AZ and cross-region charges baked into every HA deployment and pipeline run are continuous and often larger. The hyperscalers' offer to waive egress only applies if you fully close your account. Design for locality, negotiate egress into contracts, and budget for intra-cloud transfer as a line item.

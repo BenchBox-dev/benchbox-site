@@ -11,6 +11,8 @@ meta_description: "Use the BenchBox MCP to execute benchmarks, compare results, 
 Use the BenchBox MCP to execute benchmarks, compare results, and investigate performance outliers - without leaving Claude Code.
 
 > [!NOTE]
+> **Originally published on Oxbow Research**
+>
 > I first published this article on Oxbow Research on February 5, 2026. I’ve [retired Oxbow Research](https://joeharris76.com/2026/12/retiring-oxbow-research.html) and moved my writing about benchmarking and analytics to the BenchBox blog. This article reflects what was known at the time. The commands and results refer to DataFusion 51.0.0 and BenchBox 0.1.2.
 
 TL;DR: This post shows how the BenchBox MCP server (using Claude Code) automates benchmark discovery, execution, and investigative analysis. Using 5 simple prompts, I run and compare TPC-H at scale factor 1 with DataFusion's SQL and DataFrame support. I discover that TPC-H query 19 is 150% slower in DataFrame mode vs SQL. Root cause: the SQL optimizer extracts common join conditions from OR branches while the DataFrame API's explicit join-then-filter approach prevents the same optimization.

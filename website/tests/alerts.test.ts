@@ -20,6 +20,18 @@ describe("GitHub alerts", () => {
     expect(pageOf(result, "docs/a.mdx")).toContain('import Callout from "../../../src/components/docs/Callout.astro";');
   });
 
+  it("uses a standalone bold lead as a blog note title without consuming inline emphasis", () => {
+    const result = build({
+      "blog/post.md": "# Post\n\n> [!NOTE]\n> **Original publication**\n>\n> See [the archive](https://example.com).\n\n> [!NOTE]\n> **First** sentence.\n>\n> Second paragraph.\n",
+    });
+    expect(result.errors).toEqual([]);
+    const body = bodyOf(result, "blog/post.mdx");
+    expect(body).toContain('<Callout type="note" title="Original publication">');
+    expect(body).not.toContain("**Original publication**");
+    expect(body).toContain("See [the archive](https://example.com).");
+    expect(body).toContain('<Callout type="note" title="Note">');
+    expect(body).toContain("**First** sentence.");
+  });
   it("keeps lists, links and later paragraphs inside the callout", () => {
     const result = build({ "a.md": "# A\n\n> [!TIP]\n> - see [B](b.md)\n> - [ext](https://example.com)\n>\n> Closing paragraph.\n", "b.md": "# B\n" });
     expect(result.errors).toEqual([]);

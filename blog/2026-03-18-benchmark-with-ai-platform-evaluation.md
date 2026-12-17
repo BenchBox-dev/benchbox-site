@@ -13,6 +13,8 @@ meta_description: "AI agents are useful for platform evaluation when execution i
 AI agents are useful for platform evaluation when execution is delegated carefully and judgment stays with the human.
 
 > [!NOTE]
+> **Originally published on Oxbow Research**
+>
 > I first published this article on Oxbow Research on March 18, 2026. I’ve [retired Oxbow Research](https://joeharris76.com/2026/12/retiring-oxbow-research.html) and moved my writing about benchmarking and analytics to the BenchBox blog. This article reflects what was known at the time.
 
 <span id="§the-right-mental-model"></span>
