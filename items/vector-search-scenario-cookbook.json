@@ -6,6 +6,7 @@
     "Follow every scenario from a fresh environment on its documented version. Verify rendered pages, internal and pinned example links, discovery, snippets and required site CI. Record the corresponding core SHAs and reviewed next merges. Check advertised capabilities against evidence before extending to new engines or workload modes.",
     "Guardrails: No manual production deployment, release claims ahead of main, unverified commands, invented measurements, secret-bearing results, automatic extension downloads or paid cloud execution."
   ],
+  "closing_note": "Site #380 merged into next at cb134b1bb7b195d3e16715ea631f240309dcc9ce. Seven scenarios and historical measured example, versioned sizing and API corrections. Pinned example links verified at 3a9a708747 after #5091 and #5021. Certified contract, build, visual comparison and browser suites passed. No production publish. Controlled scale and regression studies remain independent core items.",
   "context": "Site #380 2eda22e721 covers seven scenarios, linked from the API page, coordinated with core #5091. Markdown, spelling, development-input conversion, Astro check and Chrome inspection of converted pages passed. Full Astro preview stopped under memory pressure; certified contract currently fails on the unrelated public-contracts.md version claim tracked by #379. No release or version promotion.\n\nBenchBox #5091 merged at 1dd4127080ca05c622ddc39be84cf5dfe399d508. Verified both pinned links. After #379 merged, updated site #380 to b816f6d0 and marked ready. Local certified-input docs:check is now green. Prior browser and visual checks passed; require current-head checks and merge before closing.\n\nHead b816f6d0: local checks passed with certified 54202333. CI job 153648635356 fetched newer 96a00b22 and identified three unrelated violations (API snapshot, schema 2.14, TPC-DI beta). After alignment refresh next, retain both sizing rows if #384 has landed, recheck pinned links, docs and browser CI, merge #380 and record the SHA. No release promotion.",
   "description": "The current guide lists commands and the API shows a basic Q1 call. Help users choose an experiment, run it and interpret the result. Link from the benchmark guide, Python reference and examples navigation. Publish usable sections incrementally on next.",
   "links": [
@@ -70,6 +71,15 @@
       "generation": "8dd8845b30ef41c4ad607d964ab9ef58",
       "op": "take",
       "op_id": "bee5eebdbd4fba137295a8d16c336c14",
+      "session_id": "21a5b5f460fb4ecf863c7ca23de6230b"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:cba61201d7363cba01423942",
+      "at": "2026-12-17T14:38:52Z",
+      "client": "omp-coding-agent",
+      "generation": "8dd8845b30ef41c4ad607d964ab9ef58",
+      "op": "finish",
+      "op_id": "e891d98204b93bb74ec495a7d68bbb55",
       "session_id": "21a5b5f460fb4ecf863c7ca23de6230b"
     }
   ]
