@@ -13,6 +13,7 @@ Python API reference for the Vector Search benchmark.
 Vector Search generates `vectors` (the synthetic corpus) and `vector_queries`
 (100 query vectors). Q1–Q5 use probe 1 and Q6 uses probe 2. Only an indexed
 DuckDB run of Q5 reports recall. See [measuring approximate search](../../../benchmarks/vector-search.md#measuring-approximate-search-on-duckdb).
+For runnable scenarios (exact vs ANN, filters, width and scale sweeps, result analysis), see the [scenario cookbook](../../../benchmarks/vector-search.md#scenario-cookbook).
 
 | Query | What it returns |
 | --- | --- |
@@ -35,14 +36,18 @@ Creates a Vector Search benchmark that generates synthetic embedding data and se
 
 | Name | Type | Default | Meaning |
 | --- | --- | --- | --- |
-| `scale_factor` | `float` | `1.0` | Corpus size: `1_000_000 * scale_factor` vectors, so 0.01 gives 10,000 and 0.1 gives 100,000. Must be positive. Values of 1 or more must be whole numbers. The constructor checks nothing else. The range that applies when the benchmark is run is in [Scale factors](../../../benchmarks/index.md#scale-factors). |
+| `scale_factor` | `float` | `1.0` | Modeled data volume. Must be positive; values of 1 or more must be whole numbers. At SF 0.01, 128 dimensions give 10,000 vectors but 1,536 give 812. See [counts by width](../../../benchmarks/vector-search.md#scale-factors). |
 | `output_dir` | `str`, `Path` or `None` | `None` | Directory for generated data files. When `None`, the directory is `benchmark_runs/datagen/vector_search_<sf token>` under the current directory (for example `vector_search_sf001` for 0.01), or under `$BENCHBOX_OUTPUT_DIR/datagen` when that variable is set. |
-| `dimensions` | `int` | `128` | Length of each embedding. Keyword-only, at least 1. |
+| `dimensions` | `int` | `128` | Keyword-only embedding length, 1 to 1,048,576. Native generation is the default through 65,536. Above that, use `"legacy"`; explicitly selecting `"native"` fails. |
+| `datagen_backend` | `str` or `None` | `None` | Select `"native"` or `"legacy"` explicitly, or use the benchmark default. |
 | `**kwargs` | keyword arguments | none | `verbose` (`bool` or `int`) and `quiet` (`bool`) set the log level. |
 
 The constructor creates no files. `generate_data()` records the embedding
 width in the dataset identity. Changing `dimensions` in the same directory
-requires regeneration, as does a manifest without width information.
+requires regeneration, as does a manifest without width information or
+matching row counts. After upgrading to benchbox-datagen 0.4.4, regenerate
+older caches and reload the database. The legacy generator uses the same
+wheel to size the corpus.
 
 ### Returns
 
@@ -50,30 +55,34 @@ A `VectorSearch` instance. It subclasses `BaseBenchmark`; see [Base Benchmark AP
 
 ### Raises
 
-- `ValueError` when `scale_factor` is zero or negative (`Scale factor must be positive`), is 1 or more and not a whole number, or when `dimensions` is below 1 (`dimensions must be >= 1, got 0`).
+- `ValueError` when `scale_factor` is zero or negative, is 1 or more and not a whole number, or when `dimensions` is outside the supported range.
 - `TypeError` when `scale_factor` is not a number, or `dimensions` is passed by position.
 
 ### Example
 
 ```python
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+import duckdb
 from benchbox import VectorSearch
 from benchbox.platforms.duckdb import DuckDBAdapter
 
-bench = VectorSearch(scale_factor=0.01, output_dir="vs_data", dimensions=8)
-print(bench.generate_data())
-adapter = DuckDBAdapter(database=":memory:")
-conn = adapter.create_connection()
-adapter.create_schema(bench, conn)
-adapter.load_data(bench, conn, bench.output_dir)
-rows = conn.execute(bench.get_query("Q1")).fetchall()
-bench.validate_query_result("Q1", rows)
-print(len(rows), sorted(bench.get_queries()))
+with TemporaryDirectory() as folder, duckdb.connect() as conn:
+    bench = VectorSearch(scale_factor=0.01, output_dir=folder, dimensions=8)
+    print(sorted(bench.generate_data()))
+    adapter = DuckDBAdapter()
+    adapter.create_schema(bench, conn)
+    adapter.load_data(bench, conn, Path(folder))
+    rows = conn.execute(bench.get_query("Q1")).fetchall()
+    bench.validate_query_result("Q1", rows)
+    print(len(rows), sorted(bench.get_queries()))
 ```
 
-Output on 0.4.1, after the adapter's progress lines:
+The first call lists `vector_queries` and `vectors`. The last prints the
+number of exact neighbors and available query IDs:
 
 ```text
-{'vectors': 'vs_data/vectors.csv', 'vector_queries': 'vs_data/vector_queries.csv'}
 10 ['Q1', 'Q2', 'Q3', 'Q4', 'Q5', 'Q6']
 ```
 
@@ -87,7 +96,7 @@ The DuckDB adapter needs the `duckdb` package.
 
 <span id="benchbox.vector_search.VectorSearch.__init__"></span>
 
-`VectorSearch(scale_factor=1.0, output_dir=None, *, dimensions=128, **kwargs)`. The arguments are in the Parameters table above.
+`VectorSearch(scale_factor=1.0, output_dir=None, *, dimensions=128, datagen_backend=None, **kwargs)`. The arguments are in the Parameters table above.
 
 ## Data methods
 
@@ -95,16 +104,17 @@ The DuckDB adapter needs the `duckdb` package.
 
 <span id="benchbox.vector_search.VectorSearch.generate_data"></span>
 
-`generate_data(tables=None, output_format="memory") -> dict` writes the data files to `output_dir` and returns a `dict` that maps table name to file path (a `str`), plus `_datagen_manifest.json`.
+`generate_data(tables=None, output_format="memory") -> dict` writes the data files to `output_dir` and returns a mapping from table names to generated paths. Use the returned paths rather than assuming a filename or compression suffix.
 
 | Name | Type | Default | Meaning |
 | --- | --- | --- | --- |
-| `tables` | `list[str]` or `None` | `None` | Subset of `"vectors"` and `"vector_queries"`. `None` generates both. An unknown name generates nothing and returns `{}`. |
+| `tables` | `list[str]` or `None` | `None` | Subset of `"vectors"` and `"vector_queries"`. `None` generates both. An unknown name raises `ValueError`. |
 | `output_format` | `str` | `"memory"` | Ignored: files are always written. |
 
-Both files are pipe-delimited with a header row. `vectors` has the columns `id`, `embedding`, `category` and `doc_id`; `category` is one of `category_01` to `category_10`. `vector_queries` has `query_id` and `query_vector`, with 100 rows. An embedding is written as a bracketed list such as `[0.106148,-0.362278,...]`. At scale factor 0.01 with 8 dimensions, `vectors.csv` has 10,000 rows and is about 1 MB.
-
-The returned dict is not stored: `benchmark.tables` stays empty.
+The delimited files have a header row. `vectors` has `id`, `embedding`,
+`category` and `doc_id`. `vector_queries` has `query_id` and `query_vector`,
+with 100 rows. For counts and version-specific sizing, see
+[Scale factors](../../../benchmarks/vector-search.md#scale-factors).
 
 ### get_schema(dialect="duckdb")
 
