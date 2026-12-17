@@ -900,10 +900,15 @@
       "title": "Correct released Vector Search claims and runnable examples"
     },
     "vector-search-scale-docs": {
-      "claim": null,
+      "claim": {
+        "expires_at": "2026-12-18T13:25:34Z",
+        "generation": "40411a13c2de434a906773c64d39c93c",
+        "renewals": 0,
+        "worker": "mcp:omp-coding-agent:joe@joe-mac-mini.local:cba61201d7363cba01423942"
+      },
       "needs": [],
       "priority": "high",
-      "status": "open",
+      "status": "active",
       "title": "Correct Vector Search scale tables for the released row-size model on next"
     },
     "vector-search-scenario-cookbook": {
