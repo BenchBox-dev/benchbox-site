@@ -4,7 +4,11 @@
     "The post is published under blog/ with its date, and npm run lint:blog passes",
     "meta_description agrees with the body"
   ],
-  "context": "Moved here 2026-12-04 from core item site-multi-warehouse-post-correction-20261112 (finished), whose decision gate listed these owner choices.",
+  "acceptance_met": [
+    "The owner's choice on each of the five points is recorded here",
+    "meta_description agrees with the body"
+  ],
+  "context": "Moved here 2026-12-04 from core item site-multi-warehouse-post-correction-20261112 (finished), whose decision gate listed these owner choices.\n\n2026-12-17: owner choices applied in benchbox-site#394 (6d07a7457da13d9a5bdf7d4ee4ea13a71440e0fd): meta_description says 39 of 40 tests; H1, length and post_number 7 kept; the schedule row records the decisions. Publication is held by the owner until a date is set, so the 'published under blog/' acceptance criterion is open.",
   "decisions": [
     {
       "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:87fb873a6b582c1d44951c3a",
@@ -41,6 +45,14 @@
       "generation": "8aac6278786848edb6118fdbe5f532ae",
       "op": "take",
       "op_id": "d3ed79a4434a403ea61d15cee3b75c63",
+      "session_id": "119ca8df2f264ebcb2e8faf82d0621a1"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:87fb873a6b582c1d44951c3a",
+      "at": "2026-12-17T21:32:43Z",
+      "client": "omp-coding-agent",
+      "op": "update",
+      "op_id": "d48662f3ab3844d397b22b87a36778cc",
       "session_id": "119ca8df2f264ebcb2e8faf82d0621a1"
     }
   ]
