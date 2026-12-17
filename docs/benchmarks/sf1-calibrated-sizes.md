@@ -60,9 +60,11 @@ where available; otherwise the generator baseline.
   and joinorder all land within or near the 0.8-1.3 GB band. FlightData
   (2.6 GiB) and datavault (3.4 GiB) sit above it; joinorder_synthetic
   (0.4 GiB) and clickbench (0.5 GiB) sit below.
-- `vector_search` targets a constant number of vector components per scale factor. The measured row uses the
-  default 128 dimensions. Total bytes vary with width because each vector also has an ID, category, and document ID.
-  At one dimension, SF 1 delimited output is about 5 GB.
+- `vector_search` was measured at the default 128 dimensions: 1,000,000 vectors
+  and 100 probes at SF 1. With benchbox-datagen 0.4.4, wider embeddings mean
+  fewer rows, not identical file sizes. Regenerate older caches. Widths above
+  65,536 dimensions fail until benchbox-datagen supports them. See
+  [counts and limits](vector-search.md#scale-factors).
 - TPC-H, TPC-DS, SSB, and DataVault follow external spec or derived
   semantics and were never harmonization targets.
 - `read_primitives` and `ai_primitives` reuse TPC-H source data, so they
