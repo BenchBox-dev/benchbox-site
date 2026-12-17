@@ -852,3 +852,7 @@ zstd
 Łódź
 llms
 throughputs
+truta
+sqlbenchdag
+unshredded
+subcolumns
