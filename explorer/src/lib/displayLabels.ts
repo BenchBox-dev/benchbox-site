@@ -98,6 +98,7 @@ const COST_STATUS_LABELS: Record<string, string> = {
   normalized: "normalized",
   not_applicable: "not applicable",
   not_applicable_local: "not applicable (local)",
+  not_comparable_gateway: "not comparable (gateway)",
   unavailable: "unavailable",
 };
 
