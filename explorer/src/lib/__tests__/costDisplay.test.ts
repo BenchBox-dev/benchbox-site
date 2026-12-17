@@ -104,6 +104,16 @@ describe("short cost labels for table cells", () => {
     expect(normalizedCostShortLabel(makeRow({ cost_status: "not_applicable" }))).toBe("Not recorded");
   });
 
+  it("says a gateway run's cost is not comparable instead of not recorded, and plots no figure", () => {
+    const row = makeRow({ cost_status: "not_comparable_gateway", normalized_cost_usd: 3.2, estimated_cost_usd: 1.1 });
+    expect(costStatusLabel(row)).toBe("Not comparable (gateway)");
+    expect(normalizedCostLabel(row)).toBe("Not comparable (gateway)");
+    expect(costStatusShortLabel(row)).toBe("Not comparable");
+    expect(normalizedCostShortLabel(row)).toBe("Not comparable");
+    expect(normalizedCostValue(row)).toBeNull();
+    expect(estimatedCostValue(row)).toBeNull();
+  });
+
   it("keeps the dollar and estimate labels unchanged", () => {
     expect(normalizedCostShortLabel(makeRow({ cost_status: "normalized", normalized_cost_usd: 12.5 }))).toBe("$12.50");
     expect(normalizedCostShortLabel(makeRow({ cost_status: "estimated", estimated_cost_usd: 0.004667 }))).toBe(
