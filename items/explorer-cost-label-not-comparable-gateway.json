@@ -4,6 +4,7 @@
     "A unit test covers the new branch",
     "No cost figure is plotted for such rows"
   ],
+  "closing_note": "Merged in benchbox-site#392 (76e4650a): costStatusLabel returns 'Not comparable (gateway)', costStatusShortLabel 'Not comparable', the cost facet 'not comparable (gateway)'; a unit test pins the labels and that no normalized or estimated value is plotted for the status. Required ci passed on the merged head.",
   "context": "Found by an independent review of the site page docs/platforms/snowflake-gateways.md against core v0.5.1 (91d357a); each claim was re-verified by a second reviewer.\n\nRe-verified 2026-12-04 on main: explorer/src/lib/costDisplay.ts:60-71 still has no not_comparable_gateway branch, and nothing in explorer/src or website/src handles that status. Core counterpart: gateway-run-internal-cost-total-ungated (core tracker).",
   "decisions": [
     {
@@ -53,6 +54,15 @@
       "generation": "300de65f4439423fb9e92ab7c0a09df6",
       "op": "take",
       "op_id": "78998a34f0054866ab0fa1e67f5e6570",
+      "session_id": "119ca8df2f264ebcb2e8faf82d0621a1"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:87fb873a6b582c1d44951c3a",
+      "at": "2026-12-17T21:32:26Z",
+      "client": "omp-coding-agent",
+      "generation": "300de65f4439423fb9e92ab7c0a09df6",
+      "op": "finish",
+      "op_id": "5dbaf13d692a420ab56940bfa0dc9ff7",
       "session_id": "119ca8df2f264ebcb2e8faf82d0621a1"
     }
   ]
