@@ -149,6 +149,7 @@ describe("formatCostStatus", () => {
     expect(formatCostStatus("normalized")).toBe("normalized");
     expect(formatCostStatus("not_applicable_local")).toBe("not applicable (local)");
     expect(formatCostStatus("not_applicable")).toBe("not applicable");
+    expect(formatCostStatus("not_comparable_gateway")).toBe("not comparable (gateway)");
     expect(formatCostStatus("unavailable")).toBe("unavailable");
   });
 });
