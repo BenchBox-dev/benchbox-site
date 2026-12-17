@@ -901,9 +901,9 @@
     },
     "vector-search-scale-docs": {
       "claim": {
-        "expires_at": "2026-12-18T13:25:34Z",
-        "generation": "40411a13c2de434a906773c64d39c93c",
-        "renewals": 0,
+        "expires_at": "2026-12-18T13:26:08Z",
+        "generation": "69247be59ab34da39a779a096c1024f9",
+        "renewals": 1,
         "worker": "mcp:omp-coding-agent:joe@joe-mac-mini.local:cba61201d7363cba01423942"
       },
       "needs": [],
