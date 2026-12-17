@@ -610,10 +610,15 @@
       "title": "Document and guard that a removal on main also removes the text from next at the next merge"
     },
     "explorer-cost-label-not-comparable-gateway": {
-      "claim": null,
+      "claim": {
+        "expires_at": "2026-12-18T20:29:47Z",
+        "generation": "300de65f4439423fb9e92ab7c0a09df6",
+        "renewals": 0,
+        "worker": "mcp:omp-coding-agent:joe@joe-mac-mini.local:87fb873a6b582c1d44951c3a"
+      },
       "needs": [],
       "priority": "low",
-      "status": "open",
+      "status": "active",
       "title": "Label not_comparable_gateway cost in the Explorer"
     },
     "explorer-native-decimal-series": {
