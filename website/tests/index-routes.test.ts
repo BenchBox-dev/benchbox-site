@@ -21,7 +21,7 @@ describe("index routes", () => {
   it.skipIf(!built)("shows the pinned release on the home page and the documentation landing page", () => {
     const version = releaseVersion();
     const home = readFileSync(path.join(built!, "index.html"), "utf-8");
-    expect([...home.matchAll(/class="soft-pill"[^>]*>v(\d+\.\d+\.\d+)</g)].map((match) => match[1])).toEqual([version]);
+    expect([...home.matchAll(/class="soft-pill"[^>]*>v([^<]*)</g)].map((match) => match[1])).toEqual([version]);
     expect(readFileSync(path.join(built!, "docs", "README.html"), "utf-8")).toContain(`Current release: <code>v${version}</code>`);
   });
 });
