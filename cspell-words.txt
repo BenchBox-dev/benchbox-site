@@ -541,6 +541,7 @@ precombine
 preconfiguring
 predeclared
 preemptible
+preprojection
 prepull
 prestodb
 prewhere
@@ -686,6 +687,7 @@ sparklines
 sparkpool
 spezial
 splitlines
+sqlbenchdag
 sqlfluff
 sqlglot
 sqlglotrs
@@ -760,6 +762,7 @@ transactionally
 trendable
 trino
 trinodb
+truta
 truecolor
 truediv
 tsdbadmin
@@ -797,6 +800,7 @@ unreviewed
 unrk
 unscrolled
 unscrubbed
+unshredded
 unsmartened
 unstub
 unsuffixed

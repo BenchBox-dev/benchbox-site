@@ -60,6 +60,7 @@ export function normalizedCostLabel(row: CostDeploymentFields): string {
 export function costStatusLabel(row: CostDeploymentFields): string {
   if (row.cost_status === "not_applicable_local") return "Not applicable to this local run";
   if (row.cost_status === "estimated") return "Estimated cost (not metered)";
+  if (row.cost_status === "not_comparable_gateway") return "Not comparable (gateway)";
   if (row.cost_status === "unavailable") return "Not recorded";
   return "Not recorded";
 }
@@ -67,6 +68,7 @@ export function costStatusLabel(row: CostDeploymentFields): string {
 export function costStatusShortLabel(row: CostDeploymentFields): string {
   if (row.cost_status === "not_applicable_local") return "N/A (local run)";
   if (row.cost_status === "estimated") return "Estimated (not metered)";
+  if (row.cost_status === "not_comparable_gateway") return "Not comparable";
   return "Not recorded";
 }
 

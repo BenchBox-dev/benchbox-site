@@ -327,6 +327,17 @@ schema variants.
 - **Scale**: Standard values 0.01 to 10; see [Scale factors](#scale-factors)
 - **Use Cases**: Skew handling, cardinality estimation testing, join strategy evaluation under data imbalance
 
+#### [Semi-Structured](semi-structured.md)
+
+**Parquet VARIANT, JSON and Nested-Column Benchmark.**
+
+- **CLI name**: `semi_structured`
+- **Purpose**: Compare Parquet VARIANT shredding layouts with JSON text and typed nested columns
+- **Queries**: 20 event queries, plus an optional domain query for the domain profiles
+- **Schema**: One `events` table of synthetic nested events
+- **Scale**: 1,000,000 events at scale 1; standard values 0.01 to 100; see [Scale factors](#scale-factors)
+- **Use Cases**: Shredding and codec studies, write costs, DuckDB, Spark and DataFusion VARIANT readers on the same files
+
 ## Benchmark Selection Guide
 
 ### By Use Case
