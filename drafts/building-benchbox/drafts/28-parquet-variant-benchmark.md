@@ -10,61 +10,45 @@ tags: benchbox, methodology, parquet, variant, duckdb, spark, datafusion, semi-s
 meta_description: "BenchBox's experimental semi_structured benchmark turns Ramona C. Truta's Parquet VARIANT study into a repeatable run with checked answers and recorded layouts."
 ---
 
-# A Parquet VARIANT benchmark, built on Ramona C. Truta's study
+# Parquet VARIANT benchmark, built on Ramona C. Truta's study
 
-> Ramona C. Truta's study of Parquet VARIANT showed that the result depends on the layout, the codec, the row-group size, the storage mode and the reader. The new experimental `semi_structured` benchmark in BenchBox makes that method a run you can repeat on your own machine.
+> Turning a careful Parquet VARIANT study into a repeatable BenchBox benchmark with oracle-checked answers, recorded layouts, and three engines reading the same bytes.
 
-**TL;DR**: Truta measured Parquet VARIANT on DataFusion and DuckDB with her sqlbenchdag harness, holding the bytes, the thread budget and the answers constant. BenchBox 0.6.0 adds an experimental `semi_structured` benchmark that follows her design[^pr5073]. It checks every query answer against an independent oracle, records the layout that was written, and reports a fixed-mix score only for complete runs. Spark 4 and DataFusion read the same files as DuckDB. Events are synthetic, DataFusion cannot read the mixed layout, and the SQL for eight document platforms is generated but not run. This post has no timings: smoke-scale runs are not results.
+**TL;DR**: Ramona C. Truta measured Parquet VARIANT across DataFusion and DuckDB with her `sqlbenchdag` harness, holding bytes, threads, and answers constant. BenchBox 0.6.0 adds an experimental `semi_structured` benchmark following her design[^pr5073]: every query is checked against an independent oracle, the physical layout is recorded in the result JSON, and `fixed_mix_seconds` scores only complete runs. Spark 4 and DataFusion read the same Parquet files as DuckDB. Events are synthetic, DataFusion cannot yet read the `mixed` layout, and SQL for eight document platforms is generated but not executed. This post reports no timings because smoke runs are not results.
 
 ---
 
-## Introduction
+Event data (logs, webhooks, telemetry, social feeds) arrives as nested JSON whose fields drift over time. You can store it as JSON text, flatten it into typed columns, or write it as Parquet VARIANT: a binary column type that keeps nested structure while optionally promoting chosen fields into typed subcolumns (shredding).
 
-Event data (logs, webhooks, telemetry, social feeds) arrives as nested JSON, and the fields in it change. You can keep it as JSON text, flatten it into typed columns, or store it as Parquet VARIANT, a column type that keeps the nested structure in a binary form and can promote chosen fields into typed subcolumns. That promotion is called shredding.
-
-Which choice is cheaper depends on how the file was written and which engine reads it. The question this post answers is how to measure that fairly, and what BenchBox now offers for it. The benchmark builds on a study that did the careful part first.
+Which choice wins depends on how the file was written and which engine reads it. Rather than designing a benchmark from scratch, BenchBox builds on a study that already got the experimental controls right.
 
 ## The inspiration: a study that held the bytes constant
 
-In December 2026 Ramona C. Truta published [Measuring Parquet Variant Across DataFusion and DuckDB](https://ramonactruta.substack.com/p/measuring-parquet-variant-across)[^truta]. She pointed her open-source harness, [sqlbenchdag](https://github.com/rctruta/sql-benchmarks-dagster) (Apache-2.0), at 1,000,000 real Bluesky events and ran six experiments on single-node engines. The DataFusion reader in her study builds on [datafusion-variant](https://github.com/datafusion-contrib/datafusion-variant) (Apache-2.0), and the DuckDB side covers DuckDB 1.5 and 2.0.
+In December 2026, Ramona C. Truta published [Measuring Parquet Variant Across DataFusion and DuckDB](https://ramonactruta.substack.com/p/measuring-parquet-variant-across)[^truta]. She pointed her open-source harness, [sqlbenchdag](https://github.com/rctruta/sql-benchmarks-dagster) (Apache-2.0), at 1,000,000 real Bluesky events and ran six experiments on single-node engines, using [datafusion-variant](https://github.com/datafusion-contrib/datafusion-variant) (Apache-2.0) on DataFusion alongside DuckDB 1.5 and 2.0.
 
-She varied the variables that decide a VARIANT result:
+She varied the four controls that decide a VARIANT result:
 
-- **Shredding depth.** Unshredded, a five-field envelope, and a deeper layout that also promotes sparse nested fields.
-- **Codec and row-group size.** Uncompressed, Snappy and Zstandard, and row groups from small to one per file.
-- **Write cost.** What shredding costs to produce, including re-shredding a file that is already shredded.
-- **Storage mode.** DuckDB scanning external Parquet versus DuckDB reading its own native storage.
+- **Shredding depth:** unshredded, a five-field envelope, and a deeper layout promoting sparse nested fields.
+- **Codec and row-group size:** uncompressed, Snappy, and Zstandard, with row groups from small batches up to one per file.
+- **Write cost:** the cost of producing shredded files, including re-shredding files that are already shredded.
+- **Storage mode:** DuckDB scanning external Parquet versus reading its own native storage.
 
-She also held the comparison fair. The engines read identical bytes, with the same thread budget and the same timing boundary, and returned identical answers. She checked that her writer did not handicap either reader. Several results contradicted what a first-principles reading of the spec predicts, and her conclusion ties the benefit of shredding to whether the reader pushes field access down into the Parquet subcolumns.
+She kept the comparison fair: both engines read identical bytes with the same thread budget and timing boundary, returned identical answers, and were checked so the writer did not handicap either reader. Several outcomes contradicted a first-principles reading of the spec, tying shredding's payoff to whether the reader pushes field access down into Parquet subcolumns.
 
-That is the reason a benchmark is worth building on it. A VARIANT number without its layout, its reader and its storage mode is hard to interpret. Her study is the evidence. Her measurements and conclusions stay on her page, and we point readers there for numbers.
+A VARIANT timing means little without its layout, reader, and storage mode. Her study provides the measured numbers and conclusions; read her page for those results.
 
-Where the credit stops: the BenchBox shredding layouts, the codec and row-group sweeps, the write measurements, the external-versus-native DuckDB comparison and the same-bytes, same-answers controls come from her work. The events and the queries are BenchBox's own, and their envelope keys mirror the Bluesky events she measured. She did not review or endorse this benchmark, and any mistake in it is ours.
+To draw the credit line cleanly: the shredding layouts, codec and row-group sweeps, write suite, external-versus-native DuckDB comparison, and same-bytes, same-answers controls come from her work. The synthetic events and 20 queries are BenchBox's own, with envelope keys modeled on the Bluesky events she measured. Truta did not review or endorse this benchmark, and any mistake in it is ours.
 
 ## What BenchBox added, and why
 
-A study reports what happened once. A benchmark has to make the same method cheap to rerun by someone else, so each addition below closes one way a VARIANT comparison goes wrong.
+A study proves what happened once; a benchmark makes the same method cheap for anyone to rerun. Each piece below closes one way a VARIANT comparison goes wrong:
 
-| Addition | What it prevents |
-| --- | --- |
-| Answers checked against an oracle | A fast engine that returns wrong rows, or two engines that disagree with no way to say which is right |
-| Recorded physical layout | A run labeled "shredded" whose files were not, or a native import assumed to keep the shredding |
-| Fixed-mix score, complete runs only | A total that quietly leaves out failed or skipped queries |
-| External versus native import | Reporting the scan cost or the post-import cost alone, with no payback point |
-| Three readers on the same files | Engine comparisons on different bytes |
-| A write suite | Read cost quoted without the cost of getting data into the layout |
-
-**Oracle-checked answers.** The benchmark has 20 scored queries, SS01 to SS20, over projection, filtering, aggregation, missing and null keys, mixed types, dynamic keys and whole-document serialization. A seeded generator produces the events, and an independent oracle computes the right answer for every query. A query that disagrees fails the run.
-
-**Layout evidence.** The four VARIANT layouts are `unshredded`, `envelope`, `deep` and `mixed` (some files unshredded, some deep). Two controls hold the same events without VARIANT: `json` text and typed `struct` columns. The result records the files and their hashes, the writer, the physical paths that were actually shredded, the storage mode and the thread count. After a native import it records the segment metadata separately, because a shredded source does not imply shredded native storage.
-
-**A score that cannot hide a gap.** `fixed_mix_seconds` sums one measured median for each of SS01 to SS20. A missing, failed, unvalidated or duplicated measurement gives no score at all, and the optional domain query SS21 and the warm-ups never count.
-
-**Questions built into the query set.** SS09 and SS10 select the same events, one through a field the envelope promotes and one through a field it does not, so the pair isolates what shredding does. SS08 and SS17 compare projecting fields with reconstructing whole documents. SS19 and SS20 are the same distinct count, flat and through a materialized pre-projection, which exposes optimizer behavior.
-
-**Three readers, one set of files.** DuckDB runs the benchmark. `read_external()` lets Spark 4 and DataFusion read the original Parquet files and run the same 20 queries through one canonical `variant_get` query set, with every answer checked against the same oracle. Truta left Spark out of her single-node study on purpose, and this adds it as a third reader. The DataFusion reader is an optional in-process binding built on datafusion-variant.
-
-**Writes.** `run_writes()` times parse, serialization, shredding, re-shredding, native import, append, layout rewrite and nested update, and reopens each output to verify it.
+- **Oracle-checked answers.** Twenty scored queries (SS01 to SS20) test projection, filtering, aggregation, missing and null keys, mixed types, dynamic keys, and whole-document serialization. An independent oracle computes the expected answer for every seeded query, preventing a fast engine from scoring on wrong rows.
+- **Recorded physical layout.** Four VARIANT layouts (`unshredded`, `envelope`, `deep`, and `mixed`, which combines unshredded and deep files) sit beside two non-VARIANT controls (`json` text and typed `struct` columns). The result JSON records file hashes, the writer, which paths were physically shredded, storage mode, and thread count, plus native segment metadata after import so a run labeled "shredded" cannot silently rely on unshredded storage.
+- **Complete-run scoring only.** `fixed_mix_seconds` sums one measured median for each of SS01 to SS20. Any missing, failed, unvalidated, or duplicate query withholds the score completely; warm-ups and the optional domain query SS21 never count.
+- **Diagnostic query pairs.** SS09 and SS10 select the same events through an envelope-promoted field versus an unpromoted one, isolating shredding. SS08 and SS17 contrast field projection with whole-document reconstruction. SS19 and SS20 run the same distinct count flat and through a materialized pre-projection, exposing optimizer differences.
+- **Three readers on the same files.** DuckDB writes and queries the files, and `read_external()` runs the same 20 canonical `variant_get` queries on Spark 4 and DataFusion (via an optional in-process `datafusion-variant` binding) over the identical Parquet bytes, checked against the same oracle. Truta intentionally scoped her single-node study without Spark; this adds it as a third reader.
+- **Write suite.** `run_writes()` times parsing, serialization, shredding, re-shredding, native import, append, layout rewrite, and nested updates, reopening each output to verify it so read speed is never quoted without write cost.
 
 ## Try it: one command, then two layouts
 
@@ -125,9 +109,9 @@ A smoke run at scale 0.01 checks that the pipeline works. It is not a speed rank
 
 ## What is next
 
-We want the real-data profile, starting with the Bluesky events her study used, so synthetic and real events can be compared on the same queries. We want to run the document SQL on provisioned test connections, and to give DataFusion a path through the mixed layout when the binding can combine VARIANT columns with different shredding. We also want complete runs at scale 1 and above on named hardware, published with their layout evidence.
+Next up: a real-data profile starting with the Bluesky events from Truta's study so synthetic and live streams can be compared on identical queries, executing the generated document SQL on provisioned platforms, adding DataFusion `mixed`-layout support once the binding handles mixed shredding across files, and publishing complete scale-1+ runs on named hardware with their layout evidence.
 
-The benchmark ships in BenchBox 0.6.0. If you run it, open an issue with your result JSON, especially if a layout or reader behaves differently from what you expected. For measured numbers on DataFusion and DuckDB, read Truta's study and her sealed capsules.
+`semi_structured` ships in BenchBox 0.6.0. If you run it and a layout or reader surprises you, [open an issue](https://github.com/BenchBox-dev/BenchBox/issues) with your result JSON. For measured DataFusion and DuckDB numbers today, read Truta's study and her sealed capsules.
 
 [^truta]: [Measuring Parquet Variant Across DataFusion and DuckDB](https://ramonactruta.substack.com/p/measuring-parquet-variant-across) - Ramona C. Truta, published December 10, 2026; harness: [sqlbenchdag](https://github.com/rctruta/sql-benchmarks-dagster)
 [^pr5073]: [BenchBox pull request 5073](https://github.com/BenchBox-dev/BenchBox/pull/5073) - Add the experimental `semi_structured` Parquet VARIANT benchmark

@@ -12,38 +12,34 @@ meta_description: "BenchBox withdrew its 33 TPC-DI results and rebuilt the bench
 
 # Rebuilding TPC-DI in BenchBox
 
-> BenchBox's first TPC-DI was not TPC-DI, so we withdrew its 33 results and rebuilt the benchmark on the official kit, then made the rebuild last with native data generation, one translator path and cross-engine checks.
+> A TPC-DI number only means something if the run loaded the warehouse, applied both incremental updates, and passed the automated audit.
 
-**TL;DR**: The old BenchBox TPC-DI timed queries we wrote on tables we generated, and never ran the specification's workload. We withdrew the 33 published results and rebuilt on the official tools, appendix SQL, incremental updates and audit. Data generation then moved from DIGen (which needs Java) to native benchbox-datagen, DataFusion and ClickHouse Local were admitted next to DuckDB, and digest history, cross-engine CI and errors in place of silent fallbacks now let the SQL change without breaking published numbers. TPC-DI is beta in 0.6.0, and BenchBox results are not audited TPC results.
+**TL;DR**: BenchBox's first TPC-DI timed BenchBox-written queries on synthetic tables and skipped the specification's ETL and audit. We withdrew its 33 published results and rebuilt on the official workload, then replaced Java-bound DIGen with native `benchbox-datagen`, admitted DataFusion and ClickHouse Local alongside DuckDB, and added digest history, cross-engine CI, and strict error handling. TPC-DI ships as beta in 0.6.0, and BenchBox results are not audited TPC results.
 
 ---
 
-## Introduction
-
-TPC-DI measures data integration: loading a warehouse from raw files, applying two incremental updates, and passing an automated audit. A TPC-DI number is only worth reading if the run did that work.
-
-Ours did not. This post covers why we withdrew our first TPC-DI, how the rebuild works, and what we added so that adding engines and changing SQL no longer puts results at risk.
+TPC-DI measures data integration: loading a warehouse from raw source files, applying two incremental updates, and passing an automated audit. Our first implementation did none of that.
 
 ## The old TPC-DI was not TPC-DI
 
-BenchBox's first TPC-DI had its own warehouse, 38 queries we wrote ourselves, a Python ETL, and a DataFrame path. It timed those queries on tables our own generator produced. It never ran the specification's historical load, two incremental updates and audit, so none of its results could be compared with the specification.
+BenchBox's original TPC-DI shipped its own warehouse schema, 38 BenchBox-written queries, a Python ETL, and a DataFrame path. Because it timed those queries on tables our own generator created rather than the specification's historical load, incremental updates, and audit, its numbers could not be compared with TPC-DI.
 
-33 results were published on that basis. We took them down in November 2026 (PRs #4431 and #4433). The withdrawal note in the corpus reads: "these results timed BenchBox-written queries on BenchBox-generated tables and did not measure the TPC-DI workload." The bundle validator now refuses any bundle from the old workload, and results from the old generator are excluded from ranking (#4222, #4307).
+33 results had been published on that basis. In November 2026 we withdrew them (#4431, #4433) with a corpus note stating that they timed BenchBox-written queries on BenchBox-generated tables instead of the TPC-DI workload. The bundle validator now rejects bundles from the old workload, and old-generator results stay out of rankings (#4222, #4307).
 
-Removal followed in two steps:
+Removal happened in two steps:
 
-1. #4436 made every TPC-DI entry point refuse, and removed the 38 BenchBox-written queries. `benchbox run`, `benchbox datagen`, the MCP tools and the Python API exited with: "TPC-DI is unavailable while BenchBox reworks it to run the specification's workload (historical load, two incremental updates, automated audit). Earlier BenchBox TPC-DI results were withdrawn."
-2. #4562 removed the old generator, ETL and metric, and corrected claims about TPC-DI in the docs that were no longer true.
+1. Every TPC-DI entry point (`benchbox run`, `benchbox datagen`, MCP tools, and the Python API) was disabled and the 38 BenchBox-written queries were deleted (#4436). Each command exited with: "TPC-DI is unavailable while BenchBox reworks it to run the specification's workload (historical load, two incremental updates, automated audit). Earlier BenchBox TPC-DI results were withdrawn."
+2. The old generator, Python ETL, and metric were removed, and stale claims were scrubbed from the docs (#4562).
 
 ## Rebuilding on the official kit
 
-The rebuild starts from the TPC's own material:
+The rebuild started from the TPC's own artifacts:
 
-- **Tools and licenses (#4467, #4471).** The rebuild started by packaging the official TPC-DI tools archive byte-identical with its license files and notices (later removed once native generation replaced DIGen in #5123).
-- **Appendix SQL.** The audit, validation and visibility SQL ship unmodified. The TPC site offers no appendix download, so the copy we ship is a widely shared one, recorded with SHA-256 values and provenance.
-- **Historical load (#4538).** DuckDB loads the first batch from the official source files, and the official audit decides the run.
-- **Incremental updates and full audit (#4566, #4571).** The incremental-update SQL is packaged, and the DuckDB path runs both updates, the visibility queries and the full audit.
-- **Reopening (#4672).** TPC-DI returned on DuckDB with a metric, `TPC_DI_RPS`, and an evidence rule.
+- **Official tools and licenses.** We first packaged the byte-identical TPC-DI tools archive with its license files and notices (#4467, #4471), then retired it once native generation replaced DIGen (#5123).
+- **Unmodified appendix SQL.** The audit, validation, and visibility queries ship unmodified from a widely circulated copy recorded with SHA-256 checksums and provenance, since the TPC site does not host a standalone appendix download.
+- **Historical load.** DuckDB loaded batch 1 from the official source files, with the official audit deciding the outcome (#4538).
+- **Incremental updates and full audit.** Packaging the incremental-update SQL let DuckDB execute both updates, the visibility queries, and the full audit (#4566, #4571).
+- **Reopening with an evidence rule.** TPC-DI reopened on DuckDB with the `TPC_DI_RPS` metric and an explicit pass rule (#4672).
 
 The evidence rule decides what a run is allowed to say. Unlike other BenchBox benchmarks where BenchBox's own row-count checks decide the status, a TPC-DI run reads PASSED only when every official audit test is OK, both incremental updates finish within 3,600 seconds, the visibility evidence is complete and the staging manifest is unchanged. The first runs on DuckDB passed 258 of 258 audit tests at scale factor 3 and at scale factor 5.
 
@@ -69,11 +65,11 @@ benchbox-datagen, the Rust wheel BenchBox already used for other benchmarks, now
 | 0.1 | 300,543 | 4,631 | 4,623 |
 | 1 | 1,628,608 | 9,772 | 9,763 |
 
-All three pass 258 of 258 audit tests on DuckDB, and two runs with the same seed give byte-identical files. A cold run at 0.01 took 11.6 seconds and a warm run took 5.3 seconds, on a loaded 10-core Mac with DuckDB and the generate, load and power phases. BenchBox labels every subscale result an unofficial subscale run, not a standard-scale measurement.
+All three pass 258 of 258 audit tests on DuckDB, and two runs with the same seed produce byte-identical files. In a development check on a loaded 10-core Mac (generate, load, and power phases on DuckDB; exact DuckDB and `benchbox-datagen` versions not logged), scale 0.01 took 11.6 seconds cold and 5.3 seconds warm. BenchBox labels every subscale result an unofficial subscale run, not a standard-scale measurement.
 
 ## One translator path for every engine
 
-The old TPC-DI SQL reached engines through regular expressions and per-call fallbacks. In #3201 we sent all TPC-DI SQL through `translate_sql_query`, with strict mode raising an error where the old path logged and skipped. In #3261 we deleted the regex rewrites.
+The old TPC-DI SQL reached engines through regular expressions and per-call fallbacks. We routed all TPC-DI SQL through `translate_sql_query` in strict mode, raising errors where the old path logged and skipped (#3201), then deleted the regex rewrites (#3261).
 
 The rule that came out of it: a translator gap is fixed as a named rewrite in BenchBox's SQLGlot fork, never as per-engine SQL text in BenchBox. A rewrite is an AST transformation limited to its dialects. For example, CedarDB rejects `TO_CHAR` on dates. The `strftime_to_date_parts` rewrite turns `strftime(d, '%Y%m%d')` (which renders as `TO_CHAR(d, 'YYYYMMDD')` for PostgreSQL syntax) into:
 
@@ -132,13 +128,11 @@ The option lets DuckDB install the community extension that reads `CustomerMgmt.
 
 - TPC-DI results from BenchBox are not audited TPC results and are not comparable to TPC Benchmark Results.
 - TPC-DI is beta in 0.6.0 and measures the historical load plus two incremental updates.
-- Three engines are admitted: DuckDB, DataFusion and ClickHouse Local.
-- Organized TPC-DI (sorted, partitioned or clustered output) is unavailable until benchbox-datagen supports it.
-- Subscales are samples. Compare them only with other runs at the same sampler version and scale.
+- Three engines are admitted: DuckDB, DataFusion, and ClickHouse Local.
+- Organized TPC-DI (sorted, partitioned, or clustered output) is unavailable until `benchbox-datagen` supports it.
+- Subscales are samples. Compare them only with runs at the same sampler version and scale.
 
-## Conclusions
-
-The rebuild took three steps: withdraw what was wrong, rebuild on the official workload, and add checks so the result stays comparable as engines and SQL change. Run TPC-DI on the engines listed above, and open an issue to tell us which engine or organization option you need next.
+Try TPC-DI on DuckDB, DataFusion, or ClickHouse Local, and [open an issue](https://github.com/BenchBox-dev/BenchBox/issues) if another engine or data-organization option should move up the queue.
 
 ---
 
