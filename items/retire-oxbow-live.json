@@ -5,6 +5,17 @@
   ],
   "blocked_reason": "Owner merge and successful deployment of both destination PRs required; record production evidence first.",
   "context": "Owner choice dialog, 2026-12-16: draft PRs only. Joe owns merges, export, email, Cloudflare and registrar changes. No live writes, payment, deletion, automated subscriptions or publication by agents. Keep private material and accounts out of public branches, tracker text and logs.\n\nOwner reviews https://github.com/BenchBox-dev/benchbox-site/pull/383 and https://github.com/joeharris76/joeharris76.com/pull/24. Merge the BenchBox site first and personal announcement immediately after in one change window. Do not close until both are deployed, linked and verified. Keep archived dates out of current Atom entries.",
+  "decisions": [
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:c315179a89a73bf77bf33ed7",
+      "id": 1,
+      "kind": "decision",
+      "recorded_at": "2026-12-18T14:08:56Z",
+      "session": "c0d8fc66633343cd9a9ae22dcc42fc0d",
+      "source": "Owner choice dialog, 2026-12-18, release and backup authorization",
+      "text": "Owner authorizes merging #383 after green CI, production verification and normal main-to-next synchronization. This supersedes the earlier owner-only merge restriction."
+    }
+  ],
   "description": "Joe merges after editorial and CI approval. Verify successful production deploy, not just main or PR state. No release from this task by an agent.",
   "links": [
     "https://benchbox.dev/blog/",
@@ -34,6 +45,14 @@
       "op": "update",
       "op_id": "b5e91f05e358445aab5ca4a721494a4f",
       "session_id": "d854f8b3091044299f1a6d0a993f88fd"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:c315179a89a73bf77bf33ed7",
+      "at": "2026-12-18T14:08:56Z",
+      "client": "omp-coding-agent",
+      "op": "decide",
+      "op_id": "089e71f1e09c434b8ee383a87b8a2a70",
+      "session_id": "c0d8fc66633343cd9a9ae22dcc42fc0d"
     }
   ]
 }
