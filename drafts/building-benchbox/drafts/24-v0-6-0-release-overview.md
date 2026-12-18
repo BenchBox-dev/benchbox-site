@@ -6,15 +6,15 @@ series: building-benchbox
 post_number: 24
 requires_release: 0.6.0
 type: release-notes
-tags: benchbox, release, datagen, rust, tpc-di, query-plans, semi-structured, methodology
-meta_description: "BenchBox v0.6.0 brings fast Rust data generation with zero setup, real TPC-DI on three engines, query plan inspection, Parquet VARIANT, and safer CI runs."
+tags: benchbox, release, datagen, rust, tpc-di, ci-cd, semi-structured, methodology
+meta_description: "BenchBox v0.6.0 brings fast Rust data generation, real TPC-DI on three engines, safer CI/CD automation with typed exit codes and timeouts, and query plans."
 ---
 
-# BenchBox v0.6.0: faster data, real TPC-DI, and query plans
+# BenchBox v0.6.0: faster data generation, real TPC-DI, and safer CI/CD automation
 
 > Spend less time setting up benchmarks and more time understanding why queries run the way they do.
 
-**TL;DR**: BenchBox v0.6.0 bundles Rust-powered data generation out of the box (no compiler or Java required), ships a rebuilt TPC-DI workload that runs the real ETL and audit on DuckDB, DataFusion, and ClickHouse Local, and lets you capture and inspect query plans alongside benchmark timings. It also adds three new ways to test real analytical workloads (Parquet VARIANT layouts, stacked `WHERE` filter simplification, and verified DuckDB vector search) plus run timeouts and CI safety guardrails.
+**TL;DR**: BenchBox v0.6.0 bundles Rust-powered data generation out of the box (no compiler or Java required), ships a rebuilt TPC-DI workload that runs the real ETL and audit on DuckDB, DataFusion, and ClickHouse Local, and makes CI/CD benchmark gates safer with distinct exit codes, run timeouts, built-in result validation, and explicit cloud-spend opt-ins. It also adds captured query plans in the Results Explorer and MCP, an experimental Parquet VARIANT benchmark, stacked `WHERE` filter simplification checks, and verified DuckDB vector search.
 
 ---
 
@@ -97,7 +97,7 @@ benchbox run --platform duckdb --benchmark tpcdi --scale 0.01 \
 benchbox results validate ./benchmark_runs/results --json
 ```
 
-Thanks to **Albert T. Wong** for the ClickHouse, Presto, and Trino contributions in this release. Companion deep dives in this series cover moving generation to Rust, rebuilding TPC-DI, publishing query plans, the Parquet VARIANT benchmark, DuckDB vector search, and `WHERE` filter simplification. If you run into an upgrade snag or want to share feedback, [open an issue](https://github.com/BenchBox-dev/BenchBox/issues).
+Thanks to **Albert T. Wong** for the ClickHouse, Presto, and Trino contributions in this release. Companion deep dives in this series cover moving generation to Rust, rebuilding TPC-DI, publishing query plans, the Parquet VARIANT benchmark, DuckDB vector search, `WHERE` filter simplification, and validating data platforms in CI/CD. If you run into an upgrade snag or want to share feedback, [open an issue](https://github.com/BenchBox-dev/BenchBox/issues).
 
 ---
 
@@ -109,4 +109,5 @@ Thanks to **Albert T. Wong** for the ClickHouse, Presto, and Trino contributions
 - [Semi-structured Parquet VARIANT guide](../benchmarks/semi-structured.md)
 - [Investigating WHERE clause simplification](../benchmarks/where-simplification.md)
 - [Vector Search benchmark guide](../benchmarks/vector-search.md)
+- [CI Performance Regression Guide](../guides/ci-performance-regression.md)
 - [Results Explorer](https://benchbox.dev/results/)

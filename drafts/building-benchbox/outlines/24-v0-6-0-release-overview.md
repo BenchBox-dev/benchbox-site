@@ -25,6 +25,7 @@ Release announcement for BenchBox v0.6.0 in the same shape as the v0.4.0 and v0.
 5. **Post 28:** [A Parquet VARIANT benchmark, built on Ramona C. Truta's study](../drafts/28-parquet-variant-benchmark.md)
 6. **BenchBox in Action, post 8:** [Did DuckDB use the index? Checking vector search recall and latency](../../benchbox-in-action/drafts/08-duckdb-vector-recall-latency.md)
 7. **BenchBox in Action, post 9:** [BenchBox in action: did the database drop the weaker filter?](../../benchbox-in-action/drafts/09-where-filter-simplification.md)
+8. **BenchBox in Action, post 10:** [Validating data platforms in CI/CD with BenchBox](../../benchbox-in-action/drafts/10-ci-cd-data-platform-validation.md)
 
 ## Headline topics to cover once 0.6.0 freezes
 
