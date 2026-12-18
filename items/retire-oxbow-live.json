@@ -7,6 +7,7 @@
     "Record PR merge, deploy receipt and matching release revision. Verify all nine HTTPS URLs return 200 without login or redirects and self-canonical metadata.",
     "Check text, relocation links after personal release, local images, search, tag and author pages, archive, feed and sitemap if supported. Record failures and stop cutover; recover via approved fix or deploy rollback. Report to Oxbow retire-release."
   ],
+  "closing_note": "BenchBox site #383 merged as 03c071249b495a059091a53fc8f30a8e5a51543e after green CI. Production https://github.com/BenchBox-dev/benchbox-site/actions/runs/50314185225 succeeded; deployment 8665480135 and receipt 17234213779 match the merged site SHA. All nine direct HTTPS article URLs returned 200 and self-canonical metadata. Desktop/mobile Chrome matched reviewed article text, dates, boxed notices and links back to the live personal announcement, 35 tables and 75 footnotes. All 18 images decoded and matched local hashes. All nine found via search, archive, author, tags and sitemap; no historical entries displaced the ten current feed entries. The announcement linked to all nine, and both feeds passed.",
   "context": "Owner choice dialog, 2026-12-16: draft PRs only. Joe owns merges, export, email, Cloudflare and registrar changes. No live writes, payment, deletion, automated subscriptions or publication by agents. Keep private material and accounts out of public branches, tracker text and logs.\n\nOwner reviews https://github.com/BenchBox-dev/benchbox-site/pull/383 and https://github.com/joeharris76/joeharris76.com/pull/24. Merge the BenchBox site first and personal announcement immediately after in one change window. Do not close until both are deployed, linked and verified. Keep archived dates out of current Atom entries.",
   "decisions": [
     {
@@ -72,6 +73,15 @@
       "client": "omp-coding-agent",
       "op": "update",
       "op_id": "60e60ff585d44693a0a846cc943724c2",
+      "session_id": "c0d8fc66633343cd9a9ae22dcc42fc0d"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:c315179a89a73bf77bf33ed7",
+      "at": "2026-12-18T14:30:35Z",
+      "client": "omp-coding-agent",
+      "generation": "707b0f4c83da4f4d8969b74ceb8bf173",
+      "op": "finish",
+      "op_id": "d2de187c7bf044619309be4bac611e0e",
       "session_id": "c0d8fc66633343cd9a9ae22dcc42fc0d"
     }
   ]

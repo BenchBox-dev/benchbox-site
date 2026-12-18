@@ -777,17 +777,12 @@
       "title": "Highlight the Results header link on /result-summaries/ pages"
     },
     "retire-oxbow-live": {
-      "claim": {
-        "expires_at": "2026-12-19T14:30:30Z",
-        "generation": "707b0f4c83da4f4d8969b74ceb8bf173",
-        "renewals": 0,
-        "worker": "mcp:omp-coding-agent:joe@joe-mac-mini.local:c315179a89a73bf77bf33ed7"
-      },
+      "claim": null,
       "needs": [
         "retire-oxbow-posts"
       ],
       "priority": "high",
-      "status": "active",
+      "status": "done",
       "title": "Confirm owner release and production rendering of the nine migrated articles"
     },
     "retire-oxbow-posts": {
