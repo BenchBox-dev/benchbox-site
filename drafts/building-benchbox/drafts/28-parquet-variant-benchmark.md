@@ -6,7 +6,7 @@ series: building-benchbox
 post_number: 28
 requires_release: 0.6.0
 type: architecture-design
-tags: benchbox, benchmarking, methodology, parquet, variant, duckdb, spark, datafusion, semi-structured
+tags: benchbox, methodology, parquet, variant, duckdb, spark, datafusion, semi-structured
 meta_description: "BenchBox's experimental semi_structured benchmark turns Ramona C. Truta's Parquet VARIANT study into a repeatable run with checked answers and recorded layouts."
 ---
 
@@ -14,7 +14,7 @@ meta_description: "BenchBox's experimental semi_structured benchmark turns Ramon
 
 > Ramona C. Truta's study of Parquet VARIANT showed that the result depends on the layout, the codec, the row-group size, the storage mode and the reader. The new experimental `semi_structured` benchmark in BenchBox makes that method a run you can repeat on your own machine.
 
-**TL;DR**: Truta measured Parquet VARIANT on DataFusion and DuckDB with her sqlbenchdag harness, holding the bytes, the thread budget and the answers constant. BenchBox 0.6.0 is planned to add an experimental `semi_structured` benchmark that follows her design. It checks every query answer against an independent oracle, records the layout that was written, and reports a fixed-mix score only for complete runs. Spark 4 and DataFusion read the same files as DuckDB. Events are synthetic, DataFusion cannot read the mixed layout, and the SQL for eight document platforms is generated but not run. This post has no timings: smoke-scale runs are not results.
+**TL;DR**: Truta measured Parquet VARIANT on DataFusion and DuckDB with her sqlbenchdag harness, holding the bytes, the thread budget and the answers constant. BenchBox 0.6.0 adds an experimental `semi_structured` benchmark that follows her design[^pr5073]. It checks every query answer against an independent oracle, records the layout that was written, and reports a fixed-mix score only for complete runs. Spark 4 and DataFusion read the same files as DuckDB. Events are synthetic, DataFusion cannot read the mixed layout, and the SQL for eight document platforms is generated but not run. This post has no timings: smoke-scale runs are not results.
 
 ---
 
@@ -22,7 +22,7 @@ meta_description: "BenchBox's experimental semi_structured benchmark turns Ramon
 
 Event data (logs, webhooks, telemetry, social feeds) arrives as nested JSON, and the fields in it change. You can keep it as JSON text, flatten it into typed columns, or store it as Parquet VARIANT, a column type that keeps the nested structure in a binary form and can promote chosen fields into typed subcolumns. That promotion is called shredding.
 
-Which choice is cheaper depends on how the file was written and which engine reads it. The question this post answers is how to measure that fairly, and what BenchBox now offers for it. The benchmark does not start from nothing. It starts from a study that did the careful part first.
+Which choice is cheaper depends on how the file was written and which engine reads it. The question this post answers is how to measure that fairly, and what BenchBox now offers for it. The benchmark builds on a study that did the careful part first.
 
 ## The inspiration: a study that held the bytes constant
 
@@ -48,7 +48,7 @@ A study reports what happened once. A benchmark has to make the same method chea
 | Addition | What it prevents |
 | --- | --- |
 | Answers checked against an oracle | A fast engine that returns wrong rows, or two engines that disagree with no way to say which is right |
-| Recorded physical layout | A run labelled "shredded" whose files were not, or a native import assumed to keep the shredding |
+| Recorded physical layout | A run labeled "shredded" whose files were not, or a native import assumed to keep the shredding |
 | Fixed-mix score, complete runs only | A total that quietly leaves out failed or skipped queries |
 | External versus native import | Reporting the scan cost or the post-import cost alone, with no payback point |
 | Three readers on the same files | Engine comparisons on different bytes |
@@ -92,7 +92,7 @@ benchbox run --platform duckdb --benchmark semi_structured --scale 0.01 \
   --benchmark-option layout=unshredded --seed 42 --force datagen --non-interactive
 ```
 
-Then give both exported result dictionaries to `build_comparison_report`:
+Point the snippet below at the two result JSON files printed by those runs (shown here copied to `envelope.json` and `unshredded.json`) and pass both dictionaries to `build_comparison_report`:
 
 ```python
 import json
@@ -127,6 +127,7 @@ A smoke run at scale 0.01 checks that the pipeline works. It is not a speed rank
 
 We want the real-data profile, starting with the Bluesky events her study used, so synthetic and real events can be compared on the same queries. We want to run the document SQL on provisioned test connections, and to give DataFusion a path through the mixed layout when the binding can combine VARIANT columns with different shredding. We also want complete runs at scale 1 and above on named hardware, published with their layout evidence.
 
-The benchmark is planned for BenchBox 0.6.0. If you run it, open an issue with your result JSON, especially if a layout or reader behaves differently from what you expected. For measured numbers on DataFusion and DuckDB, read Truta's study and her sealed capsules.
+The benchmark ships in BenchBox 0.6.0. If you run it, open an issue with your result JSON, especially if a layout or reader behaves differently from what you expected. For measured numbers on DataFusion and DuckDB, read Truta's study and her sealed capsules.
 
 [^truta]: [Measuring Parquet Variant Across DataFusion and DuckDB](https://ramonactruta.substack.com/p/measuring-parquet-variant-across) - Ramona C. Truta, published December 10, 2026; harness: [sqlbenchdag](https://github.com/rctruta/sql-benchmarks-dagster)
+[^pr5073]: [BenchBox pull request 5073](https://github.com/BenchBox-dev/BenchBox/pull/5073) - Add the experimental `semi_structured` Parquet VARIANT benchmark
