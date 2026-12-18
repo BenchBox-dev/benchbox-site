@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { checkPublication, compareVersions, isoFromPostDate, linkFindings, pinnedVersion, planFindings, postFindings, releaseFindings } from "./check-blog-publication.mjs";
+import { checkPublication, compareVersions, draftLinkFindings, draftReleaseFindings, isoFromPostDate, linkFindings, mutableDevelopLinkFindings, pinnedVersion, planFindings, postFindings, prereleaseFindings, releaseFindings, seriesFindings } from "./check-blog-publication.mjs";
 
 const NOW = Date.parse("2026-10-20");
 
@@ -219,4 +219,127 @@ test("checkPublication applies the release gate to published posts", () => {
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+test("duplicate post_number, duplicate draft filename prefixes, and missing series-plan rows fail", () => {
+  const plans = new Map([["s", { file: "drafts/s/outlines/series-plan.md", source: "[a](../drafts/08-first.md)\n" }]]);
+  const findings = seriesFindings({
+    posts: [{ name: "2026-10-07-pub.md", source: post({ series: "s", post_number: "7" }) }],
+    drafts: [
+      { file: "drafts/s/drafts/07-clash.md", source: "---\nseries: s\npost_number: 7\n---\n# A\n" },
+      { file: "drafts/s/drafts/08-first.md", source: "---\nseries: s\npost_number: 8\n---\n# B\n" },
+      { file: "drafts/s/drafts/08-second.md", source: "---\nseries: s\npost_number: 8\n---\n# C\n" },
+    ],
+    plans,
+  });
+  assert.deepEqual(findings.sort(), [
+    "drafts/s/drafts/07-clash.md: draft is not linked from drafts/s/outlines/series-plan.md",
+    "drafts/s/drafts/08-second.md: draft is not linked from drafts/s/outlines/series-plan.md",
+    "drafts/s/drafts: filename prefix 8 is used by multiple drafts: 08-first.md, 08-second.md",
+    "s post_number 7 is used by multiple posts: blog/2026-10-07-pub.md, drafts/s/drafts/07-clash.md",
+    "s post_number 8 is used by multiple posts: drafts/s/drafts/08-first.md, drafts/s/drafts/08-second.md",
+  ]);
+});
+
+test("draft requires_release format and schedule-note consistency are enforced", () => {
+  assert.deepEqual(
+    draftReleaseFindings([
+      { file: "drafts/s/drafts/ok.md", source: "---\nrequires_release: 0.6.0\n---\n# Ok\n" },
+      { file: "drafts/s/drafts/bad.md", source: "---\nrequires_release: v0.6\n---\n# Bad\n" },
+    ]),
+    ["drafts/s/drafts/bad.md: requires_release must read X.Y.Z"],
+  );
+  const root = fixture({
+    "blog/index.md": index(),
+    "drafts/PUBLICATION_SCHEDULE.md": schedule(
+      row("missing-key", "-", "Requires BenchBox 0.6.0"),
+      row("wrong-key", "-", "Carries `requires_release: 0.6.0`"),
+      row("matched", "-", "Requires BenchBox 0.6.0"),
+    ),
+    "drafts/s/drafts/missing-key.md": "---\nblogpost: true\n---\n# M\n",
+    "drafts/s/drafts/wrong-key.md": "---\nrequires_release: 0.5.1\n---\n# W\n",
+    "drafts/s/drafts/matched.md": "---\nrequires_release: 0.6.0\n---\n# Ok\n",
+  });
+  try {
+    assert.deepEqual(checkPublication(root, NOW, "0.5.1").findings.sort(), [
+      'queue row "missing-key": notes require BenchBox 0.6.0 but drafts/s/drafts/missing-key.md front matter has requires_release unset',
+      'queue row "wrong-key": notes require BenchBox 0.6.0 but drafts/s/drafts/wrong-key.md front matter has requires_release 0.5.1',
+    ]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("relative links in drafts resolve against draft or published paths and skip fenced code blocks", () => {
+  const source = [
+    "---",
+    "blogpost: true",
+    "---",
+    "",
+    "[doc](../benchmarks/foo.md)",
+    "[local](../research/notes.md)",
+    "[site](/docs/guides/x/)",
+    "[broken](../benchmarks/missing.md)",
+    "`[inline](../benchmarks/ignored.md)`",
+    "```markdown",
+    "[fenced](../benchmarks/ignored-too.md)",
+    "```",
+  ].join("\n");
+  const known = new Set(["docs/benchmarks/foo.md", "drafts/s/research/notes.md"]);
+  assert.deepEqual(draftLinkFindings("drafts/s/drafts/01-a.md", source, (file) => known.has(file)), [
+    "drafts/s/drafts/01-a.md:8: link ../benchmarks/missing.md does not resolve",
+  ]);
+});
+
+test("mutable develop links fail in published posts and warn in drafts", () => {
+  const url = "https://github.com/BenchBox-dev/BenchBox/blob/develop/examples/a.md";
+  assert.deepEqual(mutableDevelopLinkFindings("blog/2026-10-07-a.md", `---\nblogpost: true\n---\n\nSee [ex](${url}).\n`), [
+    `blog/2026-10-07-a.md:5: link ${url} targets mutable develop branch; pin a release tag, commit SHA, or site doc page`,
+  ]);
+  const root = fixture({
+    "blog/index.md": index(),
+    "blog/2026-10-07-live.md": `${post()}\nSee [live](${url}).\n`,
+    "drafts/PUBLICATION_SCHEDULE.md": schedule(row("wip", "-")),
+    "drafts/s/drafts/wip.md": `---\nblogpost: true\n---\n# WIP\nSee [wip](${url}).\n`,
+  });
+  try {
+    const result = checkPublication(root, NOW, "0.5.1");
+    assert.deepEqual(result.findings, [
+      `blog/2026-10-07-live.md:10: link ${url} targets mutable develop branch; pin a release tag, commit SHA, or site doc page`,
+    ]);
+    assert.deepEqual(result.warnings, [
+      `drafts/s/drafts/wip.md:5: link ${url} targets mutable develop branch; pin a release tag, commit SHA, or site doc page`,
+    ]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("published posts fail on unfinished placeholders and pre-release prose outside code fences", () => {
+  const source = [
+    "---",
+    "blogpost: true",
+    "date: October 7, 2026",
+    "author: Joe Harris",
+    "tags: benchbox",
+    "---",
+    "",
+    "# Title",
+    "",
+    "[PLACEHOLDER: add screenshot]",
+    "These steps use a development checkout on `develop`.",
+    "The benchmark is planned for BenchBox 0.6.0 and is not shipped.",
+    "Last seen in 0.6.0rc1.",
+    "```text",
+    "[PLACEHOLDER: ignored inside code fence]",
+    "```",
+  ].join("\n");
+  assert.deepEqual(prereleaseFindings("blog/2026-10-07-a.md", source), [
+    "blog/2026-10-07-a.md:10: published post contains unfinished placeholder marker ([PLACEHOLDER)",
+    "blog/2026-10-07-a.md:11: published post contains pre-release develop branch reference (on `develop`)",
+    "blog/2026-10-07-a.md:11: published post contains development checkout instruction (development checkout)",
+    "blog/2026-10-07-a.md:12: published post contains pre-release planned-version wording (planned for BenchBox 0.6.0)",
+    "blog/2026-10-07-a.md:12: published post contains pre-release unshipped wording (is not shipped)",
+    "blog/2026-10-07-a.md:13: published post contains release-candidate version reference (0.6.0rc1)",
+  ]);
 });
