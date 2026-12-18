@@ -45,7 +45,7 @@ Two classifications do most of the work:
 | `benchbox.experimental` namespace | `experimental` | Ships in the wheel for convenience, outside the supported product surface |
 | Maintainer scripts, audits, and planning records | `repo-only` | Maintainer tooling, not a user API |
 
-There are currently 22 benchmarks across TPC standards, academic, industry,
+There are currently 23 benchmarks across TPC standards, academic, industry,
 real-world, time-series, primitives, AI/ML, and experimental categories
 (registry-derived; `test_public_benchmark_count_claims_are_registry_derived`
 pins this claim to `list_public_benchmark_ids()`).

@@ -29,3 +29,4 @@ This section provides detailed API documentation for all supported benchmarks.
 - [MetadataPrimitives Benchmark API](benchmarks/metadata-primitives.md)
 - [NYCTaxi Benchmark API](benchmarks/nyctaxi.md)
 - [TPCDSOBT Benchmark API](benchmarks/tpcds-obt.md)
+- [Semi-Structured Benchmark API](benchmarks/semi-structured.md)
