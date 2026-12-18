@@ -4,13 +4,13 @@ post_number: 24
 requires_release: 0.6.0
 type: release-notes
 tags: [benchbox, release, datagen, tpc-di, query-plans, semi-structured, vector-search, read-primitives]
-status: PLACEHOLDER
+status: DRAFTED
 updated: 2026-12-18
 ---
 
 # Outline: BenchBox v0.6.0 release overview
 
-> Placeholder outline reserving `building-benchbox` post 24 for the v0.6.0 release overview, ahead of the companion v0.6.0 posts.
+> Outline for `building-benchbox` post 24 ([draft](../drafts/24-v0-6-0-release-overview.md)), ahead of the companion v0.6.0 posts.
 
 ## Purpose
 
