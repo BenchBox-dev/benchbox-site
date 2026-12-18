@@ -1,6 +1,6 @@
 # Post outline: Building BenchBox, a Parquet VARIANT benchmark built on Ramona C. Truta's study
 
-**Series**: Building BenchBox | **Post #24**
+**Series**: Building BenchBox | **Post #28**
 **Type**: architecture-design
 **Target length**: 1,500-2,000 words
 **Requires release**: 0.6.0 (core PR BenchBox-dev/BenchBox#5073 is not merged; the example scripts and the site documentation are in review)
@@ -85,7 +85,7 @@ Lead with the gap: a study is a result, a benchmark is a method others can rerun
 
 ## Front matter
 
-`requires_release: 0.6.0`, `series: building-benchbox`, `post_number: 24`, `type: architecture-design`, `date: [TODO: set on publication]` (same convention as post 23).
+`requires_release: 0.6.0`, `series: building-benchbox`, `post_number: 28`, `type: architecture-design`, `date: [TODO: set on publication]` (same convention as post 23).
 
 ## Open items for the owner
 

@@ -3,7 +3,7 @@ blogpost: true
 date: [TODO: set on publication]
 author: Joe Harris
 series: building-benchbox
-post_number: 24
+post_number: 28
 requires_release: 0.6.0
 type: architecture-design
 tags: benchbox, benchmarking, methodology, parquet, variant, duckdb, spark, datafusion, semi-structured
