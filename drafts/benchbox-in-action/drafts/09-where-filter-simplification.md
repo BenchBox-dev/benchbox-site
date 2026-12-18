@@ -7,7 +7,7 @@ post_number: 9
 requires_release: 0.6.0
 type: technical-challenge
 tags: benchmarking, benchbox, duckdb, read-primitives, query-optimization, sql, methodology
-meta_description: "A dashboard stacks WHERE filters. BenchBox's paired mode separates matching answers from the predicates left in the plan and the rows scanned."
+meta_description: "When a dashboard stacks WHERE filters, BenchBox 0.6.0's paired mode separates matching answers from the predicates left in the plan and the rows scanned."
 ---
 
 # BenchBox in action: did the database drop the weaker filter?
@@ -31,7 +31,7 @@ We added 46 challenges and 10 shared reference queries to Read Primitives. Start
 | `l_quantity > 25 AND l_quantity > 10` | `l_quantity > 25` |
 | `l_quantity > 30 AND l_quantity < 20` | `1 = 0` |
 
-With BenchBox and its `duckdb` extra installed, run:
+With BenchBox 0.6.0 and its `duckdb` extra installed, run:
 
 ```bash
 benchbox run --platform duckdb --benchmark read_primitives \
@@ -58,3 +58,11 @@ Suppose a dashboard gets slower as users add filters. In our run, even 32 bounds
 These are small samples. We ran DuckDB 2.0.1 with eight threads on an Apple M4 with 16 GB of memory. After warming both queries, BenchBox ran reference, challenge, challenge, reference twice without clearing caches. It collected plans afterward. Repeat at a scale that represents your workload before drawing conclusions about speed.
 
 You can also save a run before upgrading your database. Repeat it with the same data, settings and seed afterward. If a scan reappears for the impossible range, you've got a small query that reproduces the change, even if your dashboard still shows the right answer.
+
+## Sources
+
+- [Investigating WHERE clause simplification](../benchmarks/where-simplification.md)
+- [Read Primitives benchmark guide](../benchmarks/read-primitives.md)
+- [BenchBox PR #5062: compare equivalent filters through benchmark run options](https://github.com/BenchBox-dev/BenchBox/pull/5062)
+- [BenchBox PR #5080: compare TPC-Havoc revenue filters and bounded predicate widths](https://github.com/BenchBox-dev/BenchBox/pull/5080)
+- [Phil Eaton: Databases don't simplify WHERE filters (*The Consensus*)](https://theconsensus.dev/p/2026/12/13/databases-dont-simplify-where-filters.html)

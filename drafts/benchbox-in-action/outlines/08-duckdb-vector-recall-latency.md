@@ -6,9 +6,9 @@
    - `benchbox run ... --benchmark vector_search ... --dry-run` printed `Unknown benchmark: vector_search`.
 2. **Trace:** dry-run previews kept their own hard-coded benchmark list.
    - The real run path used the registry. The preview path did not.
-   - Fixed on develop in #5051. Not in a release.
+   - Fixed in BenchBox 0.6.0 (#5051).
 3. **Better question:** the fix made the preview work, which raised the real question: did DuckDB use an approximate index, and what did it give up?
-4. **Run it:** a short example from the develop checkout.
+4. **Run it:** a short example on BenchBox 0.6.0.
 5. **What to look for:**
    - A verified `HNSW_INDEX_SCAN`.
    - recall@10 against the exact top ten, and latency.

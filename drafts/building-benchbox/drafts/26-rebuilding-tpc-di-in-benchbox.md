@@ -28,7 +28,7 @@ Ours did not. This post covers why we withdrew our first TPC-DI, how the rebuild
 
 BenchBox's first TPC-DI had its own warehouse, 38 queries we wrote ourselves, a Python ETL, and a DataFrame path. It timed those queries on tables our own generator produced. It never ran the specification's historical load, two incremental updates and audit, so none of its results could be compared with the specification.
 
-33 results were published on that basis. We took them down in November (PRs #4431 and #4433). The withdrawal note in the corpus reads: "these results timed BenchBox-written queries on BenchBox-generated tables and did not measure the TPC-DI workload." The bundle validator now refuses any bundle from the old workload, and results from the old generator are excluded from ranking (#4222, #4307).
+33 results were published on that basis. We took them down in November 2026 (PRs #4431 and #4433). The withdrawal note in the corpus reads: "these results timed BenchBox-written queries on BenchBox-generated tables and did not measure the TPC-DI workload." The bundle validator now refuses any bundle from the old workload, and results from the old generator are excluded from ranking (#4222, #4307).
 
 Removal followed in two steps:
 
@@ -45,7 +45,7 @@ The rebuild starts from the TPC's own material:
 - **Incremental updates and full audit (#4566, #4571).** The incremental-update SQL is packaged, and the DuckDB path runs both updates, the visibility queries and the full audit.
 - **Reopening (#4672).** TPC-DI returned on DuckDB with a metric, `TPC_DI_RPS`, and an evidence rule.
 
-The evidence rule decides what a run is allowed to say. A TPC-DI run reads PASSED only when every audit test is OK, both incremental updates finish within 3,600 seconds, the visibility evidence is complete and the staging manifest is unchanged. BenchBox's own checks do not decide it. The first runs on DuckDB passed 258 of 258 audit tests at scale factor 3 and at scale factor 5.
+The evidence rule decides what a run is allowed to say. Unlike other BenchBox benchmarks where BenchBox's own row-count checks decide the status, a TPC-DI run reads PASSED only when every official audit test is OK, both incremental updates finish within 3,600 seconds, the visibility evidence is complete and the staging manifest is unchanged. The first runs on DuckDB passed 258 of 258 audit tests at scale factor 3 and at scale factor 5.
 
 Every TPC-DI result carries one label: "Derived from TPC-DI. Not an audited TPC result; not comparable to TPC Benchmark Results." Standard scale factors are 3, 5 (the default), 10 and 100.
 

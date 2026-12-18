@@ -20,7 +20,7 @@ meta_description: "BenchBox 0.6.0 moves data and query generation to benchbox-da
 
 ## Introduction
 
-BenchBox generates the data and the queries for each benchmark it runs. Until this year that meant three kinds of generator: the TPC's C programs (`dbgen` and `qgen` for TPC-H, `dsdgen` and `dsqgen` for TPC-DS), DIGen, a Java program, for TPC-DI, and Python code we wrote for everything else.
+BenchBox generates the data and the queries for each benchmark it runs. Until BenchBox 0.6.0, that meant three kinds of generator: the TPC's C programs (`dbgen` and `qgen` for TPC-H, `dsdgen` and `dsqgen` for TPC-DS), DIGen, a Java program, for TPC-DI, and Python code we wrote for everything else.
 
 Over three weeks in November and December 2026 we built a Rust library, benchbox-datagen, to replace all of them[^repo]. The first pull request merged on 2026-11-26, and version 0.1.0 reached PyPI on 2026-11-30. Version 0.4.4 shipped on 2026-12-16 and 0.4.5 followed on 2026-12-18 with per-benchmark output contracts. This post covers why BenchBox moved, what the library does, what users get in 0.6.0, and the dependency mistake that cost a red build along the way.
 
