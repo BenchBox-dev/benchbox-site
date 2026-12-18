@@ -17,9 +17,10 @@ is still to come.
 (M1-M11, B1-B9, U1-U7, L1-L4). Items the sources do not support are listed at
 the end of that note and left out of the post.
 
-**Status the post must keep:** the 0.6.0 release candidate is on `develop`;
-output contracts and library 0.4.5 come with 0.6.0 final; legacy retirement
-(C tools, DIGen, legacy Python generators) is not done.
+**Status the post must keep:** BenchBox 0.6.0 ships `benchbox-datagen>=0.4.5,<0.5`
+with output contracts (core #5133); TPC-DI (DIGen removed in #5123), Vector Search
+(#5094) and TPC-DS OBT are native-only; retirement of the C tools and remaining
+legacy Python generators is still to come.
 
 ## Sections
 
