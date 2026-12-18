@@ -18,6 +18,8 @@ meta_description: "BenchBox v0.6.0 ships a beta TPC-DI workload with Rust data g
 
 ---
 
+![End-to-end TPC-DI architecture diagram in BenchBox v0.6.0: benchbox-datagen produces CSV, fixed-width FinWire, and CustomerMgmt.xml without Java; DuckDB, DataFusion, and ClickHouse Local run Batch 1 historical load and Batches 2 and 3 incremental updates with visibility checks via benchbox-sqlglot; unmodified appendix SQL runs 258 automated audit checks before reporting PASSED and TPC_DI_RPS; a bottom band details cross-engine SF 0.01 row-parity CI, SF 3 fault-sensitivity checks, and schema 2.14 SQL digest history.](../images/v060_tpcdi_pipeline_hero.png)
+
 Most analytical benchmarks test how fast a database answers `SELECT` queries over tables that are already clean and loaded. Real data platforms spend at least as much effort getting data into the warehouse: parsing CSV, XML, and fixed-width files, enforcing financial business rules, tracking Slowly Changing Dimensions (SCD Type 1 and Type 2) with effective dates, and applying incremental updates without corrupting history.
 
 TPC-DI (Transaction Processing Performance Council - Data Integration) tests that entire integration pipeline end to end. BenchBox's earlier TPC-DI only timed synthetic read queries on pre-built tables, so we withdrew those 33 results and rebuilt the benchmark around the specification's real ETL and audit.
@@ -55,6 +57,8 @@ Scale factor 3 loads about 4.5 million historical rows, which is heavy when iter
 | `1` | 1,628,608 | 9,772 | 9,763 |
 
 All three subscales pass 258 of 258 audit tests on DuckDB, and repeated runs with the same seed produce byte-identical files. In a development check on a loaded 10-core Mac (generate, load, and power phases on DuckDB; exact DuckDB and `benchbox-datagen` versions not logged), scale `0.01` finished in 11.6 seconds cold and 5.3 seconds warm. BenchBox labels every subscale run as an unofficial subscale check rather than a standard-scale result.
+
+![Chart comparing TPC-DI historical load row counts across deterministic subscales (SF 0.01 at 143,234 rows, SF 0.1 at 300,543 rows, SF 1 at 1,628,608 rows) against standard SF 3 (~4.5M rows), paired with a summary panel noting 11.6 s cold and 5.3 s warm SF 0.01 DuckDB development checks using the exact same unmodified 258-test audit.](../images/v060_tpcdi_subscales.png)
 
 ## Three admitted engines, one SQL translator
 
