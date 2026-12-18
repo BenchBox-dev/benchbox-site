@@ -1,19 +1,21 @@
-# Outline: Did DuckDB use the index? Checking vector search recall and latency
+# Outline: Benchmarking vector search: recall, latency, and scale
 
 [Draft](../drafts/08-duckdb-vector-recall-latency.md)
 
-1. **Hook:** a dry run rejected a registered benchmark.
-   - `benchbox run ... --benchmark vector_search ... --dry-run` printed `Unknown benchmark: vector_search`.
-2. **Trace:** dry-run previews kept their own hard-coded benchmark list.
-   - The real run path used the registry. The preview path did not.
-   - Fixed in BenchBox 0.6.0 (#5051).
-3. **Better question:** the fix made the preview work, which raised the real question: did DuckDB use an approximate index, and what did it give up?
-4. **Run it:** a short example on BenchBox 0.6.0.
-5. **What to look for:**
-   - A verified `HNSW_INDEX_SCAN`.
-   - recall@10 against the exact top ten, and latency.
-   - A skipped Q5 when VSS is absent, which means unknown recall, not zero.
-6. **Evidence:** the one verified development example, with its limits.
-7. **Width-aware sizing:** why vector count must change with embedding width.
-8. **Engineering decision:** set a recall floor first, then compare latency.
-9. **Sources:** link to the worked examples, DuckDB VSS and the registry and index changes.
+**Audience:** Data engineers and analytics practitioners evaluating vector search inside an analytical database (specifically DuckDB + VSS).
+**Format:** BenchBox in Action, post 8 (`technical-challenge`, ~1,000-1,200 words).
+**Requires release:** 0.6.0.
+**Thesis:** A synthetic vector search benchmark does not judge embedding quality; its real value is verifying whether an approximate index (HNSW) actually fired, measuring recall@10 alongside latency, testing filters and embedding widths honestly, and catching engine-upgrade regressions.
+
+## Sections
+
+1. **What a vector search benchmark is (and is not) useful for:** Four concrete engineering questions it answers (exact vs indexed break-even, recall vs latency trade-off, metadata filtering and embedding width effects, upgrade regression checks) and clear bounds (not embedding relevance or concurrent serving throughput).
+2. **Three terms defined up front:** Exact kNN search, HNSW (Hierarchical Navigable Small World, defined before repeated use), and `recall@10`.
+3. **What BenchBox's `vector_search` workload tests:** Six-query table (Q1-Q6) mapping each query to the engineering question it isolates.
+4. **Run it and confirm the index fired:** BenchBox 0.6.0 CLI command + `INSTALL vss`, what `benchmark.vector_search` records (`HNSW_INDEX_SCAN`, `recall_at_10`, latency/QPS, skipped Q5 = unknown recall).
+5. **Four practical experiments:**
+   - Recall floor before latency + index build break-even rule (grounded in verified trace).
+   - Metadata filtering (`Q1` vs `Q3`).
+   - Width-aware sizing table (`tables.vectors.rows` across 64 to 1,536 dimensions at SF 0.01/0.1/1).
+   - Engine upgrade regression check (`benchbox compare` + separate `recall_at_10` check).
+6. **Sources:** Site Vector Search benchmark guide, DuckDB VSS docs, PRs `#5054` and `#5021`.
