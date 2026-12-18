@@ -25,7 +25,7 @@ meta_description: "BenchBox v0.6.0 brings fast Rust data generation, real TPC-DI
 | **Built-in Rust data generation** | Generate TPC-H, TPC-DS, TPC-DI, and synthetic datasets in seconds with `pip install benchbox`, with no C compiler or Java 8 setup |
 | **Rebuilt TPC-DI (beta)** | Benchmark real data integration (historical load, incremental updates, and a 258-test audit) on DuckDB, DataFusion, and ClickHouse Local, with fast laptop subscales |
 | **Query plans next to timings** | Run `--capture-plans` and inspect how engines actually executed each query in the Results Explorer or via MCP |
-| **Parquet VARIANT benchmark** | Compare shredding layouts, codecs, row-group sizes, and storage modes across DuckDB, Spark 4, and DataFusion on identical Parquet files |
+| **Parquet VARIANT (experimental)** | Compare shredding layouts, codecs, row-group sizes, and storage modes on DuckDB 2.x (plus Spark 4 and DataFusion via Python `read_external()`) |
 | **Paired `WHERE` filter checks** | Test whether your database drops redundant dashboard filters and avoids unnecessary table scans |
 | **Honest Vector Search** | Compare embedding widths at matched data sizes and check DuckDB HNSW recall@10 alongside latency |
 | **Safer automated runs** | Cap runaway jobs with `--timeout`, validate bundles in CI with `benchbox results validate`, and prevent accidental cloud spend |
@@ -52,7 +52,7 @@ Published results in the [Results Explorer](https://benchbox.dev/results/) can n
 
 v0.6.0 adds targeted workloads for three questions teams hit regularly in production:
 
-- **Parquet VARIANT vs JSON vs typed structs (`semi_structured`, experimental).** Inspired by Ramona C. Truta's Parquet VARIANT study (independent work, not reviewed or endorsed by Truta), this benchmark lets you compare unshredded, envelope, deep, and mixed VARIANT layouts against plain JSON text and structs across DuckDB, Spark 4, and DataFusion over the exact same files, with every query answer checked against an oracle. See the [semi-structured benchmark guide](../benchmarks/semi-structured.md).
+- **Parquet VARIANT vs JSON vs typed structs (`semi_structured`, experimental).** Inspired by Ramona C. Truta's Parquet VARIANT study (independent work, not reviewed or endorsed by Truta), this experimental benchmark runs on DuckDB 2.x to compare unshredded, envelope, deep, and mixed VARIANT layouts against plain JSON text and structs with oracle-checked answers, and lets Spark 4 and DataFusion read the same Parquet files via Python (`read_external()`). See the [semi-structured benchmark guide](../benchmarks/semi-structured.md).
 - **Did the database drop the weaker `WHERE` filter?** Read Primitives adds 46 predicate-simplification challenges. Run with `--benchmark-option paired=true --capture-plans --analyze-plans` to execute generated dashboard-style filters beside hand-written simplifications in one session and see which predicates survived and how many rows were actually scanned. See [Investigating WHERE clause simplification](../benchmarks/where-simplification.md).
 - **Did DuckDB actually use its vector index?** Vector Search now sizes the `vectors` table by modeled data volume so comparing 64-dimensional and 1,536-dimensional embeddings tests a comparable dataset size rather than wildly different file sizes. On DuckDB, Q5 measures approximate search only when the plan confirms an `HNSW_INDEX_SCAN` and reports recall@10 alongside latency. See the [Vector Search benchmark guide](../benchmarks/vector-search.md).
 
@@ -97,7 +97,7 @@ benchbox run --platform duckdb --benchmark tpcdi --scale 0.01 \
 benchbox results validate ./benchmark_runs/results --json
 ```
 
-Thanks to **Albert T. Wong** for the ClickHouse, Presto, and Trino contributions in this release. Companion deep dives in this series cover moving generation to Rust, rebuilding TPC-DI, publishing query plans, the Parquet VARIANT benchmark, DuckDB vector search, `WHERE` filter simplification, and validating data platforms in CI/CD. If you run into an upgrade snag or want to share feedback, [open an issue](https://github.com/BenchBox-dev/BenchBox/issues).
+Thanks to **Albert T. Wong** for the ClickHouse, Presto, and Trino contributions in this release. Companion deep dives in this series cover moving generation to Rust, rebuilding TPC-DI, publishing query plans, DuckDB vector search, `WHERE` filter simplification, and validating data platforms in CI/CD. If you run into an upgrade snag or want to share feedback, [open an issue](https://github.com/BenchBox-dev/BenchBox/issues).
 
 ---
 

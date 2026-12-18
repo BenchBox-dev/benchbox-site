@@ -4,7 +4,8 @@ date: [TODO: set on publication]
 author: Joe Harris
 series: building-benchbox
 post_number: 28
-requires_release: 0.6.0
+requires_release: 0.6.1
+hold: "Publication withheld until v0.6.1 with SF 1+ measurements"
 type: architecture-design
 tags: benchbox, methodology, parquet, variant, duckdb, spark, datafusion, semi-structured
 meta_description: "BenchBox's experimental semi_structured benchmark turns Ramona C. Truta's Parquet VARIANT study into a repeatable run with checked answers and recorded layouts."
