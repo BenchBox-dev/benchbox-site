@@ -22,10 +22,11 @@ Release announcement for BenchBox v0.6.0 in the same shape as the v0.4.0 and v0.
 2. **Post 25:** [Moving BenchBox data and query generation to Rust](../drafts/25-moving-generation-to-benchbox-datagen.md)
 3. **Post 26:** [Rebuilding TPC-DI in BenchBox](../drafts/26-rebuilding-tpc-di-in-benchbox.md)
 4. **Post 27:** Publishing Query Plans With Benchmark Results (draft in [PR #397](https://github.com/BenchBox-dev/benchbox-site/pull/397))
-5. **Post 28:** [A Parquet VARIANT benchmark, built on Ramona C. Truta's study](../drafts/28-parquet-variant-benchmark.md)
-6. **BenchBox in Action, post 8:** [Did DuckDB use the index? Checking vector search recall and latency](../../benchbox-in-action/drafts/08-duckdb-vector-recall-latency.md)
-7. **BenchBox in Action, post 9:** [BenchBox in action: did the database drop the weaker filter?](../../benchbox-in-action/drafts/09-where-filter-simplification.md)
-8. **BenchBox in Action, post 10:** [Validating data platforms in CI/CD with BenchBox](../../benchbox-in-action/drafts/10-ci-cd-data-platform-validation.md)
+5. **BenchBox in Action, post 8:** [Did DuckDB use the index? Checking vector search recall and latency](../../benchbox-in-action/drafts/08-duckdb-vector-recall-latency.md)
+6. **BenchBox in Action, post 9:** [BenchBox in action: did the database drop the weaker filter?](../../benchbox-in-action/drafts/09-where-filter-simplification.md)
+7. **BenchBox in Action, post 10:** [Validating data platforms in CI/CD with BenchBox](../../benchbox-in-action/drafts/10-ci-cd-data-platform-validation.md)
+
+*(Post 28, Parquet VARIANT benchmark, is held for v0.6.1 once SF 1+ measurements are captured.)*
 
 ## Headline topics to cover once 0.6.0 freezes
 
