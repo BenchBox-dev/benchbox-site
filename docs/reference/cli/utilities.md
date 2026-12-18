@@ -123,7 +123,7 @@ developer guide for the full check list.
 **Notes:**
 
 - Automatically excludes `.plans.json`, `.tuning.json`, `.applied.json`, `.override.json` and `.manifest.json` companion files
-- Specs cover 21 of 22 benchmarks with 8 legacy alias mappings (e.g., `star_schema` → `ssb`); `ai_primitives` is not yet covered
+- Specs cover 22 of 23 benchmarks with 8 legacy alias mappings (e.g., `star_schema` → `ssb`); `ai_primitives` is not yet covered
 
 ## Related
 

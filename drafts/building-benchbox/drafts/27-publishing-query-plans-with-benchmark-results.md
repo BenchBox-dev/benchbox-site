@@ -3,7 +3,7 @@ blogpost: true
 date: [TODO: set on publication]
 author: Joe Harris
 series: building-benchbox
-post_number: 25
+post_number: 27
 type: technical-challenge
 requires_release: 0.6.0
 tags: benchbox, query-plans, tpc-h, duckdb, polars, results-explorer, mcp, methodology
@@ -65,9 +65,9 @@ $ benchbox run --platform duckdb --benchmark tpch --scale 0.1 --capture-plans
 
 An official TPC-H run executes the power test twice. In a recent seed run, both runs wrote the same plan key, `Q<n>#0:power`, so one entry mapped to two executions and seed intake refused the file as ambiguous[^5060].
 
-PR #5060 keys the second run as `Q<n>#0:power:2`[^5060]. A DuckDB SF 1 official cell now has 44 plan entries, 22 per run, in 154,755 bytes. The loader and the seed intake check look each execution up by run. Single-run files keep their keys.
+PR #5060 keys the second run as `Q<n>#0:power:2`[^5060]. In the committed DuckDB SF 1 official seed bundle (`ad90e6eb`[^5120]), the plans companion holds 44 entries, 22 per run, in 153,633 bytes. The loader and the seed intake check look each execution up by run. Single-run files keep their keys.
 
-The MCP plan tool follows the same keys. `test_type=power` returns the first run. `test_type=power:2` returns the second run, with that run's runtime. In a local rehearsal on SF 1 data, Q1 returned 13.35 ms for the first run and 16.07 ms for the second, matching the result rows[^5060]. [PLACEHOLDER: replace with Q1 values from the published seed bundle once it merges.] When a later run exists and you do not name one, `get_query_plan` returns the first run and lists `available_variants`, for example `["0:power", "0:power:2"]`[^5092].
+The MCP plan tool follows the same keys. `test_type=power` returns the first run. `test_type=power:2` returns the second run, with that run's runtime. In seed bundle `ad90e6eb` (`BenchBox#5120`), Q1 ran in 43.42 ms for the first power run and 40.58 ms for the second, matching the result rows[^5120]. When a later run exists and you do not name one, `get_query_plan` returns the first run and lists `available_variants`, for example `["0:power", "0:power:2"]`[^5092].
 
 [PLACEHOLDER: confirm in the live viewer that both runs' plans are shown. Until then, the two-run keys are verified for the companion file and the MCP tool only.]
 
@@ -79,7 +79,7 @@ They are estimates, and the spec says so. Official power plans are `EXPLAIN` est
 
 We tested whether that matters. With a fixed seed on DuckDB TPC-H SF 1, we compared an unrefreshed run with the first and second power runs of a refreshed official run. 0 of 22 plan fingerprints differ. We ran this as rehearsal evidence for #5060, so it is one check on one engine and scale.
 
-Capture cost is measured separately. The plan capture measurement runs three paired samples with capture on and off. A report counts only if every capture-on sample is within the 2,000,000-byte viewer cap, viewable, complete and verified, and the median added wall time is within 10%[^5072]. The measurement run on `develop` (commit 191d85ebc1) used DuckDB at SF 1[^run]:
+Capture cost is measured separately. The plan capture measurement runs three paired samples with capture on and off. A report counts only if every capture-on sample is within the 2,000,000-byte viewer cap, viewable, complete and verified, and the median added wall time is within 10%[^5072]. The measurement run at BenchBox commit `191d85ebc1` used DuckDB at SF 1[^run]:
 
 | Benchmark | Median added wall time | Samples | Plans file | Entries | Capture failures |
 | --- | --- | --- | --- | --- | --- |
@@ -113,5 +113,6 @@ Run `--capture-plans` on your own benchmark and compare your plans against ours.
 [^5096]: [PR #5096: reject duplicate power query rows and merge median rows per query](https://github.com/BenchBox-dev/BenchBox/pull/5096), merged 2026-12-17.
 [^5090]: [PR #5090: open seed PRs as drafts until results-data passes](https://github.com/BenchBox-dev/BenchBox/pull/5090), merged 2026-12-16.
 [^5103]: [PR #5103: let the intake handoff mark seed PRs ready](https://github.com/BenchBox-dev/BenchBox/pull/5103), merged 2026-12-17.
-[^run]: GitHub Actions run 49769999407 (Seed Corpus, plan capture measurement), 2026-12-16, on `develop` at 191d85ebc1; the per-sample report is in the run's artifacts.
-[^spec]: `results-data/SEED_CORPUS_SPEC.md`, "Query plans" section, on the BenchBox `develop` branch.
+[^5120]: [PR #5120: add seed corpus bundles from run 3120](https://github.com/BenchBox-dev/BenchBox/pull/5120), merged 2026-12-17 (DuckDB TPC-H SF 1 bundle `ad90e6eb` and `.plans.json` companion).
+[^run]: GitHub Actions run 49769999407 (Seed Corpus, plan capture measurement), 2026-12-16, at BenchBox commit `191d85ebc1`; the per-sample report is in the run's artifacts.
+[^spec]: `results-data/SEED_CORPUS_SPEC.md`, "Query plans" section, in the BenchBox repository.

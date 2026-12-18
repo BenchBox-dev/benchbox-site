@@ -22,7 +22,7 @@ source of truth for each one. It is narrower than a full architecture guide.
 | Surface | Current tier | Compatibility promise | Source of truth |
 |---|---|---|---|
 | CLI commands and documented options | `beta-public` | Documented commands and option meanings are supported for beta users. Option breadth can change, with release notes and backward-compatible aliases when practical. | `benchbox/cli/commands/`, `docs/reference/cli/` |
-| Top-level Python wrapper facades, for example `benchbox.TPCH(...)` | `beta-public` | Wrapper imports and facade methods remain supported. Current count: 21 exported top-level benchmark facades from 23 registry class-name mappings; `ai_primitives` and `joinorder_synthetic` are core-only. | `benchbox/__init__.py`, top-level wrapper modules |
+| Top-level Python wrapper facades, for example `benchbox.TPCH(...)` | `beta-public` | Wrapper imports and facade methods remain supported. Current count: 22 exported top-level benchmark facades from 24 registry class-name mappings; `ai_primitives` and `joinorder_synthetic` are core-only. | `benchbox/__init__.py`, top-level wrapper modules |
 | `benchbox.base.BaseBenchmark` | `beta-public` | Public base for wrapper benchmarks and orchestration helpers. Changes to kwargs, result helpers, or method contracts are recorded in the compatibility registry. | `benchbox/base.py`, [Backward compatibility](backward-compatibility.md) |
 | `BaseBenchmark.run_with_platform` | `beta-public` | Standard programmatic execution hook for CLI-adjacent tools and MCP; callers pass an adapter and run options. | `benchbox/base.py` |
 | `benchbox.core.benchmark_loader` | `internal` | Registry-backed runtime loader for CLI/core orchestration. It is not a public Python API and should not be imported by external callers. | `benchbox/core/benchmark_loader.py`, `benchbox/core/benchmark_registry.py` |
@@ -133,13 +133,13 @@ separate `surface`/removal decision.
 
 ## Count and Drift Policy
 
-Benchmark API snapshot: **23** registry entries; **23** loader-resolved core families; **22** public discovery entries; **21** top-level Python benchmark facades; **15** lazy facades; **6** eager facades; **2** core-only benchmark IDs. Benchmark support status: **6** stable, **11** beta, **5** experimental, **1** repo-only, **0** deprecated, **0** document-only.
+Benchmark API snapshot: **24** registry entries; **24** loader-resolved core families; **23** public discovery entries; **22** top-level Python benchmark facades; **16** lazy facades; **6** eager facades; **2** core-only benchmark IDs. Benchmark support status: **6** stable, **11** beta, **6** experimental, **1** repo-only, **0** deprecated, **0** document-only.
 
 Source-derived counts:
 
 | Source | Current evidence | Contract implication |
 |---|---|---|
-| `benchbox.core.benchmark_registry` | 23 benchmark metadata entries and 23 loader-resolved IDs; support status counts are stable=6, beta=11, experimental=5, repo_only=1, deprecated=0, document_only=0. | Benchmark count and support claims must derive from registry metadata or avoid exact counts. |
+| `benchbox.core.benchmark_registry` | 24 benchmark metadata entries and 24 loader-resolved IDs; support status counts are stable=6, beta=11, experimental=6, repo_only=1, deprecated=0, document_only=0. | Benchmark count and support claims must derive from registry metadata or avoid exact counts. |
 | `benchbox.core.platform_registry.PlatformRegistry.get_all_platform_metadata()` | 53 platform metadata entries: 49 SQL-capable, 18 DataFrame-capable, 14 dual-mode. | README and platform docs must not carry unqualified hand-maintained platform counts. |
 | `benchbox.core.results.schema_policy` | Current result schema version: `2.14`; runtime/explorer accepted versions: `2.0`, `2.1`, `2.2`, `2.3`, `2.4`, `2.5`, `2.6`, `2.7`, `2.8`, `2.9`, `2.10`, `2.11`, `2.12`, `2.13`, `2.14`; public submission accepts numeric `2.x`. | Result schema version claims must update with the named consumer policy or defer to this policy module. |
 

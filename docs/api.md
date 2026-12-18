@@ -21,6 +21,7 @@ Each benchmark class takes `scale_factor` and `output_dir` and inherits from `Ba
 | Metadata Primitives | `from benchbox import MetadataPrimitives` | `from benchbox.metadata_primitives import MetadataPrimitives` | [MetadataPrimitives Benchmark API](reference/python-api/benchmarks/metadata-primitives.md) |
 | NYC Taxi | `from benchbox import NYCTaxi` | `from benchbox.nyctaxi import NYCTaxi` | [NYCTaxi Benchmark API](reference/python-api/benchmarks/nyctaxi.md) |
 | Read Primitives | `from benchbox import ReadPrimitives` | `from benchbox.read_primitives import ReadPrimitives` | [Read Primitives Benchmark API](reference/python-api/benchmarks/read-primitives.md) |
+| Semi-Structured | `from benchbox import SemiStructured` | `from benchbox.semi_structured import SemiStructured` | [Semi-Structured Benchmark API](reference/python-api/benchmarks/semi-structured.md) |
 | Star Schema Benchmark | `from benchbox import SSB` | `from benchbox.ssb import SSB` | [SSB (Star Schema Benchmark) API](reference/python-api/benchmarks/ssb.md) |
 | TPC-DI | `from benchbox import TPCDI` | `from benchbox.tpcdi import TPCDI` | [TPC-DI Benchmark API](reference/python-api/benchmarks/tpcdi.md) |
 | TPC-DS | `from benchbox import TPCDS` | `from benchbox.tpcds import TPCDS` | [TPC-DS Benchmark API](reference/python-api/benchmarks/tpcds.md) |

@@ -1,0 +1,37 @@
+---
+series: building-benchbox
+post_number: 24
+requires_release: 0.6.0
+type: release-notes
+tags: [benchbox, release, datagen, tpc-di, query-plans, semi-structured, vector-search, read-primitives]
+status: PLACEHOLDER
+updated: 2026-12-18
+---
+
+# Outline: BenchBox v0.6.0 release overview
+
+> Placeholder outline reserving `building-benchbox` post 24 for the v0.6.0 release overview, ahead of the companion v0.6.0 posts.
+
+## Purpose
+
+Release announcement for BenchBox v0.6.0 in the same shape as the v0.4.0 and v0.5.0 overviews: what shipped, what changed for existing workflows and saved results, how to try the new capabilities, and where each companion deep dive lives.
+
+## Planned v0.6.0 companion order
+
+1. **Post 24 (this post):** BenchBox v0.6.0 release overview
+2. **Post 25:** [Moving BenchBox data and query generation to Rust](../drafts/25-moving-generation-to-benchbox-datagen.md)
+3. **Post 26:** [Rebuilding TPC-DI in BenchBox](../drafts/26-rebuilding-tpc-di-in-benchbox.md)
+4. **Post 27:** [Publishing Query Plans With Benchmark Results](../drafts/27-publishing-query-plans-with-benchmark-results.md)
+5. **Post 28:** [A Parquet VARIANT benchmark, built on Ramona C. Truta's study](../drafts/28-parquet-variant-benchmark.md)
+6. **BenchBox in Action, post 8:** [Did DuckDB use the index? Checking vector search recall and latency](../../benchbox-in-action/drafts/08-duckdb-vector-recall-latency.md)
+7. **BenchBox in Action, post 9:** [BenchBox in action: did the database drop the weaker filter?](../../benchbox-in-action/drafts/09-where-filter-simplification.md)
+
+## Headline topics to cover once 0.6.0 freezes
+
+- Native Rust data and query generation via `benchbox-datagen` (confirm exact release version and output-contract pinning state)
+- Rebuilt TPC-DI workload (native-only after DIGen removal, DataFusion and ClickHouse Local admitted, result schema 2.14, subscales)
+- Published query plan companions and Results Explorer plan viewer support
+- Experimental `semi_structured` Parquet VARIANT benchmark
+- Width-aware Vector Search sizing and verified HNSW index checks
+- Paired `WHERE` filter simplification probes in `read_primitives`
+- Bundled `benchbox-sqlglot` version (`30.40.0.9`) and migration / rerun notes from the final `CHANGELOG.md`

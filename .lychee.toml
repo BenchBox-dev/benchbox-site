@@ -48,6 +48,9 @@ exclude = [
   # Geekbench blog pages reject automated CI requests with HTTP 403.
   '^https://www\.geekbench\.com/blog/2023/06/geekbench-61/',
   '^https://www\.geekbench\.com/blog/2026/07/geekbench-7/',
+  # Arena leaderboard pages answer 403 to automated requests and load in a
+  # browser.
+  '^https://arena\.ai/leaderboard/',
   # Fragment allowlist. The nightly external step checks fragments; these
   # patterns match only links that carry the named fragment, so the page itself
   # is still checked when linked without it. Each fragment is built or loaded

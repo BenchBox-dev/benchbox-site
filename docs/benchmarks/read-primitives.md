@@ -62,7 +62,9 @@ These queries test optimizer capabilities including:
 - Set operation optimization
 - Runtime filter generation
 
-The 56 `optimizer_simplify_*` queries are BenchBox's own. Each uses a WHERE clause that is equivalent to a simpler filter, covering redundant bounds, contradictions, Boolean logic, sets, NULLs, conditional filters and transitive reasoning, so a run shows whether the optimizer simplifies the predicate.
+Read Primitives includes 56 `optimizer_simplify_*` queries by default: 46 challenges and 10 shared references. They cover redundant bounds, contradictions, Boolean logic, sets, NULLs, conditional filters and transitive reasoning. When comparing with an older catalog, compare shared query IDs rather than total time.
+
+A default run does not tell you whether a database removed a predicate. To compare each challenge with its simpler reference, add `--benchmark-option paired=true`. See [Investigating WHERE clause simplification](where-simplification.md) for a two-query example and how to read the plans.
 
 See [Optimizer Tests Documentation](../advanced/optimizer-tests.md) for detailed information.
 
@@ -532,16 +534,12 @@ The Read Primitives benchmark provides **full DataFrame support** for both expre
 
 ### Platform Support Matrix
 
-| Platform | Family | Status | Implementation Count |
-|----------|--------|--------|---------------------|
-| **Polars** | Expression | Full support | 149 queries |
-| **PySpark** | Expression | Full support | 149 queries |
-| **DataFusion** | Expression | Full support | 149 queries |
-| **Pandas** | Pandas | Full support | 149 queries |
-| **Dask** | Pandas | Full support | 149 queries |
-| **cuDF** | Pandas | Full support | 149 queries |
+The DataFrame catalog has 208 queries, including all 56 WHERE queries. It omits three correlated subqueries and two approximate aggregates (`approx_quantiles_array` and `approx_top_k_lineitem`) from the 213 SQL queries. An adapter can skip additional queries, so use the run's query IDs to check coverage.
 
-**Note**: Only 3 queries are skipped for DataFrame platforms (correlated subqueries that have no DataFrame equivalent): [`optimizer_exists_to_semijoin`](queries/read_primitives/optimizer-exists-to-semijoin.md), [`optimizer_in_to_exists`](queries/read_primitives/optimizer-in-to-exists.md), [`optimizer_scalar_subquery_flattening`](queries/read_primitives/optimizer-scalar-subquery-flattening.md).
+| Family | Example platforms |
+|---|---|
+| Expression | Polars, PySpark, DataFusion |
+| Pandas | pandas, Dask, cuDF |
 
 ### DataFrame Execution
 
@@ -618,7 +616,7 @@ The filter uses Pandas-style boolean indexing.
 
 ### DataFrame Query Categories
 
-All 26 SQL query categories have DataFrame implementations:
+Examples of DataFrame coverage by category:
 
 | Category | Expression Family | Pandas Family | Notes |
 |----------|------------------|---------------|-------|
