@@ -12,25 +12,23 @@ meta_description: "BenchBox 0.6.0 moves data and query generation to benchbox-da
 
 # Moving BenchBox Data and Query Generation to Rust
 
-> BenchBox 0.6.0 replaces its bundled C tools, DIGen and Python generators with one Rust library, benchbox-datagen. Here is why BenchBox moved, what the library covers, and what remains to retire.
+> Replacing bundled C binaries, Java's DIGen, and slow Python scripts with one Rust library verified byte for byte against the tools it retires.
 
-**TL;DR**: Every old generator had failed us in its own way: a macOS `dbgen` build that changed TPC-H answers, a Windows `dsdgen` that always wrote scale factor 1, a Java dependency for TPC-DI, and Python generators that needed up to 2 minutes or 3 GiB at scale factor 1. benchbox-datagen is one library with Python wheels for 8 platforms that generates the data and the queries, and it is checked byte for byte against the tools it replaces. BenchBox 0.6.0 uses it by default, removes DIGen and the legacy Vector Search generator, and keys compatibility on per-benchmark output contracts. Retiring the remaining C tools and Python generators is still ahead.
+**TL;DR**: Each legacy generator failed differently: a macOS `dbgen` build altered TPC-H answers, Windows `dsdgen` ignored scale factors, DIGen required Java 8, and Python generators used up to 2 minutes or 3 GiB at SF 1. `benchbox-datagen` ships prebuilt Python wheels for 8 platforms, generates both data and queries, and matches the legacy tools byte for byte. BenchBox 0.6.0 uses it by default, drops DIGen and the legacy Vector Search generator, and keys compatibility on per-benchmark output contracts (`>=0.4.5,<0.5`).
 
 ---
 
-## Introduction
+Until BenchBox 0.6.0, generating benchmark data and queries meant maintaining three toolchains: the TPC's C programs (`dbgen` and `qgen` for TPC-H, `dsdgen` and `dsqgen` for TPC-DS), Java's DIGen for TPC-DI, and hand-written Python generators for everything else.
 
-BenchBox generates the data and the queries for each benchmark it runs. Until this year that meant three kinds of generator: the TPC's C programs (`dbgen` and `qgen` for TPC-H, `dsdgen` and `dsqgen` for TPC-DS), DIGen, a Java program, for TPC-DI, and Python code we wrote for everything else.
+Over three weeks in November and December 2026 we built `benchbox-datagen`, a Rust library designed to replace all three[^repo]. The first pull request merged on 2026-11-26, version 0.1.0 reached PyPI on 2026-11-30, version 0.4.4 shipped on 2026-12-16, and version 0.4.5 followed on 2026-12-18 with per-benchmark output contracts.
 
-Over three weeks in November and December 2026 we built a Rust library, benchbox-datagen, to replace all of them[^repo]. The first pull request merged on 2026-11-26, and version 0.1.0 reached PyPI on 2026-11-30. Version 0.4.4 shipped on 2026-12-16 and 0.4.5 followed on 2026-12-18 with per-benchmark output contracts. This post covers why BenchBox moved, what the library does, what users get in 0.6.0, and the dependency mistake that cost a red build along the way.
-
-Two terms first. The scale factor (SF) is how a benchmark sizes its data; for TPC-H, SF 1 is about 1 GB. A golden digest is a SHA-256 hash of a generated file that we committed ahead of time, so that any later change in the bytes shows up as a failing test.
+Two terms up front: a **scale factor (SF)** sets dataset size (for TPC-H, SF 1 is roughly 1 GB), and a **golden digest** is a committed SHA-256 hash of a generated file that fails CI whenever output bytes change.
 
 ## Why BenchBox replaced the old generators
 
 ### Compiled tools that changed the answers
 
-BenchBox shipped precompiled `dbgen` and `dsdgen` for each operating system. Building and checking C binaries on every platform proved fragile. A compiler's `-O2` optimization exposed undefined behavior in the macOS `dbgen`, and that invalidated published TPC-H results[^adr]. The CHANGELOG entry for 0.4.2 describes the effect: the macOS build wrote non-canonical supplier and customer addresses, so TPC-H Q2, Q10, Q15 and Q20 returned different values. On Windows, `dsdgen` ran at scale factor 1 whatever the requested scale until its options were passed correctly[^changelog]. BenchBox regenerates every cache that either binary wrote.
+BenchBox shipped precompiled `dbgen` and `dsdgen` binaries for every operating system, and they broke differently on each one. Under `-O2`, compiler optimization exposed undefined behavior in the macOS `dbgen` build and invalidated published TPC-H results[^adr]. As the 0.4.2 changelog records, that build wrote non-canonical supplier and customer addresses, changing answers for TPC-H Q2, Q10, Q15, and Q20. On Windows, `dsdgen` generated SF 1 regardless of the requested scale until its options were passed through[^changelog]. BenchBox now regenerates any cache either binary wrote.
 
 The platforms also disagreed in smaller ways. Until 0.3.1 the Linux and Windows `dbgen` wrote a stray trailing delimiter that the macOS one did not, so `.tbl` files had a different column count by platform. TPC-DS below scale factor 1 needed patched `dsdgen` binaries that BenchBox had to build and bundle itself.
 
@@ -40,7 +38,7 @@ DIGen, the TPC-DI data generator, needs a Java runtime and a TPC download. Runni
 
 ### Python generators that hit a wall
 
-Our own generators were slow and large. Our baseline run on a 10-CPU Mac with 16 GiB (one run each, one process) measured generation at SF 1:
+Our Python generators hit wall-time and memory ceilings. A single-process SF 1 baseline on a 10-CPU Mac with 16 GiB measured:
 
 | Benchmark | Legacy generation, SF 1 | Legacy peak memory |
 |---|---:|---:|
@@ -49,15 +47,15 @@ Our own generators were slow and large. Our baseline run on a 10-CPU Mac with 16
 | `joinorder_synthetic` | 17.5 s | 3,133 MiB |
 | `amplab` | 15.8 s | 1,423 MiB |
 
-The delimited-to-Parquet converter, run on the output, failed outright for four of the eleven benchmarks (`tsbs_devops`, `vector_search`, `coffeeshop` and `joinorder_synthetic`)[^adr].
+Converting the delimited output to Parquet failed outright for four of eleven benchmarks (`tsbs_devops`, `vector_search`, `coffeeshop`, and `joinorder_synthetic`)[^adr].
 
 ### Query generation had the same problem
 
-Data was half of it. The TPC's `qgen` and `dsqgen` are C programs too. If any C tool stays, the compile pipeline, the platform matrix and the bundled binaries stay with it. We decided that the pipeline retires only if every TPC binary goes, so query generation moved into the library as well.
+Data was only half the pipeline. The TPC's `qgen` and `dsqgen` are C programs too. Leaving even one C binary behind would keep the whole compile pipeline and platform matrix alive, so query generation moved into the Rust library as well.
 
 ### The probe that made it credible
 
-Before building anything we tested the open-source Rust crates from `tpcgen-rs`. At SF 0.01, 0.1 and 1, all 8 TPC-H tables matched `dbgen` byte for byte, and at SF 1 all 24 TPC-DS tables matched `dsdgen`. On the same Mac, SF 1 took 12.9 s with `dbgen` and 55.7 s with `dsdgen`, one process each. The Rust crates took 3.4 s and 5.1 s on one thread, and 1.3 s and 0.9 s on all 10[^adr]. That is a measurement of the upstream command-line tool, not of our library, but our library builds on the same crates.
+Before writing the library, we tested the open-source `tpcgen-rs` crates. At SF 0.01, 0.1, and 1, all 8 TPC-H tables matched `dbgen` byte for byte; at SF 1, all 24 TPC-DS tables matched `dsdgen`. On the same Mac, single-process SF 1 took 12.9 s with `dbgen` and 55.7 s with `dsdgen`. The Rust crates took 3.4 s and 5.1 s on one thread, and 1.3 s and 0.9 s across all 10[^adr]. Those times measure the upstream CLI, not our Python wrapper, though `benchbox-datagen` wraps the same crates.
 
 ## What benchbox-datagen covers
 
@@ -125,11 +123,11 @@ The runners differ between scales, so compare within a row[^dg64]. The first nat
 
 ## From exact pins to output contracts
 
-The first dependency decision was the wrong shape. We pinned the library to an exact version, because exact pins are the cautious way to adopt a new generator. Moving to 0.4.4 for the Vector Search change broke the main development branch CI. In one run, 28 tests failed, all for TPC-DS OBT, with the message that the reference no longer matched the query generation. The row counts and the data checksums were identical. Only the version stamps, a query-generation hash and one data identity hash had changed[^pr5109].
+Our first dependency choice backfired. We pinned `benchbox-datagen` to an exact version, assuming a strict pin was the safest way to adopt a new generator. Bumping to 0.4.4 for the Vector Search sizing change broke CI: 28 TPC-DS OBT tests failed because the stored references no longer matched query generation. Row counts and data checksums were identical; only the version stamps, a query-generation hash, and one data identity hash had changed[^pr5109].
 
-Regenerating the SF 1 reference was the slow part: it takes longer than the 6-hour limit of a hosted job, so the fix, regenerated references, was produced locally. A review of the exact pin found the general problem. Every bump touched about 11 files that name the version, plus the stamped references, even when the output was identical. The version says that something changed, not what.
+Regenerating the SF 1 reference was the bottleneck. Because it exceeds the 6-hour limit of a hosted runner, we had to regenerate the references locally. Auditing the pin exposed the deeper flaw: every version bump touched about 11 files plus stamped references, even when output bytes stayed identical. A package version tells you something changed, not what.
 
-The replacement is output contracts: the library exports, for each benchmark, a table from golden case to digest, and promises that a patch release never changes or removes a case. BenchBox 0.6.0 pins a range, `>=0.4.5,<0.5`, keeps an append-only contract registry of the cases it relies on, and freezes the 0.1.0-0.4.4 verdict tables so older bundles validate unchanged[^pr5111][^pr5133].
+Output contracts fix that. Starting with 0.4.5, the library exports a table of golden cases and digests for each benchmark and promises that patch releases never alter or drop an existing case. BenchBox 0.6.0 pins the range `>=0.4.5,<0.5`, validates against an append-only contract registry, and freezes the 0.1.0-0.4.4 verdict tables so older bundles validate unchanged[^pr5111][^pr5133].
 
 ## What is still to come
 
@@ -181,7 +179,3 @@ If you maintain a benchmark and have already moved off a bundled generator, we w
 [^pr5111]: [BenchBox pull request 5111](https://github.com/BenchBox-dev/BenchBox/pull/5111) - Key benchbox-datagen compatibility on output contracts
 [^pr5123]: [BenchBox pull request 5123](https://github.com/BenchBox-dev/BenchBox/pull/5123) - Remove the legacy DIGen generator from TPC-DI
 [^pr5133]: [BenchBox pull request 5133](https://github.com/BenchBox-dev/BenchBox/pull/5133) - Key benchbox-datagen compatibility on output contracts (`benchbox-datagen>=0.4.5,<0.5`)
-
----
-
-*Questions or feedback? [Open an issue](https://github.com/BenchBox-dev/BenchBox/issues) or join the discussion.*
