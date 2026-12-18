@@ -75,7 +75,7 @@ Location is the one maintained copy: published posts link their `blog/` canonica
 | 5 | BenchBox in action: tuned vs untuned benchmarking | Idea, no file yet | How much does platform-specific tuning change results? |
 | 6 | BenchBox in action: DataFrame translation challenges | Idea, no file yet | Where do DataFrame implementations diverge from SQL semantics? |
 | 7 | BenchBox in action: when the same query needs different code | [Draft](../drafts/06-platform-specific-optimization-patterns.md) ([outline](06-platform-specific-optimization-patterns.md)) | A platform-specific code path holds for the versions and data it was measured on; remeasured nine months later, one pattern is fastest on all four engines |
-| 8 | Did DuckDB use the index? Vector recall and latency | [Draft](../drafts/08-duckdb-vector-recall-latency.md) ([outline](08-duckdb-vector-recall-latency.md)) | Verify the index scan and set a recall floor before comparing latency. |
+| 8 | Benchmarking vector search: recall, latency, and scale | [Draft](../drafts/08-duckdb-vector-recall-latency.md) ([outline](08-duckdb-vector-recall-latency.md)) | What a synthetic vector search benchmark measures, defining HNSW and recall@10 up front, verifying index scans, and testing filters, widths, and upgrades. |
 | 9 | Did the database drop the weaker WHERE filter? | [Draft](../drafts/09-where-filter-simplification.md) ([outline](09-where-filter-simplification.md)) | Matching counts, remaining predicates, and avoided scans are three distinct observations in paired `WHERE` simplification runs. |
 
 
