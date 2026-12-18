@@ -10,6 +10,8 @@ tags: [advanced, guide, performance]
 
 The BenchBox Read Primitives benchmark now includes 13 systematic "optimizer sniff test" queries designed to evaluate how well database query optimizers handle common optimization patterns. These queries are based on the TPC-H schema and test specific optimizer capabilities without requiring database-specific code.
 
+For the separate set of 56 queries that compare complex and simple filters, see [Investigating WHERE clause simplification](../benchmarks/where-simplification.md).
+
 ## Test Queries
 
 The BenchBox Read Primitives benchmark includes 13 optimizer test queries that thoroughly evaluate database query optimizer capabilities:
