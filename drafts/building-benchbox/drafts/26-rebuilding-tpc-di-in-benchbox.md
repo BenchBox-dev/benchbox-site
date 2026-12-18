@@ -3,7 +3,8 @@ blogpost: true
 date: [TODO: set on publication]
 author: Joe Harris
 series: building-benchbox
-post_number: 24
+post_number: 26
+requires_release: 0.6.0
 type: technical-challenge
 tags: benchbox, benchmarking, tpc-di, datagen, methodology, sqlglot, validation, ci
 meta_description: "BenchBox withdrew its 33 TPC-DI results and rebuilt the benchmark on the official kit, native data generation, one translator path and CI guardrails."

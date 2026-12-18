@@ -1,6 +1,6 @@
 # Outline: Rebuilding TPC-DI in BenchBox
 
-- Series: building-benchbox, post 24. Type: technical-challenge. Length: 1,800-2,300 words.
+- Series: building-benchbox, post 26. Type: technical-challenge. Length: 1,800-2,300 words.
 - Audience: BenchBox users who run or compare TPC-DI, and readers who build benchmark tooling.
 - Thesis: BenchBox's first TPC-DI was not TPC-DI, so we withdrew it and rebuilt the benchmark on the official kit. The rebuild then needed three more things to last: native data generation, one translator path with named rewrites, and guardrails (digest history, cross-engine CI, no silent fallbacks).
 - Sources: PRs verified with `gh pr view` on 2026-12-17 and the internal docs on origin/develop (tpcdi-platform-qualification.md, tpcdi-duckdb-comparison.md). The brief lists them; the section notes below give the PR per point.

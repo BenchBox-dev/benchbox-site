@@ -76,6 +76,7 @@ Location is the one maintained copy: published posts link their `blog/` canonica
 | 6 | BenchBox in action: DataFrame translation challenges | Idea, no file yet | Where do DataFrame implementations diverge from SQL semantics? |
 | 7 | BenchBox in action: when the same query needs different code | [Draft](../drafts/06-platform-specific-optimization-patterns.md) ([outline](06-platform-specific-optimization-patterns.md)) | A platform-specific code path holds for the versions and data it was measured on; remeasured nine months later, one pattern is fastest on all four engines |
 | 8 | Did DuckDB use the index? Checking vector search recall and latency | [Draft](../drafts/08-duckdb-vector-recall-latency.md) ([outline](08-duckdb-vector-recall-latency.md)) | Verify the index scan and set a recall floor before comparing latency. |
+| 9 | BenchBox in action: did the database drop the weaker filter? | [Draft](../drafts/09-where-filter-simplification.md) ([outline](09-where-filter-simplification.md)) | Matching counts, remaining predicates, and avoided scans are three distinct observations in paired `WHERE` simplification runs. |
 
 
 ## Key themes
@@ -167,5 +168,5 @@ This series serves multiple purposes:
 ---
 
 *Series created: 2026-01-18*
-*Last updated: 2026-10-19 (locations replace the status matrix; queue lives in `drafts/PUBLICATION_SCHEDULE.md`)*
+*Last updated: 2026-12-18 (post 9 added for WHERE filter simplification)*
 *Revised: Removed platform-vs-platform framing; aligned with Blog Style Guide v2.0*

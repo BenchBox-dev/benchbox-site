@@ -1,7 +1,7 @@
 # Post outline: BenchBox in action, did the database drop the weaker filter?
 
 **Audience:** Data engineers debugging dashboard SQL or checking an engine upgrade.
-**Format:** BenchBox in Action, post 8. A short walkthrough with one command.
+**Format:** BenchBox in Action, post 9. A short walkthrough with one command.
 **Thesis:** Matching counts, simpler filters and avoided scans are three different observations.
 
 ## Outline
