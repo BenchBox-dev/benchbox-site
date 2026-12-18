@@ -4,13 +4,13 @@ post_number: 24
 requires_release: 0.6.0
 type: release-notes
 tags: [benchbox, release, datagen, tpc-di, query-plans, semi-structured, vector-search, read-primitives]
-status: PLACEHOLDER
+status: DRAFTED
 updated: 2026-12-18
 ---
 
 # Outline: BenchBox v0.6.0 release overview
 
-> Placeholder outline reserving `building-benchbox` post 24 for the v0.6.0 release overview, ahead of the companion v0.6.0 posts.
+> Outline for `building-benchbox` post 24 ([draft](../drafts/24-v0-6-0-release-overview.md)), ahead of the companion v0.6.0 posts.
 
 ## Purpose
 
@@ -25,6 +25,7 @@ Release announcement for BenchBox v0.6.0 in the same shape as the v0.4.0 and v0.
 5. **Post 28:** [A Parquet VARIANT benchmark, built on Ramona C. Truta's study](../drafts/28-parquet-variant-benchmark.md)
 6. **BenchBox in Action, post 8:** [Did DuckDB use the index? Checking vector search recall and latency](../../benchbox-in-action/drafts/08-duckdb-vector-recall-latency.md)
 7. **BenchBox in Action, post 9:** [BenchBox in action: did the database drop the weaker filter?](../../benchbox-in-action/drafts/09-where-filter-simplification.md)
+8. **BenchBox in Action, post 10:** [Validating data platforms in CI/CD with BenchBox](../../benchbox-in-action/drafts/10-ci-cd-data-platform-validation.md)
 
 ## Headline topics to cover once 0.6.0 freezes
 
