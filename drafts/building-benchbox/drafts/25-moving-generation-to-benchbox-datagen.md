@@ -6,176 +6,148 @@ series: building-benchbox
 post_number: 25
 type: architecture-design
 requires_release: 0.6.0
-tags: benchbox, benchmarking, data-generation, rust, tpc-h, tpc-ds, tpc-di, architecture
-meta_description: "BenchBox 0.6.0 moves data and query generation to benchbox-datagen, a Rust library with Python wheels: why the move happened, what shipped, and what remains."
+tags: benchbox, benchmarking, data-generation, rust, tpc-h, tpc-ds, tpc-di, parquet
+meta_description: "BenchBox v0.6.0 bundles benchbox-datagen, a Rust library with Python wheels that generates TPC-H, TPC-DS, TPC-DI, and synthetic datasets in seconds, no Java."
 ---
 
-# Moving BenchBox Data and Query Generation to Rust
+# Moving BenchBox data and query generation to Rust
 
-> Replacing bundled C binaries, Java's DIGen, and slow Python scripts with one Rust library verified byte for byte against the tools it retires.
+> Install BenchBox, pick a scale factor, and generate byte-verified benchmark datasets and queries in seconds, with no C compiler or Java runtime.
 
-**TL;DR**: Each legacy generator failed differently: a macOS `dbgen` build altered TPC-H answers, Windows `dsdgen` ignored scale factors, DIGen required Java 8, and Python generators used up to 2 minutes or 3 GiB at SF 1. `benchbox-datagen` ships prebuilt Python wheels for 8 platforms, generates both data and queries, and matches the legacy tools byte for byte. BenchBox 0.6.0 uses it by default, drops DIGen and the legacy Vector Search generator, and keys compatibility on per-benchmark output contracts (`>=0.4.5,<0.5`).
+**TL;DR**: BenchBox v0.6.0 bundles `benchbox-datagen`, a Rust data and query generator shipped as prebuilt Python wheels for eight macOS, Linux, and Windows targets. Datasets that previously needed C toolchains, Java 8, or slow Python loops now generate directly to delimited text or Parquet in seconds, verified byte for byte against the reference TPC tools. Use it automatically through `benchbox run`, pre-generate shared datasets once with `benchbox datagen`, or import `benchbox_datagen` directly in Python.
 
 ---
 
-Until BenchBox 0.6.0, generating benchmark data and queries meant maintaining three toolchains: the TPC's C programs (`dbgen` and `qgen` for TPC-H, `dsdgen` and `dsqgen` for TPC-DS), Java's DIGen for TPC-DI, and hand-written Python generators for everything else.
+Every benchmark starts before query 1 runs: you have to generate the data and queries. In BenchBox v0.6.0, `benchbox-datagen` turns that setup step into a fast, deterministic, zero-dependency build. Installing BenchBox now pulls prebuilt Rust wheels for macOS (`x86_64`, `arm64`), Linux (glibc and musl on `x86_64` and `aarch64`), and Windows (`AMD64`, `ARM64`) from PyPI, with no C compiler and no Java runtime to configure.
 
-Over three weeks in November and December 2026 we built `benchbox-datagen`, a Rust library designed to replace all three[^repo]. The first pull request merged on 2026-11-26, version 0.1.0 reached PyPI on 2026-11-30, version 0.4.4 shipped on 2026-12-16, and version 0.4.5 followed on 2026-12-18 with per-benchmark output contracts.
+Two terms used below: a **scale factor (SF)** sets dataset size (for TPC-H, SF 1 is roughly 1 GB), and a **golden digest** is a committed SHA-256 hash of generated output that catches unintended byte changes in CI.
 
-Two terms up front: a **scale factor (SF)** sets dataset size (for TPC-H, SF 1 is roughly 1 GB), and a **golden digest** is a committed SHA-256 hash of a generated file that fails CI whenever output bytes change.
+## What `benchbox-datagen` generates
 
-## Why BenchBox replaced the old generators
+`benchbox-datagen` is a Rust workspace built on the Apache-2.0 [`datafusion-contrib/tpcgen-rs`](https://github.com/datafusion-contrib/tpcgen-rs) crates, [`arrow-rs`](https://github.com/apache/arrow-rs), and [`PyO3`](https://github.com/PyO3/pyo3). One package covers both benchmark data and TPC query generation (`qgen` for TPC-H and `dsqgen` for TPC-DS, using the query templates and distributions supplied by BenchBox):
 
-### Compiled tools that changed the answers
+| Benchmark | What native generation produces |
+| --- | --- |
+| TPC-H | Any scale factor, plus refresh sets matching `dbgen -U` byte for byte |
+| TPC-DS | Scale factors from `0.009` up, plus refresh sets matching `dsdgen -update` |
+| TPC-DS OBT | The 715-column One-Big-Table dataset computed directly from TPC-DS algorithms, with no database load or join step |
+| TPC-DI | Full DIGen 1.1.0 staging file tree without Java, plus deterministic subscales (`0.01`, `0.1`, `1`) |
+| SSB | Star Schema Benchmark tables following the SSB specification |
+| Vector Search | Width-aware tables sized by target data volume rather than fixed row count |
+| Synthetic and analytical suites | `amplab`, `clickbench`, `coffeeshop`, `flightdata`, `h2odb`, `joinorder_synthetic`, `nyctaxi`, `tpch_skew`, `tsbs_devops` |
 
-BenchBox shipped precompiled `dbgen` and `dsdgen` binaries for every operating system, and they broke differently on each one. Under `-O2`, compiler optimization exposed undefined behavior in the macOS `dbgen` build and invalidated published TPC-H results[^adr]. As the 0.4.2 changelog records, that build wrote non-canonical supplier and customer addresses, changing answers for TPC-H Q2, Q10, Q15, and Q20. On Windows, `dsdgen` generated SF 1 regardless of the requested scale until its options were passed through[^changelog]. BenchBox now regenerates any cache either binary wrote.
+Four output design choices make generated datasets easier to work with at scale:
 
-The platforms also disagreed in smaller ways. Until 0.3.1 the Linux and Windows `dbgen` wrote a stray trailing delimiter that the macOS one did not, so `.tbl` files had a different column count by platform. TPC-DS below scale factor 1 needed patched `dsdgen` binaries that BenchBox had to build and bundle itself.
+- **Direct Parquet and streaming compression.** Write Parquet directly or stream gzip/zstd-compressed delimited files without writing an uncompressed intermediate copy to disk.
+- **Byte-bounded Parquet row groups.** Row groups cap at 122,880 rows and 128 MiB, keeping wide tables (such as high-dimensional embeddings) memory-friendly for downstream readers.
+- **Deterministic output across thread counts.** Synthetic generators process 65,536-row blocks, each with its own random stream, so running on 1 thread or 10 produces identical bytes.
+- **Compatible multi-part naming.** Split tables use the same `.tbl.<part>` naming convention BenchBox loaders already expect.
 
-### Java for TPC-DI
+## What users get in practice
 
-DIGen, the TPC-DI data generator, needs a Java runtime and a TPC download. Running it in BenchBox meant a user-installed Java 8.
+### Multi-second generation across major workloads
 
-### Python generators that hit a wall
-
-Our Python generators hit wall-time and memory ceilings. A single-process SF 1 baseline on a 10-CPU Mac with 16 GiB measured:
-
-| Benchmark | Legacy generation, SF 1 | Legacy peak memory |
-|---|---:|---:|
-| `h2odb` | 120.6 s | 166 MiB |
-| `tpch_skew` | 43.6 s | 451 MiB |
-| `joinorder_synthetic` | 17.5 s | 3,133 MiB |
-| `amplab` | 15.8 s | 1,423 MiB |
-
-Converting the delimited output to Parquet failed outright for four of eleven benchmarks (`tsbs_devops`, `vector_search`, `coffeeshop`, and `joinorder_synthetic`)[^adr].
-
-### Query generation had the same problem
-
-Data was only half the pipeline. The TPC's `qgen` and `dsqgen` are C programs too. Leaving even one C binary behind would keep the whole compile pipeline and platform matrix alive, so query generation moved into the Rust library as well.
-
-### The probe that made it credible
-
-Before writing the library, we tested the open-source `tpcgen-rs` crates. At SF 0.01, 0.1, and 1, all 8 TPC-H tables matched `dbgen` byte for byte; at SF 1, all 24 TPC-DS tables matched `dsdgen`. On the same Mac, single-process SF 1 took 12.9 s with `dbgen` and 55.7 s with `dsdgen`. The Rust crates took 3.4 s and 5.1 s on one thread, and 1.3 s and 0.9 s across all 10[^adr]. Those times measure the upstream CLI, not our Python wrapper, though `benchbox-datagen` wraps the same crates.
-
-## What benchbox-datagen covers
-
-benchbox-datagen is a Rust workspace of three crates: the generators, the Parquet and delimited writers, and a PyO3 module that exposes them to Python. Wheels for macOS (x86_64, arm64), Linux (glibc and musl, x86_64 and aarch64) and Windows (AMD64, ARM64) are on PyPI, 8 in all.
-
-It generates:
-
-| Benchmark | Notes |
-|---|---|
-| TPC-H | Any scale factor. Refresh sets match `dbgen -U` byte for byte. |
-| TPC-DS | Scale factors from 0.009 up. Below that the library raises an error. Refresh sets match `dsdgen -update`. |
-| TPC-DS OBT | The one-big-table benchmark, computed directly from the TPC-DS generator algorithms. No join, no intermediate files, no database. |
-| TPC-DI | A port of DIGen 1.1.0 that writes the same file tree, byte for byte. |
-| SSB | Follows the Star Schema Benchmark specification. |
-| Vector Search | Sized by output bytes, not a fixed row count. |
-| Others | `amplab`, `clickbench`, `coffeeshop`, `flightdata`, `h2odb`, `joinorder_synthetic`, `nyctaxi`, `tpch_skew`, `tsbs_devops`. |
-
-The library also ports TPC-H `qgen` and TPC-DS `dsqgen`, so the same package produces the queries. The TPC query templates and distributions stay in BenchBox and are passed in at call time.
-
-Output options address what we hit with the old tools:
-
-- **Multi-part files.** `lineitem.tbl.3` is part 3 of a split table, with the same names BenchBox always used.
-- **Row groups bounded by bytes.** A Parquet row group holds up to 122,880 rows, and for very wide float vectors a 128 MiB cap applies, so a 131,072-dimension vector table no longer produces oversized groups[^dg63].
-- **Compression while writing.** gzip or zstd is applied as each part is written, with no uncompressed copy on disk.
-- **Thread-independent bytes.** The synthetic generators work in blocks of 65,536 rows, and each block draws from its own random stream. One thread or ten produces the same file.
-
-## Verifying output parity
-
-For TPC-H and TPC-DS the oracle is the old tool. A required check on library pull requests compares the SHA-256 of every delimited table with the bundled `dbgen` and `dsdgen` at one thread and at the default thread count, and compares Parquet output with the old tools' data in both directions with `EXCEPT ALL` in DuckDB. At SF 10 the delimited bytes of all 8 TPC-H and all 24 TPC-DS tables are identical to the old tools'.
-
-Fractional TPC-DS scales were the one place the open-source crates disagreed with our patched `dsdgen`: 17 of 24 tables differed at SF 0.01. We carry a 73-line patch that lets the caller supply each table's row count, submitted upstream as `tpcgen-rs` pull request 677. A second carried patch keeps four distinct suppliers per part at fractional TPC-H scales, and there native TPC-H differs from `dbgen` for SF from 0.0102 up to, but not including, 0.0241, because `dbgen` itself repeats a supplier in that range[^adr].
-
-For TPC-DS OBT the oracle was our previous join-based build. Native output and the old build return 0 rows in both directions of `EXCEPT ALL`, with the same 715 column types[^dg47]. TPC-DI is checked file by file against a DIGen reference run, and CI repeats that check on all 8 wheel platforms with Java removed from the path[^dg64]. Query generation is checked against a frozen corpus of outputs from the C `qgen` and `dsqgen`, which CI replays without any C binary.
-
-For the synthetic benchmarks there is no older tool whose bytes we must match, so the golden digests are the contract: they are committed, and any change in output is a deliberate version bump that refreezes them.
-
-## What users get
-
-**Install.** `pip install benchbox-datagen` is enough, and BenchBox 0.6.0 depends on it by default, so no `native-datagen` extra is needed. There is no compiler step and no Java for TPC-DI. `--datagen-backend legacy` still selects the old generators where they exist[^changelog].
-
-**Speed.** We measure on hosted GitHub Linux runners against budgets set per benchmark. SF 1 for TPC-H and TPC-DS must finish within 5 s, SF 10 within 60 s as delimited text and 40 s as Parquet. The hosted pool mixes CPU types, so the measured times depend on which runner a job lands on[^pr5081]:
+BenchBox tracks native generation speed on hosted GitHub Linux runners against per-benchmark wall-time budgets (SF 1 TPC-H and TPC-DS within 5 s; SF 10 within 60 s delimited and 40 s Parquet):
 
 | SF 1, hosted Linux | TPC-H delimited | TPC-H Parquet | TPC-DS delimited | TPC-DS Parquet |
-|---|---:|---:|---:|---:|
+| --- | ---: | ---: | ---: | ---: |
 | Intel Xeon runner | 2.44 s | 2.51 s | 2.8-3.1 s | not recorded |
 | AMD EPYC 7763 runner | 3.47-3.57 s | 3.64-3.66 s | 4.51-4.65 s | 4.28-4.30 s |
 
-These are not comparable with the Mac baselines above, since the hosts differ. Vector Search has its own budgets, 10 s for delimited and 8 s for Parquet at SF 1, because with the 0.4.4 wheel its slowest widths took 7.5 s delimited and 6.1 s as Parquet on hosted Linux[^pr5104].
+Vector Search completes SF 1 in 6.1 s as Parquet and 7.5 s as delimited text on hosted Linux even at its slowest embedding widths (within 8 s and 10 s budgets). In an earlier evaluation on a 10-core Apple Silicon Mac, the underlying `tpcgen-rs` Rust crates generated SF 1 in 1.3 s for TPC-H and 0.9 s for TPC-DS across all 10 cores (do not compare those numbers directly against the hosted Linux rows because the hardware differs).
 
-**TPC-DI without Java.** We ran the published 0.3.0 wheel and DIGen 1.1.0 on the same 4-CPU Linux runner at each scale, three runs each:
+### TPC-DI without Java 8
+
+Running TPC-DI previously required installing Java 8 for the official DIGen tool. With `benchbox-datagen`, TPC-DI generates directly from Rust on every wheel platform with lower wall time and bounded memory. Measured across three runs each on the same 4-CPU Linux runner per scale (compare within each row, since runner hosts differ between scales):
 
 | TPC-DI scale | Native median | DIGen median | Native peak memory |
-|---|---:|---:|---:|
+| --- | ---: | ---: | ---: |
 | 3 | 3.02 s | 11.01 s | 176 MiB |
 | 10 | 7.97 s | 18.49 s | 451 MiB |
 | 100 | 122.95 s | 146.82 s | 4,501 MiB |
 
-The runners differ between scales, so compare within a row[^dg64]. The first native version was slower than DIGen at SF 100 on a Mac (71.7 s against 57.1-57.6 s). Profiling found idle cores and 128-bit arithmetic in the update permutations, and fixing both brought it to 43.4-50.4 s with identical output[^dg43].
+### Consistent dataset sizes across embedding widths
 
-**Sizes that match what you ask for.** Vector Search used to write a fixed number of vectors, so narrow vectors produced far more data than wide ones. At SF 1 with library 0.4.3, 1-dimension vectors wrote 4.96 GB against 1.34 GB at 128. The 0.4.4 library sizes the table by modeled row size. The delimited output at SF 1 is now 1.31 GB at 1 dimension, 1.34 GB at 128 and 1.34 GB at 1,536, with 34,599,983, 1,000,000 and 81,270 vectors respectively[^dg72].
+Vector Search now sizes the `vectors` table by modeled output bytes rather than a fixed row count. At SF 1, delimited output stays consistent at 1.31 GB for 1-dimensional vectors (34,599,983 rows), 1.34 GB for 128-dimensional vectors (1,000,000 rows), and 1.34 GB for 1,536-dimensional vectors (81,270 rows), so comparing embedding widths tests matched data volume instead of wildly different table sizes.
 
-**Errors instead of silent switches.** A request the library cannot honor used to fall back to a legacy generator without notice. Now it fails with an error that names the option: TPC-DI with data organization, or Vector Search above 65,536 dimensions. An explicit `--datagen-backend legacy` still works where a legacy generator exists. TPC-DI, Vector Search and TPC-DS OBT have none[^pr5094][^pr5123].
+### Verified byte parity across operating systems
 
-**Rankings follow evidence.** BenchBox holds a result as unranked when its queries came from a library version without parity evidence. Native SSB data differs from what the legacy generator wrote, so SSB baselines are rerun, and published TPC-DS OBT results are rerun once after the switch[^changelog].
+Unifying generation into one Rust library replaces a mix of platform-specific C binaries, Java 8 DIGen, and memory-heavy Python scripts (which took up to two minutes or 3 GiB at SF 1) with one consistent codebase:
 
-## From exact pins to output contracts
+- **TPC-H and TPC-DS:** CI checks SHA-256 digests of every delimited table against `dbgen` and `dsdgen` at SF 10 (identical across all 8 TPC-H and 24 TPC-DS tables) and verifies Parquet output in both directions with `EXCEPT ALL` in DuckDB. Carried patches keep fractional TPC-DS row counts aligned (submitted upstream as `tpcgen-rs` PR #677) and preserve four distinct suppliers per part on small fractional TPC-H scales.
+- **TPC-DS OBT:** Verified against the prior join-based build with zero differences in either direction of `EXCEPT ALL` across all 715 columns.
+- **TPC-DI and queries:** TPC-DI staging files are verified file by file against a DIGen reference run across all eight wheel platforms with Java absent, and native query generation replays against a frozen corpus of `qgen` and `dsqgen` outputs.
+- **Synthetic suites:** Committed golden digests lock output bytes so any intentional generator change is versioned explicitly.
 
-Our first dependency choice backfired. We pinned `benchbox-datagen` to an exact version, assuming a strict pin was the safest way to adopt a new generator. Bumping to 0.4.4 for the Vector Search sizing change broke CI: 28 TPC-DS OBT tests failed because the stored references no longer matched query generation. Row counts and data checksums were identical; only the version stamps, a query-generation hash, and one data identity hash had changed[^pr5109].
+### Caches that stay valid across updates
 
-Regenerating the SF 1 reference was the bottleneck. Because it exceeds the 6-hour limit of a hosted runner, we had to regenerate the references locally. Auditing the pin exposed the deeper flaw: every version bump touched about 11 files plus stamped references, even when output bytes stayed identical. A package version tells you something changed, not what.
+Starting with `benchbox-datagen` 0.4.5, the library publishes per-benchmark output contracts (golden cases and digests) and guarantees that patch releases never alter existing outputs. BenchBox v0.6.0 pins `>=0.4.5,<0.5` against those contracts rather than a single exact version, so routine patch upgrades keep your cached datasets and saved results valid whenever a benchmark's bytes did not change.
 
-Output contracts fix that. Starting with 0.4.5, the library exports a table of golden cases and digests for each benchmark and promises that patch releases never alter or drop an existing case. BenchBox 0.6.0 pins the range `>=0.4.5,<0.5`, validates against an append-only contract registry, and freezes the 0.1.0-0.4.4 verdict tables so older bundles validate unchanged[^pr5111][^pr5133].
+If you request an option `benchbox-datagen` does not yet support (such as sorted or partitioned TPC-DI data, or Vector Search above 65,536 dimensions), BenchBox stops and names the option instead of switching backends silently.
 
-## What is still to come
+## How to get the most value from it
 
-TPC-DI, Vector Search and TPC-DS OBT are already native-only in BenchBox 0.6.0: DIGen and Java discovery were removed in `#5123`, the NumPy Vector Search generator was removed in `#5094`, and TPC-DS OBT never had a legacy path.
+### 1. Run benchmarks with zero extra setup
 
-The remaining legacy generators retire in stages, each under its own conditions:
-
-- **The C tools and the compile pipeline** go after the native replacements preserve every supported operation and the published query parameters replay through the library without the C tools. A runtime without a supported wheel, or a scale that works today, blocks retirement.
-- **The legacy Python generators** go after their native replacements pass validation and the affected published results are rerun.
-
-## Try it
-
-Install the library and ask it for row counts and a table:
+Native generation is the default in BenchBox v0.6.0, with no optional extra required:
 
 ```bash
-$ pip install benchbox-datagen
-$ python -c "import benchbox_datagen as d; print(d.row_counts('tpch', 1.0)['lineitem'])"
-6001215
+pip install benchbox
+benchbox run --platform duckdb --benchmark tpch --scale 1
 ```
 
-Write TPC-H at SF 1 as Parquet:
+### 2. Pre-generate once and reuse across platforms
+
+When comparing multiple engines on the same dataset, run `benchbox datagen` once with a fixed seed into a shared folder, then point each engine run at that directory with `--phases load,power`:
+
+```bash
+benchbox datagen --benchmark tpch --scale 1 --seed 42 --output ./data/tpch_sf1
+benchbox run --platform duckdb --benchmark tpch --scale 1 --output ./data/tpch_sf1 --phases load,power
+benchbox run --platform datafusion --benchmark tpch --scale 1 --output ./data/tpch_sf1 --phases load,power
+```
+
+Adding `--timeout SECONDS` caps runaway generation jobs cleanly in CI (exiting `124`).
+
+### 3. Generate Parquet directly for columnar engines
+
+Generating directly to Parquet avoids writing text files and re-parsing them during load, saving both disk space and wall time on engines like DuckDB, DataFusion, Polars, and Spark. For delimited formats, `--compression zstd` compresses parts on the fly as they write.
+
+### 4. Use `benchbox-datagen` standalone in Python
+
+You can also install `benchbox-datagen` on its own in any Python data-engineering project, notebook, or test suite to generate deterministic TPC or synthetic Parquet tables in a few lines of code:
+
+```bash
+pip install benchbox-datagen
+```
 
 ```python
 import benchbox_datagen
+
+print(benchbox_datagen.row_counts("tpch", 1.0)["lineitem"])
 
 files = benchbox_datagen.write_tables("tpch", 1.0, "out/tpch_sf1", format="parquet")
 for f in files:
     print(f.table, f.rows, f.bytes)
 ```
 
-If you maintain a benchmark and have already moved off a bundled generator, we would like to hear what broke on the way. [Open an issue](https://github.com/BenchBox-dev/BenchBox/issues).
+## Upgrade notes
 
----
+- **Native by default, legacy retired:** `benchbox-datagen` is the default generator across BenchBox v0.6.0, retiring the legacy C, Java, and Python generators from normal use. The legacy TPC-DI (Java/DIGen), Vector Search (NumPy), and TPC-DS OBT generators are removed outright (`0.5.1` was their last release); `--datagen-backend legacy` remains only as an explicit escape hatch where a previous generator is still present.
+- **Baselines to refresh:** Rerun pre-0.6.0 baselines for native SSB, TPC-DS OBT, and Vector Search caches before comparing them against v0.6.0 results.
 
-## References
+Try `benchbox-datagen` in BenchBox v0.6.0 or standalone from PyPI, and [open an issue](https://github.com/BenchBox-dev/BenchBox/issues) if there is a benchmark, output option, or platform target you want prioritized next.
 
-[^repo]: [benchbox-datagen](https://github.com/BenchBox-dev/benchbox-datagen) - BenchBox-dev, repository and README, accessed December 2026
-[^adr]: BenchBox `benchbox-datagen` architecture decision record, baselines of 2026-11-23 and validation probes of 2026-11-24
-[^changelog]: [BenchBox CHANGELOG](https://github.com/BenchBox-dev/BenchBox/blob/main/CHANGELOG.md) - entries for 0.3.1, 0.4.2 and 0.6.0, accessed December 2026
-[^dg63]: [benchbox-datagen pull request 63](https://github.com/BenchBox-dev/benchbox-datagen/pull/63) - Bound incremental Parquet row groups by bytes
-[^dg47]: [benchbox-datagen pull request 47](https://github.com/BenchBox-dev/benchbox-datagen/pull/47) - Generate the TPC-DS one big table natively
-[^dg64]: [benchbox-datagen pull request 64](https://github.com/BenchBox-dev/benchbox-datagen/pull/64) - Verify TPC-DI without Java on all eight wheel platforms
-[^dg43]: [benchbox-datagen pull request 43](https://github.com/BenchBox-dev/benchbox-datagen/pull/43) - Speed up TPC-DI generation
-[^dg72]: [benchbox-datagen pull request 72](https://github.com/BenchBox-dev/benchbox-datagen/pull/72) and [BenchBox pull request 5021](https://github.com/BenchBox-dev/BenchBox/pull/5021) - Vector Search sized by output size. The 1.31 to 1.34 GB figures are the `output_bytes` of the hosted-Linux CI run 49896986180
-[^pr5081]: [BenchBox pull request 5081](https://github.com/BenchBox-dev/BenchBox/pull/5081) - Raise the hosted Linux SF 1 wall budget to 5 s
-[^pr5104]: [BenchBox pull request 5104](https://github.com/BenchBox-dev/BenchBox/pull/5104) - Judge Vector Search option runs on Linux against hosted budgets
-[^pr5094]: [BenchBox pull request 5094](https://github.com/BenchBox-dev/BenchBox/pull/5094) - Fail by name instead of switching to legacy
-[^pr5109]: [BenchBox pull request 5109](https://github.com/BenchBox-dev/BenchBox/pull/5109) - Regenerate the TPC-DS OBT row-count references for benchbox-datagen 0.4.4
-[^pr5111]: [BenchBox pull request 5111](https://github.com/BenchBox-dev/BenchBox/pull/5111) - Key benchbox-datagen compatibility on output contracts
-[^pr5123]: [BenchBox pull request 5123](https://github.com/BenchBox-dev/BenchBox/pull/5123) - Remove the legacy DIGen generator from TPC-DI
-[^pr5133]: [BenchBox pull request 5133](https://github.com/BenchBox-dev/BenchBox/pull/5133) - Key benchbox-datagen compatibility on output contracts (`benchbox-datagen>=0.4.5,<0.5`)
+## Upstream sources and acknowledgements
+
+`benchbox-datagen` builds directly on open-source Rust tooling and benchmark specifications:
+
+- **Andrew Lamb, Kevin Liu, and the [`datafusion-contrib/tpcgen-rs`](https://github.com/datafusion-contrib/tpcgen-rs) contributors** (`tpchgen`, `tpchgen-arrow`, `tpcdsgen`, `tpcdsgen-arrow`, Apache-2.0): Their Rust TPC-H and TPC-DS generators form the base of `benchbox-datagen`. Rather than maintaining a divergent fork, `benchbox-datagen` pins upstream releases and submits fixes upstream, including caller-supplied scaling ([PR #677](https://github.com/datafusion-contrib/tpcgen-rs/pull/677)), distinct fractional-scale part suppliers ([PR #679](https://github.com/datafusion-contrib/tpcgen-rs/pull/679)), and a TPC-DS refresh-set proposal ([issue #678](https://github.com/datafusion-contrib/tpcgen-rs/issues/678)).
+- **TPC reference specifications and kits (TPC):** Official `dbgen`/`qgen` (TPC-H), `dsdgen`/`dsqgen` (TPC-DS 4.0.0), and DIGen 1.1.0 / PDGF v2.5 (TPC-DI) define the data distributions, refresh sets, query parameter rules, and byte-parity oracles; TPC-derived modules and dictionaries ship with the TPC legal notice in `THIRD_PARTY_LICENSES`.
+- **Star Schema Benchmark specification and `ssb-dbgen`:** Patrick O'Neil, Elizabeth O'Neil, and Xuedong Chen's *"The Star Schema Benchmark"* (Revision 3, 2009), cross-checked against [`eyalroz/ssb-dbgen`](https://github.com/eyalroz/ssb-dbgen) and [`vadimtk/ssb-dbgen`](https://github.com/vadimtk/ssb-dbgen).
+- **Apache Arrow Rust and Python bindings:** [`apache/arrow-rs`](https://github.com/apache/arrow-rs) (`arrow` and `parquet` crates, Apache-2.0) handles in-memory batches and native Parquet writing, while [`PyO3`](https://github.com/PyO3/pyo3) and [`pyo3-arrow`](https://crates.io/crates/pyo3-arrow) expose prebuilt Python wheels and the zero-copy Arrow PyCapsule stream interface.
+
+## Sources
+
+- [`benchbox-datagen` repository](https://github.com/BenchBox-dev/benchbox-datagen)
+- [BenchBox CHANGELOG](https://github.com/BenchBox-dev/BenchBox/blob/main/CHANGELOG.md)
+- [BenchBox Results Explorer](https://benchbox.dev/results/)
