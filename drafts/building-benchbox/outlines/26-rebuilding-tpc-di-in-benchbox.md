@@ -31,7 +31,7 @@ The old path timed 38 BenchBox-written queries on BenchBox-generated tables. It 
 
 ## Facts to keep exact
 
-Result schema 2.14 (2.10 introduced the TPC-DI block, 2.12 the ETL platform); benchbox-datagen 0.4.4 in rc1 and 0.4.5 in final; SQLGlot 30.40.0.7 in 0.6.0; DIGen last in 0.6.0rc1; legacy Vector Search last in 0.5.1; DataFusion and ClickHouse Local "admitted"; no "supported" or "qualified"; "not audited TPC results".
+Result schema 2.14 (2.10 introduced the TPC-DI block, 2.12 the ETL platform); benchbox-datagen >=0.4.5,<0.5 (#5133); SQLGlot 30.40.0.9 in 0.6.0 (#5130; 30.40.0.7 plus ClickHouse GROUP BY ALL fix only, keeping 30.40.0.8 TPC-DI rewrites out); DIGen removed in #5123 (no published release shipped DIGen; legacy refusal names 0.5.1); legacy Vector Search last in 0.5.1; DataFusion and ClickHouse Local "admitted"; no "supported" or "qualified"; "not audited TPC results".
 
 ## Not in the post
 

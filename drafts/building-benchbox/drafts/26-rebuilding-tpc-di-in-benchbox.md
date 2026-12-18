@@ -7,7 +7,7 @@ post_number: 26
 requires_release: 0.6.0
 type: technical-challenge
 tags: benchbox, benchmarking, tpc-di, datagen, methodology, sqlglot, validation, ci
-meta_description: "BenchBox withdrew its 33 TPC-DI results and rebuilt the benchmark on the official kit, native data generation, one translator path and CI guardrails."
+meta_description: "BenchBox withdrew its 33 TPC-DI results and rebuilt the benchmark in 0.6.0 on the official workload, native data generation, one translator and CI guardrails."
 ---
 
 # Rebuilding TPC-DI in BenchBox
@@ -39,7 +39,7 @@ Removal followed in two steps:
 
 The rebuild starts from the TPC's own material:
 
-- **Tools and licences (#4467, #4471).** BenchBox ships the official TPC-DI tools archive byte-identical, with the licence files and notices.
+- **Tools and licenses (#4467, #4471).** The rebuild started by packaging the official TPC-DI tools archive byte-identical with its license files and notices (later removed once native generation replaced DIGen in #5123).
 - **Appendix SQL.** The audit, validation and visibility SQL ship unmodified. The TPC site offers no appendix download, so the copy we ship is a widely shared one, recorded with SHA-256 values and provenance.
 - **Historical load (#4538).** DuckDB loads the first batch from the official source files, and the official audit decides the run.
 - **Incremental updates and full audit (#4566, #4571).** The incremental-update SQL is packaged, and the DuckDB path runs both updates, the visibility queries and the full audit.
@@ -98,7 +98,7 @@ More engines mean more reasons to change the SQL. Four guardrails keep a change 
 
 **Cross-engine CI (#5097).** On each relevant change, CI runs TPC-DI at scale 0.01 on DuckDB, DataFusion and ClickHouse Local, with DataFusion 55.0.0 and chDB 4.5.0 pinned from the larger runs. It then compares each warehouse export with DuckDB's, and any difference fails the step. A translator change that alters results fails CI before it reaches a published number.
 
-**Errors in place of silent fallbacks (#5094).** If benchbox-datagen cannot honour an option, BenchBox now says so by name instead of switching to the legacy generator. TPC-DI with sorting, partitioning or clustering stops with:
+**Errors in place of silent fallbacks (#5094).** If benchbox-datagen cannot honor an option, BenchBox now says so by name instead of switching to the legacy generator. TPC-DI with sorting, partitioning or clustering stops with:
 
 ```text
 benchbox-datagen does not support data organization for tpcdi (sorting,
@@ -108,13 +108,13 @@ tpcdi data.
 
 The same change removed the legacy Vector Search generator (0.5.1 is its last release).
 
-**No second generator.** The branch that removes DIGen lands in 0.6.0 final. TPC-DI data then comes only from benchbox-datagen (0.4.5 in final, 0.4.4 in rc1), the tools archive is no longer shipped and its file hashes join a copy guard so the files cannot return. `--datagen-backend legacy` names 0.6.0rc1 as the last release with DIGen. Stored DIGen results still validate.
+**No second generator (#5123).** DIGen and Java discovery are removed in BenchBox 0.6.0. TPC-DI data comes only from `benchbox-datagen` (`>=0.4.5,<0.5` via #5133), no published release carries the TPC-DI tools archive, and its file hashes sit in a copy guard so the files cannot return. `--datagen-backend legacy` refuses TPC-DI and names 0.5.1, the last published release with a different TPC-DI generator. Stored DIGen results still validate.
 
 ## What is next
 
 A survey (#5102, still open) ran the TPC-DI SQL on PostgreSQL, CedarDB, Doris, StarRocks, Trino, Presto and LakeSail and recorded what each rejects. Trino has no temporary tables, LakeSail rejects a CTE before `INSERT`, and StarRocks rejects `TRY_CAST`.
 
-The SQLGlot fork release 30.40.0.8 (fork PRs #252 and #253) adds 14 named rewrites for those gaps, and BenchBox 0.6.0 stays on 30.40.0.7. The new rewrites have been rendered for every target dialect in tests, and three are also executed on DuckDB. None has run on the target engines yet. Two of them change the audit SQL, so adopting them needs an explicit decision. The cross-engine check will show their effect.
+The SQLGlot fork release 30.40.0.8 (fork PRs #252 and #253) adds 14 named rewrites for those gaps. BenchBox 0.6.0 ships 30.40.0.9 (#5130), which adds only a ClickHouse `GROUP BY ALL` parser fix on top of 30.40.0.7 and leaves those 14 TPC-DI rewrites out of 0.6.0. The new rewrites have been rendered for every target dialect in tests, and three are also executed on DuckDB. None has run on the target engines yet. Two of them change the audit SQL, so adopting them needs an explicit decision. The cross-engine check will show their effect.
 
 Presto is deferred, because no connector gives both row updates and an atomic publish. Polars and pandas are planned as DataFrame modes. The order is the same for each engine: survey, named rewrites, then the cross-engine check.
 
@@ -126,7 +126,7 @@ $ benchbox run --platform duckdb --benchmark tpcdi --scale 3 \
     --platform-option allow_third_party_extensions=true
 ```
 
-The option lets DuckDB install the community extension that reads `CustomerMgmt.xml`. For a quick check, use `--scale 0.01`.
+The option lets DuckDB install the community extension that reads `CustomerMgmt.xml`. For a quick check, use `--scale 0.01`. See the [TPC-DI benchmark guide](../benchmarks/tpc-di.md) for scale options, engine profiles and audit details.
 
 ## Limitations
 
@@ -144,14 +144,17 @@ The rebuild took three steps: withdraw what was wrong, rebuild on the official w
 
 ## References
 
-- [PR #4431: withdraw the 33 TPC-DI bundles](https://github.com/BenchBox-dev/benchbox/pull/4431)
-- [PR #4436: make TPC-DI unavailable while it is reworked](https://github.com/BenchBox-dev/benchbox/pull/4436)
-- [PR #4467: ship the official TPC-DI tools](https://github.com/BenchBox-dev/benchbox/pull/4467)
-- [PR #4672: reopen TPC-DI on DuckDB](https://github.com/BenchBox-dev/benchbox/pull/4672)
-- [PR #4690: native TPC-DI generation by default](https://github.com/BenchBox-dev/benchbox/pull/4690)
-- [PR #4874: test scales 0.01, 0.1 and 1](https://github.com/BenchBox-dev/benchbox/pull/4874)
-- [PR #5032: DataFusion and ClickHouse Local](https://github.com/BenchBox-dev/benchbox/pull/5032)
-- [PR #5093: accepted TPC-DI digest history](https://github.com/BenchBox-dev/benchbox/pull/5093)
-- [PR #5094: fail by name instead of switching to legacy](https://github.com/BenchBox-dev/benchbox/pull/5094)
-- [PR #5097: TPC-DI cross-engine CI](https://github.com/BenchBox-dev/benchbox/pull/5097)
+- [PR #4431: withdraw the 33 TPC-DI bundles](https://github.com/BenchBox-dev/BenchBox/pull/4431)
+- [PR #4436: make TPC-DI unavailable while it is reworked](https://github.com/BenchBox-dev/BenchBox/pull/4436)
+- [PR #4467: ship the official TPC-DI tools](https://github.com/BenchBox-dev/BenchBox/pull/4467)
+- [PR #4672: reopen TPC-DI on DuckDB](https://github.com/BenchBox-dev/BenchBox/pull/4672)
+- [PR #4690: native TPC-DI generation by default](https://github.com/BenchBox-dev/BenchBox/pull/4690)
+- [PR #4874: test scales 0.01, 0.1 and 1](https://github.com/BenchBox-dev/BenchBox/pull/4874)
+- [PR #5032: DataFusion and ClickHouse Local](https://github.com/BenchBox-dev/BenchBox/pull/5032)
+- [PR #5093: accepted TPC-DI digest history](https://github.com/BenchBox-dev/BenchBox/pull/5093)
+- [PR #5094: fail by name instead of switching to legacy](https://github.com/BenchBox-dev/BenchBox/pull/5094)
+- [PR #5097: TPC-DI cross-engine CI](https://github.com/BenchBox-dev/BenchBox/pull/5097)
+- [PR #5123: remove the legacy DIGen generator](https://github.com/BenchBox-dev/BenchBox/pull/5123)
+- [PR #5130: adopt benchbox-sqlglot 30.40.0.9](https://github.com/BenchBox-dev/BenchBox/pull/5130)
+- [PR #5133: key benchbox-datagen compatibility on output contracts](https://github.com/BenchBox-dev/BenchBox/pull/5133)
 - [benchbox-sqlglot #252](https://github.com/BenchBox-dev/benchbox-sqlglot/pull/252) and [#253](https://github.com/BenchBox-dev/benchbox-sqlglot/pull/253)
