@@ -31,3 +31,5 @@
    - Copy-paste CLI commands for SF 0.01 and SF 3 on DuckDB (noting `allow_third_party_extensions=true`), plus DataFusion and ClickHouse Local.
 6. **Scope and what comes next**
    - Beta status, non-audited TPC disclaimer, admitted engines, data-organization limit, subscale comparison rule, and upcoming SQL/DataFrame engine roadmap.
+7. **Upstream sources and acknowledgements**
+   - Official TPC-DI specification and DIGen reference, `shannon-barrow/databricks-tpc-di` (MIT), `djouallah/tpcdi` (MIT), and `abroniewski/TPC-DI-MS-SQL-Benchmark` (unmodified TPC appendix SQL).

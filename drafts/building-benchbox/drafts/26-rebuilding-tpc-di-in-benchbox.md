@@ -36,7 +36,7 @@ Standard scale factors are 3, 5 (default), 10, and 100. Every result carries the
 
 ### The official workload, verified against the specification
 
-The v0.6.0 beta executes batch 1 (historical load), batches 2 and 3 (incremental updates), visibility queries, and the unmodified appendix audit and validation SQL. Where an independent reference audit and the official specification disagree, BenchBox follows the specification and verifies table-by-table parity against a reference DuckDB warehouse (for example, independently recounting the scale factor 3 invalid customer-tier count to 252 where DIGen's answer key reports 251).
+The v0.6.0 beta executes batch 1 (historical load), batches 2 and 3 (incremental updates), visibility queries, and the unmodified appendix audit and validation SQL. The ETL SQL builds on Shannon Barrow's [`databricks-tpc-di`](https://github.com/shannon-barrow/databricks-tpc-di) (MIT) and was adapted and cross-checked table for table against Mimoune Djouallah's DuckDB implementation [`djouallah/tpcdi`](https://github.com/djouallah/tpcdi) (MIT). Where an upstream project and the official specification disagree, BenchBox follows the specification and records the departure (for example, keeping exact `DECIMAL(p,s)` types, reading staging files unmodified per batch, and independently recounting the scale factor 3 invalid customer-tier count to 252 where DIGen's answer key reports 251).
 
 ### Native Rust data generation, no Java 8
 
@@ -121,6 +121,15 @@ The `allow_third_party_extensions=true` option lets DuckDB install the community
 Next up, we are surveying PostgreSQL, CedarDB, Doris, StarRocks, Trino, and LakeSail to catalog dialect gaps (such as missing temporary tables in Trino, CTEs before `INSERT` in LakeSail, and `TRY_CAST` in StarRocks), alongside planned DataFrame modes for Polars and pandas. Each new engine follows the same bar: survey, named SQLGlot rewrites, and cross-engine warehouse parity.
 
 Try TPC-DI on DuckDB, DataFusion, or ClickHouse Local, and [open an issue](https://github.com/BenchBox-dev/BenchBox/issues) if another engine or data-organization feature should move up the queue.
+
+## Upstream sources and acknowledgements
+
+BenchBox's TPC-DI implementation stands on open community work and the official specification:
+
+- **TPC-DI Specification and Tools (TPC):** The official [TPC-DI specification](https://www.tpc.org/tpcdi/) defines the workload, schema, incremental rules, and audit; `benchbox-datagen` verifies its staging files against official DIGen output by file digest.
+- **[`databricks-tpc-di`](https://github.com/shannon-barrow/databricks-tpc-di)** by Shannon Barrow and contributors (MIT): Foundation for BenchBox's TPC-DI ETL SQL, adapted to run uniformly across platforms with every specification-driven departure documented.
+- **[`djouallah/tpcdi`](https://github.com/djouallah/tpcdi)** by Mimoune Djouallah (MIT): Reference DuckDB TPC-DI implementation used when adapting the ETL SQL to DuckDB and for table-by-table warehouse parity checks.
+- **[`abroniewski/TPC-DI-MS-SQL-Benchmark`](https://github.com/abroniewski/TPC-DI-MS-SQL-Benchmark)**: Source of the unmodified copy of the TPC-DI specification's audit, validation, and visibility SQL shipped in BenchBox (SQL copyright the TPC).
 
 ## Sources
 
