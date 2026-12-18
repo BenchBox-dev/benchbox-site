@@ -92,6 +92,41 @@ Hardcharger can spread a statement across the workers of a cluster. Choose the b
 Results record the selected engine. `benchbox compare` refuses to compare runs that used different engines
 unless you allow it explicitly. The server's query history shows which statements ran on workers.
 
+The engine is set on the sessions that run benchmark queries; BenchBox's own setup statements always run on
+the connected node.
+
+### What a cluster can distribute
+
+Hardcharger distributes a statement only over data that every node attaches: a DuckLake or Iceberg catalog
+that each node attaches at startup, or files on object storage. Tables that BenchBox loads, and views that
+BenchBox creates in external table mode, live in the connected node's catalog. On a cluster, `auto` runs
+statements over them on that node, and `force` refuses them with the server's reason.
+
+To benchmark a cluster, load the benchmark data into a shared catalog that every node attaches, then point
+BenchBox at it and reuse the tables as they are:
+
+```bash
+benchbox run --platform hardcharger --benchmark tpch --scale 1 --phases power --non-interactive \
+  --platform-option host=cluster.example.com --platform-option catalog=tpch_lake \
+  --platform-option schema=main --platform-option allow_unverified_reuse=true \
+  --execution-engine force
+```
+
+## Table formats and table modes
+
+| Data | `--table-mode native` (default) | `--table-mode external` |
+| --- | --- | --- |
+| TBL, CSV | Streamed into tables through ADBC bulk ingest | Views over `read_csv` on the server |
+| Parquet | Streamed into tables through ADBC bulk ingest | Views over `read_parquet` on the server |
+| Delta Lake | Read by the client and streamed into tables | Views over `delta_scan` on the server |
+| Iceberg | Read by the client and streamed into tables | Views over `iceberg_scan` on the server |
+| DuckLake | Attached on the server and copied into tables | Attached on the server, with views over its tables |
+
+Choose the format with `--table-format`, for example `--table-format delta --table-mode external`. Native Delta and
+Iceberg loads need the `table-formats` extra on the client. External mode and DuckLake need the server to
+read the data's paths, so they work with a local server or with storage the server can reach; the server
+loads the `delta`, `iceberg` and `ducklake` extensions when it needs them.
+
 ## Shared servers and persistent state
 
 A Hardcharger server is shared state, so run benchmarks in a dedicated `schema`.
