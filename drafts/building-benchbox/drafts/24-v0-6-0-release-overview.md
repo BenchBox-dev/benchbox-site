@@ -18,6 +18,8 @@ meta_description: "BenchBox v0.6.0 brings fast Rust data generation, real TPC-DI
 
 ---
 
+![BenchBox v0.6.0 at a glance across four areas: built-in Rust data generation with prebuilt wheels for 8 platforms (2.4 to 4.7 s SF 1 TPC-H and TPC-DS, 3.6x faster TPC-DI SF 3 vs DIGen, cache-safe contracts), rebuilt beta TPC-DI with 258 automated audit tests across DuckDB, DataFusion, and ClickHouse Local plus laptop subscales, safer CI/CD automation with typed exit codes 0, 3, 4, 5, 6, and 124, and query plan capture alongside 46 WHERE probes and verified DuckDB HNSW recall@10.](../images/v060_release_overview_hero.png)
+
 ## Highlights at a glance
 
 | What's new | What you can do with it |
@@ -47,6 +49,8 @@ You can now run the rebuilt beta workload out of the box on **DuckDB**, **DataFu
 A timing tells you how long a query took; a query plan tells you what the engine did. Add `--capture-plans` to any BenchBox run to save captured `EXPLAIN` plans outside the query timer (under 2.1% median overhead at TPC-H and TPC-DS SF 1 on DuckDB, with no impact on recorded query times).
 
 Published results in the [Results Explorer](https://benchbox.dev/results/) can now display those plans beside timings, and AI agents can inspect them directly through MCP's `get_query_plan` tool. You can compare how DuckDB and Polars executed the same query, inspect join types behind an unexpected result, and check plan fingerprints to see whether a speed shift came from a different plan or from hardware and data.
+
+![Live BenchBox Results Explorer Execution plans panel for a published DuckDB TPC-H SF 1 run, showing the Captured plan selector set to Q1 stream 0 power run 1, the SHA-256 plan fingerprint, and the DuckDB operator tree from Project and Sort through PERFECT_HASH_GROUP_BY Aggregate to SEQ_SCAN on lineitem.](../images/v060_query_plans_explorer_hero.png)
 
 ## Three new tools for real analytical questions
 

@@ -18,6 +18,8 @@ meta_description: "BenchBox v0.6.0 bundles benchbox-datagen, a Rust library with
 
 ---
 
+![Grouped horizontal bar chart comparing median TPC-DI staging generation wall times on the same 4-CPU Linux runner per scale: benchbox-datagen (Rust wheel, no Java) vs DIGen 1.1.0 (Java 8) finishes in 3.02 s vs 11.01 s at SF 3 (3.6x faster, 176 MiB peak), 7.97 s vs 18.49 s at SF 10 (2.3x faster, 451 MiB peak), and 122.95 s vs 146.82 s at SF 100 (1.2x faster, 4,501 MiB peak).](../images/v060_datagen_tpcdi_speedup.png)
+
 Every benchmark starts before query 1 runs: you have to generate the data and queries. In BenchBox v0.6.0, `benchbox-datagen` turns that setup step into a fast, deterministic, zero-dependency build. Installing BenchBox now pulls prebuilt Rust wheels for macOS (`x86_64`, `arm64`), Linux (glibc and musl on `x86_64` and `aarch64`), and Windows (`AMD64`, `ARM64`) from PyPI, with no C compiler and no Java runtime to configure.
 
 Two terms used below: a **scale factor (SF)** sets dataset size (for TPC-H, SF 1 is roughly 1 GB), and a **golden digest** is a committed SHA-256 hash of generated output that catches unintended byte changes in CI.
@@ -56,6 +58,8 @@ BenchBox tracks native generation speed on hosted GitHub Linux runners against p
 
 Vector Search completes SF 1 in 6.1 s as Parquet and 7.5 s as delimited text on hosted Linux even at its slowest embedding widths (within 8 s and 10 s budgets). In an earlier evaluation on a 10-core Apple Silicon Mac, the underlying `tpcgen-rs` Rust crates generated SF 1 in 1.3 s for TPC-H and 0.9 s for TPC-DS across all 10 cores (do not compare those numbers directly against the hosted Linux rows because the hardware differs).
 
+![Two-panel chart of SF 1 native generation times on hosted GitHub Linux runners against CI wall-time budgets: on the left, Intel Xeon (2.44 s to 3.1 s) and AMD EPYC 7763 (3.47 s to 4.65 s) TPC-H and TPC-DS delimited and Parquet runs finish below the 5.0 s budget; on the right, Vector Search slowest widths finish at 6.1 s Parquet (8 s budget) and 7.5 s delimited (10 s budget).](../images/v060_datagen_sf1_budgets.png)
+
 ### TPC-DI without Java 8
 
 Running TPC-DI previously required installing Java 8 for the official DIGen tool. With `benchbox-datagen`, TPC-DI generates directly from Rust on every wheel platform with lower wall time and bounded memory. Measured across three runs each on the same 4-CPU Linux runner per scale (compare within each row, since runner hosts differ between scales):
@@ -69,6 +73,8 @@ Running TPC-DI previously required installing Java 8 for the official DIGen tool
 ### Consistent dataset sizes across embedding widths
 
 Vector Search now sizes the `vectors` table by modeled output bytes rather than a fixed row count. At SF 1, delimited output stays consistent at 1.31 GB for 1-dimensional vectors (34,599,983 rows), 1.34 GB for 128-dimensional vectors (1,000,000 rows), and 1.34 GB for 1,536-dimensional vectors (81,270 rows), so comparing embedding widths tests matched data volume instead of wildly different table sizes.
+
+![Before and after comparison of Vector Search SF 1 delimited dataset size: fixed row counts in 0.4.3 wrote 4.96 GB at 1 dimension vs 1.34 GB at 128 dimensions, while width-aware sizing in 0.4.4+ holds output near 1.34 GB across 1 dim (1.31 GB, 34,599,983 vectors), 128 dim (1.34 GB, 1,000,000 vectors), and 1,536 dim (1.34 GB, 81,270 vectors).](../images/v060_datagen_vector_sizing.png)
 
 ### Verified byte parity across operating systems
 

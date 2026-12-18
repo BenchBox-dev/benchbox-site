@@ -18,6 +18,8 @@ meta_description: "Capture query plans alongside BenchBox timings without skewin
 
 ---
 
+![Live BenchBox Results Explorer Execution plans panel for a published DuckDB TPC-H SF 1 run, showing the Captured plan selector set to Q1 stream 0 power run 1, the SHA-256 plan fingerprint, and the DuckDB operator tree from Project and Sort through PERFECT_HASH_GROUP_BY Aggregate to SEQ_SCAN on lineitem.](../images/v060_query_plans_explorer_hero.png)
+
 A timing table tells you that query 5 slowed down by 35% after an engine upgrade, or that DuckDB beat DataFusion by 2x on a multi-table join. It does not tell you why. Without the execution plan, every slowdown looks the same: it could be a changed join order, a dropped filter pushdown, a missing index, or background CPU contention on the test machine.
 
 Capturing a **query plan** (the database optimizer's tree of scans, filters, joins, and aggregates) alongside every benchmark run answers four practical engineering questions that timings alone cannot:
@@ -39,6 +41,8 @@ Choose between two capture depths depending on what you need:
 | Executed plan (opt-in) | `--capture-plans --analyze-plans` | `EXPLAIN ANALYZE` after timed runs (DuckDB, MotherDuck, PostgreSQL `SELECT`s, GizmoSQL) | ~1x query runtime, outside the timed window | Diagnosing where a slow query spends time and checking row-count estimates |
 
 Recorded benchmark timings stay untouched in both modes because capture never runs inside the timed loop. Write queries (`INSERT`, `UPDATE`, `DELETE`, `MERGE`, `COPY`) automatically stay on static `EXPLAIN` even when `--analyze-plans` is enabled, so BenchBox never executes a data mutation twice. BigQuery is the one engine without a standalone `EXPLAIN` statement, so BenchBox reads the execution plan directly from the already-completed job without running or billing a second query.
+
+![Lifecycle diagram of BenchBox deferred query plan capture: Timed Query Window with zero inline EXPLAIN calls and a pre-mutation checkpoint before maintenance writes, followed after the timer stops by the Deferred Capture Pass (--capture-plans static EXPLAIN at +1.62% TPC-H and +2.06% TPC-DS median wall time, or opt-in SELECT-only --analyze-plans), feeding benchbox show-plan, compare --include-plans, plan-history, Results Explorer, and MCP.](../images/v060_query_plans_lifecycle.png)
 
 ## Inspecting and comparing plans in the terminal
 

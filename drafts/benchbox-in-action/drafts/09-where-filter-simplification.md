@@ -12,6 +12,8 @@ meta_description: "When a dashboard stacks WHERE filters, BenchBox 0.6.0's paire
 
 # Did the database drop the weaker WHERE filter?
 
+![Side-by-side paired WHERE diagnostic card on DuckDB 2.0.1 (TPC-H lineitem, SF 0.01, 60,175 rows): on the left, the redundant bound WHERE l_quantity > 25 AND l_quantity > 10 simplified to residual predicate (l_quantity > 25.00) and matched 30,085 rows but still scanned all 60,175 rows; on the right, the impossible range WHERE l_quantity > 30 AND l_quantity < 20 returned 0 rows and eliminated the table scan before execution.](../images/v060_where_simplification_hero.png)
+
 A dashboard filters line items to quantities above 25. Someone adds a second filter for quantities above 10, and the query builder keeps both:
 
 ```sql
@@ -54,6 +56,8 @@ Open `execution.paired_diagnostics.cases` in the saved JSON. Start with the two 
 ## When would you use this?
 
 Suppose a dashboard slows down as users stack filters. In our run, even 32 bounds collapsed to one predicate and every width scanned the same 60,175 rows, yet median runtime climbed from 0.216 ms at 2 bounds to 0.423 ms at 32. The runtime profile showed the extra time went into planning and optimization rather than scanning, pointing straight to query preparation before any scan tuning.
+
+![Two-panel diagnostic chart comparing 2 stacked bounds (0.216 ms median) against 32 stacked bounds (0.423 ms median, +96%) on DuckDB 2.0.1 SF 0.01, paired with profile findings showing residual predicates stayed flat at 1 and rows scanned stayed flat at 60,175, isolating the slowdown to query planning and optimization overhead.](../images/v060_where_width_scaling.png)
 
 Treat these as diagnostic samples, not a full benchmark: DuckDB 2.0.1, 8 threads, Apple M4, 16 GB RAM, warmed once then measured twice in `reference, challenge, challenge, reference` order without clearing caches, with plans collected afterward. Repeat at a scale matching your workload before drawing speed conclusions.
 

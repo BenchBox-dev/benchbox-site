@@ -18,6 +18,8 @@ meta_description: "Learn what a vector search benchmark tells you, how to check 
 
 ---
 
+![Two-panel diagram contrasting Exact kNN search (BenchBox Q1, comparing the query vector against every row for guaranteed 100% recall) with HNSW layered graph lookup (BenchBox Q5, hopping from coarse Layer 2 through Layer 1 to dense Layer 0 via verified HNSW_INDEX_SCAN), plus a bottom recall@10 visual showing 8 matched IDs and 2 missed IDs out of 10 yielding 0.80 recall@10.](../images/v060_vector_hnsw_hero.png)
+
 Teams adding semantic search or retrieval-augmented generation (RAG) to an analytical database usually face the same four engineering questions:
 
 1. **Do I even need an approximate index yet, or is an exact scan fast enough at my table size?**
@@ -92,6 +94,8 @@ A 1,536-dimensional embedding holds 24 times as many floats as a 64-dimensional 
 | 1,536 | 812 | 8,127 | 81,270 |
 
 Check `tables.vectors.rows` before comparing runs across widths: a faster `Q1` at 1,536 dimensions at fixed scale can come from scanning far fewer rows. (Because the 0.4.2 trace above predates width-aware sizing, do not compare its timings directly with `benchbox-datagen` 0.4.4+ datasets.)
+
+![Horizontal bar chart and reference table showing how width-aware sizing scales vector row counts at fixed SF 1: 64 dimensions holds 1,986,566 rows, 128 dimensions (default) holds 1,000,000 rows, 384 dimensions holds 329,774 rows, 768 dimensions holds 163,770 rows, and 1,536 dimensions holds 81,270 rows (24.4x fewer rows at matched byte volume), alongside SF 0.01 and SF 0.1 counts.](../images/v060_vector_width_rows.png)
 
 ### 4. Gate DuckDB and VSS upgrades on both speed and recall
 

@@ -18,9 +18,13 @@ meta_description: "Use BenchBox 0.6.0 in CI/CD to catch data-platform regression
 
 ---
 
+![CI/CD benchmark gate flowchart for BenchBox v0.6.0 showing benchbox run (--non-interactive, --timeout, --seed) flowing into benchbox results validate and benchbox compare (--fail-on-regression, --min-regression-delta, --min-aggregate-regression-delta), branching to six typed exit codes: 0 healthy, 3 real regression, 4 incomparable runs, 5 validation failed, 6 missing opt-in, and 124 timed out.](../images/v060_cicd_gate_hero.png)
+
 Most teams try CI benchmarking once and turn it off a week later. They run a query suite on a hosted runner, compare it against a baseline captured on a laptop, and spend the next month ignoring flaky red builds.
 
 Hosted runners are noisy. Across BenchBox's own nightly TPC-H SF 0.01 runs on DuckDB, total runtime shifted by up to 25% depending on which CPU model GitHub assigned: roughly 440 ms on one AMD EPYC model, 520-535 ms on a Xeon runner, and 540-590 ms on a second EPYC model. Add an unguarded cloud credential or a hung query, and an automated benchmark can silently burn money or stall a pull request queue.
+
+![Range plot of nightly DuckDB TPC-H SF 0.01 total runtime across three GitHub-assigned CPU models (AMD EPYC model A at ~440 ms, Intel Xeon at 520-535 ms, and AMD EPYC model B at 540-590 ms, spanning a ~25% jitter band), paired with BenchBox v0.6.0 mitigations: multi-run baselines, two-part % and ms thresholds, and deterministic plan capture.](../images/v060_cicd_runner_jitter.png)
 
 BenchBox 0.6.0 gives you five concrete guardrails so CI validation stays quiet when code is healthy and clear when something breaks.
 
