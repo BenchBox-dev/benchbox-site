@@ -4,5 +4,6 @@
   "useGitignore": true,
   "dictionaryDefinitions": [{ "name": "project-words", "path": "./cspell-words.txt", "addWords": true }],
   "dictionaries": ["project-words", "typescript", "node", "softwareTerms", "companies", "misc", "sql"],
+  "overrides": [{ "filename": "blog/*.md", "ignoreRegExpList": ["<span id=\"§[^\"\\s]+\"></span>"] }],
   "ignorePaths": ["**/node_modules/**", "**/dist/**", "drafts/**", "inventory/**", "website/tests/golden/**", "website/tests/fixtures/**", "explorer/e2e/captures/**", "explorer/test-fixtures/**", "package-lock.json"]
 }

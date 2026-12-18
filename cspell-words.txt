@@ -29,6 +29,7 @@ altra
 amedian
 amplab
 analysed
+andium
 anonymisation
 anonymised
 anonymization
@@ -60,6 +61,7 @@ bgkqh
 biglake
 BIGNUMERIC
 bijective
+bitton
 blas
 blocka
 blockb
@@ -83,6 +85,7 @@ buildschema
 buildx
 cacheprovider
 cafefeed
+cagr
 cand
 canonicalises
 canonicalizer
@@ -99,6 +102,7 @@ cimg
 citus
 citusdata
 cityhash
+ckey
 classmethod
 clickbench
 clickhouse
@@ -123,6 +127,7 @@ conftest
 contextlib
 contextmanager
 credentialfile
+crory
 Crun
 crème
 cssb
@@ -133,6 +138,7 @@ currsize
 cust
 custkey
 customise
+custs
 cutover
 cwarm
 dapi
@@ -161,6 +167,7 @@ dbfs
 dbgen
 dbrx
 dbset
+dbtest
 decorrelate
 decorrelation
 dedup
@@ -194,6 +201,7 @@ drilldown
 dropoff
 dryrun
 dsdgen
+dsgen
 dsqgen
 dtype
 dtypes
@@ -201,6 +209,7 @@ duckdb
 ducklake
 dups
 eastus
+eatoni
 ecdf
 ecommerce
 eeeeffff
@@ -210,6 +219,7 @@ emailext
 emphasised
 endscript
 enginename
+equijoin
 esac
 espressocomputing
 estimand
@@ -249,6 +259,7 @@ fsst
 functools
 furo
 fusi
+gbps
 gclid
 geekbench
 geekbench's
@@ -275,6 +286,7 @@ groupby
 groupinstall
 grpcio
 gubichev
+hakkoda
 hammerdbcli
 hasattr
 hashdiff
@@ -284,8 +296,10 @@ hdemo
 hdfs
 healthcheck
 healthchecks
+heldeo
 hexdigest
 highmem
+histrionicus
 hllsketch
 hnsw
 holidayfl
@@ -299,6 +313,8 @@ hudi
 hugeint
 hvfhv
 hyperscale
+hyperscaler
+hyperscalers
 hypertable
 hypertables
 idxmax
@@ -362,12 +378,14 @@ linkcheck
 listagg
 listdir
 literalinclude
+litwintschik
 logfile
 logm
 logpath
 lookback
 lossier
 lproj
+marksblogg
 materialised
 materialises
 matplotlib
@@ -386,6 +404,7 @@ microsecs
 middlebox
 miib
 milovidov
+milvus
 mimalloc
 mimoune
 mirchev
@@ -407,6 +426,7 @@ monkeypatch
 mooncake
 mooncakelabs
 moonlink
+mordor
 motherduck
 msck
 msodbcsql
@@ -426,6 +446,7 @@ myplatform
 mypyc
 mystage
 mystorageaccount
+mühleisen
 nationkey
 nbrw
 neighbouring
@@ -436,7 +457,9 @@ netezza
 neumann
 newdatabase
 newdb
+ngfw
 nightlies
+nlines
 noconstraints
 nocrypt
 nodash
@@ -471,6 +494,7 @@ nvme
 nyctaxi
 objectagg
 ocsp
+odate
 odbcinst
 offences
 offheap
@@ -496,10 +520,12 @@ orderstatus
 ordtotalprice
 orgname
 orsted
+ossivalis
 outputdir
 outputdirectory
 outputlocation
 outputpath
+ozar
 pacman
 pagefind
 pagerank
@@ -540,6 +566,7 @@ postrotate
 precombine
 preconfiguring
 predeclared
+preds
 preemptible
 preprojection
 prepull
@@ -574,6 +601,7 @@ pythonapi
 pythonexecutable
 pythonpath
 qcount
+qdrant
 qgen
 qids
 qlabel
@@ -629,6 +657,7 @@ retarget
 retunes
 returncode
 returnflag
+revilak
 rewait
 rglob
 rideshare
@@ -653,6 +682,7 @@ seccomp
 seealso
 segmentby
 selectdb
+selectivities
 sellingseason
 semijoin
 seqscan
@@ -718,6 +748,7 @@ summarises
 summarising
 suppkey
 supplycost
+supps
 tagoverview
 tagsindex
 targetable
@@ -767,6 +798,7 @@ truecolor
 truediv
 tsdbadmin
 ttype
+turbyfill
 ualify
 udaf
 ulist
@@ -811,6 +843,7 @@ upstreaming
 uservisits
 usmallint
 vaex
+variegata
 velodb
 velox
 venv
@@ -839,12 +872,14 @@ xcom
 xdist
 xlarge
 xlplus
+xpand
 xsmall
 ycsb
 yearmonth
 yearmonthnum
 yellowbrick
 yourpassword
+zilliz
 zipf
 zipfian
 zipimport

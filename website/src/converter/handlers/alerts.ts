@@ -28,12 +28,22 @@ export function splitAlert(node: Blockquote): AlertBlock | undefined {
   return { kind: marker[1] as AlertKind, children: children.length === 0 ? rest : [{ ...first, children }, ...rest] };
 }
 
+function blogNoteTitle(children: RootContent[]): string | undefined {
+  const first = children[0];
+  if (children.length < 2 || first.type !== "paragraph" || first.children.length !== 1) return;
+  const lead = first.children[0];
+  if (lead.type !== "strong" || lead.children.length !== 1) return;
+  const text = lead.children[0];
+  if (text.type === "text" && !text.value.includes("\n")) return text.value;
+}
+
 export const alertSyntax: SyntaxHandler<"alert"> = {
   kind: "syntax",
   name: "alert",
   handle(alert, _at, context) {
     context.useComponent("Callout");
     const { type, title } = ALERTS[alert.kind];
-    return [calloutNode(type, title, alert.children)];
+    const heading = context.collection === "blog" && alert.kind === "NOTE" ? blogNoteTitle(alert.children) : undefined;
+    return [calloutNode(type, heading ?? title, heading ? alert.children.slice(1) : alert.children)];
   },
 };
