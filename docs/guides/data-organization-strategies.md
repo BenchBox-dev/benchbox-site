@@ -48,6 +48,10 @@ If no tuning file provides explicit columns, default sorted keys are used:
 - `tpch`: `lineitem.l_shipdate`
 - `tpcds`: `store_sales.ss_sold_date_sk`
 
+TPC-DI does not support data organization. A TPC-DI run with sorting,
+partitioning or clustering fails by name until the native port lands; remove the
+organization options to generate plain TPC-DI data.
+
 ## Tuning Config Mapping
 
 Unified tuning fields map to data organization as follows:

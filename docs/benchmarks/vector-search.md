@@ -83,10 +83,11 @@ Earlier versions repeated Q1 for Q5, so their Q5 timings are not comparable.
 ## Scale Factors
 
 On the development branch, scale targets a modeled data volume, not a fixed
-number of rows. Wider embeddings leave room for fewer vectors. Both generators
-use `benchbox_datagen.vector_search_vectors(scale_factor, dimensions)` from
-benchbox-datagen 0.4.4. The default width of 128 still gives one million
-vectors at SF 1. `vector_queries` always contains 100 probes.
+number of rows. Wider embeddings leave room for fewer vectors. The count comes
+from `benchbox_datagen.vector_search_vectors(scale_factor, dimensions)`, which
+gives the same values in benchbox-datagen 0.4.4 and 0.4.5. The default width
+of 128 still gives one million vectors at SF 1. `vector_queries` always
+contains 100 probes.
 
 | Dimensions | Vectors at SF 0.01 | Vectors at SF 0.1 | Vectors at SF 1 |
 | ---: | ---: | ---: | ---: |
@@ -99,9 +100,11 @@ vectors at SF 1. `vector_queries` always contains 100 probes.
 | 65,536 | 17 | 176 | 1,767 |
 
 These are row counts, not file sizes. Only the default width was measured
-in the [SF 1 calibration](sf1-calibrated-sizes.md). The native generator
-accepts up to 65,536 dimensions. For larger widths through 1,048,576,
-select `--datagen-backend legacy` explicitly. Both require the sizing wheel.
+in the [SF 1 calibration](sf1-calibrated-sizes.md). Vector Search is generated
+by benchbox-datagen only, and it accepts up to 65,536 dimensions. A larger
+width fails by name until benchbox-datagen supports wider vectors.
+`--datagen-backend legacy` is refused: BenchBox 0.5.1 was the last release
+with the legacy NumPy generator.
 Regenerate older datasets and reload DuckDB after upgrading or changing width.
 For small runnable experiments, start with the [scenario cookbook](#scenario-cookbook).
 
@@ -123,7 +126,7 @@ The three commands generate 1,000,000, 198,656 and 163,770 vectors respectively.
 
 | Option       | Default | Description                    |
 | ------------ | ------: | ------------------------------ |
-| `dimensions` | 128 | Positive embedding width. The native generator accepts up to 65,536 dimensions. |
+| `dimensions` | 128 | Positive embedding width, up to 65,536. A larger width fails when data is generated. |
 
 ## Platform Support
 
@@ -183,8 +186,8 @@ measurement count and recall in the JSON using the Python recipe below.
 Compare Q1 and Q5 only within the same run, using the same probe and top ten.
 
 The following historical example predates volume-based sizing. At the same
-scale and width, 0.4.4 generates 19,865 vectors. Do not compare timings
-across these datasets.
+scale and width, benchbox-datagen 0.4.4 and later generate 19,865 vectors.
+Do not compare timings across these datasets.
 
 A DuckDB 2.0.1 development run with benchbox-datagen 0.4.2, 10,000 vectors,
 64 dimensions, Zstandard level 3 and three measurements per query gave:
