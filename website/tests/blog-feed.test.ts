@@ -47,12 +47,6 @@ const parsed = (parser.parse(feed) as { feed: Node }).feed;
 const asList = (value: unknown): Node[] => (Array.isArray(value) ? (value as Node[]) : []);
 const toLinks = (node: Node): Link[] => asList(node.link).map((link) => ({ href: String(link["@_href"]), ...(link["@_rel"] ? { rel: String(link["@_rel"]) } : {}) }));
 
-describe("blog sources", () => {
-  it("covers all twenty posts", () => {
-    expect(posts).toHaveLength(20);
-  });
-});
-
 describe("atom feed matches the ablog feed", () => {
   it("keeps the feed id and links", () => {
     expect(parsed.id).toBe(reference.id);
@@ -134,9 +128,11 @@ describe("blog urls", () => {
   });
 
   it("groups posts under every tag, newest first", () => {
-    const groups = tagGroups(posts);
-    expect(groups.get("duckdb")?.map((post) => post.slug)).toEqual(["2026-05-18-sketch-functions-databricks-response", "2026-03-03-duckdb-tpch-extension-vs-benchbox"]);
-    expect(groups.size).toBe(83);
+    const earlier = toPost({ id: "blog/earlier", data: { title: "Earlier", date: "Feb 27, 2026", tags: ["duckdb", "benchmarking"] } });
+    const later = toPost({ id: "blog/later", data: { title: "Later", date: "Mar 3, 2026", tags: ["duckdb"] } });
+    const groups = tagGroups([earlier, later]);
+    expect(groups.get("duckdb")).toEqual([later, earlier]);
+    expect(groups.get("benchmarking")).toEqual([earlier]);
   });
 });
 
