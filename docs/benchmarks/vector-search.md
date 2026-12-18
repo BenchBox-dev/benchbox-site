@@ -83,10 +83,11 @@ Earlier versions repeated Q1 for Q5, so their Q5 timings are not comparable.
 ## Scale Factors
 
 On the development branch, scale targets a modeled data volume, not a fixed
-number of rows. Wider embeddings leave room for fewer vectors. Both generators
-use `benchbox_datagen.vector_search_vectors(scale_factor, dimensions)` from
-benchbox-datagen 0.4.4. The default width of 128 still gives one million
-vectors at SF 1. `vector_queries` always contains 100 probes.
+number of rows. Wider embeddings leave room for fewer vectors. The count comes
+from `benchbox_datagen.vector_search_vectors(scale_factor, dimensions)`, which
+gives the same values in benchbox-datagen 0.4.4 and 0.4.5. The default width
+of 128 still gives one million vectors at SF 1. `vector_queries` always
+contains 100 probes.
 
 | Dimensions | Vectors at SF 0.01 | Vectors at SF 0.1 | Vectors at SF 1 |
 | ---: | ---: | ---: | ---: |
@@ -185,8 +186,8 @@ measurement count and recall in the JSON using the Python recipe below.
 Compare Q1 and Q5 only within the same run, using the same probe and top ten.
 
 The following historical example predates volume-based sizing. At the same
-scale and width, 0.4.4 generates 19,865 vectors. Do not compare timings
-across these datasets.
+scale and width, benchbox-datagen 0.4.4 and later generate 19,865 vectors.
+Do not compare timings across these datasets.
 
 A DuckDB 2.0.1 development run with benchbox-datagen 0.4.2, 10,000 vectors,
 64 dimensions, Zstandard level 3 and three measurements per query gave:

@@ -45,8 +45,8 @@ Creates a Vector Search benchmark that generates synthetic embedding data and se
 The constructor creates no files. `generate_data()` records the embedding
 width in the dataset identity. Changing `dimensions` in the same directory
 requires regeneration, as does a manifest without width information or
-matching row counts. After upgrading to benchbox-datagen 0.4.4, regenerate
-older caches and reload the database.
+matching row counts. After upgrading from a benchbox-datagen release before
+0.4.4, regenerate older caches and reload the database.
 
 ### Returns
 
