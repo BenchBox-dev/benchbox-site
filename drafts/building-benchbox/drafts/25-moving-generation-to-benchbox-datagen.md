@@ -24,7 +24,7 @@ Two terms used below: a **scale factor (SF)** sets dataset size (for TPC-H, SF 1
 
 ## What `benchbox-datagen` generates
 
-`benchbox-datagen` is a Rust workspace exposed to Python through PyO3. One package covers both benchmark data and TPC query generation (`qgen` for TPC-H and `dsqgen` for TPC-DS, using the query templates and distributions supplied by BenchBox):
+`benchbox-datagen` is a Rust workspace built on the Apache-2.0 [`datafusion-contrib/tpcgen-rs`](https://github.com/datafusion-contrib/tpcgen-rs) crates, [`arrow-rs`](https://github.com/apache/arrow-rs), and [`PyO3`](https://github.com/PyO3/pyo3). One package covers both benchmark data and TPC query generation (`qgen` for TPC-H and `dsqgen` for TPC-DS, using the query templates and distributions supplied by BenchBox):
 
 | Benchmark | What native generation produces |
 | --- | --- |
@@ -130,13 +130,21 @@ for f in files:
     print(f.table, f.rows, f.bytes)
 ```
 
-## Upgrade notes and what comes next
+## Upgrade notes
 
-- **Native-only benchmarks in v0.6.0:** TPC-DI (Java/DIGen removed), Vector Search (legacy NumPy generator removed), and TPC-DS OBT use `benchbox-datagen` exclusively. `--datagen-backend legacy` remains available for benchmarks that still carry a legacy generator.
+- **Native by default, legacy retired:** `benchbox-datagen` is the default generator across BenchBox v0.6.0, retiring the legacy C, Java, and Python generators from normal use. The legacy TPC-DI (Java/DIGen), Vector Search (NumPy), and TPC-DS OBT generators are removed outright (`0.5.1` was their last release); `--datagen-backend legacy` remains only as an explicit escape hatch where a previous generator is still present.
 - **Baselines to refresh:** Rerun pre-0.6.0 baselines for native SSB, TPC-DS OBT, and Vector Search caches before comparing them against v0.6.0 results.
-- **Staged retirement:** The remaining bundled C tools and legacy Python generators will retire once native generation covers every supported operation, scale, and wheel target and affected published baselines have been refreshed.
 
 Try `benchbox-datagen` in BenchBox v0.6.0 or standalone from PyPI, and [open an issue](https://github.com/BenchBox-dev/BenchBox/issues) if there is a benchmark, output option, or platform target you want prioritized next.
+
+## Upstream sources and acknowledgements
+
+`benchbox-datagen` builds directly on open-source Rust tooling and benchmark specifications:
+
+- **Andrew Lamb, Kevin Liu, and the [`datafusion-contrib/tpcgen-rs`](https://github.com/datafusion-contrib/tpcgen-rs) contributors** (`tpchgen`, `tpchgen-arrow`, `tpcdsgen`, `tpcdsgen-arrow`, Apache-2.0): Their Rust TPC-H and TPC-DS generators form the base of `benchbox-datagen`. Rather than maintaining a divergent fork, `benchbox-datagen` pins upstream releases and submits fixes upstream, including caller-supplied scaling ([PR #677](https://github.com/datafusion-contrib/tpcgen-rs/pull/677)), distinct fractional-scale part suppliers ([PR #679](https://github.com/datafusion-contrib/tpcgen-rs/pull/679)), and a TPC-DS refresh-set proposal ([issue #678](https://github.com/datafusion-contrib/tpcgen-rs/issues/678)).
+- **TPC reference specifications and kits (TPC):** Official `dbgen`/`qgen` (TPC-H), `dsdgen`/`dsqgen` (TPC-DS 4.0.0), and DIGen 1.1.0 / PDGF v2.5 (TPC-DI) define the data distributions, refresh sets, query parameter rules, and byte-parity oracles; TPC-derived modules and dictionaries ship with the TPC legal notice in `THIRD_PARTY_LICENSES`.
+- **Star Schema Benchmark specification and `ssb-dbgen`:** Patrick O'Neil, Elizabeth O'Neil, and Xuedong Chen's *"The Star Schema Benchmark"* (Revision 3, 2009), cross-checked against [`eyalroz/ssb-dbgen`](https://github.com/eyalroz/ssb-dbgen) and [`vadimtk/ssb-dbgen`](https://github.com/vadimtk/ssb-dbgen).
+- **Apache Arrow Rust and Python bindings:** [`apache/arrow-rs`](https://github.com/apache/arrow-rs) (`arrow` and `parquet` crates, Apache-2.0) handles in-memory batches and native Parquet writing, while [`PyO3`](https://github.com/PyO3/pyo3) and [`pyo3-arrow`](https://crates.io/crates/pyo3-arrow) expose prebuilt Python wheels and the zero-copy Arrow PyCapsule stream interface.
 
 ## Sources
 

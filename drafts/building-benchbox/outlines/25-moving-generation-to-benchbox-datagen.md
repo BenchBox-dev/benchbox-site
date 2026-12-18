@@ -8,7 +8,7 @@
 
 **Thesis:** BenchBox v0.6.0 bundles `benchbox-datagen`, a Rust data and query generator shipped as prebuilt Python wheels for 8 platforms. Focus on what native generation does, why it helps users (speed, zero C/Java setup, direct Parquet, byte-for-byte parity, cache-preserving output contracts), and how to get the most value from it via `benchbox run`, `benchbox datagen`, and standalone Python.
 
-**Status the post keeps:** BenchBox 0.6.0 ships `benchbox-datagen>=0.4.5,<0.5` with output contracts; TPC-DI, Vector Search, and TPC-DS OBT are native-only; remaining C tools and legacy Python generators retire in stages.
+**Status the post keeps:** BenchBox 0.6.0 ships `benchbox-datagen>=0.4.5,<0.5` with output contracts as the default generator, retiring the legacy generators from normal use (TPC-DI, Vector Search, and TPC-DS OBT legacy generators removed outright).
 
 ## Sections
 
@@ -25,4 +25,5 @@
    - Pre-generate once with `benchbox datagen` and share across platforms (`--phases load,power`, `--seed`, `--timeout`).
    - Direct Parquet and streaming zstd compression.
    - Standalone Python usage (`pip install benchbox-datagen`, `row_counts`, `write_tables`).
-5. **Upgrade notes and what comes next.** Native-only benchmarks, baselines to refresh, staged retirement of legacy generators, forward-looking CTA.
+5. **Upgrade notes.** Native by default with legacy retired, baselines to refresh, forward-looking CTA.
+6. **Upstream sources and acknowledgements.** Andrew Lamb, Kevin Liu, and `datafusion-contrib/tpcgen-rs` (Apache-2.0 + upstream PRs #677, #679, issue #678), official TPC reference kits and specifications, Star Schema Benchmark paper and `eyalroz/ssb-dbgen` / `vadimtk/ssb-dbgen`, and `apache/arrow-rs` + `PyO3` / `pyo3-arrow`.
