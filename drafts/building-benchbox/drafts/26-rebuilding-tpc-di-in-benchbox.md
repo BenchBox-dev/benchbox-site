@@ -6,72 +6,67 @@ series: building-benchbox
 post_number: 26
 requires_release: 0.6.0
 type: technical-challenge
-tags: benchbox, benchmarking, tpc-di, datagen, methodology, sqlglot, validation, ci
-meta_description: "BenchBox withdrew its 33 TPC-DI results and rebuilt the benchmark in 0.6.0 on the official workload, native data generation, one translator and CI guardrails."
+tags: benchbox, benchmarking, tpc-di, datagen, duckdb, datafusion, clickhouse, methodology
+meta_description: "BenchBox v0.6.0 ships a beta TPC-DI workload with Rust data generation (no Java), full historical and incremental ETL, and a 258-test audit on three engines."
 ---
 
 # Rebuilding TPC-DI in BenchBox
 
-> A TPC-DI number only means something if the run loaded the warehouse, applied both incremental updates, and passed the automated audit.
+> A TPC-DI score means something when the engine ingests the raw source files, applies both incremental updates, and passes every audit check.
 
-**TL;DR**: BenchBox's first TPC-DI timed BenchBox-written queries on synthetic tables and skipped the specification's ETL and audit. We withdrew its 33 published results and rebuilt on the official workload, then replaced Java-bound DIGen with native `benchbox-datagen`, admitted DataFusion and ClickHouse Local alongside DuckDB, and added digest history, cross-engine CI, and strict error handling. TPC-DI ships as beta in 0.6.0, and BenchBox results are not audited TPC results.
+**TL;DR**: BenchBox v0.6.0 ships a beta TPC-DI data-integration benchmark that runs the historical load, two incremental updates, visibility checks, and a 258-test automated audit on DuckDB, DataFusion, and ClickHouse Local. Built-in Rust data generation (`benchbox-datagen`) removes the Java 8 requirement, deterministic subscales (`0.01`, `0.1`, `1`) let you run the full audit on a laptop in seconds, and cross-engine verification keeps all three platforms producing matching warehouse tables. BenchBox results are derived from TPC-DI and are not audited TPC results.
 
 ---
 
-TPC-DI measures data integration: loading a warehouse from raw source files, applying two incremental updates, and passing an automated audit. Our first implementation did none of that.
+Most analytical benchmarks test how fast a database answers `SELECT` queries over tables that are already clean and loaded. Real data platforms spend at least as much effort getting data into the warehouse: parsing CSV, XML, and fixed-width files, enforcing financial business rules, tracking Slowly Changing Dimensions (SCD Type 1 and Type 2) with effective dates, and applying incremental updates without corrupting history.
 
-## The old TPC-DI was not TPC-DI
+TPC-DI (Transaction Processing Performance Council - Data Integration) tests that entire integration pipeline end to end. BenchBox's earlier TPC-DI only timed synthetic read queries on pre-built tables, so we withdrew those 33 results and rebuilt the benchmark around the specification's real ETL and audit.
 
-BenchBox's original TPC-DI shipped its own warehouse schema, 38 BenchBox-written queries, a Python ETL, and a DataFrame path. Because it timed those queries on tables our own generator created rather than the specification's historical load, incremental updates, and audit, its numbers could not be compared with TPC-DI.
+## What TPC-DI is useful for
 
-33 results had been published on that basis. In November 2026 we withdrew them (#4431, #4433) with a corpus note stating that they timed BenchBox-written queries on BenchBox-generated tables instead of the TPC-DI workload. The bundle validator now rejects bundles from the old workload, and old-generator results stay out of rankings (#4222, #4307).
+Teams evaluating embedded or analytical engines for ingestion and transformation pipelines get three things from TPC-DI that query-only benchmarks cannot show:
 
-Removal happened in two steps:
+1. **End-to-end ETL throughput (`TPC_DI_RPS`), not isolated reads.** Every run loads a financial-services warehouse from multi-format raw source feeds (CSV, fixed-width FinWire files, and `CustomerMgmt.xml`), builds dimensional history (`DimCustomer`, `DimAccount`, `DimSecurity`, `DimCompany`), resolves fact-table foreign keys, and applies two incremental update batches while running visibility checks.
+2. **Automated correctness verification on every run.** Unlike benchmarks that check only row counts, a BenchBox TPC-DI run reports `PASSED` only when all 258 official audit tests return `OK`, both incremental updates complete within 3,600 seconds, visibility evidence is complete, and the staging manifest is unchanged.
+3. **Apples-to-apples ETL comparisons across engines.** You can run the exact same multi-batch workload and audit on DuckDB, DataFusion, and ClickHouse Local and verify that each engine produces the same warehouse tables rather than reporting an unchecked wall-clock number.
 
-1. Every TPC-DI entry point (`benchbox run`, `benchbox datagen`, MCP tools, and the Python API) was disabled and the 38 BenchBox-written queries were deleted (#4436). Each command exited with: "TPC-DI is unavailable while BenchBox reworks it to run the specification's workload (historical load, two incremental updates, automated audit). Earlier BenchBox TPC-DI results were withdrawn."
-2. The old generator, Python ETL, and metric were removed, and stale claims were scrubbed from the docs (#4562).
+Standard scale factors are 3, 5 (default), 10, and 100. Every result carries the required disclosure: *"Derived from TPC-DI. Not an audited TPC result; not comparable to TPC Benchmark Results."*
 
-## Rebuilding on the official kit
+## What BenchBox built in v0.6.0
 
-The rebuild started from the TPC's own artifacts:
+### The official workload, verified against the specification
 
-- **Official tools and licenses.** We first packaged the byte-identical TPC-DI tools archive with its license files and notices (#4467, #4471), then retired it once native generation replaced DIGen (#5123).
-- **Unmodified appendix SQL.** The audit, validation, and visibility queries ship unmodified from a widely circulated copy recorded with SHA-256 checksums and provenance, since the TPC site does not host a standalone appendix download.
-- **Historical load.** DuckDB loaded batch 1 from the official source files, with the official audit deciding the outcome (#4538).
-- **Incremental updates and full audit.** Packaging the incremental-update SQL let DuckDB execute both updates, the visibility queries, and the full audit (#4566, #4571).
-- **Reopening with an evidence rule.** TPC-DI reopened on DuckDB with the `TPC_DI_RPS` metric and an explicit pass rule (#4672).
+The v0.6.0 beta executes batch 1 (historical load), batches 2 and 3 (incremental updates), visibility queries, and the unmodified appendix audit and validation SQL. Where an independent reference audit and the official specification disagree, BenchBox follows the specification and verifies table-by-table parity against a reference DuckDB warehouse (for example, independently recounting the scale factor 3 invalid customer-tier count to 252 where DIGen's answer key reports 251).
 
-The evidence rule decides what a run is allowed to say. Unlike other BenchBox benchmarks where BenchBox's own row-count checks decide the status, a TPC-DI run reads PASSED only when every official audit test is OK, both incremental updates finish within 3,600 seconds, the visibility evidence is complete and the staging manifest is unchanged. The first runs on DuckDB passed 258 of 258 audit tests at scale factor 3 and at scale factor 5.
+### Native Rust data generation, no Java 8
 
-Every TPC-DI result carries one label: "Derived from TPC-DI. Not an audited TPC result; not comparable to TPC Benchmark Results." Standard scale factors are 3, 5 (the default), 10 and 100.
+The official TPC-DI generator (DIGen) requires Java 8 and fails on Java 17, 21, 25, and 27 with missing-class errors. In BenchBox v0.6.0, `benchbox-datagen` (prebuilt Rust wheels for macOS, Linux, and Windows, pinned to `>=0.4.5,<0.5`) generates all TPC-DI staging files directly.
 
-The same PRs added a check against the one open DuckDB implementation that gates on an audit. A script compares the two warehouses table by table and fails on any difference that is not listed with the specification clause that makes BenchBox's value right. Where the specification and the other project differ, the specification wins. One example: DIGen's answer key has an invalid customer-tier count of 251 where the specification's rule gives 252 at scale factor 3, so BenchBox recounts that value independently and corrects the key.
+Native staging files are checked against DIGen output at scale factor 10 by stored file digests, and every native result records the generator version as verified source evidence. Installing BenchBox runs TPC-DI out of the box with no JVM setup, and DIGen/Java discovery is no longer needed.
 
-## Native data generation, no Java
+### Fast laptop subscales for development and CI
 
-DIGen, the official generator, runs only on Java 8. Java 17, 21, 25 and 27 fail in our tests with a missing-class error, so a TPC-DI run meant finding and pointing at a Java 8 install.
-
-benchbox-datagen, the Rust wheel BenchBox already used for other benchmarks, now generates the TPC-DI source files:
-
-- **Default (#4690).** Native generation is the default for TPC-DI. Tests compare its staging files with DIGen output at scale factor 10 by stored file digests.
-- **No Java in CI (#4869).** The results corpus generates TPC-DI without Java.
-- **Verified source (#4912).** A native result records the generator version as verified source evidence.
-
-**Subscales (#4874).** Scale factor 3 is about 4.5 million rows in the historical load, which is a lot for a quick check. Scales 0.01, 0.1 and 1 are deterministic samples of the native scale factor 3 data. The sampler picks securities in seeded order and samples trades inside them, and adds customers only where the audit needs a tax rate the sample lacks. The audit SQL is unchanged.
+Scale factor 3 loads about 4.5 million historical rows, which is heavy when iterating on engine settings or running CI checks. BenchBox adds deterministic subscales at `0.01`, `0.1`, and `1`, sampled from native scale factor 3 data by selecting securities in seeded order, sampling trades inside them, and retaining any customers needed for tax-rate coverage so the audit SQL runs unchanged:
 
 | Scale | Historical rows | Incremental 1 | Incremental 2 |
-|---|---|---|---|
-| 0.01 | 143,234 | 1,932 | 1,928 |
-| 0.1 | 300,543 | 4,631 | 4,623 |
-| 1 | 1,628,608 | 9,772 | 9,763 |
+| --- | --- | --- | --- |
+| `0.01` | 143,234 | 1,932 | 1,928 |
+| `0.1` | 300,543 | 4,631 | 4,623 |
+| `1` | 1,628,608 | 9,772 | 9,763 |
 
-All three pass 258 of 258 audit tests on DuckDB, and two runs with the same seed produce byte-identical files. In a development check on a loaded 10-core Mac (generate, load, and power phases on DuckDB; exact DuckDB and `benchbox-datagen` versions not logged), scale 0.01 took 11.6 seconds cold and 5.3 seconds warm. BenchBox labels every subscale result an unofficial subscale run, not a standard-scale measurement.
+All three subscales pass 258 of 258 audit tests on DuckDB, and repeated runs with the same seed produce byte-identical files. In a development check on a loaded 10-core Mac (generate, load, and power phases on DuckDB; exact DuckDB and `benchbox-datagen` versions not logged), scale `0.01` finished in 11.6 seconds cold and 5.3 seconds warm. BenchBox labels every subscale run as an unofficial subscale check rather than a standard-scale result.
 
-## One translator path for every engine
+## Three admitted engines, one SQL translator
 
-The old TPC-DI SQL reached engines through regular expressions and per-call fallbacks. We routed all TPC-DI SQL through `translate_sql_query` in strict mode, raising errors where the old path logged and skipped (#3201), then deleted the regex rewrites (#3261).
+DuckDB, DataFusion, and ClickHouse Local are admitted for TPC-DI in v0.6.0. Each executes both the ETL and the 258-test audit natively.
 
-The rule that came out of it: a translator gap is fixed as a named rewrite in BenchBox's SQLGlot fork, never as per-engine SQL text in BenchBox. A rewrite is an AST transformation limited to its dialects. For example, CedarDB rejects `TO_CHAR` on dates. The `strftime_to_date_parts` rewrite turns `strftime(d, '%Y%m%d')` (which renders as `TO_CHAR(d, 'YYYYMMDD')` for PostgreSQL syntax) into:
+Admitting an engine requires more than a green audit exit code:
+
+- **Warehouse parity:** The engine's exported tables at scale `0.01` must match DuckDB's row for row.
+- **Standard-scale audit:** Scale factor 3 must pass all 258 audit tests within two hours.
+- **Fault sensitivity:** Any dialect adjustment to audit SQL must produce the same pass/fail outcome as the original on deliberately broken warehouses.
+
+To keep multi-engine SQL maintainable without per-engine query forks or brittle regular expressions, all TPC-DI SQL flows through `translate_sql_query` in BenchBox's SQLGlot fork (`benchbox-sqlglot`). Dialect gaps become named AST rewrites limited to the target engine. For example, because CedarDB rejects `TO_CHAR` on dates, a named `strftime_to_date_parts` rewrite transforms `strftime(d, '%Y%m%d')` into portable `EXTRACT` and `LPAD` expressions:
 
 ```sql
 SELECT LPAD(CAST(EXTRACT(YEAR FROM d) AS TEXT), 4, '0')
@@ -80,21 +75,13 @@ SELECT LPAD(CAST(EXTRACT(YEAR FROM d) AS TEXT), 4, '0')
 FROM t
 ```
 
-## More engines
+## Built-in trust guardrails
 
-DataFusion and ClickHouse Local are admitted for TPC-DI (#5032), next to DuckDB. Each runs the TPC-DI ETL and the audit on its own engine, with an adapter, a profile and a list of approved audit modifications. Both pass the full audit at scale factor 3, and the ClickHouse Local warehouse matches DuckDB's row for row.
+Three safeguards protect TPC-DI results as engines and SQL evolve:
 
-Admission needs more than a passing audit. The admission rule requires the engine's warehouse export at scale 0.01 to equal DuckDB's, an SF3 run to pass all 258 audit rows within two hours, and every change to the audit SQL to give the same outcome as the original on a set of deliberately broken warehouses.
-
-## Guardrails so the SQL can change
-
-More engines mean more reasons to change the SQL. Four guardrails keep a change from altering a published number unnoticed.
-
-**Accepted-digest history (#5093).** BenchBox records the SHA-256 of the ETL SQL and of the executed audit SQL for each engine, and each new digest is appended to the accepted list. A result recorded before a later SQL or translator change still validates. Result schema 2.14 requires the executed audit digest. The history also records real differences between engines: DuckDB keeps the ETL digest from before a trade-alert precision fix, and ClickHouse Local does not, because that earlier SQL lost trailing zeros there.
-
-**Cross-engine CI (#5097).** On each relevant change, CI runs TPC-DI at scale 0.01 on DuckDB, DataFusion and ClickHouse Local, with DataFusion 55.0.0 and chDB 4.5.0 pinned from the larger runs. It then compares each warehouse export with DuckDB's, and any difference fails the step. A translator change that alters results fails CI before it reaches a published number.
-
-**Errors in place of silent fallbacks (#5094).** If benchbox-datagen cannot honor an option, BenchBox now says so by name instead of switching to the legacy generator. TPC-DI with sorting, partitioning or clustering stops with:
+- **Cross-engine CI:** Relevant changes run TPC-DI at scale `0.01` on DuckDB, DataFusion (55.0.0), and ClickHouse Local (`chdb` 4.5.0) and compare warehouse exports table for table against DuckDB. Any mismatch fails CI before merge.
+- **SQL digest history:** BenchBox records SHA-256 digests of the ETL SQL and executed audit SQL (required in result schema 2.14) against an append-only accepted list per engine, so older valid results remain verifiable when SQL evolves while engine-specific precision fixes stay tracked accurately.
+- **Explicit errors instead of silent fallbacks:** If `benchbox-datagen` cannot honor an option, BenchBox stops and names it rather than switching backends silently. Requesting sorted, partitioned, or clustered TPC-DI data prints:
 
 ```text
 benchbox-datagen does not support data organization for tpcdi (sorting,
@@ -102,53 +89,40 @@ partitioning, clustering); remove the organization options to generate plain
 tpcdi data.
 ```
 
-The same change removed the legacy Vector Search generator (0.5.1 is its last release).
+## Run it yourself
 
-**No second generator (#5123).** DIGen and Java discovery are removed in BenchBox 0.6.0. TPC-DI data comes only from `benchbox-datagen` (`>=0.4.5,<0.5` via #5133), no published release carries the TPC-DI tools archive, and its file hashes sit in a copy guard so the files cannot return. `--datagen-backend legacy` refuses TPC-DI and names 0.5.1, the last published release with a different TPC-DI generator. Stored DIGen results still validate.
-
-## What is next
-
-A survey (#5102, still open) ran the TPC-DI SQL on PostgreSQL, CedarDB, Doris, StarRocks, Trino, Presto and LakeSail and recorded what each rejects. Trino has no temporary tables, LakeSail rejects a CTE before `INSERT`, and StarRocks rejects `TRY_CAST`.
-
-The SQLGlot fork release 30.40.0.8 (fork PRs #252 and #253) adds 14 named rewrites for those gaps. BenchBox 0.6.0 ships 30.40.0.9 (#5130), which adds only a ClickHouse `GROUP BY ALL` parser fix on top of 30.40.0.7 and leaves those 14 TPC-DI rewrites out of 0.6.0. The new rewrites have been rendered for every target dialect in tests, and three are also executed on DuckDB. None has run on the target engines yet. Two of them change the audit SQL, so adopting them needs an explicit decision. The cross-engine check will show their effect.
-
-Presto is deferred, because no connector gives both row updates and an atomic publish. Polars and pandas are planned as DataFrame modes. The order is the same for each engine: survey, named rewrites, then the cross-engine check.
-
-## Run it
+Start with a fast laptop subscale check on DuckDB, then step up to a standard scale or compare across engines:
 
 ```bash
-$ benchbox run --platform duckdb --benchmark tpcdi --scale 3 \
-    --phases generate,load,power \
-    --platform-option allow_third_party_extensions=true
+# Quick local check (full historical load, both incremental updates, 258-test audit)
+benchbox run --platform duckdb --benchmark tpcdi --scale 0.01 \
+  --phases generate,load,power \
+  --platform-option allow_third_party_extensions=true
+
+# Standard scale factor 3 run on DuckDB
+benchbox run --platform duckdb --benchmark tpcdi --scale 3 \
+  --phases generate,load,power \
+  --platform-option allow_third_party_extensions=true
+
+# Run the same subscale on DataFusion or ClickHouse Local
+benchbox run --platform datafusion --benchmark tpcdi --scale 0.01 --phases generate,load,power
+benchbox run --platform clickhouse:local --benchmark tpcdi --scale 0.01 --phases generate,load,power
 ```
 
-The option lets DuckDB install the community extension that reads `CustomerMgmt.xml`. For a quick check, use `--scale 0.01`. See the [TPC-DI benchmark guide](../benchmarks/tpc-di.md) for scale options, engine profiles and audit details.
+The `allow_third_party_extensions=true` option lets DuckDB install the community extension that parses `CustomerMgmt.xml`.
 
-## Limitations
+## Scope and what comes next
 
-- TPC-DI results from BenchBox are not audited TPC results and are not comparable to TPC Benchmark Results.
-- TPC-DI is beta in 0.6.0 and measures the historical load plus two incremental updates.
-- Three engines are admitted: DuckDB, DataFusion, and ClickHouse Local.
-- Organized TPC-DI (sorted, partitioned, or clustered output) is unavailable until `benchbox-datagen` supports it.
-- Subscales are samples. Compare them only with runs at the same sampler version and scale.
+- **Beta status and disclaimer:** TPC-DI ships as beta in v0.6.0. BenchBox results are derived from TPC-DI, are not audited TPC results, and are not comparable to TPC Benchmark Results.
+- **Admitted engines today:** DuckDB, DataFusion, and ClickHouse Local.
+- **Data organization:** Sorted, partitioned, or clustered TPC-DI output is unavailable until `benchbox-datagen` adds support.
+- **Subscale comparisons:** Compare subscales only with runs using the same sampler version and scale factor.
 
-Try TPC-DI on DuckDB, DataFusion, or ClickHouse Local, and [open an issue](https://github.com/BenchBox-dev/BenchBox/issues) if another engine or data-organization option should move up the queue.
+Next up, we are surveying PostgreSQL, CedarDB, Doris, StarRocks, Trino, and LakeSail to catalog dialect gaps (such as missing temporary tables in Trino, CTEs before `INSERT` in LakeSail, and `TRY_CAST` in StarRocks), alongside planned DataFrame modes for Polars and pandas. Each new engine follows the same bar: survey, named SQLGlot rewrites, and cross-engine warehouse parity.
 
----
+Try TPC-DI on DuckDB, DataFusion, or ClickHouse Local, and [open an issue](https://github.com/BenchBox-dev/BenchBox/issues) if another engine or data-organization feature should move up the queue.
 
-## References
+## Sources
 
-- [PR #4431: withdraw the 33 TPC-DI bundles](https://github.com/BenchBox-dev/BenchBox/pull/4431)
-- [PR #4436: make TPC-DI unavailable while it is reworked](https://github.com/BenchBox-dev/BenchBox/pull/4436)
-- [PR #4467: ship the official TPC-DI tools](https://github.com/BenchBox-dev/BenchBox/pull/4467)
-- [PR #4672: reopen TPC-DI on DuckDB](https://github.com/BenchBox-dev/BenchBox/pull/4672)
-- [PR #4690: native TPC-DI generation by default](https://github.com/BenchBox-dev/BenchBox/pull/4690)
-- [PR #4874: test scales 0.01, 0.1 and 1](https://github.com/BenchBox-dev/BenchBox/pull/4874)
-- [PR #5032: DataFusion and ClickHouse Local](https://github.com/BenchBox-dev/BenchBox/pull/5032)
-- [PR #5093: accepted TPC-DI digest history](https://github.com/BenchBox-dev/BenchBox/pull/5093)
-- [PR #5094: fail by name instead of switching to legacy](https://github.com/BenchBox-dev/BenchBox/pull/5094)
-- [PR #5097: TPC-DI cross-engine CI](https://github.com/BenchBox-dev/BenchBox/pull/5097)
-- [PR #5123: remove the legacy DIGen generator](https://github.com/BenchBox-dev/BenchBox/pull/5123)
-- [PR #5130: adopt benchbox-sqlglot 30.40.0.9](https://github.com/BenchBox-dev/BenchBox/pull/5130)
-- [PR #5133: key benchbox-datagen compatibility on output contracts](https://github.com/BenchBox-dev/BenchBox/pull/5133)
-- [benchbox-sqlglot #252](https://github.com/BenchBox-dev/benchbox-sqlglot/pull/252) and [#253](https://github.com/BenchBox-dev/benchbox-sqlglot/pull/253)
+- [TPC-DI benchmark guide](../benchmarks/tpc-di.md)
+- [BenchBox Results Explorer](https://benchbox.dev/results/)
