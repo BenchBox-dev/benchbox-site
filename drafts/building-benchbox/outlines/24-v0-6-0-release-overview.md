@@ -28,10 +28,11 @@ Release announcement for BenchBox v0.6.0 in the same shape as the v0.4.0 and v0.
 
 ## Headline topics to cover once 0.6.0 freezes
 
-- Native Rust data and query generation via `benchbox-datagen` (confirm exact release version and output-contract pinning state)
-- Rebuilt TPC-DI workload (native-only after DIGen removal, DataFusion and ClickHouse Local admitted, result schema 2.14, subscales)
+- Native Rust data and query generation via `benchbox-datagen` (`>=0.4.5,<0.5` with output-contract pinning, merged in #5133)
+- Rebuilt TPC-DI workload (native-only after DIGen removal in #5123, DataFusion and ClickHouse Local admitted, result schema 2.14, subscales)
 - Published query plan companions and Results Explorer plan viewer support
-- Experimental `semi_structured` Parquet VARIANT benchmark
-- Width-aware Vector Search sizing and verified HNSW index checks
-- Paired `WHERE` filter simplification probes in `read_primitives`
-- Bundled `benchbox-sqlglot` version (`30.40.0.9`) and migration / rerun notes from the final `CHANGELOG.md`
+- Scoring integrity fixes (`power_at_size` rejecting duplicate or out-of-benchmark power query rows and per-query-ID median merging, #5096) and the draft-until-attested seed-PR workflow (#5090, #5103)
+- Experimental `semi_structured` Parquet VARIANT benchmark (#5073)
+- Width-aware Vector Search sizing (#5021) and verified HNSW index checks (#5054)
+- Paired `WHERE` filter simplification probes in `read_primitives` (#5062, #5080)
+- Bundled `benchbox-sqlglot` `30.40.0.9` (#5130) and migration / rerun notes from the final `CHANGELOG.md`

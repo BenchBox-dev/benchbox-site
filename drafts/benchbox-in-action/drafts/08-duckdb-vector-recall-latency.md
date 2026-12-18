@@ -10,9 +10,9 @@ tags: [benchbox, benchmarking, vector-search, hnsw, duckdb, methodology]
 meta_description: "Verify that DuckDB used its HNSW vector index, compare recall@10 against exact search latency, and account for width-aware sizing before building an index."
 ---
 
-# Did DuckDB use the index? Checking vector search recall and latency
+# Did DuckDB use the index? Vector recall and latency
 
-We started with a failed command:
+This started with a failed command:
 
 ```bash
 uv run benchbox run --platform duckdb --benchmark vector_search --scale 0.1 \
@@ -20,9 +20,9 @@ uv run benchbox run --platform duckdb --benchmark vector_search --scale 0.1 \
 # Unknown benchmark: vector_search
 ```
 
-Vector Search was registered, and a real run worked. The cause was that the dry-run preview kept its own hard-coded list of benchmark classes, and in 0.5.1 that list did not include Vector Search. [Pull request #5051](https://github.com/BenchBox-dev/BenchBox/pull/5051) makes previews use the same registry and loader as real runs. It also makes a preview that cannot be prepared fail instead of saving a misleading result.
+Vector Search was registered, and a real run worked. Dry-run previews failed because they kept a separate hard-coded benchmark list that omitted Vector Search in 0.5.1. BenchBox 0.6.0 routes previews through the same registry and loader as real runs and fails loudly when a preview cannot be prepared ([#5051](https://github.com/BenchBox-dev/BenchBox/pull/5051)).
 
-With the preview working, a better question came up. If you evaluate vector search, you do not want "did Q5 run?" You want to know whether DuckDB used an approximate index and what accuracy that cost.
+Once the preview ran, the harder question surfaced: when you evaluate approximate vector search, knowing that Q5 finished is not enough. You need to know whether DuckDB used an HNSW index and how much recall it traded for speed.
 
 ## Run it
 
@@ -50,17 +50,17 @@ For timings, run the benchmark through the CLI (`benchbox run --platform duckdb 
 
 ## One verified example
 
-A development run on DuckDB 2.0.1 with benchbox-datagen 0.4.2 used 10,000 vectors, 64 dimensions and three measurements per query. Q5 had recall@10 of 0.80 and a reported rate of 1,495 queries/s. Median latency was 0.700 ms for exact Q1 and 0.672 ms for indexed Q5, a ratio of about 1.04.
+A development trace on DuckDB 2.0.1 with `benchbox-datagen` 0.4.2 ran 10,000 vectors at 64 dimensions with three measurements per query (host hardware and thread count were not logged for that trace). Q5 reached 0.80 recall@10 and reported 1,495 queries/s. Median latency was 0.700 ms for exact Q1 and 0.672 ms for indexed Q5, a ratio of about 1.04.
 
-That is not a demonstrated speedup. Three samples of one repeated probe are not a workload, they say nothing about tail latency, and that 1,495 queries/s figure is a serial rate, not concurrent capacity. The run predates the revision stamping that the comparison script requires.
+Do not read that as a speedup. Three samples of one repeated probe cannot establish tail latency, and 1,495 queries/s is a serial rate, not concurrent throughput. Because the trace predates revision stamping, the comparison script withholds it from published comparisons.
 
 ## Why width-aware sizing matters
 
-A 1,536-dimensional embedding has 24 times as many floating-point values as a 64-dimensional one. In BenchBox 0.6.0, scale targets a modeled data volume ([#5021](https://github.com/BenchBox-dev/BenchBox/pull/5021)), so wider embeddings get fewer vectors. At SF 0.01, 64 dimensions gives 19,865 vectors under benchbox-datagen 0.4.4+, 384 gives 3,297 and 1,536 gives 812. A faster Q1 at a larger width can come from scanning fewer rows. Check `tables.vectors.rows` before you compare runs across widths. The example above predates this sizing, so do not compare its timings with a 0.4.4+ dataset.
+A 1,536-dimensional embedding carries 24 times as many floats as a 64-dimensional one. In BenchBox 0.6.0, scale targets modeled data volume ([#5021](https://github.com/BenchBox-dev/BenchBox/pull/5021)), so wider embeddings produce fewer rows. At SF 0.01 under `benchbox-datagen` 0.4.4+, 64 dimensions writes 19,865 vectors, 384 writes 3,297, and 1,536 writes 812. A faster Q1 at a larger width can come from scanning fewer rows. Check `tables.vectors.rows` before comparing runs across widths, and do not compare the 0.4.2 example above against a 0.4.4+ dataset.
 
 ## The decision
 
-Set a recall floor before you look at latency. If the application needs 0.95 recall@10, a 0.80 run fails that floor whatever its speed. If recall passes, compare Q1 and Q5 on your own data, with more than one probe, and measure index build cost yourself. The bundle does not isolate it. A hypothetical 200 ms build and 0.5 ms saved per lookup break even after 400 lookups. If Q5 is no faster, no crossover exists.
+Set a recall floor before looking at latency. If your application needs 0.95 recall@10, a 0.80 run fails regardless of speed. Once recall clears the floor, compare Q1 and Q5 on your own data across multiple probes and measure index build time separately, since the bundle does not isolate it. A 200 ms build that saves 0.5 ms per lookup breaks even after 400 lookups; if Q5 is no faster than Q1, the index never pays back.
 
 ## Sources
 

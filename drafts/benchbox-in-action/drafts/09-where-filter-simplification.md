@@ -10,9 +10,9 @@ tags: benchmarking, benchbox, duckdb, read-primitives, query-optimization, sql, 
 meta_description: "When a dashboard stacks WHERE filters, BenchBox 0.6.0's paired mode separates matching answers from the predicates left in the plan and the rows scanned."
 ---
 
-# BenchBox in action: did the database drop the weaker filter?
+# Did the database drop the weaker WHERE filter?
 
-A dashboard shows line items with quantities above 25. Someone sets a second filter to show quantities above 10. The query builder keeps both:
+A dashboard filters line items to quantities above 25. Someone adds a second filter for quantities above 10, and the query builder keeps both:
 
 ```sql
 WHERE l_quantity > 25 AND l_quantity > 10
@@ -20,7 +20,7 @@ WHERE l_quantity > 25 AND l_quantity > 10
 
 You can cross out the second condition. Does your database?
 
-Phil Eaton asked [how well databases simplify WHERE filters](https://theconsensus.dev/p/2026/12/13/databases-dont-simplify-where-filters.html) in *The Consensus*. He found that engines differed even on simple cases like `x > 5 AND x > 3`. That gave us an idea for BenchBox: put the query a dashboard generates next to the one you'd write by hand, then compare what the database actually did.
+Phil Eaton asked [how well databases simplify WHERE filters](https://theconsensus.dev/p/2026/12/13/databases-dont-simplify-where-filters.html) in *The Consensus* and found engines diverged even on `x > 5 AND x > 3`. We built that check into BenchBox: run a generated query beside its hand-written simplification, then inspect what the engine did.
 
 ## Try two filters
 
@@ -53,11 +53,11 @@ Open `execution.paired_diagnostics.cases` in the saved JSON. Start with the two 
 
 ## When would you use this?
 
-Suppose a dashboard gets slower as users add filters. In our run, even 32 bounds reduced to a single predicate. Every width scanned the same 60,175 rows. Yet the challenge took a median of 0.216 ms at two bounds and 0.423 ms at 32. The separately collected profile also showed more time in planning and optimization. That's a reason to investigate the cost of preparing a wider query before tuning the scan.
+Suppose a dashboard slows down as users stack filters. In our run, even 32 bounds collapsed to one predicate and every width scanned the same 60,175 rows, yet median runtime climbed from 0.216 ms at 2 bounds to 0.423 ms at 32. The runtime profile showed the extra time went into planning and optimization rather than scanning, pointing straight to query preparation before any scan tuning.
 
-These are small samples. We ran DuckDB 2.0.1 with eight threads on an Apple M4 with 16 GB of memory. After warming both queries, BenchBox ran reference, challenge, challenge, reference twice without clearing caches. It collected plans afterward. Repeat at a scale that represents your workload before drawing conclusions about speed.
+Treat these as diagnostic samples, not a full benchmark: DuckDB 2.0.1, 8 threads, Apple M4, 16 GB RAM, warmed once then measured twice in `reference, challenge, challenge, reference` order without clearing caches, with plans collected afterward. Repeat at a scale matching your workload before drawing speed conclusions.
 
-You can also save a run before upgrading your database. Repeat it with the same data, settings and seed afterward. If a scan reappears for the impossible range, you've got a small query that reproduces the change, even if your dashboard still shows the right answer.
+You can also save a baseline bundle before upgrading your database and replay it with the same data, settings, and seed afterward. If a table scan reappears on the impossible range, you have a minimal reproducer even though the dashboard still displays the right answer.
 
 ## Sources
 
