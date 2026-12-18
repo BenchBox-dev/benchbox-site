@@ -7,7 +7,7 @@ post_number: 7
 requires_release: 0.5.1
 type: technical-challenge
 tags: benchmarking, benchbox, polars, duckdb, datafusion, pyspark, tpc-ds, dataframe, query-optimization
-meta_description: "In February two DataFrame patterns had opposite winners on Polars and DataFusion. Rerun on current releases and TPC-DS data, a third pattern is fastest on all four engines."
+meta_description: "In February two DataFrame patterns had opposite winners on Polars and DataFusion. Rerun on current releases and TPC-DS data, a third pattern is fastest in 39 of 40 tests across four engines."
 ---
 
 # BenchBox in action: when the same query needs different code
