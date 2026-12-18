@@ -3,6 +3,10 @@
     "Record PR merge, deploy receipt and matching release revision. Verify all nine HTTPS URLs return 200 without login or redirects and self-canonical metadata.",
     "Check text, relocation links after personal release, local images, search, tag and author pages, archive, feed and sitemap if supported. Record failures and stop cutover; recover via approved fix or deploy rollback. Report to Oxbow retire-release."
   ],
+  "acceptance_met": [
+    "Record PR merge, deploy receipt and matching release revision. Verify all nine HTTPS URLs return 200 without login or redirects and self-canonical metadata.",
+    "Check text, relocation links after personal release, local images, search, tag and author pages, archive, feed and sitemap if supported. Record failures and stop cutover; recover via approved fix or deploy rollback. Report to Oxbow retire-release."
+  ],
   "context": "Owner choice dialog, 2026-12-16: draft PRs only. Joe owns merges, export, email, Cloudflare and registrar changes. No live writes, payment, deletion, automated subscriptions or publication by agents. Keep private material and accounts out of public branches, tracker text and logs.\n\nOwner reviews https://github.com/BenchBox-dev/benchbox-site/pull/383 and https://github.com/joeharris76/joeharris76.com/pull/24. Merge the BenchBox site first and personal announcement immediately after in one change window. Do not close until both are deployed, linked and verified. Keep archived dates out of current Atom entries.",
   "decisions": [
     {
@@ -60,6 +64,14 @@
       "generation": "707b0f4c83da4f4d8969b74ceb8bf173",
       "op": "take",
       "op_id": "99088b8f81e9472e97946bf13b8a3dc2",
+      "session_id": "c0d8fc66633343cd9a9ae22dcc42fc0d"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:c315179a89a73bf77bf33ed7",
+      "at": "2026-12-18T14:30:33Z",
+      "client": "omp-coding-agent",
+      "op": "update",
+      "op_id": "60e60ff585d44693a0a846cc943724c2",
       "session_id": "c0d8fc66633343cd9a9ae22dcc42fc0d"
     }
   ]
