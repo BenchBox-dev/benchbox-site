@@ -12,6 +12,17 @@ const MARKDOWN_LINK = /\]\(([^)\s]+)\)/g;
 const PLAN_NOTE = "Time-sensitive figures";
 const RELEASE_VERSION = /^\d+\.\d+\.\d+$/;
 const FACTS_VERIFIED = /^(-|never|\d{4}-\d{2}-\d{2})$/;
+const NUMBER_PREFIX = /^(\d+)-/;
+const DEVELOP_BRANCH_URL = /https?:\/\/github\.com\/BenchBox-dev\/[^/\s)]+\/(?:blob|tree)\/develop\/[^\s)>]*/gi;
+const QUEUE_REQUIRES_RELEASE = /\b(?:Requires BenchBox|requires_release:)\s+(\d+\.\d+\.\d+)\b/i;
+const PRERELEASE_MARKERS = [
+  { pattern: /\[(?:TODO|PLACEHOLDER)\b/i, label: "unfinished placeholder marker" },
+  { pattern: /\bon `develop`/i, label: "pre-release develop branch reference" },
+  { pattern: /\bdevelopment checkout\b/i, label: "development checkout instruction" },
+  { pattern: /\bplanned for (?:BenchBox )?\d+\.\d+\.\d+\b/i, label: "pre-release planned-version wording" },
+  { pattern: /\bis not shipped\b/i, label: "pre-release unshipped wording" },
+  { pattern: /\b\d+\.\d+\.\d+rc\d+\b/i, label: "release-candidate version reference" },
+];
 
 export function frontMatterOf(source) {
   const match = /^---\n([\s\S]*?)\n---(\n|$)/.exec(source);
@@ -139,10 +150,18 @@ export function queueFindings({ scheduleSource, draftFiles, readDraft, today }) 
       findings.push(`queue row "${label}": ${file} does not exist`);
       continue;
     }
-    const held = frontMatterOf(draft)?.hold !== undefined;
+    const front = frontMatterOf(draft);
+    const held = front?.hold !== undefined;
     const withheld = /withheld/i.test(row[notes]);
     if (withheld && !held) findings.push(`queue row "${label}": marked withheld but ${file} has no hold field`);
     if (held && !withheld) findings.push(`${file}: has a hold field but its queue row is not marked withheld`);
+    const requiredByNote = QUEUE_REQUIRES_RELEASE.exec(row[notes] ?? "")?.[1];
+    if (requiredByNote) {
+      const declared = front && Object.hasOwn(front, "requires_release") ? String(front.requires_release) : null;
+      if (declared !== requiredByNote) {
+        findings.push(`queue row "${label}": notes require BenchBox ${requiredByNote} but ${file} front matter has requires_release ${declared ?? "unset"}`);
+      }
+    }
     const factsVerified = row[verified];
     if (!FACTS_VERIFIED.test(factsVerified ?? "")) {
       findings.push(`queue row "${label}": Facts verified must be -, never or YYYY-MM-DD`);
@@ -161,6 +180,139 @@ export function queueFindings({ scheduleSource, draftFiles, readDraft, today }) 
   }
   if (unverified > 0) warnings.push(`${unverified} time-sensitive queue rows have never had their facts verified`);
   return { findings, warnings };
+}
+
+function proseLines(source) {
+  const lines = source.split("\n");
+  const result = [];
+  let fence = null;
+  let inFrontMatter = lines[0] === "---";
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index];
+    if (inFrontMatter) {
+      if (index > 0 && line === "---") inFrontMatter = false;
+      continue;
+    }
+    const fenceMatch = /^\s*(`{3,}|~{3,})/.exec(line);
+    if (fenceMatch) {
+      const marker = fenceMatch[1][0];
+      const len = fenceMatch[1].length;
+      if (!fence) fence = { marker, len };
+      else if (fence.marker === marker && len >= fence.len && /^\s*(`{3,}|~{3,})\s*$/.test(line)) fence = null;
+      continue;
+    }
+    if (!fence) result.push({ line, number: index + 1 });
+  }
+  return result;
+}
+
+export function draftReleaseFindings(drafts) {
+  const findings = [];
+  for (const { file, source } of drafts) {
+    const front = frontMatterOf(source);
+    if (!front || !Object.hasOwn(front, "requires_release")) continue;
+    const required = front.requires_release;
+    if (typeof required !== "string" || !RELEASE_VERSION.test(required)) {
+      findings.push(`${file}: requires_release must read X.Y.Z`);
+    }
+  }
+  return findings;
+}
+
+export function seriesFindings({ posts, drafts, plans }) {
+  const findings = [];
+  const postNumbers = new Map();
+  const addPostNumber = (series, number, file) => {
+    const key = `${series}#${number}`;
+    const list = postNumbers.get(key) ?? [];
+    list.push(file);
+    postNumbers.set(key, list);
+  };
+  for (const { name, source } of posts) {
+    const front = frontMatterOf(source);
+    if (front?.series && front.post_number !== undefined && front.post_number !== null) {
+      addPostNumber(String(front.series), String(front.post_number), `blog/${name}`);
+    }
+  }
+  const filePrefixes = new Map();
+  for (const { file, source } of drafts) {
+    const parts = file.split("/");
+    const seriesDir = parts[1];
+    const baseName = parts[3];
+    const front = frontMatterOf(source);
+    const series = front?.series ? String(front.series) : seriesDir;
+    if (front && front.post_number !== undefined && front.post_number !== null) {
+      addPostNumber(series, String(front.post_number), file);
+    }
+    const prefix = NUMBER_PREFIX.exec(baseName)?.[1];
+    if (prefix) {
+      const key = `${seriesDir}#${Number(prefix)}`;
+      const list = filePrefixes.get(key) ?? [];
+      list.push(baseName);
+      filePrefixes.set(key, list);
+    }
+    const plan = plans.get(seriesDir);
+    if (plan && !plan.source.includes(`../drafts/${baseName}`)) {
+      findings.push(`${file}: draft is not linked from ${plan.file}`);
+    }
+  }
+  for (const [key, files] of postNumbers) {
+    if (files.length > 1) {
+      const [series, number] = key.split("#");
+      findings.push(`${series} post_number ${number} is used by multiple posts: ${files.join(", ")}`);
+    }
+  }
+  for (const [key, names] of filePrefixes) {
+    if (names.length > 1) {
+      const [seriesDir, number] = key.split("#");
+      findings.push(`drafts/${seriesDir}/drafts: filename prefix ${number} is used by multiple drafts: ${names.join(", ")}`);
+    }
+  }
+  return findings;
+}
+
+export function draftLinkFindings(file, source, exists) {
+  const findings = [];
+  const base = path.posix.dirname(file);
+  for (const { line, number } of proseLines(source)) {
+    const withoutCode = line.replace(/`[^`]*`/g, "");
+    for (const match of withoutCode.matchAll(MARKDOWN_LINK)) {
+      const target = match[1].split("#")[0];
+      if (!target || target.startsWith("/") || /^[a-z][a-z0-9+.-]*:/i.test(target)) continue;
+      const candidates = [
+        path.posix.normalize(path.posix.join(base, target)),
+        path.posix.normalize(path.posix.join("docs/blog", target)),
+        path.posix.normalize(path.posix.join("blog", target)),
+      ];
+      if (!candidates.some((candidate) => exists(candidate))) {
+        findings.push(`${file}:${number}: link ${match[1]} does not resolve`);
+      }
+    }
+  }
+  return findings;
+}
+
+export function mutableDevelopLinkFindings(file, source) {
+  const findings = [];
+  for (const { line, number } of proseLines(source)) {
+    for (const match of line.matchAll(DEVELOP_BRANCH_URL)) {
+      findings.push(`${file}:${number}: link ${match[0]} targets mutable develop branch; pin a release tag, commit SHA, or site doc page`);
+    }
+  }
+  return findings;
+}
+
+export function prereleaseFindings(file, source) {
+  const findings = [];
+  for (const { line, number } of proseLines(source)) {
+    for (const { pattern, label } of PRERELEASE_MARKERS) {
+      const match = pattern.exec(line);
+      if (match) {
+        findings.push(`${file}:${number}: published post contains ${label} (${match[0]})`);
+      }
+    }
+  }
+  return findings;
 }
 
 export function linkFindings(file, source, exists) {
@@ -214,15 +366,30 @@ export function checkPublication(root, today = Date.now(), available = null) {
     .sort()
     .map((name) => ({ name, source: readFileSync(path.join(blogDir, name), "utf8") }));
   const findings = [...postFindings(posts), ...releaseFindings(posts, available)];
+  const warnings = [];
+  for (const { name, source } of posts) {
+    const file = `blog/${name}`;
+    findings.push(...mutableDevelopLinkFindings(file, source), ...prereleaseFindings(file, source));
+  }
   const scheduleFile = "drafts/PUBLICATION_SCHEDULE.md";
   const scheduleSource = read(scheduleFile) ?? "";
-  const queue = queueFindings({ scheduleSource, draftFiles: listDraftFiles(root), readDraft: read, today });
-  findings.push(...queue.findings, ...linkFindings(scheduleFile, scheduleSource, exists));
+  const draftFiles = listDraftFiles(root);
+  const drafts = draftFiles.map((file) => ({ file, source: read(file) ?? "" }));
+  const queue = queueFindings({ scheduleSource, draftFiles, readDraft: read, today });
+  findings.push(...queue.findings, ...linkFindings(scheduleFile, scheduleSource, exists), ...draftReleaseFindings(drafts));
+  warnings.push(...queue.warnings);
+  const plans = new Map();
   for (const plan of listPlans(root)) {
     const source = read(plan);
+    plans.set(plan.split("/")[1], { file: plan, source });
     findings.push(...linkFindings(plan, source, exists), ...planFindings(plan, source));
   }
-  return { findings, warnings: queue.warnings };
+  findings.push(...seriesFindings({ posts, drafts, plans }));
+  for (const { file, source } of drafts) {
+    findings.push(...draftLinkFindings(file, source, exists));
+    warnings.push(...mutableDevelopLinkFindings(file, source));
+  }
+  return { findings, warnings };
 }
 
 function main() {
