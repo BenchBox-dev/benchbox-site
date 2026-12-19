@@ -343,3 +343,40 @@ test("published posts fail on unfinished placeholders and pre-release prose outs
     "blog/2026-10-07-a.md:13: published post contains release-candidate version reference (0.6.0rc1)",
   ]);
 });
+
+test("hardened L2 checks catch malformed draft YAML, padded post_number clashes, backticked plan paths, missing series plans, and draft image fallbacks", () => {
+  assert.deepEqual(
+    draftReleaseFindings([
+      { file: "drafts/s/drafts/broken.md", source: "---\ntags: [a, b\nrequires_release: 0.6.0\n---\n# Broken\n" },
+    ]),
+    ["drafts/s/drafts/broken.md: invalid front matter YAML"],
+  );
+  const planWithBacktickOnly = new Map([
+    ["s", { file: "drafts/s/outlines/series-plan.md", source: "See `../drafts/01-a.md` and [B](../drafts/02-b.md)\n" }],
+  ]);
+  assert.deepEqual(
+    seriesFindings({
+      posts: [{ name: "2026-10-07-one.md", source: "---\nseries: s\npost_number: 1\n---\n# One\n" }],
+      drafts: [
+        { file: "drafts/s/drafts/01-a.md", source: "---\nseries: s\npost_number: \"01\"\n---\n# A\n" },
+        { file: "drafts/s/drafts/02-b.md", source: "---\nseries: s\npost_number: 2\n---\n# B\n" },
+        { file: "drafts/noplan/drafts/01-orphan.md", source: "---\nseries: noplan\npost_number: 1\n---\n# Orphan\n" },
+      ],
+      plans: planWithBacktickOnly,
+    }).sort(),
+    [
+      "drafts/noplan/outlines/series-plan.md: missing series plan for numbered drafts in noplan",
+      "drafts/s/drafts/01-a.md: draft is not linked from drafts/s/outlines/series-plan.md",
+      "s post_number 1 is used by multiple posts: blog/2026-10-07-one.md, drafts/s/drafts/01-a.md",
+    ],
+  );
+  const onlyInPublishedBlog = new Set(["blog/images/shared.png", "docs/benchmarks/real.md"]);
+  assert.deepEqual(
+    draftLinkFindings(
+      "drafts/s/drafts/01-a.md",
+      "---\nblogpost: true\n---\n\n![Missing draft copy](../images/shared.png)\n[Doc](../benchmarks/real.md)\n",
+      (file) => onlyInPublishedBlog.has(file),
+    ),
+    ["drafts/s/drafts/01-a.md:5: link ../images/shared.png does not resolve"],
+  );
+});
