@@ -891,12 +891,17 @@
       "title": "Stop the generated tuning page rendering 'Aliases resolve to another platform's entry: .' when a platform has no aliases"
     },
     "vector-search-cookbook-release-parity": {
-      "claim": null,
+      "claim": {
+        "expires_at": "2026-12-20T17:37:50Z",
+        "generation": "ca72249a57814c0ab44746e1541ea26f",
+        "renewals": 0,
+        "worker": "mcp:omp-coding-agent:joe@joe-mac-mini.local:cba61201d7363cba01423942"
+      },
       "needs": [
         "vector-search-scenario-cookbook"
       ],
       "priority": "medium",
-      "status": "open",
+      "status": "active",
       "title": "Verify the seven Vector Search recipes against the final distribution and align percentile examples"
     },
     "vector-search-measured-size-and-limit-guidance": {
