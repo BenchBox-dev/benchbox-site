@@ -190,7 +190,7 @@ The Explorer shows a TPC-DI result with `TPC_DI_RPS` as its primary figure and t
 
 ## Policy decisions
 
-The rules in this section are the project's accepted answers to questions that no earlier page settled. Each is derived from how the project already runs its own nightly gates and its result checks, and each was recorded in the core repository's decision record "Benchmark methodology policy" ([source](https://github.com/BenchBox-dev/benchbox/blob/develop/docs/internal/adr/adr-benchmark-methodology-provisional-policy.md)). The project owner may amend any of them, and an amendment changes the record and this page together. "Enforced" says whether BenchBox code or CI applies the rule today; a rule marked not enforced is guidance, and no tool rejects a result for breaking it.
+The rules in this section are the project's accepted answers to questions that no earlier page settled. Each is derived from how the project already runs its own nightly gates and its result checks, and each was recorded in the core repository's decision record "Benchmark methodology policy" ([source](https://github.com/BenchBox-dev/BenchBox/blob/4d2731c413036025be5af7767f2b58c5ce59dd81/docs/internal/adr/adr-benchmark-methodology-provisional-policy.md)). The project owner may amend any of them, and an amendment changes the record and this page together. "Enforced" says whether BenchBox code or CI applies the rule today; a rule marked not enforced is guidance, and no tool rejects a result for breaking it.
 
 | Question | Rule | Enforced | Derived from |
 |---|---|---|---|
