@@ -82,7 +82,7 @@ Earlier versions repeated Q1 for Q5, so their Q5 timings are not comparable.
 
 ## Scale Factors
 
-On the development branch, scale targets a modeled data volume, not a fixed
+From BenchBox 0.6.0, scale targets a modeled data volume, not a fixed
 number of rows. Wider embeddings leave room for fewer vectors. The count comes
 from `benchbox_datagen.vector_search_vectors(scale_factor, dimensions)`, which
 gives the same values in benchbox-datagen 0.4.4 and 0.4.5. The default width
