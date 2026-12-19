@@ -24,13 +24,14 @@
       "metadata_primitives": null,
       "nyctaxi": null,
       "read_primitives": "tpch",
+      "semi_structured": null,
       "ssb": null,
       "tpcdi": null,
       "tpcds": null,
       "tpcds_obt": "tpcds",
       "tpch": null,
       "tpch_skew": null,
-      "tpchavoc": null,
+      "tpchavoc": "tpch",
       "transaction_primitives": "tpch",
       "tsbs_devops": null,
       "vector_search": null,
@@ -45,8 +46,8 @@
     ],
     "facades": {
       "eager": 6,
-      "lazy": 15,
-      "top_level": 21
+      "lazy": 16,
+      "top_level": 22
     },
     "ids": [
       "ai_primitives",
@@ -61,6 +62,7 @@
       "metadata_primitives",
       "nyctaxi",
       "read_primitives",
+      "semi_structured",
       "ssb",
       "tpcdi",
       "tpcds",
@@ -86,6 +88,7 @@
       "metadata_primitives",
       "nyctaxi",
       "read_primitives",
+      "semi_structured",
       "ssb",
       "tpcdi",
       "tpcds",
@@ -110,9 +113,10 @@
       "joinorder_synthetic": 113,
       "metadata_primitives": 62,
       "nyctaxi": 25,
-      "read_primitives": 157,
+      "read_primitives": 213,
+      "semi_structured": 20,
       "ssb": 13,
-      "tpcdi": 38,
+      "tpcdi": 0,
       "tpcds": 99,
       "tpcds_obt": 90,
       "tpch": 22,
@@ -135,6 +139,7 @@
       "metadata_primitives",
       "nyctaxi",
       "read_primitives",
+      "semi_structured",
       "ssb",
       "tpcdi",
       "tpcds",
@@ -148,22 +153,22 @@
       "write_primitives"
     ],
     "registry_summary": {
-      "dataframe_supported": 21,
-      "loader": 23,
-      "public": 22,
+      "dataframe_supported": 20,
+      "loader": 24,
+      "public": 23,
       "support_status": {
         "beta": 11,
         "deprecated": 0,
         "document_only": 0,
-        "experimental": 5,
+        "experimental": 6,
         "repo_only": 1,
         "stable": 6
       },
       "surface": {
         "internal": 1,
-        "public": 22
+        "public": 23
       },
-      "total": 23
+      "total": 24
     },
     "spec_ids": [
       "amplab",
@@ -176,6 +181,7 @@
       "metadata_primitives",
       "nyctaxi",
       "read_primitives",
+      "semi_structured",
       "ssb",
       "tpcdi",
       "tpcds",
@@ -201,6 +207,7 @@
       "metadata_primitives": "beta",
       "nyctaxi": "beta",
       "read_primitives": "beta",
+      "semi_structured": "experimental",
       "ssb": "stable",
       "tpcdi": "beta",
       "tpcds": "stable",
@@ -226,8 +233,9 @@
       "metadata_primitives": true,
       "nyctaxi": true,
       "read_primitives": true,
+      "semi_structured": false,
       "ssb": true,
-      "tpcdi": true,
+      "tpcdi": false,
       "tpcds": true,
       "tpcds_obt": true,
       "tpch": true,
@@ -523,6 +531,16 @@
         "hidden": false,
         "is_group": false,
         "options": [
+          {
+            "choices": null,
+            "hidden": false,
+            "is_flag": true,
+            "multiple": false,
+            "names": [
+              "--acknowledge-billable-platform"
+            ],
+            "required": false
+          },
           {
             "choices": null,
             "hidden": false,
@@ -1142,6 +1160,19 @@
           },
           {
             "choices": [
+              "legacy",
+              "native"
+            ],
+            "hidden": true,
+            "is_flag": false,
+            "multiple": false,
+            "names": [
+              "--datagen-backend"
+            ],
+            "required": false
+          },
+          {
+            "choices": [
               "csv",
               "json",
               "parquet"
@@ -1181,6 +1212,16 @@
             "multiple": false,
             "names": [
               "--seed"
+            ],
+            "required": false
+          },
+          {
+            "choices": null,
+            "hidden": false,
+            "is_flag": false,
+            "multiple": false,
+            "names": [
+              "--timeout"
             ],
             "required": false
           },
@@ -1879,6 +1920,16 @@
           {
             "choices": null,
             "hidden": false,
+            "is_flag": true,
+            "multiple": false,
+            "names": [
+              "--include-unofficial"
+            ],
+            "required": false
+          },
+          {
+            "choices": null,
+            "hidden": false,
             "is_flag": false,
             "multiple": false,
             "names": [
@@ -1890,7 +1941,9 @@
             "choices": [
               "cost_efficiency",
               "geometric_mean",
-              "power_at_size"
+              "power_at_size",
+              "qph_at_size",
+              "throughput_at_size"
             ],
             "hidden": false,
             "is_flag": false,
@@ -2119,6 +2172,63 @@
         "options": [
           {
             "choices": null,
+            "hidden": false,
+            "is_flag": false,
+            "multiple": false,
+            "names": [
+              "--benchmark"
+            ],
+            "required": false
+          },
+          {
+            "choices": null,
+            "hidden": false,
+            "is_flag": true,
+            "multiple": false,
+            "names": [
+              "--fail-on-warn"
+            ],
+            "required": false
+          },
+          {
+            "choices": null,
+            "hidden": false,
+            "is_flag": true,
+            "multiple": false,
+            "names": [
+              "--json"
+            ],
+            "required": false
+          },
+          {
+            "choices": null,
+            "hidden": false,
+            "is_flag": true,
+            "multiple": false,
+            "names": [
+              "--verbose"
+            ],
+            "required": false
+          }
+        ],
+        "path": "benchbox results validate"
+      },
+      {
+        "hidden": false,
+        "is_group": false,
+        "options": [
+          {
+            "choices": null,
+            "hidden": false,
+            "is_flag": true,
+            "multiple": false,
+            "names": [
+              "--acknowledge-billable-platform"
+            ],
+            "required": false
+          },
+          {
+            "choices": null,
             "hidden": true,
             "is_flag": true,
             "multiple": false,
@@ -2206,6 +2316,19 @@
             "names": [
               "--concurrency",
               "--streams"
+            ],
+            "required": false
+          },
+          {
+            "choices": [
+              "legacy",
+              "native"
+            ],
+            "hidden": true,
+            "is_flag": false,
+            "multiple": false,
+            "names": [
+              "--datagen-backend"
             ],
             "required": false
           },
@@ -2436,6 +2559,21 @@
             "required": false
           },
           {
+            "choices": [
+              "free",
+              "paid",
+              "trial",
+              "unspecified"
+            ],
+            "hidden": false,
+            "is_flag": false,
+            "multiple": false,
+            "names": [
+              "--plan-tier"
+            ],
+            "required": false
+          },
+          {
             "choices": null,
             "hidden": false,
             "is_flag": false,
@@ -2476,6 +2614,16 @@
             "multiple": false,
             "names": [
               "--presort"
+            ],
+            "required": false
+          },
+          {
+            "choices": null,
+            "hidden": false,
+            "is_flag": false,
+            "multiple": true,
+            "names": [
+              "--preview-feature"
             ],
             "required": false
           },
@@ -2654,6 +2802,16 @@
             "is_flag": false,
             "multiple": false,
             "names": [
+              "--timeout"
+            ],
+            "required": false
+          },
+          {
+            "choices": null,
+            "hidden": false,
+            "is_flag": false,
+            "multiple": false,
+            "names": [
               "--tuning"
             ],
             "required": false
@@ -2686,6 +2844,16 @@
         "hidden": true,
         "is_group": false,
         "options": [
+          {
+            "choices": null,
+            "hidden": false,
+            "is_flag": true,
+            "multiple": false,
+            "names": [
+              "--acknowledge-billable-platform"
+            ],
+            "required": false
+          },
           {
             "choices": null,
             "hidden": false,
@@ -2764,6 +2932,16 @@
             "multiple": false,
             "names": [
               "--streams"
+            ],
+            "required": false
+          },
+          {
+            "choices": null,
+            "hidden": false,
+            "is_flag": false,
+            "multiple": false,
+            "names": [
+              "--timeout"
             ],
             "required": false
           },
@@ -2860,6 +3038,17 @@
             "multiple": false,
             "names": [
               "--validate-only"
+            ],
+            "required": false
+          },
+          {
+            "choices": null,
+            "hidden": false,
+            "is_flag": true,
+            "multiple": false,
+            "names": [
+              "--yes",
+              "-y"
             ],
             "required": false
           }
@@ -3058,6 +3247,16 @@
         "hidden": false,
         "is_group": false,
         "options": [
+          {
+            "choices": null,
+            "hidden": false,
+            "is_flag": true,
+            "multiple": false,
+            "names": [
+              "--acknowledge-hosted-submission"
+            ],
+            "required": false
+          },
           {
             "choices": null,
             "hidden": false,
@@ -3855,96 +4054,96 @@
   "execution": {
     "compute": {
       "athena": {
-        "resource_aliases": [
+        "native_resource_keys": [
           "workgroup"
         ],
+        "native_size_keys": [],
         "resource_kind": "workgroup",
-        "size_aliases": [],
         "size_choices": []
       },
       "athena-spark": {
-        "resource_aliases": [
+        "native_resource_keys": [
           "workgroup"
         ],
+        "native_size_keys": [],
         "resource_kind": "workgroup",
-        "size_aliases": [],
         "size_choices": []
       },
       "clickhouse-cloud": {
-        "resource_aliases": [
+        "native_resource_keys": [
           "service_id"
         ],
-        "resource_kind": "service",
-        "size_aliases": [
+        "native_size_keys": [
           "compute_size"
         ],
+        "resource_kind": "service",
         "size_choices": []
       },
       "databend": {
-        "resource_aliases": [
+        "native_resource_keys": [
           "warehouse"
         ],
+        "native_size_keys": [],
         "resource_kind": "warehouse",
-        "size_aliases": [],
         "size_choices": []
       },
       "databricks": {
-        "resource_aliases": [
+        "native_resource_keys": [
           "warehouse_id"
         ],
+        "native_size_keys": [],
         "resource_kind": "warehouse",
-        "size_aliases": [],
         "size_choices": []
       },
       "databricks-df": {
-        "resource_aliases": [
+        "native_resource_keys": [
           "cluster_id"
         ],
+        "native_size_keys": [],
         "resource_kind": "cluster",
-        "size_aliases": [],
         "size_choices": []
       },
       "dataproc": {
-        "resource_aliases": [
+        "native_resource_keys": [
           "cluster_name"
         ],
+        "native_size_keys": [],
         "resource_kind": "cluster",
-        "size_aliases": [],
         "size_choices": []
       },
       "emr-serverless": {
-        "resource_aliases": [
+        "native_resource_keys": [
           "application_id"
         ],
+        "native_size_keys": [],
         "resource_kind": "application",
-        "size_aliases": [],
         "size_choices": []
       },
       "fabric-spark": {
-        "resource_aliases": [
+        "native_resource_keys": [
           "spark_pool_name"
         ],
+        "native_size_keys": [],
         "resource_kind": "pool",
-        "size_aliases": [],
         "size_choices": []
       },
       "firebolt": {
-        "resource_aliases": [
+        "native_resource_keys": [
           "engine_name"
         ],
-        "resource_kind": "engine",
-        "size_aliases": [
+        "native_size_keys": [
           "compute_size",
           "engine_size"
         ],
+        "resource_kind": "engine",
         "size_choices": []
       },
       "quanton": {
-        "resource_aliases": [],
-        "resource_kind": null,
-        "size_aliases": [
+        "native_resource_keys": [],
+        "native_size_keys": [
           "cluster_size"
         ],
+        "resource_kind": null,
         "size_choices": [
           "large",
           "medium",
@@ -3953,209 +4152,59 @@
         ]
       },
       "redshift": {
-        "resource_aliases": [
+        "native_resource_keys": [
           "cluster_identifier",
           "workgroup_name"
         ],
+        "native_size_keys": [],
         "resource_kind": {
           "cluster_identifier": "cluster",
           "workgroup_name": "workgroup"
         },
-        "size_aliases": [],
         "size_choices": []
       },
       "snowflake": {
-        "resource_aliases": [
+        "native_resource_keys": [
           "warehouse"
         ],
-        "resource_kind": "warehouse",
-        "size_aliases": [
+        "native_size_keys": [
           "warehouse_size"
         ],
+        "resource_kind": "warehouse",
         "size_choices": []
       },
       "snowpark-connect": {
-        "resource_aliases": [
+        "native_resource_keys": [
           "warehouse"
         ],
-        "resource_kind": "warehouse",
-        "size_aliases": [
+        "native_size_keys": [
           "warehouse_size"
         ],
+        "resource_kind": "warehouse",
         "size_choices": []
       },
       "synapse-spark": {
-        "resource_aliases": [
+        "native_resource_keys": [
           "spark_pool_name"
         ],
+        "native_size_keys": [],
         "resource_kind": "pool",
-        "size_aliases": [],
         "size_choices": []
       }
     },
     "compute_resource_option": "compute_resource",
     "compute_size_option": "compute_size",
     "default_engine": "default",
-    "deployment_alias_keys": {
-      "clickhouse": [
-        "deployment_mode",
-        "mode"
-      ],
-      "databend": [
-        "deployment_mode"
-      ],
-      "ducklake": [
-        "deployment_mode"
-      ],
-      "firebolt": [
-        "deployment_mode",
-        "firebolt_mode"
-      ],
-      "influxdb": [
-        "deployment_mode",
-        "mode"
-      ],
-      "lakesail": [
-        "deployment_mode",
-        "sail_mode"
-      ],
-      "pg-duckdb": [
-        "deployment_mode"
-      ],
-      "timescaledb": [
-        "deployment_mode"
-      ],
-      "velox": [
-        "deployment"
-      ]
-    },
-    "deprecated_option_aliases": [
-      {
-        "key": "engine_version",
-        "platform": "athena-spark",
-        "removed_in": "0.6.0",
-        "target": "runtime_version"
-      },
-      {
-        "key": "deployment_mode",
-        "platform": "clickhouse",
-        "removed_in": "0.6.0",
-        "target": "deployment"
-      },
-      {
-        "key": "mode",
-        "platform": "clickhouse",
-        "removed_in": "0.6.0",
-        "target": "deployment"
-      },
-      {
-        "key": "use_distributed",
-        "platform": "dask",
-        "removed_in": "0.6.0",
-        "target": "execution_engine"
-      },
-      {
-        "key": "deployment_mode",
-        "platform": "databend",
-        "removed_in": "0.6.0",
-        "target": "deployment"
-      },
-      {
-        "key": "warehouse",
-        "platform": "databend",
-        "removed_in": "0.6.0",
-        "target": "compute_resource"
-      },
-      {
-        "key": "deployment_mode",
-        "platform": "ducklake",
-        "removed_in": "0.6.0",
-        "target": "deployment"
-      },
-      {
-        "key": "warehouse",
-        "platform": "fabric_dw",
-        "removed_in": "0.6.0",
-        "target": "database"
-      },
-      {
-        "key": "deployment_mode",
-        "platform": "firebolt",
-        "removed_in": "0.6.0",
-        "target": "deployment"
-      },
-      {
-        "key": "firebolt_mode",
-        "platform": "firebolt",
-        "removed_in": "0.6.0",
-        "target": "deployment"
-      },
-      {
-        "key": "deployment_mode",
-        "platform": "influxdb",
-        "removed_in": "0.6.0",
-        "target": "deployment"
-      },
-      {
-        "key": "mode",
-        "platform": "influxdb",
-        "removed_in": "0.6.0",
-        "target": "deployment"
-      },
-      {
-        "key": "deployment_mode",
-        "platform": "lakesail",
-        "removed_in": "0.6.0",
-        "target": "deployment"
-      },
-      {
-        "key": "sail_mode",
-        "platform": "lakesail",
-        "removed_in": "0.6.0",
-        "target": "deployment"
-      },
-      {
-        "key": "deployment_mode",
-        "platform": "pg-duckdb",
-        "removed_in": "0.6.0",
-        "target": "deployment"
-      },
-      {
-        "key": "force_execution",
-        "platform": "pg-duckdb",
-        "removed_in": "0.6.0",
-        "target": "execution_engine"
-      },
-      {
-        "key": "streaming",
-        "platform": "polars",
-        "removed_in": "0.6.0",
-        "target": "execution_engine"
-      },
-      {
-        "key": "warehouse",
-        "platform": "snowflake",
-        "removed_in": "0.6.0",
-        "target": "compute_resource"
-      },
-      {
-        "key": "warehouse",
-        "platform": "snowpark-connect",
-        "removed_in": "0.6.0",
-        "target": "compute_resource"
-      },
-      {
-        "key": "deployment_mode",
-        "platform": "timescaledb",
-        "removed_in": "0.6.0",
-        "target": "deployment"
-      },
-      {
-        "key": "deployment",
-        "platform": "velox",
-        "removed_in": "0.6.0",
-        "target": "deployment"
-      }
+    "deployment_selector_platforms": [
+      "clickhouse",
+      "databend",
+      "ducklake",
+      "firebolt",
+      "influxdb",
+      "lakesail",
+      "pg-duckdb",
+      "timescaledb",
+      "velox"
     ],
     "engine_classes": [
       "adaptive",
@@ -4244,6 +4293,204 @@
         ]
       }
     },
+    "removed_in": "0.6.0",
+    "removed_options": [
+      {
+        "key": "workgroup",
+        "platform": "athena",
+        "replacement": "'compute_resource'"
+      },
+      {
+        "key": "engine_version",
+        "platform": "athena-spark",
+        "replacement": "'runtime_version'"
+      },
+      {
+        "key": "workgroup",
+        "platform": "athena-spark",
+        "replacement": "'compute_resource'"
+      },
+      {
+        "key": "deployment_mode",
+        "platform": "clickhouse",
+        "replacement": "the platform selector '--platform clickhouse:local|server' (Python: get_adapter('clickhouse:<deployment>'))"
+      },
+      {
+        "key": "embedded",
+        "platform": "clickhouse",
+        "replacement": "the platform selector '--platform clickhouse:local|server' (Python: get_adapter('clickhouse:<deployment>'))"
+      },
+      {
+        "key": "mode",
+        "platform": "clickhouse",
+        "replacement": "the platform selector '--platform clickhouse:local|server' (Python: get_adapter('clickhouse:<deployment>'))"
+      },
+      {
+        "key": "service_id",
+        "platform": "clickhouse-cloud",
+        "replacement": "'compute_resource'"
+      },
+      {
+        "key": "use_distributed",
+        "platform": "dask",
+        "replacement": "'--execution-engine threaded' or '--execution-engine distributed'"
+      },
+      {
+        "key": "deployment_mode",
+        "platform": "databend",
+        "replacement": "the platform selector '--platform databend:cloud|self-hosted' (Python: get_adapter('databend:<deployment>'))"
+      },
+      {
+        "key": "warehouse",
+        "platform": "databend",
+        "replacement": "'compute_resource'"
+      },
+      {
+        "key": "warehouse_id",
+        "platform": "databricks",
+        "replacement": "'compute_resource'"
+      },
+      {
+        "key": "cluster_id",
+        "platform": "databricks-df",
+        "replacement": "'compute_resource'"
+      },
+      {
+        "key": "cluster_name",
+        "platform": "dataproc",
+        "replacement": "'compute_resource'"
+      },
+      {
+        "key": "deployment_mode",
+        "platform": "ducklake",
+        "replacement": "the platform selector '--platform ducklake:local|local_catalog_s3|postgres_catalog|postgres_catalog_s3' (Python: get_adapter('ducklake:<deployment>'))"
+      },
+      {
+        "key": "application_id",
+        "platform": "emr-serverless",
+        "replacement": "'compute_resource'"
+      },
+      {
+        "key": "spark_pool_name",
+        "platform": "fabric-spark",
+        "replacement": "'compute_resource'"
+      },
+      {
+        "key": "warehouse",
+        "platform": "fabric_dw",
+        "replacement": "'database'"
+      },
+      {
+        "key": "deployment_mode",
+        "platform": "firebolt",
+        "replacement": "the platform selector '--platform firebolt:core|cloud' (Python: get_adapter('firebolt:<deployment>'))"
+      },
+      {
+        "key": "engine_name",
+        "platform": "firebolt",
+        "replacement": "'compute_resource'"
+      },
+      {
+        "key": "engine_size",
+        "platform": "firebolt",
+        "replacement": "'compute_size'"
+      },
+      {
+        "key": "firebolt_mode",
+        "platform": "firebolt",
+        "replacement": "the platform selector '--platform firebolt:core|cloud' (Python: get_adapter('firebolt:<deployment>'))"
+      },
+      {
+        "key": "deployment_mode",
+        "platform": "influxdb",
+        "replacement": "the platform selector '--platform influxdb:core|cloud' (Python: get_adapter('influxdb:<deployment>'))"
+      },
+      {
+        "key": "mode",
+        "platform": "influxdb",
+        "replacement": "the platform selector '--platform influxdb:core|cloud' (Python: get_adapter('influxdb:<deployment>'))"
+      },
+      {
+        "key": "deployment_mode",
+        "platform": "lakesail",
+        "replacement": "the platform selector '--platform lakesail:local|distributed' (Python: get_adapter('lakesail:<deployment>'))"
+      },
+      {
+        "key": "sail_mode",
+        "platform": "lakesail",
+        "replacement": "the platform selector '--platform lakesail:local|distributed' (Python: get_adapter('lakesail:<deployment>'))"
+      },
+      {
+        "key": "deployment_mode",
+        "platform": "pg-duckdb",
+        "replacement": "the platform selector '--platform pg-duckdb:self-hosted|motherduck' (Python: get_adapter('pg-duckdb:<deployment>'))"
+      },
+      {
+        "key": "force_execution",
+        "platform": "pg-duckdb",
+        "replacement": "'--execution-engine postgres' or '--execution-engine duckdb'"
+      },
+      {
+        "key": "streaming",
+        "platform": "polars",
+        "replacement": "'--execution-engine streaming' (execution_engine='streaming')"
+      },
+      {
+        "key": "cluster_size",
+        "platform": "quanton",
+        "replacement": "'compute_size'"
+      },
+      {
+        "key": "cluster_identifier",
+        "platform": "redshift",
+        "replacement": "'compute_resource'"
+      },
+      {
+        "key": "workgroup_name",
+        "platform": "redshift",
+        "replacement": "'compute_resource'"
+      },
+      {
+        "key": "warehouse",
+        "platform": "snowflake",
+        "replacement": "'compute_resource'"
+      },
+      {
+        "key": "warehouse_size",
+        "platform": "snowflake",
+        "replacement": "'compute_size'"
+      },
+      {
+        "key": "warehouse",
+        "platform": "snowpark-connect",
+        "replacement": "'compute_resource'"
+      },
+      {
+        "key": "warehouse_size",
+        "platform": "snowpark-connect",
+        "replacement": "'compute_size'"
+      },
+      {
+        "key": "spark_pool_name",
+        "platform": "synapse-spark",
+        "replacement": "'compute_resource'"
+      },
+      {
+        "key": "deployment_mode",
+        "platform": "timescaledb",
+        "replacement": "the platform selector '--platform timescaledb:self-hosted|cloud' (Python: get_adapter('timescaledb:<deployment>'))"
+      },
+      {
+        "key": "deployment",
+        "platform": "velox",
+        "replacement": "the platform selector '--platform velox:local|remote' (Python: get_adapter('velox:<deployment>'))"
+      },
+      {
+        "key": "deployment_mode",
+        "platform": "velox",
+        "replacement": "the platform selector '--platform velox:local|remote' (Python: get_adapter('velox:<deployment>'))"
+      }
+    ],
     "reserved_option_keys": [
       "backend",
       "engine",
@@ -4263,6 +4510,7 @@
     ],
     "run_surface": {
       "omission_tiers": {
+        "--acknowledge-billable-platform": "security-scoped",
         "--allow-greybeam-inline-load": "security-scoped",
         "--analyze-plans": "not-yet-demanded",
         "--benchmark-option": "security-scoped",
@@ -4270,12 +4518,12 @@
         "--client-region": "not-yet-demanded",
         "--compression": "not-yet-demanded",
         "--concurrency": "security-scoped",
+        "--datagen-backend": "not-yet-demanded",
         "--force": "security-scoped",
         "--funding": "not-yet-demanded",
         "--gateway": "security-scoped",
         "--global-cache": "security-scoped",
         "--ignore-memory-warnings": "security-scoped",
-        "--iterations": "not-yet-demanded",
         "--no-monitoring": "not-yet-demanded",
         "--no-progress": "interaction-scoped",
         "--non-interactive": "interaction-scoped",
@@ -4283,15 +4531,15 @@
         "--official": "not-yet-demanded",
         "--output": "security-scoped",
         "--plan-config": "not-yet-demanded",
+        "--plan-tier": "not-yet-demanded",
         "--platform-option": "security-scoped",
-        "--polars-streaming": "not-yet-demanded",
         "--presort": "not-yet-demanded",
+        "--preview-feature": "not-yet-demanded",
         "--publish": "security-scoped",
         "--publish-label": "security-scoped",
         "--publish-target": "security-scoped",
         "--quiet": "interaction-scoped",
         "--result-source": "not-yet-demanded",
-        "--seed": "not-yet-demanded",
         "--show-plans": "interaction-scoped",
         "--sorted-ingestion-*": "not-yet-demanded",
         "--stats-per-table-timing": "not-yet-demanded",
@@ -4325,11 +4573,15 @@
         "not-yet-demanded",
         "security-scoped"
       ],
+      "removed_cli_options": [
+        "--polars-streaming"
+      ],
       "run_parameter_cli_options": {
         "benchmark": "--benchmark",
         "capture_plans": "--capture-plans",
         "dry_run": "--dry-run",
         "execution_engine": "--execution-engine",
+        "iterations": "--iterations",
         "link_probe": "--no-link-probe",
         "mode": "--mode",
         "phases": "--phases",
@@ -4337,6 +4589,8 @@
         "platform_options": "--platform-option",
         "queries": "--queries",
         "scale_factor": "--scale",
+        "seed": "--seed",
+        "timeout_seconds": "--timeout",
         "validate_only": null
       },
       "schema": 1,
@@ -4593,6 +4847,11 @@
             "required": false,
             "type": "string"
           },
+          "iterations": {
+            "default": null,
+            "required": false,
+            "type": "integer or null"
+          },
           "link_probe": {
             "default": true,
             "required": false,
@@ -4627,6 +4886,16 @@
             "default": 0.01,
             "required": false,
             "type": "number"
+          },
+          "seed": {
+            "default": null,
+            "required": false,
+            "type": "integer or null"
+          },
+          "timeout_seconds": {
+            "default": null,
+            "required": false,
+            "type": "integer or null"
           },
           "validate_only": {
             "default": false,
@@ -4677,8 +4946,8 @@
     ],
     "counts": {
       "core-generated": 3,
-      "core-only": 103,
-      "site-owned": 334
+      "core-only": 117,
+      "site-owned": 335
     },
     "site_owned": [
       "docs/CLI_REFERENCE.md",
@@ -4731,6 +5000,7 @@
       "docs/benchmarks/write-primitives-sketch-functions.md",
       "docs/benchmarks/write-primitives.md",
       "docs/concepts/architecture.md",
+      "docs/concepts/benchmark-methodology.md",
       "docs/concepts/benchmarking-tools-compared.md",
       "docs/concepts/data-model.md",
       "docs/concepts/glossary.md",
@@ -5065,6 +5335,7 @@
       "benchbox-mcp"
     ],
     "core_dependencies": [
+      "benchbox-datagen",
       "certifi",
       "click",
       "keyring",
@@ -5140,7 +5411,6 @@
       "starrocks",
       "synapse",
       "table-formats",
-      "tpcdi",
       "trino",
       "velox",
       "viz"
@@ -5150,7 +5420,7 @@
       "pattern": "(?P<prefix>Current\\s+release\\s*:?\\s*)(?P<marker>`?)v?(?P<version>\\d+\\.\\d+\\.\\d+(?:-[\\w\\.]+|(?:a|b|rc)\\d+)?)(?P=marker)(?P<suffix>[\\.]?)",
       "version_group": "version"
     },
-    "version": "0.5.1"
+    "version": "0.6.0"
   },
   "path_privacy": {
     "cases": [
@@ -6221,73 +6491,44 @@
   },
   "platform_options": {
     "alias_index": {
-      "athena": {
-        "workgroup": "compute_resource"
-      },
-      "athena-spark": {
-        "engine_version": "runtime_version",
-        "workgroup": "compute_resource"
-      },
+      "athena": {},
+      "athena-spark": {},
       "bigquery": {},
       "cedardb": {},
       "citus": {},
       "clickhouse": {
-        "mode": "deployment_mode",
         "user": "username"
       },
-      "clickhouse-cloud": {
-        "service_id": "compute_resource"
-      },
+      "clickhouse-cloud": {},
       "clickhouse-local": {},
       "clickhouse-server": {
         "user": "username"
       },
       "cudf": {},
       "dask": {},
-      "databend": {
-        "warehouse": "compute_resource"
-      },
-      "databricks": {
-        "warehouse_id": "compute_resource"
-      },
-      "databricks-df": {
-        "cluster_id": "compute_resource"
-      },
+      "databend": {},
+      "databricks": {},
+      "databricks-df": {},
       "datafusion": {},
-      "dataproc": {
-        "cluster_name": "compute_resource"
-      },
+      "dataproc": {},
       "dataproc-serverless": {},
       "doris": {},
       "duckdb": {},
       "ducklake": {},
-      "emr-serverless": {
-        "application_id": "compute_resource"
-      },
+      "emr-serverless": {},
       "fabric-lakehouse": {},
-      "fabric-spark": {
-        "spark_pool_name": "compute_resource"
-      },
-      "fabric_dw": {
-        "warehouse": "database"
-      },
+      "fabric-spark": {},
+      "fabric_dw": {},
       "firebolt": {
-        "cloud_region": "region",
-        "engine_name": "compute_resource",
-        "engine_size": "compute_size",
-        "firebolt_mode": "deployment_mode"
+        "cloud_region": "region"
       },
       "gizmosql": {},
       "glue": {
         "aws_region": "region",
         "iam_role": "job_role"
       },
-      "influxdb": {
-        "mode": "deployment_mode"
-      },
-      "lakesail": {
-        "sail_mode": "deployment_mode"
-      },
+      "influxdb": {},
+      "lakesail": {},
       "motherduck": {},
       "pandas": {},
       "paradedb": {},
@@ -6297,31 +6538,18 @@
       "postgresql": {},
       "presto": {},
       "pyspark": {},
-      "quanton": {
-        "cluster_size": "compute_size"
-      },
+      "quanton": {},
       "questdb": {},
-      "redshift": {
-        "cluster_identifier": "compute_resource",
-        "workgroup_name": "compute_resource"
-      },
+      "redshift": {},
       "singlestore": {},
-      "snowflake": {
-        "warehouse": "compute_resource",
-        "warehouse_size": "compute_size"
-      },
-      "snowpark-connect": {
-        "warehouse": "compute_resource",
-        "warehouse_size": "compute_size"
-      },
+      "snowflake": {},
+      "snowpark-connect": {},
       "spark": {},
       "sqlite": {},
       "starburst": {},
       "starrocks": {},
       "synapse": {},
-      "synapse-spark": {
-        "spark_pool_name": "compute_resource"
-      },
+      "synapse-spark": {},
       "timescaledb": {},
       "trino": {},
       "velox": {
@@ -6337,9 +6565,7 @@
           "value_kind": "string"
         },
         "compute_resource": {
-          "aliases": [
-            "workgroup"
-          ],
+          "aliases": [],
           "choices": null,
           "default": null,
           "value_kind": "string"
@@ -6395,9 +6621,7 @@
       },
       "athena-spark": {
         "compute_resource": {
-          "aliases": [
-            "workgroup"
-          ],
+          "aliases": [],
           "choices": null,
           "default": null,
           "value_kind": "string"
@@ -6463,9 +6687,7 @@
           "value_kind": "string"
         },
         "runtime_version": {
-          "aliases": [
-            "engine_version"
-          ],
+          "aliases": [],
           "choices": null,
           "default": null,
           "value_kind": "string"
@@ -6736,17 +6958,6 @@
           "default": null,
           "value_kind": "string"
         },
-        "deployment_mode": {
-          "aliases": [
-            "mode"
-          ],
-          "choices": [
-            "local",
-            "server"
-          ],
-          "default": "server",
-          "value_kind": "custom"
-        },
         "driver_auto_install": {
           "aliases": [],
           "choices": null,
@@ -6833,9 +7044,7 @@
           "value_kind": "string"
         },
         "compute_resource": {
-          "aliases": [
-            "service_id"
-          ],
+          "aliases": [],
           "choices": null,
           "default": null,
           "value_kind": "string"
@@ -6983,6 +7192,24 @@
           "default": null,
           "value_kind": "boolean"
         },
+        "max_execution_time": {
+          "aliases": [],
+          "choices": null,
+          "default": 300,
+          "value_kind": "integer"
+        },
+        "max_memory_usage": {
+          "aliases": [],
+          "choices": null,
+          "default": "8GB",
+          "value_kind": "string"
+        },
+        "max_threads": {
+          "aliases": [],
+          "choices": null,
+          "default": null,
+          "value_kind": "integer"
+        },
         "optimize_after_load": {
           "aliases": [],
           "choices": null,
@@ -7028,6 +7255,24 @@
           "value_kind": "string"
         },
         "http_port": {
+          "aliases": [],
+          "choices": null,
+          "default": null,
+          "value_kind": "integer"
+        },
+        "max_execution_time": {
+          "aliases": [],
+          "choices": null,
+          "default": 300,
+          "value_kind": "integer"
+        },
+        "max_memory_usage": {
+          "aliases": [],
+          "choices": null,
+          "default": "8GB",
+          "value_kind": "string"
+        },
+        "max_threads": {
           "aliases": [],
           "choices": null,
           "default": null,
@@ -7079,6 +7324,12 @@
         }
       },
       "cudf": {
+        "allow_third_party_extensions": {
+          "aliases": [],
+          "choices": null,
+          "default": false,
+          "value_kind": "boolean"
+        },
         "device_id": {
           "aliases": [],
           "choices": null,
@@ -7123,6 +7374,12 @@
         }
       },
       "dask": {
+        "allow_third_party_extensions": {
+          "aliases": [],
+          "choices": null,
+          "default": false,
+          "value_kind": "boolean"
+        },
         "driver_auto_install": {
           "aliases": [],
           "choices": null,
@@ -7182,19 +7439,11 @@
           "choices": null,
           "default": null,
           "value_kind": "integer"
-        },
-        "use_distributed": {
-          "aliases": [],
-          "choices": null,
-          "default": null,
-          "value_kind": "boolean"
         }
       },
       "databend": {
         "compute_resource": {
-          "aliases": [
-            "warehouse"
-          ],
+          "aliases": [],
           "choices": null,
           "default": null,
           "value_kind": "string"
@@ -7203,15 +7452,6 @@
           "aliases": [],
           "choices": null,
           "default": "benchbox",
-          "value_kind": "string"
-        },
-        "deployment_mode": {
-          "aliases": [],
-          "choices": [
-            "cloud",
-            "self-hosted"
-          ],
-          "default": null,
           "value_kind": "string"
         },
         "disable_result_cache": {
@@ -7295,9 +7535,7 @@
           "value_kind": "boolean"
         },
         "compute_resource": {
-          "aliases": [
-            "warehouse_id"
-          ],
+          "aliases": [],
           "choices": null,
           "default": null,
           "value_kind": "string"
@@ -7415,9 +7653,7 @@
       },
       "databricks-df": {
         "compute_resource": {
-          "aliases": [
-            "cluster_id"
-          ],
+          "aliases": [],
           "choices": null,
           "default": null,
           "value_kind": "string"
@@ -7454,6 +7690,12 @@
         }
       },
       "datafusion": {
+        "allow_third_party_extensions": {
+          "aliases": [],
+          "choices": null,
+          "default": false,
+          "value_kind": "boolean"
+        },
         "batch_size": {
           "aliases": [],
           "choices": null,
@@ -7532,9 +7774,7 @@
       },
       "dataproc": {
         "compute_resource": {
-          "aliases": [
-            "cluster_name"
-          ],
+          "aliases": [],
           "choices": null,
           "default": null,
           "value_kind": "string"
@@ -7788,6 +8028,12 @@
           "default": null,
           "value_kind": "boolean"
         },
+        "max_temp_directory_size": {
+          "aliases": [],
+          "choices": null,
+          "default": null,
+          "value_kind": "string"
+        },
         "memory_limit": {
           "aliases": [],
           "choices": null,
@@ -7851,17 +8097,6 @@
         "data_path": {
           "aliases": [],
           "choices": null,
-          "default": null,
-          "value_kind": "string"
-        },
-        "deployment_mode": {
-          "aliases": [],
-          "choices": [
-            "local",
-            "local_catalog_s3",
-            "postgres_catalog",
-            "postgres_catalog_s3"
-          ],
           "default": null,
           "value_kind": "string"
         },
@@ -7964,9 +8199,7 @@
       },
       "emr-serverless": {
         "compute_resource": {
-          "aliases": [
-            "application_id"
-          ],
+          "aliases": [],
           "choices": null,
           "default": null,
           "value_kind": "string"
@@ -8042,9 +8275,7 @@
           "value_kind": "boolean"
         },
         "compute_resource": {
-          "aliases": [
-            "spark_pool_name"
-          ],
+          "aliases": [],
           "choices": null,
           "default": null,
           "value_kind": "string"
@@ -8100,9 +8331,7 @@
           "value_kind": "string"
         },
         "database": {
-          "aliases": [
-            "warehouse"
-          ],
+          "aliases": [],
           "choices": null,
           "default": null,
           "value_kind": "string"
@@ -8194,17 +8423,13 @@
           "value_kind": "string"
         },
         "compute_resource": {
-          "aliases": [
-            "engine_name"
-          ],
+          "aliases": [],
           "choices": null,
           "default": null,
           "value_kind": "string"
         },
         "compute_size": {
-          "aliases": [
-            "engine_size"
-          ],
+          "aliases": [],
           "choices": null,
           "default": null,
           "value_kind": "string"
@@ -8212,17 +8437,6 @@
         "database": {
           "aliases": [],
           "choices": null,
-          "default": null,
-          "value_kind": "string"
-        },
-        "deployment_mode": {
-          "aliases": [
-            "firebolt_mode"
-          ],
-          "choices": [
-            "cloud",
-            "core"
-          ],
           "default": null,
           "value_kind": "string"
         },
@@ -8545,17 +8759,6 @@
           "default": "benchbox",
           "value_kind": "string"
         },
-        "deployment_mode": {
-          "aliases": [
-            "mode"
-          ],
-          "choices": [
-            "cloud",
-            "core"
-          ],
-          "default": "cloud",
-          "value_kind": "string"
-        },
         "driver_auto_install": {
           "aliases": [],
           "choices": null,
@@ -8633,16 +8836,11 @@
           "default": null,
           "value_kind": "boolean"
         },
-        "deployment_mode": {
-          "aliases": [
-            "sail_mode"
-          ],
-          "choices": [
-            "distributed",
-            "local"
-          ],
-          "default": null,
-          "value_kind": "string"
+        "allow_third_party_extensions": {
+          "aliases": [],
+          "choices": null,
+          "default": false,
+          "value_kind": "boolean"
         },
         "driver_auto_install": {
           "aliases": [],
@@ -8729,6 +8927,12 @@
         }
       },
       "pandas": {
+        "allow_third_party_extensions": {
+          "aliases": [],
+          "choices": null,
+          "default": false,
+          "value_kind": "boolean"
+        },
         "driver_auto_install": {
           "aliases": [],
           "choices": null,
@@ -8893,15 +9097,6 @@
           "default": null,
           "value_kind": "string"
         },
-        "deployment_mode": {
-          "aliases": [],
-          "choices": [
-            "motherduck",
-            "self-hosted"
-          ],
-          "default": null,
-          "value_kind": "string"
-        },
         "driver_auto_install": {
           "aliases": [],
           "choices": null,
@@ -8925,12 +9120,6 @@
           "choices": null,
           "default": "1GB",
           "value_kind": "string"
-        },
-        "force_execution": {
-          "aliases": [],
-          "choices": null,
-          "default": null,
-          "value_kind": "boolean"
         },
         "force_recreate": {
           "aliases": [],
@@ -9131,6 +9320,12 @@
         }
       },
       "polars": {
+        "allow_third_party_extensions": {
+          "aliases": [],
+          "choices": null,
+          "default": false,
+          "value_kind": "boolean"
+        },
         "driver_auto_install": {
           "aliases": [],
           "choices": null,
@@ -9171,12 +9366,6 @@
           "aliases": [],
           "choices": null,
           "default": true,
-          "value_kind": "boolean"
-        },
-        "streaming": {
-          "aliases": [],
-          "choices": null,
-          "default": false,
           "value_kind": "boolean"
         }
       },
@@ -9335,6 +9524,12 @@
         }
       },
       "pyspark": {
+        "allow_third_party_extensions": {
+          "aliases": [],
+          "choices": null,
+          "default": false,
+          "value_kind": "boolean"
+        },
         "driver_auto_install": {
           "aliases": [],
           "choices": null,
@@ -9395,9 +9590,7 @@
           "value_kind": "string"
         },
         "compute_size": {
-          "aliases": [
-            "cluster_size"
-          ],
+          "aliases": [],
           "choices": [
             "large",
             "medium",
@@ -9548,10 +9741,7 @@
       },
       "redshift": {
         "compute_resource": {
-          "aliases": [
-            "cluster_identifier",
-            "workgroup_name"
-          ],
+          "aliases": [],
           "choices": null,
           "default": null,
           "value_kind": "string"
@@ -9675,17 +9865,13 @@
           "value_kind": "boolean"
         },
         "compute_resource": {
-          "aliases": [
-            "warehouse"
-          ],
+          "aliases": [],
           "choices": null,
           "default": null,
           "value_kind": "string"
         },
         "compute_size": {
-          "aliases": [
-            "warehouse_size"
-          ],
+          "aliases": [],
           "choices": null,
           "default": null,
           "value_kind": "string"
@@ -9768,17 +9954,13 @@
       },
       "snowpark-connect": {
         "compute_resource": {
-          "aliases": [
-            "warehouse"
-          ],
+          "aliases": [],
           "choices": null,
           "default": null,
           "value_kind": "string"
         },
         "compute_size": {
-          "aliases": [
-            "warehouse_size"
-          ],
+          "aliases": [],
           "choices": null,
           "default": null,
           "value_kind": "string"
@@ -10129,9 +10311,7 @@
           "value_kind": "boolean"
         },
         "compute_resource": {
-          "aliases": [
-            "spark_pool_name"
-          ],
+          "aliases": [],
           "choices": null,
           "default": null,
           "value_kind": "string"
@@ -10195,15 +10375,6 @@
         "database": {
           "aliases": [],
           "choices": null,
-          "default": null,
-          "value_kind": "string"
-        },
-        "deployment_mode": {
-          "aliases": [],
-          "choices": [
-            "cloud",
-            "self-hosted"
-          ],
           "default": null,
           "value_kind": "string"
         },
@@ -10378,15 +10549,6 @@
           "choices": null,
           "default": null,
           "value_kind": "boolean"
-        },
-        "deployment": {
-          "aliases": [],
-          "choices": [
-            "local",
-            "remote"
-          ],
-          "default": "local",
-          "value_kind": "string"
         },
         "driver_auto_install": {
           "aliases": [],
@@ -11592,6 +11754,7 @@
       "design/future-state/remove-release-tooling-from-wheel/README.md",
       "internal/",
       "operations/heavy-work-guard.md",
+      "operations/run-safety.md",
       "platforms/workaround-index.md",
       "reference/threat-model.md",
       "tpc-licensing-analysis.md"
@@ -11659,6 +11822,7 @@
       "operations/guards-fix.md",
       "operations/heavy-work-guard.md",
       "operations/mcp-remote-security.md",
+      "operations/run-safety.md",
       "operations/uat-framework.md",
       "operations/uat-local-provisioning.md",
       "operations/uat-methodology.md"
@@ -11668,7 +11832,7 @@
       "operations"
     ]
   },
-  "result_schema_version": "2.4",
+  "result_schema_version": "2.14",
   "schema_version": 1,
   "sf1_calibrated_sizes": {
     "compression": "none",
@@ -11687,6 +11851,7 @@
       "joinorder_synthetic",
       "nyctaxi",
       "read_primitives",
+      "semi_structured",
       "ssb",
       "tpcdi",
       "tpcds",
@@ -11699,7 +11864,7 @@
       "vector_search",
       "write_primitives"
     ],
-    "measured_at": "2026-09-26",
+    "measured_at": "2026-11-22",
     "scale_factor": 1.0,
     "sizes": {
       "amplab": 679784321,
@@ -11709,9 +11874,10 @@
       "flightdata": 2750362238,
       "h2odb": 1413528658,
       "joinorder": 959479691,
-      "joinorder_synthetic": 444365227,
+      "joinorder_synthetic": 453176012,
       "nyctaxi": 863567123,
       "read_primitives": 1092043700,
+      "semi_structured": 51203065,
       "ssb": 609810151,
       "tpcdi": 76020843,
       "tpcds": 1235064003,
@@ -11719,10 +11885,10 @@
       "tpch": 1092043700,
       "tpch_skew": 1072122706,
       "tpchavoc": 1092043700,
-      "transaction_primitives": 1572187172,
-      "tsbs_devops": 919491614,
+      "transaction_primitives": 1572580199,
+      "tsbs_devops": 919665111,
       "vector_search": 1342083621,
-      "write_primitives": 1572187172
+      "write_primitives": 1572580199
     },
     "tolerance": 0.05
   },
@@ -11837,7 +12003,7 @@
           "materialized_views",
           "unique_constraints"
         ],
-        "session_config": false
+        "session_config": true
       },
       "databend": {
         "applied_types": [
