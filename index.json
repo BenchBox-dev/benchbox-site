@@ -942,6 +942,15 @@
       "status": "done",
       "title": "Publish a question-led Vector Search cookbook with seven worked examples"
     },
+    "vector-search-six-engine-outline-capability-audit": {
+      "claim": null,
+      "needs": [
+        "vector-search-released-claims"
+      ],
+      "priority": "medium",
+      "status": "open",
+      "title": "Correct unsupported claims in the six-engine Vector Search outline before drafting"
+    },
     "version-chart-capture-requires-class-labels": {
       "claim": null,
       "needs": [],

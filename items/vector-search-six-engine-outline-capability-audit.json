@@ -1,0 +1,23 @@
+{
+  "acceptance": [
+    "Decision gate: correct the outline now against the target version and site capability matrix. Ask the author before changing the six-engine scope, drafting or scheduling. Until core vector-search-verified-engine-comparisons supplies per-engine proof, retain an explicit evidence gate, not a claim of six verified engines. Two extra engines would not certify all six.",
+    "For DuckDB, pgvector, Snowflake, ClickHouse, StarRocks and Doris distinguish rendering, loading, exact execution and verified index support. Require actual versions, matching data, independent truth, comparable probe sets, k and timing boundaries for claimed results. Unsupported or skipped Q5 has no recall or speedup. No assumed direction of latency or recall differences.",
+    "Check front matter, thesis, tables, chart and MCP instructions, method, queue and checklist for invented results, obsolete release claims and unverified commands. Require reproducible plan and output evidence or explicit open questions. No cross-cohort ranking, cloud runs, extension installs or invented costs. Verify internal links, lint:blog, site CI and reviewed next merge; no publication or hold changes."
+  ],
+  "description": "Post 2 is an outline, not measured evidence. drafts/benchbox-in-action/outlines/02-vector-search-recall-latency.md assumes identical Q1/Q5 SQL, automatic recall for six engines, exact Q5 recall 1.0, and Snowflake loading. These conflict with the verified-index contract and documented refusals. Keep this separate from DuckDB post 8.",
+  "links": [
+    "https://github.com/BenchBox-dev/benchbox-site/blob/next/drafts/benchbox-in-action/outlines/02-vector-search-recall-latency.md",
+    "https://github.com/BenchBox-dev/benchbox-site/blob/next/docs/benchmarks/vector-search.md",
+    "https://github.com/BenchBox-dev/BenchBox/pull/5054"
+  ],
+  "sessions": [
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:cba61201d7363cba01423942",
+      "at": "2026-12-19T13:52:48Z",
+      "client": "omp-coding-agent",
+      "op": "create",
+      "op_id": "bd60fd3d25214ab799bdc67901c5e254",
+      "session_id": "21a5b5f460fb4ecf863c7ca23de6230b"
+    }
+  ]
+}
