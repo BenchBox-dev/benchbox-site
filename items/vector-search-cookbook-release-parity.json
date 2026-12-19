@@ -5,6 +5,11 @@
     "Calculate odd and even fixtures independently: for 1/9 ms, arithmetic median 5 versus p50 1. Label or align statistics; exclude warmups, skips and failures. Demonstrate absent evidence and incompatible Q5; distinguish timing CLI exit codes from recall checks. No same-file claim of cross-version proof.",
     "Verify rendered pages and links, scoped lint, site checks and reviewed merge to next. Respect release pin, owner holds and normal promotion. No direct main edit, publication, deployment, cloud use or unsupported performance claims."
   ],
+  "acceptance_met": [
+    "Decision gate: verify v0.6.0 distribution digest and provenance with core dry-run-vector-search-candidate-verification before claiming installed support. Separate checkout-only helpers from installed CLI use; use immutable matching links. Do not assume next is live or a tag is a published wheel.",
+    "Calculate odd and even fixtures independently: for 1/9 ms, arithmetic median 5 versus p50 1. Label or align statistics; exclude warmups, skips and failures. Demonstrate absent evidence and incompatible Q5; distinguish timing CLI exit codes from recall checks. No same-file claim of cross-version proof."
+  ],
+  "context": "Site #426, 353a241295. Parsed the actual admitted 0.6.0 wheel results with and without VSS: 19,865 rows, Q1 1.156 ms vs Q5 0.726 ms, recall 0.90 on one probe, no metrics without VSS. Even fixture 1/9 ms yielded 1; excluded failed and warmup rows. CLI exit controls: same file 0, lost Q5 3, rows vs arrow 4, missing file 1. Data mismatch can warn yet return 0. Both tagged helper links verified. New heavy measurements refused after the owner-bounded wait, so the multi-cell replay remains open.",
   "description": "The cookbook on next still pins the pre-native-only 3a9a708747 checkout. The JSON snippet uses statistics.median while BenchBox reports nearest-rank p50. Check the release path and prevent misleading comparisons without erasing historical numbers.",
   "links": [
     "https://github.com/BenchBox-dev/benchbox-site/pull/380",
@@ -27,6 +32,14 @@
       "generation": "ca72249a57814c0ab44746e1541ea26f",
       "op": "take",
       "op_id": "58d69fe7c6b8435eb6c3194caca9c384",
+      "session_id": "21a5b5f460fb4ecf863c7ca23de6230b"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:cba61201d7363cba01423942",
+      "at": "2026-12-19T17:40:20Z",
+      "client": "omp-coding-agent",
+      "op": "update",
+      "op_id": "15f572169c0d4f29bea72715fc07b2a9",
       "session_id": "21a5b5f460fb4ecf863c7ca23de6230b"
     }
   ]
