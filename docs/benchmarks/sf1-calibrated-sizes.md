@@ -52,6 +52,7 @@ where available; otherwise the generator baseline.
 | flightdata | 2,750,362,238 | 2.561 | ~2.8 GB | decompressed SF=1 cache |
 | tpcds_obt | 2,406,484,046 | 2.241 | ~2.4 GB | total includes the staged TPC-DS source (not a derived-only measurement) |
 | datavault | 3,703,681,239 | 3.449 | ~3.7 GB | generated (derived tables only) |
+| semi_structured | 51,203,065 | 0.048 | ~0.05 GB | on-disk Parquet footprint (default layout and codec; no uncompressed source) |
 
 ## Notes
 
@@ -60,6 +61,13 @@ where available; otherwise the generator baseline.
   and joinorder all land within or near the 0.8-1.3 GB band. FlightData
   (2.6 GiB) and datavault (3.4 GiB) sit above it; joinorder_synthetic
   (0.4 GiB) and clickbench (0.5 GiB) sit below.
+- `vector_search` was measured at the default 128 dimensions: 1,000,000 vectors
+  and 100 probes at SF 1. From benchbox-datagen 0.4.4, wider embeddings mean
+  fewer rows, not identical file sizes. The separate
+  [Linux measurements by width](vector-search.md#scale-factors) used the
+  native delimited writer and totalled 1,341,069,479 bytes at width 128.
+  That run does not replace the 1,342,083,621-byte calibration above.
+  BenchBox 0.6.0 limits generation to 65,536 dimensions. Regenerate older caches.
 - TPC-H, TPC-DS, SSB, and DataVault follow external spec or derived
   semantics and were never harmonization targets.
 - `read_primitives` and `ai_primitives` reuse TPC-H source data, so they
@@ -76,3 +84,6 @@ where available; otherwise the generator baseline.
   method changed to count derived tables only, so it is larger than the derived table alone.
 - `nyctaxi` at SF=1 samples the 2019 corpus at rate 0.1 (one month slice);
   `flightdata` at SF=1 spans ~41 months of BTS data.
+- `semi_structured` at SF=1 writes one million synthetic events as Parquet with the default `envelope`
+  layout and `zstd` codec. Its figure is the on-disk size of those files. Layout, codec and row-group
+  options change it.

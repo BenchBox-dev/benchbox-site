@@ -194,7 +194,6 @@ Run the official TPC-H benchmark. `--official` refuses a single-phase run, and o
 benchbox run --official --benchmark tpch --platform snowflake --scale 100 \
   --phases power,throughput --streams 5 \
   --benchmark-option tpch_refresh_functions=true \
-  --seed 42 \
   --output results/official/
 ```
 

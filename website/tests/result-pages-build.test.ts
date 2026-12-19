@@ -140,6 +140,7 @@ describe("result permalink pages", () => {
       derivedNotice: null,
       sections: [{ title: "S", rows: [{ label: "L", value: "<img src=x onerror=alert(1)>" }] }],
       citeLine: "c",
+      citation: null,
       citationBlock: "b",
       summaryHrefs: [],
     };
@@ -159,6 +160,7 @@ describe("corpus labels on result permalink pages", () => {
     derivedNotice: null,
     sections: [],
     citeLine: "c",
+    citation: null,
     citationBlock: "b",
     summaryHrefs: [],
   };

@@ -1,23 +1,24 @@
 {
-  "schema": 5,
-  "core_sha": "91d357a1a2e4a6f327e7f14717c98470e3aa2f79",
-  "package_version": "0.5.1",
-  "certified_by": "43448694521",
-  "corpus_sha": "123334ee7b16206398d47aaa0b897e2090b94396",
-  "parent_core_sha": "960c6922e808b58db777b997a2625c742b2a93a4",
+  "schema": 6,
+  "core_sha": "4d2731c413036025be5af7767f2b58c5ce59dd81",
+  "package_version": "0.6.0",
+  "certified_by": "50425191691",
+  "corpus_sha": "eb4e4ef07efac8a8fb4ae7d04193386c3157ed37",
+  "parent_core_sha": "645599d98d064da6ecdb3d90229e4017694a349f",
   "parent_source": "bundle",
   "members": {
-    "repo-files.json": "9c14f1a7a750e145f45ca5bbf6d8639b8cbbd637211f1c040532df5667ad235e",
-    "explorer/results.duckdb": "a6c0bf62fa502c6c8fbcac96ff6b8f918fc5fe3cc48314b1d77921a4ae2b2b00",
-    "explorer/contract.json": "f8b4683aec7733e7198777fdca23957009b9320f0336cf756eea14af2e1c5524",
-    "explorer/fixtures": "4947a82cb29b2ce7e5bc0925b548983ba6d80866f8a1252a5247e5152d712bbb",
+    "repo-files.json": "a519adbb53c8fb7d16a70b4cec8f50c7b87342dd62c9966542a10ec9159ae4ae",
+    "explorer/results.duckdb": "fd4fa2a337f43c9bdd0bbc7e36f650055130dc41ac5dfb99a88b6f0ca58b6626",
+    "explorer/contract.json": "5d19bf1322855317f2be8082140b2ea2b35502bfb408ea3710b6da71b3143620",
+    "explorer/fixtures": "422e12dc711bb3a010c28279119f5f83d96eec70a5b616863a3c49afd04ebbb4",
     "explorer/parity": "210268130b33c24fde73cabf21c3b7ab0a1c81f07e27e090e4c92f4e2e5fbc80",
-    "explorer/bundles": "48dc6bdfed2a4875715019bc3ec118980cea56498dc320e98054d305ff7e4d91",
-    "landing/prompt-catalog.json": "bfdb79da7835c92795e935dea6e519bbe6452aaeb9eaf5d89852b3b6ed5b66bc",
+    "explorer/bundles": "f440bc5d9d969169d6a2cf8db55fd147fe56bde6214314f6c9f4c602ef04da60",
+    "landing/prompt-catalog.json": "976127d280761ab94882b700dd82590815b8fdf0382e6db9922933598b9a9f47",
     "api-public-symbols.json": "a41ccb728ad91fd64a3ba2a626b68052882c38ed24383017a7aaa20b691e2375",
-    "attestations.json": "5976e401ed03a2da3e37b1600d78111be21a86a28e6b075b496aa868853be236",
-    "docs-data": "b5d5c02cb46e0e57660aebdb63c34d641ea74e5cd48c59ab51cad49f5d8764f2",
-    "doc-contracts.json": "15f01ec77ad8df021977c8b3da8778106666931d48a3cf6c779ba4f8e777f05d"
+    "attestations.json": "2f35fcfb0c2c7fa835e58a4aaef55ad0feaa89a53fc40d31bcfa9a95b5491912",
+    "docs-data": "4e777aab1f68d891335931cd025654ef8a322d37b7d8b6a068be8e7b22cf16c1",
+    "doc-contracts.json": "ad982e17741070e16f7a72d021e5c9f8804ef87d842d181a0d81c6583bf05cbc",
+    "result-bundle.schema.json": "d3a81a2d00363bc13fc841522ec0cb2bfd32b79f203d2fc72cf17d43cd69fe88"
   },
-  "produced_at": "2026-11-13T15:23:28.157945+00:00"
+  "produced_at": "2026-12-19T01:46:30.909867+00:00"
 }

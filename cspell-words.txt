@@ -4,6 +4,7 @@ aadsts
 abfs
 abfss
 ablog
+abroniewski
 abstractmethod
 accountadmin
 acctbal
@@ -185,6 +186,7 @@ distkey
 distmember
 dists
 diststyle
+djouallah
 docname
 docnames
 docstrings
@@ -404,6 +406,7 @@ miib
 milovidov
 milvus
 mimalloc
+mimoune
 mirchev
 misclaims
 misdescribes
@@ -414,6 +417,8 @@ mktemp
 mktsegment
 MLAZ
 mmap
+mmddhhmmss
+mmddhhmmsss
 modelcontextprotocol
 modin
 monetdb
@@ -563,8 +568,10 @@ preconfiguring
 predeclared
 preds
 preemptible
+preprojection
 prepull
 prestodb
+prewhere
 procpid
 protocolv
 prql
@@ -710,6 +717,7 @@ sparklines
 sparkpool
 spezial
 splitlines
+sqlbenchdag
 sqlfluff
 sqlglot
 sqlglotrs
@@ -776,6 +784,7 @@ tpcdsobt
 tpch
 tpcha
 tpchavoc
+tpcgen
 tpchb
 tproc
 tracemalloc
@@ -784,6 +793,7 @@ transactionally
 trendable
 trino
 trinodb
+truta
 truecolor
 truediv
 tsdbadmin
@@ -822,6 +832,7 @@ unreviewed
 unrk
 unscrolled
 unscrubbed
+unshredded
 unsmartened
 unstub
 unsuffixed
@@ -880,3 +891,10 @@ zstd
 Ørsted
 Łódź
 llms
+throughputs
+truta
+sqlbenchdag
+unshredded
+subcolumns
+clflushopt
+subscales

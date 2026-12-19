@@ -57,6 +57,7 @@ groups:
       - page: benchmarks/benchbox-primitives.md
         items:
           - benchmarks/read-primitives.md
+          - benchmarks/where-simplification.md
           - benchmarks/write-primitives.md
           - benchmarks/transaction-primitives.md
           - benchmarks/metadata-primitives.md
@@ -71,6 +72,7 @@ groups:
           - benchmarks/tpc-ds-obt.md
           - benchmarks/tpc-ds-obt-lineage.md
           - benchmarks/datavault.md
+          - benchmarks/semi-structured.md
   - label: Platforms
     items:
       - platforms/platform-selection-guide.md
@@ -81,6 +83,7 @@ groups:
           - platforms/duckdb.md
           - platforms/clickhouse-local-mode.md
           - platforms/clickhouse-server.md
+          - platforms/clickhouse-tuning.md
           - platforms/datafusion.md
           - platforms/cedardb.md
           - platforms/gizmosql.md
@@ -154,6 +157,7 @@ groups:
           - guides/table-formats/iceberg-guide.md
           - guides/table-formats/vortex-guide.md
       - guides/platform-comparison.md
+      - guides/ci-performance-regression.md
       - guides/cloud-storage.md
       - guides/compression.md
       - guides/agent-readable-docs.md
@@ -238,6 +242,7 @@ groups:
               - reference/python-api/benchmarks/metadata-primitives.md
               - reference/python-api/benchmarks/nyctaxi.md
               - reference/python-api/benchmarks/tpcds-obt.md
+              - reference/python-api/benchmarks/semi-structured.md
           - reference/python-api/dataframe-query.md
           - reference/python-api/dataframe-runtime.md
           - reference/python-api/results.md
@@ -269,6 +274,7 @@ groups:
           - reference/python-api/tuning.md
       - reference/mcp.md
       - reference/result-formats.md
+      - reference/result-schema.md
       - reference/result-schema-v1.md
       - api.md
   - label: Development
