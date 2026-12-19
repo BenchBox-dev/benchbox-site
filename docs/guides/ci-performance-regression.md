@@ -96,7 +96,7 @@ permissions:
   contents: read
 
 env:
-  BENCHBOX_VERSION: "0.5.2"
+  BENCHBOX_VERSION: "0.6.0"
   BASELINE_PATH: perf/baselines/duckdb_tpch_sf001.json
   FAIL_ON_REGRESSION: 10%
   MIN_REGRESSION_DELTA: 7ms
@@ -334,22 +334,22 @@ This is the intended trade: no false failures on slow hardware, less sensitivity
 
 Only the query timings of the measured phase are compared. Tripling `run.total_duration_ms` passed, and so did a ten-fold slower data load and warm-ups five times slower. Setup, loading and validation time are outside the gate.
 
-### Missing and failed queries pass
+### Missing and failed queries fail the gate
 
-`compare` walks the baseline's queries and skips any that the current result does not contain. A query that vanished from the result passed, and because the total shrank it looked like an improvement (517.0 ms against 547.4 ms). A query recorded as failed with a time of `0.0` or no time also passed, because `compare` does not read the query status. The `benchbox run` step in front of it may fail the job on its own when a query fails, but the review did not establish that, so do not rely on it. If your gate must fail on a missing or failed query, check for it in the job before you call `compare`.
+In BenchBox 0.6.0, `compare --fail-on-regression` exits `3` whenever any baseline query is missing or failed in the current run, regardless of the percentage and millisecond thresholds. Run `benchbox results validate <file> --fail-on-warn --json` (exit `5`) beforehand as well to catch corrupt or incomplete bundles before comparison.
 
 ### A fixed baseline, no trend memory and no retry
 
 - Slow drift is caught eventually, because each run is compared with the same reference. Rebuilding the baseline from recent runs re-bases it on whatever has crept in, and a creep of 15% or less passes both before and after.
 - Neighbouring runs are never compared with each other, so a transient bad runner and a real regression look the same in the log.
 - The gate does not retry. A run that fails on a bad runner needs a re-run by a person.
-- On pull requests the example gates every change. BenchBox's own gate runs nightly, so a change reaches it a day after it merges.
+- On pull requests the example gates every change; scheduled runs catch regressions asynchronously after merge.
 
 ### What the gate is good for
 
-It catches large, broad slowdowns in the benchmarked path: a uniform slowdown beyond about 15%, or a few queries slowing by more than the per-query floor each. It does not catch small ones, and it does not measure anything outside the timed queries. If you need to detect a 5% regression on a short benchmark, a stored-baseline gate with floors from hosted-runner spread cannot do that. Use a larger scale factor, so each query runs for long enough that the floor is a small share of it, or a dedicated runner with less noise.
+It catches large, broad slowdowns in the benchmarked path: a uniform slowdown beyond about 15% relative to the baseline CPU class, or a few queries slowing by more than the per-query floor each, plus missing or failed baseline queries. It does not catch small micro-regressions, and it does not measure anything outside the timed queries. If you need to detect a 5% regression on a short benchmark, a stored-baseline gate with floors from hosted-runner spread cannot do that. Use a larger scale factor, so each query runs for long enough that the floor is a small share of it, or a dedicated runner with less noise.
 
 ## Related
 
-- [Result Bundle Schema (2.4)](../reference/result-schema.md) describes the result files that `compare` reads.
+- [Result Bundle Schema (2.14)](../reference/result-schema.md) describes the result files that `compare` reads.
 - [Platform Comparison Guide](platform-comparison.md) covers comparing platforms with each other rather than a build with its baseline.

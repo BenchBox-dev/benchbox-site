@@ -39,7 +39,7 @@
 <!-- Grid of every row scanned -->
 <g transform="translate(178,74)">
 <rect class="chip" x="0" y="0" width="310" height="164" rx="8"/>
-<text x="16" y="24" class="m" font-size="12">Compares query against every row in vectors</text>
+<text x="16" y="24" class="m" font-size="12">Schematic: compares query against every row</text>
 <!-- 5x3 dots -->
 <circle cx="36" cy="54" r="9" fill="#d7bca8"/><circle cx="96" cy="54" r="9" fill="#d7bca8"/><circle cx="156" cy="54" r="9" fill="#5c1a2e"/><circle cx="216" cy="54" r="9" fill="#d7bca8"/><circle cx="276" cy="54" r="9" fill="#5c1a2e"/>
 <circle cx="36" cy="96" r="9" fill="#d7bca8"/><circle cx="96" cy="96" r="9" fill="#5c1a2e"/><circle cx="156" cy="96" r="9" fill="#d7bca8"/><circle cx="216" cy="96" r="9" fill="#d7bca8"/><circle cx="276" cy="96" r="9" fill="#d7bca8"/>
@@ -97,7 +97,7 @@
 <rect class="chip" x="22" y="186" width="576" height="52" rx="8"/>
 <text x="36" y="217" class="mono" font-size="11.5">Layer 0 (dense)</text>
 <line class="edge" x1="196" y1="212" x2="560" y2="212"/>
-<path class="hop" d="M458,212 L502,212"/>
+<path class="hop" d="M458,212 L473,212"/>
 <circle cx="196" cy="212" r="6" fill="#d7bca8"/>
 <circle cx="238" cy="212" r="6" fill="#d7bca8"/>
 <circle cx="280" cy="212" r="6" fill="#d7bca8"/>
@@ -105,9 +105,9 @@
 <circle cx="364" cy="212" r="6" fill="#d7bca8"/>
 <circle cx="406" cy="212" r="6" fill="#d7bca8"/>
 <circle cx="450" cy="212" r="8" fill="#4876a8"/>
-<circle cx="482" cy="212" r="7" fill="#5c1a2e"/>
-<circle cx="512" cy="212" r="9" fill="#5c1a2e"/>
-<circle cx="546" cy="212" r="7" fill="#5c1a2e"/>
+<circle cx="484" cy="212" r="8" fill="#5c1a2e"/>
+<circle cx="516" cy="212" r="8" fill="#5c1a2e"/>
+<circle cx="548" cy="212" r="7" fill="#5c1a2e"/>
 
 <text x="22" y="266" class="t" font-size="13" font-weight="600">Hierarchical Navigable Small World (approximate lookup)</text>
 <text x="22" y="286" class="m" font-size="12.5">Walks coarse-to-fine proximity edges instead of scanning every row.</text>

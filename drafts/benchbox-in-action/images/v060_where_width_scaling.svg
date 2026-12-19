@@ -18,8 +18,8 @@
 </defs>
 <rect width="1250" height="608" fill="#f9f0e7"/>
 
-<text x="48" y="56" class="h" font-size="24">Stacking 32 redundant bounds: planning grew, scanning did not</text>
-<text x="48" y="82" class="m" font-size="15">DuckDB 2.0.1 collapsed every width down to 1 predicate and scanned 60,175 rows, yet median runtime nearly doubled</text>
+<text x="48" y="56" class="h" font-size="24">Stacking 32 redundant bounds: runtime grew, scans stayed flat</text>
+<text x="48" y="82" class="m" font-size="15">DuckDB 2.0.1 collapsed every width to 1 predicate and scanned 60,175 rows while challenge/reference ratio rose 1.07 to 2.80</text>
 
 <!-- Left: Runtime bar comparison -->
 <g transform="translate(48,116)">
@@ -46,15 +46,15 @@
 <!-- 2 bounds: 0.216 ms -> 95px -->
 <rect class="bar-lo" x="150" y="245" width="120" height="95" rx="6"/>
 <text x="210" y="233" class="h" font-size="16" text-anchor="middle">0.216 ms</text>
-<text x="210" y="366" class="mono" font-size="13.5" text-anchor="middle">2 bounds</text>
+<text x="210" y="366" class="mono" font-size="13" text-anchor="middle">2 bounds (1.07x)</text>
 
 <!-- 32 bounds: 0.423 ms -> 186px -->
 <rect class="bar-hi" x="356" y="154" width="120" height="186" rx="6"/>
 <text x="416" y="142" class="h" font-size="16" text-anchor="middle">0.423 ms</text>
-<text x="416" y="366" class="mono" font-size="13.5" text-anchor="middle">32 bounds</text>
+<text x="416" y="366" class="mono" font-size="13" text-anchor="middle">32 bounds (2.80x)</text>
 
-<rect class="core" x="278" y="96" width="110" height="28" rx="14"/>
-<text x="333" y="114" class="h-inv" font-size="12" text-anchor="middle">+96% median</text>
+<rect class="core" x="215" y="96" width="196" height="28" rx="14"/>
+<text x="313" y="114" class="h-inv" font-size="12" text-anchor="middle">ratio 1.07 -&gt; 2.80</text>
 </g>
 </g>
 
@@ -75,12 +75,12 @@
 <text x="40" y="242" class="t" font-size="13">Table scan cost did not explain the +0.207 ms increase.</text>
 
 <rect class="core" x="24" y="274" width="492" height="136" rx="10"/>
-<text x="40" y="304" class="h-inv" font-size="15">Diagnosis: planning &amp; optimization overhead</text>
-<text x="40" y="330" font-family="Instrument Sans" font-size="13.5" fill="#f2e1d4">The extra time went into parsing and simplifying 32 clauses</text>
-<text x="40" y="350" font-family="Instrument Sans" font-size="13.5" fill="#f2e1d4">before execution. Tuning indexes or scans would have chased</text>
-<text x="40" y="370" font-family="Instrument Sans" font-size="13.5" fill="#a7c6ed">the wrong bottleneck; fix the dashboard query builder first.</text>
+<text x="40" y="302" class="h-inv" font-size="14.5">Separate analyzed profile: prep time grew</text>
+<text x="40" y="328" font-family="Instrument Sans" font-size="13" fill="#f2e1d4">In a separate post-run analyzed execution, planner time rose</text>
+<text x="40" y="348" font-family="Instrument Sans" font-size="13" fill="#f2e1d4">0.024 -&gt; 0.081 ms and optimizer time rose 0.040 -&gt; 0.149 ms.</text>
+<text x="40" y="370" font-family="Instrument Sans" font-size="13" fill="#a7c6ed">Do not subtract from timed medians; check query prep next.</text>
 </g>
 
-<text x="48" y="592" class="m" font-size="11.5">Diagnostic sample: DuckDB 2.0.1, 8 threads, Apple M4, 16 GB RAM, warmed once then measured twice in paired order (SF 0.01).</text>
+<text x="48" y="592" class="m" font-size="11.5">Diagnostic sample: DuckDB 2.0.1, 8 threads, Apple M4, 16 GB RAM, two ABBA rounds (4 measured samples per form), SF 0.01.</text>
 <text x="1202" y="592" class="m" font-size="11" text-anchor="end">benchbox.dev</text>
 </svg>
