@@ -2,7 +2,7 @@
 
 **Concept**: Hands-on benchmark explorations demonstrating BenchBox's MCP + CLI workflow
 **Audience**: Data engineers, analytics practitioners, AI tool users exploring database benchmarking
-**Tone**: Exploratory, evidence-based, educational (per Blog Style Guide v2.0)
+**Tone**: Exploratory, evidence-based, educational (per Blog Style Guide v2.1)
 **Length**: 2,000-3,000 words
 **Cadence**: Monthly (tied to significant methodology findings)
 
@@ -169,5 +169,5 @@ This series serves multiple purposes:
 ---
 
 *Series created: 2026-01-18*
-*Last updated: 2026-12-18 (post 10 drafted for CI/CD data platform validation)*
-*Revised: Removed platform-vs-platform framing; aligned with Blog Style Guide v2.0*
+*Last updated: 2026-12-19 (posts 8, 9, and 10 reviewed and aligned for the v0.6.0 publication queue)*
+*Revised: Removed platform-vs-platform framing; aligned with Blog Style Guide v2.1*

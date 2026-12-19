@@ -19,13 +19,13 @@
 <rect width="1250" height="608" fill="#f9f0e7"/>
 
 <text x="48" y="56" class="h" font-size="24">TPC-DI subscales: laptop speed, same 258-test audit</text>
-<text x="48" y="82" class="m" font-size="15">Deterministic samples of SF 3 run the full historical load, incremental updates, and unmodified audit SQL in seconds</text>
+<text x="48" y="82" class="m" font-size="15">Deterministic SF 3 samples run the full historical load, incremental updates, and 258-test audit locally</text>
 
 <!-- Main chart card -->
 <g transform="translate(48,112)">
 <rect class="box" x="0" y="0" width="790" height="444" rx="12"/>
 <text x="24" y="34" class="h" font-size="15">Historical load rows by scale</text>
-<text x="24" y="54" class="m" font-size="13">Linear scale up to SF 3 (~4.5M historical rows); all subscales pass 258/258 checks</text>
+<text x="24" y="54" class="m" font-size="13">Linear scale up to SF 3 (~4.5M historical rows); Python downsampling of native SF 3</text>
 
 <!-- Plot x=160..690 (530px = 5,000,000 rows => 106px per 1M) -->
 <g transform="translate(0,96)">
@@ -76,12 +76,11 @@
 <g transform="translate(862,112)">
 <rect class="core" x="0" y="0" width="340" height="206" rx="12"/>
 <text x="24" y="36" class="h-inv" font-size="15">Fast local iteration</text>
-<text x="24" y="58" font-family="Instrument Sans" font-size="13" fill="#f2e1d4">Scale 0.01 on DuckDB (10-core Mac)</text>
-<text x="24" y="108" class="h-inv" font-size="30">11.6 s</text>
-<text x="158" y="108" font-family="Instrument Sans" font-size="13" fill="#f2e1d4">cold (gen + load + power)</text>
-<text x="24" y="152" class="h-inv" font-size="30" style="fill:#a7c6ed">5.3 s</text>
-<text x="158" y="152" font-family="Instrument Sans" font-size="13" fill="#f2e1d4">warm (cached staging)</text>
-<text x="24" y="186" font-family="Instrument Sans" font-size="11.5" fill="#d7bca8">Dev check on loaded host; not a formal score.</text>
+<text x="24" y="58" font-family="Instrument Sans" font-size="13" fill="#f2e1d4">Why teams start at SF 0.01 before SF 3</text>
+<text x="24" y="106" class="h-inv" font-size="28">~31x smaller</text>
+<text x="24" y="132" font-family="Instrument Sans" font-size="13" fill="#f2e1d4">143K vs ~4.5M historical rows</text>
+<text x="24" y="160" class="h-inv" font-size="14.5" style="fill:#a7c6ed">Built for fast local checks &amp; CI</text>
+<text x="24" y="186" font-family="Instrument Sans" font-size="11.5" fill="#d7bca8">Used by BenchBox cross-engine CI at SF 0.01.</text>
 
 <rect class="box" x="0" y="226" width="340" height="218" rx="12"/>
 <text x="24" y="258" class="h" font-size="15">Why subscales stay valid</text>
@@ -89,8 +88,8 @@
 <text x="34" y="294" class="t" font-size="12.5" font-weight="600">Seeded deterministic sampling</text>
 <text x="34" y="310" class="m" font-size="11.5">Same seed produces byte-identical files.</text>
 <rect class="chip" x="20" y="326" width="300" height="44" rx="8"/>
-<text x="34" y="346" class="t" font-size="12.5" font-weight="600">Unmodified 258-test audit</text>
-<text x="34" y="362" class="m" font-size="11.5">Retains required tax-rate customers.</text>
+<text x="34" y="346" class="t" font-size="12.5" font-weight="600">Full 258-test audit</text>
+<text x="34" y="362" class="m" font-size="11.5">Retains required tax-rate &amp; edge rows.</text>
 <rect class="chip" x="20" y="378" width="300" height="46" rx="8"/>
 <text x="34" y="398" class="t" font-size="12.5" font-weight="600">Clearly labeled unofficial</text>
 <text x="34" y="414" class="m" font-size="11.5">Never mixed with SF 3/5/10/100 rankings.</text>

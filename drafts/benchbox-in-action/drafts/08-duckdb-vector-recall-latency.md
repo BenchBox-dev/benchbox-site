@@ -12,13 +12,13 @@ meta_description: "Learn what a vector search benchmark tells you, how to check 
 
 # Benchmarking vector search: recall, latency, and scale
 
-> A vector search benchmark does not tell you whether your embeddings are good. It tells you whether your database index fired, how much accuracy it traded for speed, and when an exact scan is still the better choice.
+> How much faster does an approximate vector search need to be before you accept two missing neighbors out of ten?
 
-**TL;DR**: Synthetic vector benchmarks measure the database retrieval step: distance math, scans, metadata filters, and approximate index lookup. With BenchBox 0.6.0 on DuckDB, you can verify that an approximate search actually used a Hierarchical Navigable Small World (HNSW) index, compare its `recall@10` against exact search latency, test metadata filtering and embedding width changes, and catch regressions across engine upgrades.
+**TL;DR**: Synthetic vector benchmarks measure the database retrieval step: distance math, scans, metadata filters, and approximate index lookup. With BenchBox 0.6.0 on DuckDB, you can verify that an approximate search used a Hierarchical Navigable Small World (HNSW) index, evaluate its `recall@10` alongside exact search latency, test metadata filtering and embedding width changes, and catch regressions across engine upgrades.
 
 ---
 
-![Two-panel diagram contrasting Exact kNN search (BenchBox Q1, comparing the query vector against every row for guaranteed 100% recall) with HNSW layered graph lookup (BenchBox Q5, hopping from coarse Layer 2 through Layer 1 to dense Layer 0 via verified HNSW_INDEX_SCAN), plus a bottom recall@10 visual showing 8 matched IDs and 2 missed IDs out of 10 yielding 0.80 recall@10.](../images/v060_vector_hnsw_hero.png)
+![Two-panel diagram contrasting Exact kNN scanning every row for guaranteed 100% recall with HNSW coarse-to-fine graph hops via verified HNSW_INDEX_SCAN, plus a recall@10 overlap example showing 8 of 10 matches (0.80).](../images/v060_vector_hnsw_hero.png)
 
 Teams adding semantic search or retrieval-augmented generation (RAG) to an analytical database usually face the same four engineering questions:
 
@@ -61,9 +61,11 @@ BENCHBOX_OUTPUT_DIR=/tmp/vs-run BENCHBOX_RESULTS_DIR=/tmp/vs-run/results \
   --compression zstd:3 --iterations 3 --seed 42 --non-interactive
 ```
 
+With v0.6.0's width-aware sizing, this command generates 19,865 vectors at SF 0.01 and width 64 (the illustrative 0.4.2 trace in section 1 below used the pre-0.4.4 fixed count of 10,000 vectors, so expect different raw timings on v0.6.0).
+
 Open the saved JSON bundle and inspect `benchmark.vector_search`:
 
-- **`operator`:** BenchBox records `Q5` only when DuckDB's plan confirms `HNSW_INDEX_SCAN` ([#5054](https://github.com/BenchBox-dev/BenchBox/pull/5054)). If `vss` is missing or the planner falls back to a full scan, BenchBox skips `Q5` instead of reporting exact-scan timings as indexed times. A skipped `Q5` means recall is unknown, not zero.
+- **`operator`:** BenchBox records `Q5` only when DuckDB's plan confirms `HNSW_INDEX_SCAN` ([#5054](https://github.com/BenchBox-dev/BenchBox/pull/5054)). If `vss` is missing or the planner falls back to a full scan, BenchBox skips `Q5` (and `benchmark.vector_search` can be absent entirely) instead of reporting exact-scan timings as indexed times. Missing approximate-search evidence means recall is unknown, not zero.
 - **`recall_at_10`:** Average overlap between `Q5` and the exact `Q1` top 10 across successful measurements.
 - **`latency_ms` and `queries_per_second`:** Measured `Q5` latency (p50, p95, p99) and serial query rate for one repeated probe, excluding temporary table copy, HNSW build, and exact-reference setup.
 
@@ -73,7 +75,7 @@ To inspect the actual shared neighbor IDs rather than summary stats, run `exampl
 
 ### 1. Set a recall floor before comparing latency
 
-Compare `Q1` (exact) and `Q5` (indexed) within the same run so both use the same probe and top 10. Consider a development trace on DuckDB 2.0.1 with `benchbox-datagen` 0.4.2 (10,000 vectors, 64 dimensions, three measurements per query; host hardware and threads not logged): `Q5` achieved `0.80` recall@10 (1,495 serial queries/s) with a median latency of 0.672 ms against 0.700 ms for exact `Q1` (a ratio of about 1.04).
+Compare `Q1` (exact) and `Q5` (indexed) within the same run so both use the same probe and top 10. As a historical illustration from a documented development trace on DuckDB 2.0.1 with `benchbox-datagen` 0.4.2 (10,000 vectors, 64 dimensions, three measurements per query; host hardware and threads not logged): `Q5` achieved `0.80` recall@10 (1,495 serial queries/s) with a median latency of 0.672 ms against 0.700 ms for exact `Q1` (a ratio of about 1.04). Note that this 0.4.2 trace predates v0.6.0's width-aware sizing: the v0.6.0 command above generates 19,865 vectors at SF 0.01 and width 64, so treat the 0.4.2 numbers as an illustration of how to read recall beside latency rather than the exact timings you will see on v0.6.0.
 
 Two lessons jump out of that single run. First, if your application requires `0.95` recall@10, a `0.80` configuration fails regardless of how fast it runs. Second, on small tables an exact scan is often just as fast as HNSW while avoiding index memory and build overhead. Always measure index build cost separately (the bundle does not isolate it) and calculate the break-even point: a 200 ms build that saves 0.5 ms per lookup pays back after 400 lookups, whereas a `Q5` that is no faster than `Q1` never pays back.
 
@@ -93,9 +95,9 @@ A 1,536-dimensional embedding holds 24 times as many floats as a 64-dimensional 
 | 768 | 1,637 | 16,377 | 163,770 |
 | 1,536 | 812 | 8,127 | 81,270 |
 
-Check `tables.vectors.rows` before comparing runs across widths: a faster `Q1` at 1,536 dimensions at fixed scale can come from scanning far fewer rows. (Because the 0.4.2 trace above predates width-aware sizing, do not compare its timings directly with `benchbox-datagen` 0.4.4+ datasets.)
+Check `tables.vectors.rows` before comparing runs across widths: a faster `Q1` at 1,536 dimensions at fixed scale can come from scanning far fewer rows.
 
-![Horizontal bar chart and reference table showing how width-aware sizing scales vector row counts at fixed SF 1: 64 dimensions holds 1,986,566 rows, 128 dimensions (default) holds 1,000,000 rows, 384 dimensions holds 329,774 rows, 768 dimensions holds 163,770 rows, and 1,536 dimensions holds 81,270 rows (24.4x fewer rows at matched byte volume), alongside SF 0.01 and SF 0.1 counts.](../images/v060_vector_width_rows.png)
+![Horizontal bar chart and reference table showing width-aware vector row counts at fixed SF 1: from 1,986,566 vectors at 64 dimensions down to 81,270 vectors at 1,536 dimensions (24.4x fewer rows at matched byte volume).](../images/v060_vector_width_rows.png)
 
 ### 4. Gate DuckDB and VSS upgrades on both speed and recall
 

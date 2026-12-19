@@ -34,7 +34,7 @@
 <text x="30" y="175" class="mono" font-size="11.5">Fixed-width FinWire</text>
 <rect class="chip" x="18" y="194" width="210" height="32" rx="6"/>
 <text x="30" y="215" class="mono" font-size="11.5">CustomerMgmt.xml</text>
-<text x="20" y="246" class="m" font-size="11.5">SF 3, 5, 10, 100 + subscales</text>
+<text x="20" y="246" class="m" font-size="11.5">SF 3/5/10/100 (+ Py subscales)</text>
 </g>
 <path class="arrow" d="M294,250 L332,250"/>
 
@@ -46,7 +46,7 @@
 <text x="20" y="78" class="t" font-size="13" font-weight="600">Unified SQL via benchbox-sqlglot</text>
 <rect class="chip" x="18" y="94" width="282" height="46" rx="8"/>
 <text x="30" y="114" class="h" font-size="12.5">Batch 1: Historical Load</text>
-<text x="30" y="131" class="m" font-size="11.5">SCD Type 1 &amp; 2 dims + 5 fact tables</text>
+<text x="30" y="131" class="m" font-size="11.5">8 dims (incl. DimTrade), 4 facts, Financial</text>
 <rect class="chip" x="18" y="148" width="282" height="46" rx="8"/>
 <text x="30" y="168" class="h" font-size="12.5">Batches 2 &amp; 3: Incremental</text>
 <text x="30" y="185" class="m" font-size="11.5">Updates + concurrent visibility queries</text>
@@ -60,7 +60,7 @@
 <rect class="box" x="0" y="0" width="250" height="260" rx="12"/>
 <rect class="core" x="14" y="14" width="222" height="40" rx="8"/>
 <text x="125" y="39" class="h-inv" font-size="13.5" text-anchor="middle">3. Automated Audit</text>
-<text x="20" y="78" class="t" font-size="13" font-weight="600">Unmodified appendix SQL</text>
+<text x="20" y="78" class="t" font-size="13" font-weight="600">Shipped spec SQL + vetted dialects</text>
 <rect class="chip" x="18" y="94" width="214" height="34" rx="6"/>
 <text x="30" y="116" class="mono" font-size="11.5">258 / 258 checks OK</text>
 <rect class="chip" x="18" y="136" width="214" height="34" rx="6"/>
@@ -96,10 +96,10 @@
 <text x="40" y="124" class="m" font-size="11.5">any row difference fails merge.</text>
 
 <rect class="chip" x="398" y="48" width="356" height="82" rx="8"/>
-<text x="414" y="72" class="t" font-size="13" font-weight="600">Standard-scale audit &amp; fault tests</text>
-<text x="414" y="92" class="mono" font-size="11.5">SF 3 passes 258/258 within 2 hr;</text>
-<text x="414" y="109" class="mono" font-size="11.5">dialect audit adjustments verified</text>
-<text x="414" y="124" class="m" font-size="11.5">against deliberately broken tables.</text>
+<text x="414" y="72" class="t" font-size="13" font-weight="600">SF 0.01 fault tests &amp; SF 3/5 audit</text>
+<text x="414" y="92" class="mono" font-size="11.5">SF 0.01 checks broken warehouses;</text>
+<text x="414" y="109" class="mono" font-size="11.5">SF 3 passes 258/258 within 2 hr</text>
+<text x="414" y="124" class="m" font-size="11.5">with SF 3 &amp; 5 agreement on DuckDB.</text>
 
 <rect class="chip" x="772" y="48" width="358" height="82" rx="8"/>
 <text x="788" y="72" class="t" font-size="13" font-weight="600">SQL digest history (schema 2.14)</text>
