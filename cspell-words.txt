@@ -96,6 +96,7 @@ cedardb
 certifi
 changeme
 channelexec
+chargewire
 chdb
 chenhao
 cimg
@@ -276,6 +277,7 @@ getmtime
 getpid
 getsize
 gibibytes
+gizmodata
 gizmosql
 glot
 greenplum
@@ -288,6 +290,7 @@ grpcio
 gubichev
 hakkoda
 hammerdbcli
+hardcharger
 hasattr
 hashdiff
 hashjoin
