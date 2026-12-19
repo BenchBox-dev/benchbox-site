@@ -35,7 +35,7 @@ python -c "import json, jsonschema; jsonschema.validate(json.load(open('my-run.j
 A valid bundle prints `my-run.json valid` (ajv) or nothing (jsonschema). An invalid one exits non-zero and names the path and rule, for example `must have required property 'id'` at `/run`.
 
 > [!NOTE]
-> The schema checks structure: required keys, types, version gating and the closed top-level key set. The BenchBox validator (`benchbox results validate`) enforces more than JSON Schema can express, for example that `row_count_validation.actual` equals the query's `rows`, that `result_schema_version` and `version` agree when both are present, and that `run.net_estimate_status` of `eligible` needs a networked endpoint. The `description` field of the schema lists these omissions. A bundle that passes the schema can still fail `benchbox results validate`.
+> The schema checks structure: required keys, types, version gating, version-field agreement, and closed object sets. The BenchBox validator (`benchbox results validate`) enforces more than JSON Schema can express, for example that `row_count_validation.actual` equals the query's `rows` and platform-dependent vendor publication rules over `provenance`. The `description` field of the schema lists these omissions. A bundle that passes the schema can still fail `benchbox results validate`.
 
 ## Top-level blocks
 
@@ -74,7 +74,7 @@ The top level is closed: a key that is not listed here fails validation.
 | `platform` | `name` |
 | `summary` | `queries`, `timing` |
 
-Keys inside these blocks beyond the required ones are optional, and most blocks accept keys the schema does not name. The closed objects are the top level, the `environment.host_load` samples, the `platform_timing` objects and the `row_count_validation` object.
+Keys inside these blocks beyond the required ones are optional, and most blocks accept keys the schema does not name. Examples of closed objects include the top level, `validation`, `execution.timeout`, `environment.host_load` samples, `platform_timing`, `row_count_validation`, `benchmark.tpcdi.etl`, and `benchmark.tpcdi.audit`.
 
 ## Queries
 
