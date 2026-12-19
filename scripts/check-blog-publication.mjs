@@ -8,7 +8,7 @@ export const STALE_AFTER_DAYS = 45;
 const MONTH_NAMES = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
 const POST_NAME = /^(\d{4})-(\d{2})-(\d{2})-[a-z0-9][a-z0-9-]*\.md$/;
 const DATE_FIELD = /^([A-Za-z]+)\.? (\d{1,2}), (\d{4})$/;
-const LINK_OR_CODE = /`[^`]*`|(!?)\[((?:\\.|[^\]\\\n])+)\]\(\s*<?([^)\s>]+)>?(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)/g;
+const DEST_SUFFIX = /^\(\s*<?([^)\s>]+)>?(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)/;
 const HTML_COMMENT = /<!--[\s\S]*?-->/g;
 const PLAN_NOTE = "Time-sensitive figures";
 const RELEASE_VERSION = /^\d+\.\d+\.\d+$/;
@@ -240,12 +240,84 @@ function normalizePostNumber(value) {
   return /^\d+$/.test(text) ? String(Number(text)) : text;
 }
 
-function isEscaped(text, index) {
-  let backslashes = 0;
-  for (let cursor = index - 1; cursor >= 0 && text[cursor] === "\\"; cursor -= 1) {
-    backslashes += 1;
+function findClosingBackticks(text, start, count) {
+  let index = start;
+  while (index < text.length) {
+    if (text[index] !== "`") {
+      index += 1;
+      continue;
+    }
+    let end = index;
+    while (end < text.length && text[end] === "`") end += 1;
+    if (end - index === count) return end;
+    index = end;
   }
-  return backslashes % 2 === 1;
+  return -1;
+}
+
+function findClosingBracket(text, openIndex) {
+  let depth = 0;
+  let index = openIndex;
+  while (index < text.length) {
+    const ch = text[index];
+    if (ch === "\\") {
+      index += 2;
+      continue;
+    }
+    if (ch === "`") {
+      let end = index;
+      while (end < text.length && text[end] === "`") end += 1;
+      const close = findClosingBackticks(text, end, end - index);
+      index = close > 0 ? close : end;
+      continue;
+    }
+    if (ch === "[") depth += 1;
+    else if (ch === "]") {
+      depth -= 1;
+      if (depth === 0) return index;
+    }
+    index += 1;
+  }
+  return -1;
+}
+
+function scanLineTargets(line, number, includeImages, results) {
+  let index = 0;
+  while (index < line.length) {
+    const ch = line[index];
+    if (ch === "\\") {
+      index += 2;
+      continue;
+    }
+    if (ch === "`") {
+      let end = index;
+      while (end < line.length && line[end] === "`") end += 1;
+      const close = findClosingBackticks(line, end, end - index);
+      index = close > 0 ? close : end;
+      continue;
+    }
+    const isImage = ch === "!" && line[index + 1] === "[";
+    if (isImage || ch === "[") {
+      const openIndex = isImage ? index + 1 : index;
+      const closeBracket = findClosingBracket(line, openIndex);
+      if (closeBracket > openIndex) {
+        const label = line.slice(openIndex + 1, closeBracket);
+        const destMatch = DEST_SUFFIX.exec(line.slice(closeBracket + 1));
+        if (destMatch) {
+          const rawTarget = destMatch[1];
+          if (isImage || label.trim().length > 0) {
+            if (!isImage || includeImages) {
+              results.push({ rawTarget, target: rawTarget.split("#")[0], number });
+            }
+          }
+          scanLineTargets(label, number, includeImages, results);
+          index = closeBracket + 1 + destMatch[0].length;
+          continue;
+        }
+      }
+    }
+    index += 1;
+  }
 }
 
 function stripHtmlCommentsPreserveLines(source) {
@@ -256,15 +328,7 @@ function extractMarkdownTargets(source, { includeImages = true } = {}) {
   const results = [];
   const cleaned = stripHtmlCommentsPreserveLines(source.replace(/\r\n?/g, "\n"));
   for (const { line, number } of proseLines(cleaned)) {
-    for (const match of line.matchAll(LINK_OR_CODE)) {
-      const rawTarget = match[3];
-      if (!rawTarget) continue;
-      const isImage = match[1] === "!";
-      const bracketIndex = match.index + (isImage ? 1 : 0);
-      if (!isImage && isEscaped(line, bracketIndex)) continue;
-      if (isImage && !includeImages && !isEscaped(line, match.index)) continue;
-      results.push({ rawTarget, target: rawTarget.split("#")[0], number });
-    }
+    scanLineTargets(line, number, includeImages, results);
   }
   return results;
 }

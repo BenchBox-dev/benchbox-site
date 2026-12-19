@@ -461,4 +461,56 @@ test("L2 parser handles CRLF/unterminated front matter, strict Markdown links wi
     }),
     ["drafts/s/drafts/02-escaped.md: draft is not linked from drafts/s/outlines/series-plan.md"],
   );
+  const existingImage = new Set(["drafts/s/images/exists.png"]);
+  assert.deepEqual(
+    draftLinkFindings(
+      "drafts/s/drafts/01-a.md",
+      [
+        "---",
+        "blogpost: true",
+        "---",
+        "",
+        "![](../images/missing.png)",
+        "[![View](../images/exists.png)](../drafts/gone.md)",
+        "[![Missing inner](../images/missing.png)](../drafts/01-a.md)",
+      ].join("\n"),
+      (file) => existingImage.has(file) || file === "drafts/s/drafts/01-a.md",
+    ),
+    [
+      "drafts/s/drafts/01-a.md:5: link ../images/missing.png does not resolve",
+      "drafts/s/drafts/01-a.md:6: link ../drafts/gone.md does not resolve",
+      "drafts/s/drafts/01-a.md:7: link ../images/missing.png does not resolve",
+    ],
+  );
+  assert.deepEqual(
+    linkFindings(
+      "drafts/s/outlines/series-plan.md",
+      "![](../images/missing.png)\n[![View](../images/exists.png)](../drafts/gone.md)\n",
+      (file) => existingImage.has(file),
+    ),
+    [
+      "drafts/s/outlines/series-plan.md:1: link ../images/missing.png does not resolve",
+      "drafts/s/outlines/series-plan.md:2: link ../drafts/gone.md does not resolve",
+    ],
+  );
+  const doubleBacktickPlan = new Map([
+    [
+      "s",
+      {
+        file: "drafts/s/outlines/series-plan.md",
+        source: "Use ``[A](../drafts/01-double.md)`` and [![Read](../images/exists.png)](../drafts/02-linked-img.md)\n",
+      },
+    ],
+  ]);
+  assert.deepEqual(
+    seriesFindings({
+      posts: [],
+      drafts: [
+        { file: "drafts/s/drafts/01-double.md", source: "---\nseries: s\npost_number: 1\n---\n# 1\n" },
+        { file: "drafts/s/drafts/02-linked-img.md", source: "---\nseries: s\npost_number: 2\n---\n# 2\n" },
+      ],
+      plans: doubleBacktickPlan,
+    }),
+    ["drafts/s/drafts/01-double.md: draft is not linked from drafts/s/outlines/series-plan.md"],
+  );
 });
