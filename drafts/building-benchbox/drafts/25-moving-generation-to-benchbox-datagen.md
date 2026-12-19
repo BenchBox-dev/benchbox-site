@@ -134,7 +134,7 @@ Unifying generation into one Rust library replaces a mix of platform-specific C 
 ## Upgrade notes
 
 - **Native by default; three legacy generators removed:** `benchbox-datagen` is the default generator across most BenchBox v0.6.0 benchmarks on wheel platforms. The legacy built-in Python TPC-DI generator, NumPy Vector Search generator, and `dsdgen`+DuckDB `tpcds_obt` build are removed outright (`0.5.1` was their last release); `--datagen-backend legacy` remains available only where a previous generator is still present.
-- **Generator-affected baselines to refresh:** Rerun pre-0.6.0 baselines for SSB, non-moderate TPC-H Skew, ClickBench, Vector Search, and TPC-DS OBT before comparing them against v0.6.0 results. See the [v0.6.0 release overview](24-v0-6-0-release-overview.md) for the complete release upgrade checklist.
+- **Generator-affected baselines to refresh:** Rerun pre-0.6.0 baselines for SSB, non-moderate TPC-H Skew, ClickBench, Vector Search, and TPC-DS OBT before comparing them against v0.6.0 results. See the [v0.6.0 release overview](../../../blog/2026-12-19-v0-6-0-release-overview.md) for the complete release upgrade checklist.
 
 Try `benchbox-datagen` in BenchBox v0.6.0 or standalone from PyPI, and [open an issue](https://github.com/BenchBox-dev/BenchBox/issues) if there is a benchmark, output option, or platform target you want prioritized next.
 

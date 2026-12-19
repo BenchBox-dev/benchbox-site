@@ -10,7 +10,7 @@ updated: 2026-12-19
 
 # Outline: BenchBox v0.6.0 release overview
 
-> Outline for `building-benchbox` post 24 ([draft](../drafts/24-v0-6-0-release-overview.md)), ahead of the companion v0.6.0 posts.
+> Outline for `building-benchbox` post 24 ([article](../../../blog/2026-12-19-v0-6-0-release-overview.md)), ahead of the companion v0.6.0 posts.
 
 ## Purpose
 
