@@ -99,10 +99,23 @@ contains 100 probes.
 | 1,536 | 812 | 8,127 | 81,270 |
 | 65,536 | 17 | 176 | 1,767 |
 
-These are row counts, not file sizes. Only the default width was measured
-in the [SF 1 calibration](sf1-calibrated-sizes.md). Vector Search is generated
-by benchbox-datagen only, and it accepts up to 65,536 dimensions. A larger
-width fails by name until benchbox-datagen supports wider vectors.
+These are row counts, not file sizes. The [SF 1 calibration](sf1-calibrated-sizes.md)
+used the default width of 128. In a separate
+[Linux measurement](https://github.com/BenchBox-dev/BenchBox/actions/runs/49896986180),
+benchbox-datagen 0.4.4 wrote about 1.31 to 1.34 GB of delimited data across
+five widths at SF 1. The totals include both `vectors` and the 100 rows of
+`vector_queries`. They are measured bytes, not estimates or Parquet sizes.
+
+| Dimensions | Delimited bytes at SF 1 |
+| ---: | ---: |
+| 1 | 1,309,879,575 |
+| 2 | 1,332,458,953 |
+| 7 | 1,333,434,433 |
+| 128 | 1,341,069,479 |
+| 1,536 | 1,342,847,031 |
+
+BenchBox 0.6.0 requires native generation and limits it to 65,536 dimensions.
+Installing a newer benchbox-datagen does not raise the BenchBox limit.
 `--datagen-backend legacy` is refused: BenchBox 0.5.1 was the last release
 with the legacy NumPy generator.
 Regenerate older datasets and reload DuckDB after upgrading or changing width.

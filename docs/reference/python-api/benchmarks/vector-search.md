@@ -38,7 +38,7 @@ Creates a Vector Search benchmark that generates synthetic embedding data and se
 | --- | --- | --- | --- |
 | `scale_factor` | `float` | `1.0` | Modeled data volume. Must be positive; values of 1 or more must be whole numbers. At SF 0.01, 128 dimensions give 10,000 vectors but 1,536 give 812. See [counts by width](../../../benchmarks/vector-search.md#scale-factors). |
 | `output_dir` | `str`, `Path` or `None` | `None` | Directory for generated data files. When `None`, the directory is `benchmark_runs/datagen/vector_search_<sf token>` under the current directory (for example `vector_search_sf001` for 0.01), or under `$BENCHBOX_OUTPUT_DIR/datagen` when that variable is set. |
-| `dimensions` | `int` | `128` | Keyword-only embedding length, 1 to 1,048,576. Generation is native-only and supports up to 65,536; a larger width fails when data is generated, until benchbox-datagen supports wider vectors. |
+| `dimensions` | `int` | `128` | Keyword-only embedding width, 1 to 1,048,576. BenchBox 0.6.0 limits generation to 65,536 dimensions. For a larger valid width, the default backend raises an error at generation. With `datagen_backend="native"`, the constructor raises it instead. |
 | `datagen_backend` | `str` or `None` | `None` | Leave unset or pass `"native"`. `"legacy"` is refused: BenchBox 0.5.1 was the last release with the legacy generator. |
 | `**kwargs` | keyword arguments | none | `verbose` (`bool` or `int`) and `quiet` (`bool`) set the log level. |
 
