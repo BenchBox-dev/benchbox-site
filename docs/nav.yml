@@ -87,6 +87,7 @@ groups:
           - platforms/datafusion.md
           - platforms/cedardb.md
           - platforms/gizmosql.md
+          - platforms/hardcharger.md
           - platforms/postgresql.md
           - platforms/sqlite.md
           - platforms/pg_duckdb.md

@@ -12,7 +12,7 @@ BenchBox supports platforms across registry categories and editorial documentati
 
 <!-- benchbox-registry-counts:start -->
 
-Platform registry: **53** metadata entries; **49** SQL-capable; **18** DataFrame-capable; **14** dual-mode; support status counts: stable=5, beta=28, experimental=19, deprecated=1.
+Platform registry: **54** metadata entries; **50** SQL-capable; **18** DataFrame-capable; **14** dual-mode; support status counts: stable=5, beta=29, experimental=19, deprecated=1.
 
 <!-- benchbox-registry-counts:end -->
 
@@ -20,10 +20,10 @@ Platform registry: **53** metadata entries; **49** SQL-capable; **18** DataFrame
 | --- | ---: | --- |
 | analytical | 8 | Local and engine-native analytical platforms |
 | cloud | 23 | Managed warehouses, cloud Spark, and SaaS surfaces |
-| dataframe | 5 | DataFrame-only metadata entries |
+| dataframe | 4 | DataFrame-only metadata entries |
 | distributed | 6 | Federated, cluster, and distributed SQL engines |
 | embedded | 1 | Built-in embedded runtime |
-| olap | 7 | PostgreSQL extension, embedded OLAP, DuckLake lakehouse, and GizmoSQL server variants |
+| olap | 8 | PostgreSQL extension, embedded OLAP, DuckLake, GizmoSQL, and Hardcharger |
 | relational | 1 | General relational database support |
 | timeseries | 3 | Time-series engines with SQL/query support |
 
