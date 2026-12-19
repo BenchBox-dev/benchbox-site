@@ -158,13 +158,19 @@ Only DuckDB with VSS can provide the indexed Q5 measurement.
 
 ## Scenario cookbook
 
-Use `uv` and the development checkout from the
-[worked examples](https://github.com/BenchBox-dev/BenchBox/blob/3a9a708747514adf45439612befa5d94687bbeb1/examples/use_cases/vector_search.md).
-Run the [neighbor check](https://github.com/BenchBox-dev/BenchBox/blob/3a9a708747514adf45439612befa5d94687bbeb1/examples/use_cases/vector_search.py)
-to inspect returned IDs, not just timings.
-The examples below use Bash from the repository root. Version 0.5.1 does not
-measure ANN recall. Keep the same DuckDB version and user for extension setup
-and the run. The five exact queries work without VSS.
+Use Bash and `uv` with BenchBox 0.6.0. With the CLI installed in a virtual
+environment, activate it and replace `uv run -- benchbox` with `benchbox`.
+For the [worked examples](https://github.com/BenchBox-dev/BenchBox/blob/v0.6.0/examples/use_cases/vector_search.md)
+and [neighbor check](https://github.com/BenchBox-dev/BenchBox/blob/v0.6.0/examples/use_cases/vector_search.py),
+use the repository root at tag `v0.6.0`. The scripts are not CLI subcommands.
+
+```bash
+uv run -- python examples/use_cases/vector_search.py --dimensions 64
+```
+
+The script prints neighbor IDs from a separate run without timings. Rebuilding the
+index can change the matches. Keep the same DuckDB version and user for
+extension setup and the run. The five exact queries work without VSS.
 
 ### Can I run it locally?
 
@@ -198,9 +204,15 @@ With VSS installed, run `vector_run indexed 0.01 64`. Check the operator,
 measurement count and recall in the JSON using the Python recipe below.
 Compare Q1 and Q5 only within the same run, using the same probe and top ten.
 
-The following historical example predates volume-based sizing. At the same
-scale and width, benchbox-datagen 0.4.4 and later generate 19,865 vectors.
-Do not compare timings across these datasets.
+In a check of the 0.6.0 wheel with DuckDB 2.0.1 and benchbox-datagen 0.4.5,
+the small run searched 19,865 vectors. Q1 and Q5 took 1.156 and 0.726 ms
+at p50 across three measurements each. The index returned nine of the ten
+exact neighbors. A recall floor of 0.95 would rule it out for that probe,
+despite the lower latency. Without VSS, Q5 was skipped and the result
+contained no ANN metrics.
+
+The following historical example predates volume-based sizing. Do not
+compare timings across the two datasets.
 
 A DuckDB 2.0.1 development run with benchbox-datagen 0.4.2, 10,000 vectors,
 64 dimensions, Zstandard level 3 and three measurements per query gave:
@@ -265,13 +277,14 @@ isolate index setup, so it cannot give a measured break-even count on its own.
 ### How do I inspect the JSON in Python?
 
 Save this as `inspect_vectors.py` and run it with the **main** JSON file,
-not a plan or tuning sidecar. The example uses the standard library.
+not a plan or tuning sidecar. The example uses the standard library and
+BenchBox's nearest-rank p50 convention. For 1 and 9 ms, p50 is 1 ms, not
+the arithmetic median of 5 ms.
 
 ```python
 import json
 import sys
 from pathlib import Path
-from statistics import median
 
 bundle = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
 benchmark = bundle["benchmark"]
@@ -284,13 +297,15 @@ for number in range(1, 7):
         and row.get("run_type") == "measurement" and row["status"] == "SUCCESS"
     ]
     if times:
-        print(f"Q{number}: {len(times)} samples, median {median(times):.3f} ms")
+        p50 = sorted(times)[(len(times) - 1) // 2]
+        print(f"Q{number}: {len(times)} samples, p50 {p50:.3f} ms")
 ann = benchmark.get("vector_search")
-if ann:
+revisions = benchmark.get("query_revisions") or {}
+if ann and revisions.get("Q5") == "duckdb-hnsw" and ann["operator"] == "HNSW_INDEX_SCAN":
     print(ann["operator"], ann["probe_id"], ann["measurements"])
     print(ann["recall_at_10"], ann["queries_per_second"], ann["latency_ms"])
 else:
-    print("No verified ANN evidence")
+    print("No revision-stamped HNSW measurement")
 ```
 
 ```bash
@@ -313,9 +328,13 @@ uv run -- python inspect_vectors.py "$candidate"
 uv run -- benchbox compare "$baseline" "$candidate" --fail-on-regression 10%
 ```
 
-Exit 3 signals a timing or availability regression, 4 an incomparable pair,
-and 1 an error. Exit 0 does not certify recall. Inspect comparable queries:
-an exact Q5 and indexed Q5 are different workloads. Require `duckdb-hnsw`
+Exit 3 signals a timing or availability regression, 4 a refused comparison
+(such as different timing methods), and 1 an error. A data hash mismatch
+can produce a warning with exit 0. Do not use those deltas. Exit 0 does
+not certify recall either. Check revisions **before**
+running the comparison: BenchBox 0.6.0 can report a timing change for
+numeric query ID `5` across the switch from exact to indexed search.
+Discard that comparison. Require `duckdb-hnsw`
 for Q5 in both `benchmark.query_revisions` mappings and verified measurements
 on both sides before comparing ANN. A skipped search gives no quality delta.
 
