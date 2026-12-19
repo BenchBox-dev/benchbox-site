@@ -718,6 +718,13 @@
       "status": "done",
       "title": "Close the test gaps in the next-branch CI rules"
     },
+    "parquet-variant-post-measurements-v061": {
+      "claim": null,
+      "needs": [],
+      "priority": "low",
+      "status": "open",
+      "title": "Measure the Parquet VARIANT post at SF 1+ and publish it with v0.6.1"
+    },
     "pin-bundle-production-choice": {
       "claim": null,
       "needs": [],
