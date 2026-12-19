@@ -51,6 +51,13 @@ exclude = [
   # Arena leaderboard pages answer 403 to automated requests and load in a
   # browser.
   '^https://arena\.ai/leaderboard/',
+  # FTC answers 404 to every automated request, including its home page.
+  '^https://www\.ftc\.gov/',
+  # Snowflake marketing and blog pages reject automated CI requests with HTTP 403.
+  '^https://www\.snowflake\.com/(en|blog)/',
+  # Mordor Intelligence reports reject automated CI requests with HTTP 403 and
+  # load in a browser.
+  '^https://www\.mordorintelligence\.com/',
   # Fragment allowlist. The nightly external step checks fragments; these
   # patterns match only links that carry the named fragment, so the page itself
   # is still checked when linked without it. Each fragment is built or loaded

@@ -317,7 +317,9 @@ which carries the scoped ignore policy for flaky and login-gated hosts and the
 fragment allowlist for anchors that JavaScript builds. It then checks the
 published documentation: every `/docs/` page in the `SITE_ORIGIN` sitemap,
 with fragments, for links to that origin (the scoped policy's own-origin
-exclusion yields to the check's include pattern).
+exclusion yields to the check's include pattern). A 5xx answer is never
+cached, so a passing server error counts once against the page it was found
+on, not again for every page that links to the same target.
 `scripts/check-published-links.mjs` accepts the failures whose target is in
 `inventory/known-broken-links.json` and fails on any other. Either failure
 opens or updates the `broken-links` issue.
