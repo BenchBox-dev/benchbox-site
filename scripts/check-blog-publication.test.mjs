@@ -428,9 +428,37 @@ test("L2 parser handles CRLF/unterminated front matter, strict Markdown links wi
   assert.deepEqual(
     draftLinkFindings(
       "drafts/s/drafts/01-a.md",
-      "---\nblogpost: true\n---\n\n![Sneaky path](.././images/shared.png)\n",
+      '---\nblogpost: true\n---\n\n![Sneaky path](.././images/shared.png)\n![Titled](.././images/shared.png "Title")\n[Missing](../drafts/gone.md "Title")\n',
       (file) => onlyInPublishedBlog.has(file),
     ),
-    ["drafts/s/drafts/01-a.md:5: link .././images/shared.png does not resolve"],
+    [
+      "drafts/s/drafts/01-a.md:5: link .././images/shared.png does not resolve",
+      "drafts/s/drafts/01-a.md:6: link .././images/shared.png does not resolve",
+      "drafts/s/drafts/01-a.md:7: link ../drafts/gone.md does not resolve",
+    ],
+  );
+  assert.deepEqual(
+    linkFindings("drafts/s/outlines/series-plan.md", '[Missing](../drafts/gone.md "Title")\n', () => false),
+    ["drafts/s/outlines/series-plan.md:1: link ../drafts/gone.md does not resolve"],
+  );
+  const codeAndEscapedPlan = new Map([
+    [
+      "s",
+      {
+        file: "drafts/s/outlines/series-plan.md",
+        source: "[`A`](../drafts/01-code.md)\n\\[Escaped](../drafts/02-escaped.md)\n",
+      },
+    ],
+  ]);
+  assert.deepEqual(
+    seriesFindings({
+      posts: [],
+      drafts: [
+        { file: "drafts/s/drafts/01-code.md", source: "---\nseries: s\npost_number: 1\n---\n# 1\n" },
+        { file: "drafts/s/drafts/02-escaped.md", source: "---\nseries: s\npost_number: 2\n---\n# 2\n" },
+      ],
+      plans: codeAndEscapedPlan,
+    }),
+    ["drafts/s/drafts/02-escaped.md: draft is not linked from drafts/s/outlines/series-plan.md"],
   );
 });

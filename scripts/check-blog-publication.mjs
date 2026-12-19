@@ -8,8 +8,7 @@ export const STALE_AFTER_DAYS = 45;
 const MONTH_NAMES = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
 const POST_NAME = /^(\d{4})-(\d{2})-(\d{2})-[a-z0-9][a-z0-9-]*\.md$/;
 const DATE_FIELD = /^([A-Za-z]+)\.? (\d{1,2}), (\d{4})$/;
-const MARKDOWN_LINK = /\]\(([^)\s]+)\)/g;
-const GENUINE_MARKDOWN_LINK = /(?<!!)\[[^\]\n]+\]\(\s*<?([^)\s>]+)>?(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)/g;
+const LINK_OR_CODE = /`[^`]*`|(!?)\[((?:\\.|[^\]\\\n])+)\]\(\s*<?([^)\s>]+)>?(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)/g;
 const HTML_COMMENT = /<!--[\s\S]*?-->/g;
 const PLAN_NOTE = "Time-sensitive figures";
 const RELEASE_VERSION = /^\d+\.\d+\.\d+$/;
@@ -241,17 +240,37 @@ function normalizePostNumber(value) {
   return /^\d+$/.test(text) ? String(Number(text)) : text;
 }
 
-function hasMarkdownLinkTarget(source, expectedTarget) {
-  const prose = proseLines(source)
-    .map(({ line }) => line)
-    .join("\n")
-    .replace(HTML_COMMENT, "")
-    .replace(/`[^`]*`/g, "");
-  for (const match of prose.matchAll(GENUINE_MARKDOWN_LINK)) {
-    const target = match[1].split("#")[0];
-    if (target === expectedTarget) return true;
+function isEscaped(text, index) {
+  let backslashes = 0;
+  for (let cursor = index - 1; cursor >= 0 && text[cursor] === "\\"; cursor -= 1) {
+    backslashes += 1;
   }
-  return false;
+  return backslashes % 2 === 1;
+}
+
+function stripHtmlCommentsPreserveLines(source) {
+  return source.replace(HTML_COMMENT, (comment) => comment.replace(/[^\n]/g, ""));
+}
+
+function extractMarkdownTargets(source, { includeImages = true } = {}) {
+  const results = [];
+  const cleaned = stripHtmlCommentsPreserveLines(source.replace(/\r\n?/g, "\n"));
+  for (const { line, number } of proseLines(cleaned)) {
+    for (const match of line.matchAll(LINK_OR_CODE)) {
+      const rawTarget = match[3];
+      if (!rawTarget) continue;
+      const isImage = match[1] === "!";
+      const bracketIndex = match.index + (isImage ? 1 : 0);
+      if (!isImage && isEscaped(line, bracketIndex)) continue;
+      if (isImage && !includeImages && !isEscaped(line, match.index)) continue;
+      results.push({ rawTarget, target: rawTarget.split("#")[0], number });
+    }
+  }
+  return results;
+}
+
+function hasMarkdownLinkTarget(source, expectedTarget) {
+  return extractMarkdownTargets(source, { includeImages: false }).some(({ target }) => target === expectedTarget);
 }
 
 export function seriesFindings({ posts, drafts, plans }) {
@@ -318,23 +337,19 @@ export function seriesFindings({ posts, drafts, plans }) {
 export function draftLinkFindings(file, source, exists) {
   const findings = [];
   const base = path.posix.dirname(file);
-  for (const { line, number } of proseLines(source)) {
-    const withoutCode = line.replace(/`[^`]*`/g, "");
-    for (const match of withoutCode.matchAll(MARKDOWN_LINK)) {
-      const target = match[1].split("#")[0];
-      if (!target || target.startsWith("/") || /^[a-z][a-z0-9+.-]*:/i.test(target)) continue;
-      const normalizedTarget = path.posix.normalize(target);
-      const localCandidate = path.posix.normalize(path.posix.join(base, normalizedTarget));
-      const candidates = DRAFT_LOCAL_TARGET.test(normalizedTarget)
-        ? [localCandidate]
-        : [
-            localCandidate,
-            path.posix.normalize(path.posix.join("docs/blog", normalizedTarget)),
-            path.posix.normalize(path.posix.join("blog", normalizedTarget)),
-          ];
-      if (!candidates.some((candidate) => exists(candidate))) {
-        findings.push(`${file}:${number}: link ${match[1]} does not resolve`);
-      }
+  for (const { rawTarget, target, number } of extractMarkdownTargets(source, { includeImages: true })) {
+    if (!target || target.startsWith("/") || /^[a-z][a-z0-9+.-]*:/i.test(target)) continue;
+    const normalizedTarget = path.posix.normalize(target);
+    const localCandidate = path.posix.normalize(path.posix.join(base, normalizedTarget));
+    const candidates = DRAFT_LOCAL_TARGET.test(normalizedTarget)
+      ? [localCandidate]
+      : [
+          localCandidate,
+          path.posix.normalize(path.posix.join("docs/blog", normalizedTarget)),
+          path.posix.normalize(path.posix.join("blog", normalizedTarget)),
+        ];
+    if (!candidates.some((candidate) => exists(candidate))) {
+      findings.push(`${file}:${number}: link ${rawTarget} does not resolve`);
     }
   }
   return findings;
@@ -366,16 +381,12 @@ export function prereleaseFindings(file, source) {
 export function linkFindings(file, source, exists) {
   const findings = [];
   const base = path.posix.dirname(file);
-  const lines = source.split("\n");
-  lines.forEach((line, index) => {
-    for (const match of line.matchAll(MARKDOWN_LINK)) {
-      const target = match[1].split("#")[0];
-      if (!target || /^[a-z][a-z0-9+.-]*:/i.test(target)) continue;
-      if (!exists(path.posix.normalize(path.posix.join(base, target)))) {
-        findings.push(`${file}:${index + 1}: link ${match[1]} does not resolve`);
-      }
+  for (const { rawTarget, target, number } of extractMarkdownTargets(source, { includeImages: true })) {
+    if (!target || /^[a-z][a-z0-9+.-]*:/i.test(target)) continue;
+    if (!exists(path.posix.normalize(path.posix.join(base, target)))) {
+      findings.push(`${file}:${number}: link ${rawTarget} does not resolve`);
     }
-  });
+  }
   return findings;
 }
 
