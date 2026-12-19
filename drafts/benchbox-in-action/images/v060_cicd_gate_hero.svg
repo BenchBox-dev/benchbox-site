@@ -46,7 +46,7 @@
 <rect class="core" x="14" y="14" width="290" height="38" rx="8"/>
 <text x="159" y="38" class="h-inv" font-size="13.5" text-anchor="middle">2. results validate</text>
 <text x="20" y="76" class="mono" font-size="11.5">benchbox results validate</text>
-<text x="20" y="96" class="mono" font-size="11.5">  ./results --json</text>
+<text x="20" y="96" class="mono" font-size="11">  "$RESULT" --fail-on-warn --json</text>
 <text x="20" y="128" class="m" font-size="12">Checks schema 2.14 integrity and</text>
 <text x="20" y="144" class="m" font-size="12">completeness before comparing so</text>
 <text x="20" y="160" class="m" font-size="12">dropped queries never look faster.</text>
@@ -77,7 +77,7 @@
 <!-- Bottom Exit Code Matrix -->
 <g transform="translate(48,346)">
 <rect class="box" x="0" y="0" width="1154" height="214" rx="12"/>
-<text x="24" y="32" class="h" font-size="15">How your CI workflow branches on every exit code</text>
+<text x="24" y="32" class="h" font-size="15">Distinct exit codes for CI triage</text>
 
 <!-- 6 cards in 2 rows of 3 -->
 <!-- Row 1 -->
@@ -98,7 +98,7 @@
 <rect class="pill-warn" x="762" y="14" width="76" height="26" rx="13"/>
 <text x="800" y="31" class="h-inv" font-size="12" text-anchor="middle">exit 4</text>
 <text x="852" y="31" class="t" font-size="13.5" font-weight="600">Incomparable runs</text>
-<text x="762" y="56" class="m" font-size="12">Baseline mismatch (mode/version); refresh baseline.</text>
+<text x="762" y="56" class="m" font-size="12">Variant or timing-mode mismatch; refresh baseline.</text>
 </g>
 
 <!-- Row 2 -->

@@ -14,7 +14,7 @@ meta_description: "Capture query plans alongside BenchBox timings without skewin
 
 > A benchmark timing tells you how long a query took. A query plan shows how the database planned to get that number.
 
-**TL;DR**: BenchBox v0.6.0 captures query execution plans outside the query timer and lets you inspect them in the terminal (`show-plan`), diff them across upgrades or engines (`compare --include-plans`), track plan stability over time (`plan-history`), browse them in the Results Explorer, and hand them to AI agents through the Model Context Protocol (MCP). Static power-only capture added +1.62% median whole-command wall time on TPC-H SF 1 and +2.06% on TPC-DS SF 1 across three paired DuckDB runs without changing recorded query timings.
+**TL;DR**: BenchBox v0.6.0 captures query execution plans outside the query timer and lets you inspect them in the terminal (`show-plan`), diff them across upgrades or engines (`compare --include-plans`), track plan stability over time (`plan-history`), browse them in the Results Explorer, and hand them to AI agents through the Model Context Protocol (MCP). Static power-only plan capture (`--plan-config scope:power`) added +1.62% median whole-command wall time on TPC-H SF 1 and +2.06% on TPC-DS SF 1 across three paired multi-phase DuckDB runs without changing recorded query timings.
 
 ---
 
@@ -39,10 +39,10 @@ Choose between two capture depths when you pass `--capture-plans`:
 
 | Mode | CLI flag | What the engine runs | Extra wall time | Best for |
 | --- | --- | --- | --- | --- |
-| Estimated plan (default) | `--capture-plans` | Static `EXPLAIN` (planner estimate, no query re-execution) | ~1-5 ms per query (observed median +1.62% TPC-H SF 1, +2.06% TPC-DS SF 1 whole-command wall time on hosted Linux DuckDB power runs; cold first samples were higher) | Routine benchmarks, CI regression checks, cross-engine plan diffs |
+| Estimated plan (default) | `--capture-plans` | Static `EXPLAIN` (planner estimate, no query re-execution) | ~1-5 ms per query (observed median +1.62% TPC-H SF 1 and +2.06% TPC-DS SF 1 whole-command wall time across three hosted-Linux multi-phase DuckDB runs with `--plan-config scope:power`; cold first samples were higher) | Routine benchmarks, CI regression checks, cross-engine plan diffs |
 | Executed plan (opt-in) | `--capture-plans --analyze-plans` | `EXPLAIN ANALYZE` after timed runs (DuckDB, MotherDuck, PostgreSQL `SELECT`s, GizmoSQL) | ~1x query runtime, outside the query timer | Diagnosing where a slow query spends time and checking row-count estimates |
 
-Recorded benchmark timings stay untouched in both modes because capture never runs inside the timed loop. Write queries (`INSERT`, `UPDATE`, `DELETE`, `MERGE`, `COPY`) automatically stay on static `EXPLAIN` even with `--analyze-plans`, so BenchBox never executes a data mutation twice.
+Recorded benchmark timings stay untouched in both modes because plan capture runs outside the query timer. Write queries (`INSERT`, `UPDATE`, `DELETE`, `MERGE`, `COPY`) automatically stay on static `EXPLAIN` even with `--analyze-plans`, so BenchBox never executes a data mutation twice.
 
 ![Lifecycle diagram of BenchBox query plan capture: timed queries run with zero inline EXPLAIN calls, read plans checkpoint before maintenance writes, and deferred capture runs outside the query timer to feed CLI commands, Results Explorer, and MCP.](../images/v060_query_plans_lifecycle.png)
 
@@ -50,19 +50,23 @@ Recorded benchmark timings stay untouched in both modes because capture never ru
 
 Here is a complete end-to-end workflow on DuckDB TPC-H SF 0.1: enable plan history up front, capture a baseline and a candidate run, inspect a real query tree, compare the two runs, and check plan stability.
 
-### 1. Capture runs with plan history enabled
+### 1. Capture isolated runs with plan history enabled
 
-Set `BENCHBOX_PLAN_HISTORY_DIR` before running so BenchBox records each run into the history directory automatically alongside the result JSON and its `.plans.json` companion:
+Set `BENCHBOX_PLAN_HISTORY_DIR` before running and give each run its own results directory so an unsuccessful run cannot mask an earlier file, while BenchBox records every run into the shared history directory automatically alongside each `.plans.json` companion:
 
 ```bash
 export BENCHBOX_PLAN_HISTORY_DIR=./plan_history
 
-benchbox run --platform duckdb --benchmark tpch --scale 0.1 --seed 42 --capture-plans
-BASELINE=$(ls -t benchmark_runs/results/tpch_sf01_duckdb_sql_*.json | grep -v '\.plans\.json$' | head -n 1)
+BENCHBOX_RESULTS_DIR=./baseline_results \
+  benchbox run --platform duckdb --benchmark tpch --scale 0.1 --seed 42 --capture-plans
+mapfile -t base_files < <(find ./baseline_results -maxdepth 1 -type f -name 'tpch_sf01_duckdb_sql_*.json' ! -name '*.plans.json')
+test "${#base_files[@]}" -eq 1 && BASELINE="${base_files[0]}"
 
 # After changing an engine version or configuration, capture a candidate run
-benchbox run --platform duckdb --benchmark tpch --scale 0.1 --seed 42 --capture-plans
-CANDIDATE=$(ls -t benchmark_runs/results/tpch_sf01_duckdb_sql_*.json | grep -v '\.plans\.json$' | head -n 1)
+BENCHBOX_RESULTS_DIR=./candidate_results \
+  benchbox run --platform duckdb --benchmark tpch --scale 0.1 --seed 42 --capture-plans
+mapfile -t cand_files < <(find ./candidate_results -maxdepth 1 -type f -name 'tpch_sf01_duckdb_sql_*.json' ! -name '*.plans.json')
+test "${#cand_files[@]}" -eq 1 && CANDIDATE="${cand_files[0]}"
 ```
 
 ### 2. Inspect a query plan with `show-plan`
@@ -75,7 +79,7 @@ benchbox show-plan --run "$BASELINE" --query-id Q5 --format summary
 benchbox show-plan --run "$BASELINE" --query-id Q5 --format json > q5_plan.json
 ```
 
-In the published DuckDB TPC-H SF 1 bundle (`tpch-duckdb-sf1.0-20261217-948e6362`, captured in 3.3 ms, fingerprint `b02f89a7...`), Q5's operator tree shows all five inner joins and six table scans directly:
+In the published DuckDB TPC-H SF 1 bundle (`tpch-duckdb-sf1.0-20261217-948e6362`, captured in 3.3 ms, fingerprint `b02f89a7...`), the full captured plan has 18 logical nodes (5 Projections, 5 Joins, and 6 Scans, with filters pushed into the scans). Here is an abridged view of Q5's join and scan backbone with its physical operators noted in brackets:
 
 ```text
 Project [PROJECTION]
@@ -94,7 +98,7 @@ Project [PROJECTION]
             └── Scan (table=supplier) [SEQ_SCAN]
 ```
 
-By default, `show-plan` renders the logical tree (without physical operator tags); use `--format json` (or the Results Explorer) to inspect physical operators (`HASH_JOIN`, `SEQ_SCAN`) and analyzed per-operator timings. For very wide TPC-DS plans, add `--compact --no-properties` or `--max-depth 3`.
+By default, `show-plan` prints the full logical tree without physical operator tags; use `--format json` to inspect physical operators (`HASH_JOIN`, `SEQ_SCAN`) and analyzed per-operator timings. For very wide TPC-DS plans, add `--compact --no-properties` or `--max-depth 3`.
 
 ### 3. Diff two runs with `compare --include-plans`
 
@@ -107,34 +111,37 @@ benchbox compare "$BASELINE" "$CANDIDATE" --include-plans --plan-threshold 0.9
 BenchBox scores plan similarity across three dimensions:
 
 - **Tree structure:** Whether operators have the same parent-child topology (catches join reordering and subquery rewrites).
-- **Operator types:** Whether the same logical operation appears at each node (for example, `Scan` vs `IndexScan`).
-- **Operator properties:** Whether join types, target tables, filters, and aggregates match (for example, `INNER JOIN` vs `LEFT JOIN`).
+- **Operator types:** Whether the same logical operation appears at each node (for example, `Join` vs `Aggregate`, or a standalone `Filter` node vs a `Scan`).
+- **Recorded operator properties:** Whether parsed properties such as join types, target tables, standalone filters, and aggregates match (for example, `INNER JOIN` vs `LEFT JOIN`).
 
-When comparing runs that use different benchmark seeds, filter constants (such as `o_orderdate > '1995-03-15'`) change the default fingerprint. Passing `--normalize-plan-literals` with `--capture-plans` records an additional `fingerprint_normalized` hash in the `.plans.json` companion that masks numeric and string literals for custom scripts or programmatic checks (`compare --include-plans` and `plan-history` still key on the default fingerprint, so hold `--seed` constant when using those commands directly).
+When comparing runs that use different benchmark seeds, literal constants captured in standalone filter or projection nodes can change the default fingerprint. Passing `--normalize-plan-literals` with `--capture-plans` records an additional `fingerprint_normalized` hash in the `.plans.json` companion that masks numeric and string literals for custom scripts or programmatic checks (`compare --include-plans` and `plan-history` still key on the default fingerprint, so hold `--seed` constant when using those commands directly).
 
 ### 4. Track stability over time with `plan-history`
 
-Once you have at least three recorded runs in `BENCHBOX_PLAN_HISTORY_DIR`, check whether a query's plan has changed or flapped across runs:
+Flapping detection requires at least three recorded runs in `BENCHBOX_PLAN_HISTORY_DIR`. After capturing a third run into the same history directory, query the exact recorded query ID (`Q5` for TPC-H; `plan-history` does exact string matching without normalizing `5` to `Q5`):
 
 ```bash
-benchbox plan-history --query-id 5 --history-dir ./plan_history --platform duckdb --check-flapping
+BENCHBOX_RESULTS_DIR=./run3_results \
+  benchbox run --platform duckdb --benchmark tpch --scale 0.1 --seed 42 --capture-plans
+
+benchbox plan-history --query-id Q5 --history-dir ./plan_history --check-flapping
 ```
 
-Always scope `--platform` when a history directory holds results from multiple engines so you track one optimizer's stability rather than mixing engines into one timeline.
+Keep one engine per history directory, or pass `--platform` with the adapter's exact recorded platform name (case-sensitive, such as `--platform DuckDB`) when sharing a directory across engines so you track one optimizer's stability rather than mixing engines into one timeline.
 
 ## Reading plans in the Results Explorer and through MCP
 
 You do not need to run a benchmark locally to benefit from query plans.
 
-- **In the Results Explorer:** Published results on [benchbox.dev/results](https://benchbox.dev/results/) can now include captured plans beside timings. Open a result page (such as the [DuckDB TPC-H SF 1 run](https://benchbox.dev/results/r/tpch-duckdb-sf1.0-20261217-948e6362)) and select **View query plans** under **Execution plans** to read the operator tree, physical operators, and fingerprint. The **Captured plan** picker lets you select individual queries, streams, and repeated power runs, or compare DuckDB's operator tree against Polars's optimized lazy plan on the same query.
+- **In the Results Explorer:** Published results on [benchbox.dev/results](https://benchbox.dev/results/) can now include captured plans beside timings. Open a result page (such as the [DuckDB TPC-H SF 1 run](https://benchbox.dev/results/r/tpch-duckdb-sf1.0-20261217-948e6362)) and select **View query plans** under **Execution plans** to read the operator tree, physical operators, and fingerprint. The **Captured plan** picker selects individual queries, streams, and repeated power runs within that result; to compare engines visually, open another engine's result page (such as Polars) alongside it.
 - **Through AI assistants via MCP:** BenchBox's MCP server exposes `get_query_plan` (`result_file`, `query_id`, `format` set to `tree`, `summary`, or `json`, plus optional `stream` and `test_type` selectors). An agent debugging a regression can inspect the exact execution tree rather than guessing from timing summaries.
 
 ## What fingerprints guarantee, and where platforms differ
 
 Knowing what plan capture rules in and what it cannot rule out prevents misreading a green check:
 
-- **Logical structure, not physical cost or scan method.** A matching fingerprint confirms identical logical structure (operators, tables, joins, filters, aggregates, and tree shape). Because `compare --include-plans` short-circuits to identical when trusted fingerprints match, a pure physical operator switch (such as `SEQ_SCAN` to `INDEX_SCAN` on the same table) can keep the same fingerprint. Inspect `--format json` or the Explorer's physical operator labels whenever you are verifying index usage or join algorithms.
-- **SQL and DataFrame engine maturity varies.** On SQL workloads, DuckDB, MotherDuck, PostgreSQL, GizmoSQL, and SQLite have stable structured parsers, DataFusion and Redshift structured parsers are Beta, and BenchBox supports `EXPLAIN` capture hooks across major cloud warehouses as well (Snowflake, Spark/Databricks, ClickHouse, Trino, Athena). On DataFrame workloads, DataFusion, PySpark, LakeSail, and Databricks produce comparable plan trees; Polars records readable raw plan text for `show-plan` (not structurally compared); Pandas, Dask, and cuDF have no query planner.
+- **Recorded logical structure only.** A matching fingerprint means BenchBox found the same recorded logical structure. It does not establish that every predicate (for example, filters pushed into a DuckDB scan node rather than emitted as a standalone `Filter`), physical operator (`SEQ_SCAN` vs `INDEX_SCAN`), or engine-specific property was identical. Because `compare --include-plans` short-circuits to identical when trusted fingerprints match, inspect `show-plan --format json` (for full analyzed properties and timings) or the Explorer's physical operator labels whenever you are verifying index usage, pushed filters, or join algorithms.
+- **SQL and DataFrame engine maturity varies.** On SQL workloads, DuckDB, MotherDuck, PostgreSQL, GizmoSQL, and SQLite have stable structured parsers, DataFusion and Redshift structured parsers are Beta, and BenchBox supports `EXPLAIN` capture hooks across major cloud warehouses as well (Snowflake, Spark/Databricks, ClickHouse, Trino, Athena). On DataFrame workloads, DataFusion, PySpark, LakeSail, and Databricks produce comparable plan trees; Polars records readable raw plan text for `show-plan` (not structurally compared); Pandas and cuDF have no query planner, and Dask plan capture is not supported.
 - **Scoping capture cost without changing the benchmark.** If you want `--analyze-plans` detail for a single slow query without changing which queries the benchmark runs, pass `--plan-config queries:5` (whereas `--queries 5` restricts the timed benchmark itself).
 - **Published Explorer coverage is growing incrementally.** Published bundles with plans start with DuckDB and Polars TPC-H runs (capturing power runs rather than every concurrent throughput stream to keep browser downloads compact) and expand as additional official runs refresh.
 

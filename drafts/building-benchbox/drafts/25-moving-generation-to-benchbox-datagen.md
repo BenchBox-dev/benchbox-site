@@ -20,7 +20,7 @@ meta_description: "BenchBox v0.6.0 bundles benchbox-datagen, a Rust library with
 
 ![Grouped bar chart showing benchbox-datagen 0.3.0 vs DIGen 1.1.0 median wall times on the same 4-CPU Linux runner per scale: 3.02 s vs 11.01 s at SF 3, 7.97 s vs 18.49 s at SF 10, and 122.95 s vs 146.82 s at SF 100.](../images/v060_datagen_tpcdi_speedup.png)
 
-Every benchmark starts before query 1 runs: you have to generate the data and queries. In BenchBox v0.6.0, `benchbox-datagen` makes that setup step fast, deterministic, and dependency-free. Installing BenchBox pulls prebuilt Rust wheels for eight platform targets across three OS families: macOS (`x86_64`, `arm64`), Linux (glibc 2.28+ and musl 1.2+ on `x86_64` and `aarch64`), and Windows (`AMD64`, `ARM64`).
+Every benchmark starts before query 1 runs: you have to generate the data and queries. In BenchBox v0.6.0, `benchbox-datagen` makes that setup step fast and deterministic with no local Rust toolchain or separate generator installation. Installing BenchBox pulls prebuilt Rust wheels for eight platform targets across three OS families: macOS (`x86_64`, `arm64`), Linux (glibc 2.28+ and musl 1.2+ on `x86_64` and `aarch64`), and Windows (`AMD64`, `ARM64`).
 
 Two terms used below: a **scale factor (SF)** sets dataset size (for TPC-H, SF 1 is roughly 1 GB), and a **golden digest** is a committed SHA-256 hash of generated output that catches unintended byte changes in CI.
 
@@ -31,7 +31,7 @@ Two terms used below: a **scale factor (SF)** sets dataset size (for TPC-H, SF 1
 Native generation is the default in BenchBox v0.6.0 on supported wheel platforms:
 
 ```bash
-pip install "benchbox[duckdb]==0.6.0"
+pip install "benchbox[duckdb,datafusion]==0.6.0"
 benchbox run --platform duckdb --benchmark tpch --scale 1
 ```
 
@@ -45,7 +45,7 @@ benchbox run --platform duckdb --benchmark tpch --scale 1 --output ./data/tpch_s
 benchbox run --platform datafusion --benchmark tpch --scale 1 --output ./data/tpch_sf1 --phases load,power
 ```
 
-`--timeout SECONDS` stops runaway generation jobs cleanly in CI (exit code `124`). Pass `--seed 42` for seeded synthetic benchmarks such as `ssb` or `clickbench` (native TPC-H data does not vary by seed).
+`--timeout SECONDS` stops runaway generation jobs cleanly in CI (exit code `124`). Pass `--seed 42` for seeded synthetic benchmarks such as `ssb` or `clickbench`, or to pin TPC-H query parameter generation (native TPC-H table data itself does not vary by seed).
 
 ### 3. Convert to Parquet or compress on `benchbox run`
 
@@ -88,13 +88,13 @@ Four design choices make generated datasets easier to work with at scale:
 - **Direct Parquet and streaming compression.** Standalone `write_tables(..., format="parquet")` writes Parquet directly, and delimited writers stream gzip or zstd without writing an uncompressed copy first.
 - **Byte-bounded vector row groups.** Parquet row groups cap at 122,880 rows, and fixed-width float vectors add a 128 MiB estimated byte ceiling so wide embedding tables stay memory-friendly.
 - **Deterministic output across thread counts.** Synthetic generators process 65,536-row blocks, each with its own random stream, so running on 1 thread or 10 produces identical bytes.
-- **Compatible multi-part naming.** Split tables use the same `.tbl.<part>` naming convention BenchBox loaders expect.
+- **Compatible multi-part naming.** Split TPC-H, TPC-DS, and SSB delimited tables use the `.tbl.<part>` naming convention BenchBox loaders expect.
 
 ## What users get in practice
 
 ### Fast generation across major workloads
 
-BenchBox tracks native generation speed on hosted GitHub Linux runners against per-benchmark wall-time budgets (SF 1 TPC-H and TPC-DS within 5 s; SF 10 within 60 s delimited and 40 s Parquet). Observed with `benchbox-datagen` 0.4.2 (TPC-H/TPC-DS) and 0.4.4 (Vector Search):
+BenchBox tracks native generation speed on hosted GitHub Linux runners against per-benchmark wall-time budgets (SF 1 TPC-H and TPC-DS within 5 s; SF 10 within 60 s delimited and 40 s Parquet). Observed with `benchbox-datagen` 0.4.2 and 0.4.4 (TPC-H/TPC-DS) and 0.4.4 (Vector Search):
 
 | SF 1, hosted Linux | TPC-H delimited | TPC-H Parquet | TPC-DS delimited | TPC-DS Parquet |
 | --- | ---: | ---: | ---: | ---: |
@@ -103,7 +103,7 @@ BenchBox tracks native generation speed on hosted GitHub Linux runners against p
 
 For Vector Search at SF 1 on hosted Linux (0.4.4 wheel), the slowest median across five tested widths (1, 2, 7, 128, and 1,536 dimensions) was 6.1 s for Parquet (width 2) and 7.5 s for delimited text (width 128), both inside their 8 s and 10 s budgets. In an earlier probe on a 10-core Apple Silicon Mac, the upstream `tpcgen-rs` CLI generated SF 1 in 1.3 s for TPC-H and 0.9 s for TPC-DS across all 10 cores (do not compare those numbers directly against hosted Linux because the hardware differs). On CoffeeShop, ClickBench, Join Order (synthetic), AMPLab, and TSBS DevOps, native generation runs over 25x faster at SF 1 than the legacy Python generators.
 
-![Two-panel chart of SF 1 native generation times on hosted Linux runners vs CI budgets: TPC-H and TPC-DS (wheel 0.4.2) under 5.0 s, and Vector Search slowest medians across five widths (wheel 0.4.4) at 6.1 s Parquet and 7.5 s delimited.](../images/v060_datagen_sf1_budgets.png)
+![Two-panel chart of SF 1 native generation times on hosted Linux runners vs CI budgets: TPC-H and TPC-DS (wheels 0.4.2 and 0.4.4) under 5.0 s, and Vector Search slowest medians across five widths (wheel 0.4.4) at 6.1 s Parquet and 7.5 s delimited.](../images/v060_datagen_sf1_budgets.png)
 
 ### TPC-DI without Java 8
 
@@ -134,7 +134,7 @@ Unifying generation into one Rust library replaces a mix of platform-specific C 
 ## Upgrade notes
 
 - **Native by default; three legacy generators removed:** `benchbox-datagen` is the default generator across most BenchBox v0.6.0 benchmarks on wheel platforms. The legacy built-in Python TPC-DI generator, NumPy Vector Search generator, and `dsdgen`+DuckDB `tpcds_obt` build are removed outright (`0.5.1` was their last release); `--datagen-backend legacy` remains available only where a previous generator is still present.
-- **Baselines to refresh:** Rerun pre-0.6.0 baselines for SSB, non-moderate TPC-H Skew, ClickBench, Vector Search, and TPC-DS OBT before comparing them against v0.6.0 results.
+- **Generator-affected baselines to refresh:** Rerun pre-0.6.0 baselines for SSB, non-moderate TPC-H Skew, ClickBench, Vector Search, and TPC-DS OBT before comparing them against v0.6.0 results. See the [v0.6.0 release overview](24-v0-6-0-release-overview.md) for the complete release upgrade checklist.
 
 Try `benchbox-datagen` in BenchBox v0.6.0 or standalone from PyPI, and [open an issue](https://github.com/BenchBox-dev/BenchBox/issues) if there is a benchmark, output option, or platform target you want prioritized next.
 

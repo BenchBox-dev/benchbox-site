@@ -18,11 +18,11 @@ meta_description: "Use BenchBox 0.6.0 in CI/CD to catch data-platform regression
 
 ---
 
-![CI/CD benchmark gate flowchart showing benchbox run, results validate, and compare (--fail-on-regression 10%, --min-regression-delta 7ms, --min-aggregate-regression-delta 82ms) branching to typed exit codes 0, 3, 4, 5, 6, and 124.](../images/v060_cicd_gate_hero.png)
+![CI/CD benchmark gate flowchart showing benchbox run, strict results validate --fail-on-warn, and compare (--fail-on-regression 10%, --min-regression-delta 7ms, --min-aggregate-regression-delta 82ms) with distinct exit codes 0, 3, 4, 5, 6, and 124.](../images/v060_cicd_gate_hero.png)
 
-Hosted CI runners are noisy. Across a historical cohort of BenchBox's own nightly TPC-H SF 0.01 runs on DuckDB, total runtime ranged from roughly 440 ms on one AMD EPYC model to 520-535 ms on an Intel Xeon runner and 540-590 ms on a second EPYC model (34% slower than the fastest host, or 25% faster than the slowest; the six-run baseline cohort reached up to 604.7 ms). Comparing a single CI run against a laptop baseline guarantees flaky builds, and an unguarded cloud credential or hung query can silently burn money or stall a pull-request queue.
+Hosted CI runners are noisy. Across a historical cohort of BenchBox's nightly TPC-H SF 0.01 runs on DuckDB, representative total runtimes spanned roughly 440 ms on an AMD EPYC 9V74 host, 520-535 ms on Intel Xeon hosts (8370C/8573C), and 540-590 ms on AMD EPYC 7763 hosts (+34% slower than the fastest host, or -25% faster from the slowest; an additional EPYC 7763 calibration run reached 604.7 ms). Comparing a single CI run against a laptop baseline guarantees flaky builds, and an unguarded cloud credential or hung query can silently burn money or stall a pull-request queue.
 
-![Historical nightly DuckDB TPC-H SF 0.01 runtime spread across three GitHub-assigned CPU models (440 ms to 590 ms), paired with BenchBox v0.6.0's multi-run baselines, two-part % and ms thresholds, and plan-diff checks.](../images/v060_cicd_runner_jitter.png)
+![Representative historical DuckDB TPC-H SF 0.01 total runtimes across GitHub-assigned CPU models (EPYC 9V74 ~440 ms, Xeon 8370C/8573C 520-535 ms, EPYC 7763 540-590 ms), paired with BenchBox v0.6.0's multi-run baselines, two-part % and ms thresholds, and plan-diff reporting.](../images/v060_cicd_runner_jitter.png)
 
 BenchBox 0.6.0 gives you five concrete guardrails so CI validation stays quiet when code is healthy and clear when something breaks.
 
@@ -32,11 +32,11 @@ BenchBox 0.6.0 gives you five concrete guardrails so CI validation stays quiet w
 2. **Hard time limits (exit code `124`).** `--timeout SECONDS` bounds `run`, `run-official`, and `datagen`. If a query or load stalls, BenchBox stops cleanly with exit code `124` and writes a partial result marked `TIMED_OUT` so you can inspect where it stopped. On cloud platforms, query cancellation is best-effort rather than a guaranteed spend cap.
 3. **Result validation before comparison (exit code `5`).** `benchbox results validate <path> --json` checks result files or folders against BenchBox's integrity rules and exits `5` on a failure. Pass `--fail-on-warn` if you want validation warnings (such as a single missing query above the validator's 80% completeness error threshold) to stop the pipeline before comparison.
 4. **Regression gating with typed exit codes (`0`, `1`, `2`, `3`, `4`).** `benchbox compare --fail-on-regression` exits `3` whenever a query or aggregate exceeds both a percentage (`--fail-on-regression`) and a millisecond floor (`--min-regression-delta`, `--min-aggregate-regression-delta`) **or** whenever any baseline query is missing or failed in the current run. Exit `4` means the baseline and current run are not comparable (for example, different timing modes or variants); `1` and `2` mean a broken input or flag.
-5. **Plan and optimizer checks on upgrades.** Adding `--capture-plans` with `benchbox compare --include-plans` (see [Reading query plans alongside benchmark results](../../building-benchbox/drafts/27-publishing-query-plans-with-benchmark-results.md)) or running `read_primitives --benchmark-option paired=true` lets a CI job flag query-plan shifts or lost `WHERE` filter simplifications even when row counts stay identical.
+5. **Plan and optimizer visibility on upgrades.** Adding `--capture-plans` with `benchbox compare --include-plans` (see [Reading query plans alongside benchmark results](../../building-benchbox/drafts/27-publishing-query-plans-with-benchmark-results.md)) reports plan shifts alongside timings, and `read_primitives --benchmark-option paired=true` surfaces lost `WHERE` filter simplifications even when row counts stay identical (failing CI automatically on a plan change alone requires an explicit policy check on the plan diff output or JSON).
 
 ## A working GitHub Actions regression gate
 
-This workflow runs DuckDB TPC-H at SF 0.01 on pull requests, nightly schedules, and manual dispatches, validates the saved bundle, compares it against a stored baseline, and branches explicitly on `compare`'s exit codes (earlier `run` and `validate` steps fail the job directly on exits `5`, `6`, or `124`):
+This workflow runs DuckDB TPC-H at SF 0.01 on pull requests, nightly schedules, and manual dispatches, validates the saved bundle, fails closed on normal runs if `$BASELINE_PATH` is missing (skipping comparison only when you manually dispatch `bootstrap_baseline=true` to collect initial baseline artifacts), and branches explicitly on `compare`'s exit codes (earlier `run` and `validate` steps fail the job directly on exits `5`, `6`, or `124`):
 
 ```yaml
 name: perf-regression
@@ -46,6 +46,11 @@ on:
   schedule:
     - cron: "17 3 * * *"
   workflow_dispatch:
+    inputs:
+      bootstrap_baseline:
+        description: "Collect baseline artifact without comparing"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -100,10 +105,14 @@ jobs:
         run: benchbox results validate "${{ steps.current.outputs.path }}" --fail-on-warn --json
 
       - name: Compare against stored baseline
-        if: hashFiles('perf/baselines/duckdb_tpch_sf001.json') != ''
+        if: inputs.bootstrap_baseline != true
         env:
           CURRENT_RESULT: ${{ steps.current.outputs.path }}
         run: |
+          if [[ ! -f "$BASELINE_PATH" ]]; then
+            echo "::error::Missing baseline ${BASELINE_PATH}. Commit a baseline or run workflow_dispatch with bootstrap_baseline=true."
+            exit 1
+          fi
           set +e
           benchbox compare \
             "$BASELINE_PATH" \
@@ -122,16 +131,16 @@ jobs:
             *) echo "::error::Unexpected compare exit status ${status}."; exit 1 ;;
           esac
 
-      - name: Upload result artifact
-        if: always()
+      - name: Upload primary result artifact
+        if: always() && steps.current.outputs.path != ''
         uses: actions/upload-artifact@v4
         with:
           name: perf-regression-result
-          path: ${{ env.BENCHBOX_OUTPUT_DIR }}/results/*.json
+          path: ${{ steps.current.outputs.path }}
           retention-days: 30
 ```
 
-Notice two operational details in the YAML: excluding `*.plans.json` and asserting `test "${#results[@]}" -eq 1` ensures enabling `--capture-plans` later never feeds a plan companion into `compare`, and the `hashFiles(...)` guard lets you bootstrap the workflow before `BASELINE_PATH` exists so initial runs upload clean artifacts without breaking CI.
+Notice three operational details in the YAML: excluding `*.plans.json` and asserting `test "${#results[@]}" -eq 1` ensures enabling `--capture-plans` never feeds a plan companion into `compare`; uploading only `${{ steps.current.outputs.path }}` under `perf-regression-result` (keeping any optional `.plans.json` files in a separate artifact) keeps `examples/ci/build-perf-baseline.sh` working cleanly; and gating bootstrap behind an explicit `bootstrap_baseline=true` dispatch input guarantees that an accidentally deleted or renamed `$BASELINE_PATH` fails CI loudly instead of silently disabling regression protection.
 
 Pinning `BENCHBOX_VERSION` turns every BenchBox upgrade into a reviewed pull request where you can refresh the baseline in the same change.
 
@@ -139,11 +148,11 @@ Pinning `BENCHBOX_VERSION` turns every BenchBox upgrade into a reviewed pull req
 
 Never copy a laptop run or a single CI run into `BASELINE_PATH`. Build the baseline from **at least five runs on one runner class**:
 
-1. **Bootstrap by collecting five or more CI artifacts.** Trigger the workflow manually (`workflow_dispatch`) or let scheduled runs accumulate at least five clean artifacts; the `hashFiles(...)` guard skips comparison until you commit `BASELINE_PATH`.
-2. **Filter to one CPU model.** Read `environment.cpu_model` from each artifact and build the per-query median from the slowest CPU model that has at least five runs (for example, using BenchBox's `examples/ci/build-perf-baseline.sh` helper). Slower runners then compare cleanly, and faster runners do not trigger false failures.
-3. **Derive the two millisecond floors from measured spread.** Multiply the largest single-query spread across the collected runs by `1.25` (rounded up) for `--min-regression-delta`, and multiply the total-time spread on the baseline CPU class by `1.25` (rounded up) for `--min-aggregate-regression-delta`.
+1. **Bootstrap with explicit `workflow_dispatch` runs.** Trigger the workflow five or more times with `bootstrap_baseline=true` so each run uploads its single primary result artifact without failing on the missing baseline.
+2. **Filter to one CPU model.** Read `environment.cpu_model` from each artifact and build the per-query median from the slowest CPU model that has at least five runs (for example, using BenchBox's `examples/ci/build-perf-baseline.sh` helper on the downloaded `perf-regression-result` artifacts). Slower runners then compare cleanly, and faster runners do not trigger false failures.
+3. **Derive the two millisecond floors from measured spread.** Multiply the largest single-query spread across the collected runs by `1.25` (rounded up, with a 5 ms minimum floor and 15 ms cap in BenchBox's baseline builder) for `--min-regression-delta`, and multiply the total-time spread on the baseline CPU class by `1.25` (rounded up) for `--min-aggregate-regression-delta`.
 
-In BenchBox's own historical nightly DuckDB gate, all nine collected runs showed a 5.4 ms max per-query spread (Q18), producing a `7ms` per-query floor (`ceil(5.4 * 1.25) = 7`), while the six runs on the selected baseline CPU class spanned 539.8 to 604.7 ms (64.9 ms spread), producing an `82ms` aggregate floor (`ceil(64.9 * 1.25) = 82`). The noisiest normal night passes, while a uniform 2x slowdown fails reliably.
+In BenchBox's historical nightly DuckDB calibration, the nine collected runs showed a 5.4 ms max per-query spread (Q18), producing a `7ms` per-query floor (`ceil(5.4 * 1.25) = 7`). Five qualifying EPYC 7763 runs went into the stored baseline (539.8 to 586.1 ms, which alone yields a 58 ms floor), and including a sixth EPYC 7763 calibration run at 604.7 ms gave a 64.9 ms aggregate spread and the historical `82ms` aggregate floor (`ceil(64.9 * 1.25) = 82`). The noisiest normal night passes, while a uniform 2x slowdown fails reliably.
 
 Rebuild the baseline after runner-image changes, major engine upgrades, or deliberate optimizations you want to lock in. Do not keep loosening thresholds to silence noise; rebuild from fresh runs instead.
 
@@ -152,7 +161,7 @@ Rebuild the baseline after runner-image changes, major engine upgrades, or delib
 The same CLI contract scales beyond embedded engines:
 
 - **Cloud platforms on a schedule, not every PR.** Keep pull-request checks on fast embedded engines (DuckDB, DataFusion, Polars, ClickHouse Local) and run cloud warehouses (Snowflake, BigQuery, Databricks, Redshift) on nightly or release workflows with `--acknowledge-billable-platform`, `--timeout`, and small scale factors (pair `--timeout` with warehouse-side resource monitors, since cloud query cancellation is best-effort).
-- **Upgrade verification with query plans.** Before bumping a database version, save a baseline bundle with `--capture-plans`. After upgrading, replay with the same `--seed` and pass `--include-plans` to `benchbox compare` so plan shifts surface alongside timing changes.
+- **Upgrade verification with query plans.** Before bumping a database version, save a baseline bundle with `--capture-plans`. After upgrading, replay with the same `--seed` and pass `--include-plans` to `benchbox compare` so plan shifts are reported alongside timing changes (add a policy check on the plan diff output or JSON if you want plan changes alone to fail CI).
 
 ## What this gate will and will not catch
 

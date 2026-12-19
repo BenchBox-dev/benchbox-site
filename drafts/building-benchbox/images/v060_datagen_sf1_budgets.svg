@@ -18,7 +18,7 @@
 <rect width="1250" height="608" fill="#f9f0e7"/>
 
 <text x="48" y="56" class="h" font-size="24">SF 1 native generation times vs CI wall budgets</text>
-<text x="48" y="82" class="m" font-size="15">Hosted GitHub Linux runners (benchbox-datagen 0.4.2 for TPC-H/TPC-DS; 0.4.4 for Vector Search); all measured runs pass budgets</text>
+<text x="48" y="82" class="m" font-size="15">Hosted GitHub Linux runners (benchbox-datagen 0.4.2 &amp; 0.4.4 for TPC-H/TPC-DS; 0.4.4 for Vector Search); all runs pass budgets</text>
 
 <!-- Left panel: TPC-H and TPC-DS (0 to 6 s) -->
 <g transform="translate(48,112)">

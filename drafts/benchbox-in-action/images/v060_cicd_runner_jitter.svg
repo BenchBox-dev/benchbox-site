@@ -21,12 +21,12 @@
 <rect width="1250" height="608" fill="#f9f0e7"/>
 
 <text x="48" y="56" class="h" font-size="24">Hosted runner CPU jitter vs a noise-aware CI threshold</text>
-<text x="48" y="82" class="m" font-size="15">Historical nightly DuckDB TPC-H SF 0.01 runs spanned 440 to 590 ms across GitHub CPU models (+34% vs fastest)</text>
+<text x="48" y="82" class="m" font-size="15">Representative historical DuckDB TPC-H SF 0.01 totals spanned 440 to 590 ms across GitHub CPU models (+34% vs fastest)</text>
 
 <!-- Main plot card -->
 <g transform="translate(48,116)">
 <rect class="box" x="0" y="0" width="780" height="436" rx="12"/>
-<text x="24" y="34" class="h" font-size="15">Observed total runtime by hosted runner CPU</text>
+<text x="24" y="34" class="h" font-size="15">Representative total runtime by hosted runner CPU</text>
 <text x="24" y="54" class="m" font-size="13">Same code, same seed, same DuckDB TPC-H SF 0.01 command</text>
 
 <!-- Scale: 350 ms to 650 ms -> x=220..730 (510px = 300ms => 1.7px/ms) -->
@@ -43,18 +43,18 @@
 <line class="grid" x1="645" y1="0" x2="645" y2="252"/>
 <line class="grid" x1="730" y1="0" x2="730" y2="252"/>
 
-<!-- Runner 1: AMD EPYC model A (~440 ms -> x=220 + 90*1.7 = 373) -->
-<text x="24" y="52" class="mono" font-size="12.5">AMD EPYC (model A)</text>
+<!-- Runner 1: AMD EPYC 9V74 (~440 ms -> x=220 + 90*1.7 = 373) -->
+<text x="24" y="52" class="mono" font-size="12.5">AMD EPYC 9V74</text>
 <circle class="pt" cx="373" cy="48" r="10"/>
 <text x="394" y="53" class="h" font-size="13.5">~440 ms</text>
 
-<!-- Runner 2: Intel Xeon (520-535 ms -> x=509..534.5) -->
-<text x="24" y="132" class="mono" font-size="12.5">Intel Xeon runner</text>
+<!-- Runner 2: Xeon 8370C / 8573C (520-535 ms -> x=509..534.5) -->
+<text x="24" y="132" class="mono" font-size="12.5">Xeon 8370C / 8573C</text>
 <rect class="range-bar" x="509" y="118" width="26" height="18" rx="9"/>
 <text x="546" y="132" class="h" font-size="13.5">520 - 535 ms</text>
 
-<!-- Runner 3: AMD EPYC model B (540-590 ms -> x=543..628) -->
-<text x="24" y="212" class="mono" font-size="12.5">AMD EPYC (model B)</text>
+<!-- Runner 3: AMD EPYC 7763 (540-590 ms -> x=543..628) -->
+<text x="24" y="212" class="mono" font-size="12.5">AMD EPYC 7763</text>
 <rect class="range-bar" x="543" y="198" width="85" height="18" rx="9"/>
 <text x="639" y="212" class="h" font-size="13.5">540 - 590 ms</text>
 
@@ -93,9 +93,9 @@
 <text x="34" y="320" class="h-inv" font-size="13.5">3. Diff plans with timings</text>
 <text x="34" y="344" font-family="Instrument Sans" font-size="12.5" fill="#f2e1d4">Run --capture-plans and compare</text>
 <text x="34" y="362" font-family="Instrument Sans" font-size="12.5" fill="#f2e1d4">--include-plans so plan shifts</text>
-<text x="34" y="380" font-family="Instrument Sans" font-size="12.5" fill="#a7c6ed">surface even on noisy runners.</text>
+<text x="34" y="380" font-family="Instrument Sans" font-size="12.5" fill="#a7c6ed">are reported alongside timings.</text>
 </g>
 
-<text x="48" y="592" class="m" font-size="11.5">Historical GitHub Actions DuckDB TPC-H SF 0.01 cohort (the 6-run baseline CPU class reached up to 604.7 ms).</text>
+<text x="48" y="592" class="m" font-size="11.2">Representative historical GitHub Actions DuckDB TPC-H SF 0.01 totals (5 EPYC 7763 baseline runs: 539.8-586.1 ms; 6th run: 604.7 ms).</text>
 <text x="1202" y="592" class="m" font-size="11" text-anchor="end">benchbox.dev</text>
 </svg>

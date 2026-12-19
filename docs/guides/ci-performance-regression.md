@@ -4,7 +4,7 @@ tags: [guide, performance]
 
 # Gate Performance in CI with `benchbox compare`
 
-This guide shows how to fail a CI job when a benchmark gets slower, using `benchbox compare` against a stored baseline. It follows the method BenchBox uses for its own nightly performance gate, and it says plainly what that method cannot detect.
+This guide shows how to fail a CI job when a benchmark gets slower, using `benchbox compare` against a stored baseline. It follows the method BenchBox used for its historical nightly performance gate, and it says plainly what that method cannot detect.
 
 A naive check, which runs the benchmark once and compares it with a number you measured on your laptop, does not work. Hosted runners vary from night to night and from machine to machine, so a single-run comparison either fails on noise or has to be loosened until it misses real regressions. The steps below replace it with a baseline built from several runs on the same kind of runner and with thresholds taken from the measured spread.
 
@@ -16,14 +16,14 @@ A naive check, which runs the benchmark once and compares it with a number you m
 4. A query counts as regressed only when it is slower by more than a percentage **and** by more than a minimum number of milliseconds. The same two-part rule applies to the total time. Both minimums come from the spread you measured, not from a guess.
 5. The job branches on the distinct exit codes of `compare`.
 
-This design stores a baseline. An alternative runs the base commit and the head commit in the same job and compares them with each other, which removes runner variation between runs. This guide does not use it, because BenchBox's own gate is built on the stored baseline and the sensitivity review of that gate has not ruled on the alternative.
+This design stores a baseline. An alternative runs the base commit and the head commit in the same job and compares them with each other, which removes runner variation between runs. This guide documents the stored-baseline design from BenchBox's historical gate because the sensitivity measurements below were captured on that design.
 
 ## Build the baseline
 
 Run the benchmark at least five times on the runner class that the gate will use, keep each result file, and build the baseline from them:
 
 - **Use several runs.** A single run carries its own noise, so copying it over the baseline only moves the noise problem into the baseline. The baseline is the per-query median of the runs.
-- **Use one runner class.** Hosted runners come from several CPU models. In BenchBox's own runs a night's total time differed by up to 25% between models: about 440 ms on one AMD EPYC model, 520 to 535 ms on a Xeon model and 540 to 590 ms on another EPYC model, for the same benchmark. A baseline built from a mixed pool fails the nights that land on slower hardware. BenchBox's builder reads `environment.cpu_model` from each result and uses only the results from the slowest CPU model that has at least five of them. A slower or equal night then compares cleanly, and a faster night cannot fail.
+- **Use one runner class.** Hosted runners come from several CPU models. In BenchBox's historical runs, representative totals spanned roughly 440 ms on an AMD EPYC 9V74 host, 520 to 535 ms on Intel Xeon hosts (8370C/8573C), and 540 to 590 ms on AMD EPYC 7763 hosts (+34% slower than the fastest host, or -25% faster from the slowest) for the same benchmark. A baseline built from a mixed pool fails the nights that land on slower hardware. BenchBox's builder reads `environment.cpu_model` from each result and uses only the results from the slowest CPU model that has at least five of them. A slower or equal night then compares cleanly, and a faster night cannot fail.
 - **Never use a local run.** A laptop is a different runner class with different noise.
 - **Keep the sources.** Store a record of which runs went into the baseline, with their CPU models and totals, next to the baseline file. The builder writes it.
 
@@ -72,7 +72,7 @@ The 10% figure is a starting point. The two floors usually bind first on a small
 | 0 | No regression beyond the thresholds. | Pass. |
 | 1 | An input could not be read, or an option value is malformed (for example `--fail-on-regression ten`). | Fix the job. This is not a performance finding. |
 | 2 | Invalid option combination, for example a minimum-delta option without `--fail-on-regression`. | Fix the job. |
-| 3 | A regression exceeded `--fail-on-regression` and its minimum delta. | Fail the build with a performance message. |
+| 3 | Regression gate failed: a slowdown exceeded `--fail-on-regression` and its minimum delta, or a baseline query was missing or failed in the current run. | Fail the build and inspect both timings and missing/failed queries. |
 | 4 | The two results cannot be compared: different execution variants or timing modes. | Rebuild the baseline from runs that match the current ones. |
 
 Exit code 6, an acknowledgement refused for a billable platform, applies to runs of billable platforms and does not occur when comparing two files. Codes 75 to 79 belong to BenchBox's heavy-work host lock and are never `compare` results.
@@ -137,7 +137,7 @@ jobs:
           results=()
           while IFS= read -r result; do
             results+=("$result")
-          done < <(find "$BENCHBOX_OUTPUT_DIR/results" -maxdepth 1 -name 'tpch_sf001_duckdb_sql_*.json' -print)
+          done < <(find "$BENCHBOX_OUTPUT_DIR/results" -maxdepth 1 -name 'tpch_sf001_duckdb_sql_*.json' ! -name '*.plans.json' -print)
           if [[ "${#results[@]}" != "1" ]]; then
             echo "Expected one current result file, found ${#results[@]}." >&2
             exit 1
@@ -163,7 +163,7 @@ jobs:
               echo "No regression beyond the per-query and aggregate floors."
               ;;
             3)
-              echo "::error::Performance regression: a query or the aggregate exceeded ${FAIL_ON_REGRESSION} and its floor."
+              echo "::error::Regression gate failed: a query or the aggregate exceeded ${FAIL_ON_REGRESSION} and its floor, or a baseline query was missing/failed."
               exit 1
               ;;
             4)
@@ -189,7 +189,7 @@ jobs:
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: perf-regression-result
-          path: ${{ env.BENCHBOX_OUTPUT_DIR }}/results/*.json
+          path: ${{ steps.current.outputs.path }}
           retention-days: 30
 ```
 
@@ -236,7 +236,7 @@ for run_id in "$@"; do
   results=()
   while IFS= read -r result; do
     results+=("$result")
-  done < <(find "$work/$run_id" -name 'tpch_sf001_duckdb_sql_*.json' -print)
+  done < <(find "$work/$run_id" -name 'tpch_sf001_duckdb_sql_*.json' ! -name '*.plans.json' -print)
   if [[ "${#results[@]}" != "1" ]]; then
     echo "run $run_id: expected exactly one tpch_sf001_duckdb_sql_*.json result, found ${#results[@]}" >&2
     exit 1
@@ -351,5 +351,5 @@ It catches large, broad slowdowns in the benchmarked path: a uniform slowdown be
 
 ## Related
 
-- [Result Bundle Schema (2.14)](../reference/result-schema.md) describes the result files that `compare` reads.
+- [Result Bundle Schema](../reference/result-schema.md) describes the result files that `compare` reads.
 - [Platform Comparison Guide](platform-comparison.md) covers comparing platforms with each other rather than a build with its baseline.

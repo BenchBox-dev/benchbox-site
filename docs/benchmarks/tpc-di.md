@@ -9,119 +9,55 @@ tags: [intermediate, concept, tpc-di]
 # TPC-DI Benchmark
 
 > [!IMPORTANT]
-> TPC-DI in BenchBox was reworked and is a beta benchmark with three audited SQL platforms: DuckDB, DataFusion and ClickHouse Local (chDB). Standard runs use scale factor 3 or more (3, 5, 10 and 100; 5 is the default) and report `TPC_DI_RPS` when the 258-test audit passes, with the audit evidence in the result. Deterministic sub-scales (`0.01`, `0.1` and `1`) are also supported for local testing and CI and are labeled as unofficial sub-scale runs. The local results database stores TPC-DI results without ranking them; published results are ranked by `TPC_DI_RPS` at scale factors 3 and 5. Earlier results were withdrawn because they did not measure the TPC-DI workload. The rest of this page has not been updated for the rework yet.
+> TPC-DI in BenchBox is a beta benchmark with three supported SQL platforms: DuckDB, DataFusion, and ClickHouse Local (`chdb`). Standard runs use scale factor 3 or more (3, 5, 10, and 100; 5 is the default) and report `TPC_DI_RPS` when the 258-test audit passes, with the audit evidence recorded in the result bundle. Deterministic sub-scales (`0.01`, `0.1`, and `1`) are supported for local testing and CI and are labeled as unofficial sub-scale runs. Earlier pre-v0.6.0 results were withdrawn because they did not run the TPC-DI ETL workload. Derived from TPC-DI; not an audited TPC result.
 
 > **CLI name:** `tpcdi` - use `benchbox run --benchmark tpcdi`
 
 ## Overview
 
-The TPC-DI (Transaction Processing Performance Council - Data Integration) benchmark is designed to test data integration and ETL (Extract, Transform, Load) processes used in data warehousing scenarios. TPC-DI simulates a financial services environment with customer data, account information, and trading activities, focusing on the challenges of transforming and loading data from multiple source systems into a data warehouse.
+The TPC-DI (Transaction Processing Performance Council - Data Integration) benchmark evaluates end-to-end data integration and ETL (Extract, Transform, Load) pipelines rather than read-only analytical queries. It simulates a financial services data warehouse that ingests CSV, fixed-width FinWire, and XML feeds across three phases:
 
-Unlike other TPC benchmarks that primarily test query performance, TPC-DI evaluates the entire data integration process, including data transformation, data quality validation, slowly changing dimensions (SCD), and the loading of both historical and incremental data.
+1. **Batch 1 (Historical Load):** Populates dimension, fact, financial, and reference tables from the full historical staging tree.
+2. **Batches 2 and 3 (Incremental Updates):** Applies two incremental update batches with Slowly Changing Dimension (SCD) Type 1 and Type 2 history tracking and concurrent visibility queries.
+3. **Automated Audit:** Executes the 258 specification audit checks against the loaded warehouse and verifies that each incremental update completes within the 3,600-second specification limit and leaves the staging manifest unchanged.
 
 BenchBox's TPC-DI ETL is based on Shannon Barrow's [databricks-tpc-di](https://github.com/shannon-barrow/databricks-tpc-di) (MIT). See [Credits](#credits) for the other projects this implementation draws on.
 
-## Key Features
+## Supported Platforms and Qualification
 
-- **Data Integration focus** - Tests ETL processes rather than just query performance
-- **Financial services domain** - Models trading, customer, and company data
-- **Slowly Changing Dimensions** - Tests SCD Type 1 and Type 2 implementations
-- **Data quality validation** - Includes systematic data validation queries
-- **Multiple data sources** - Simulates various source file formats (CSV, XML, fixed-width)
-- **Historical data loading** - Tests both full loads and incremental updates
-- **Complex transformations** - Business rule implementations and data cleansing
-- **Audit and lineage tracking** - Data governance and audit trail capabilities
+BenchBox qualifies a SQL engine for TPC-DI through four gates:
 
-## Schema Description
+- **Cross-engine warehouse equality at SF 0.01:** Full TPC-DI exports match DuckDB row for row and value for value across all 20 warehouse tables in CI.
+- **Fault sensitivity at SF 0.01:** Declared dialect adaptations to the audit SQL are checked against broken-warehouse fixtures.
+- **SF 3 qualification:** A full SF 3 run passes all 258 audit checks within two hours, matches DuckDB's SF 3 export across all 20 tables, and records visibility evidence.
+- **Audit-modification agreement:** Original versus adapted audit SQL is verified for identical outcomes at SF 3 and SF 5 on DuckDB.
 
-The TPC-DI schema models a financial services data warehouse with dimension tables and fact tables that track customer trading activities. The schema implements slowly changing dimensions and includes audit fields for data lineage tracking.
+Supported SQL platforms in v0.6.0:
 
-### Dimension Tables
+| Platform | Install extra | XML ingestion |
+| --- | --- | --- |
+| **DuckDB** | `benchbox[duckdb]` | `webbed` community extension (requires `--platform-option allow_third_party_extensions=true`) |
+| **DataFusion** | `benchbox[datafusion]` | BenchBox built-in XML reader |
+| **ClickHouse Local (`chdb`)** | `benchbox[clickhouse-local]` | BenchBox built-in XML reader |
 
-| Table | Purpose | SCD Type | Approximate Rows (SF 1) |
-|-------|---------|----------|-------------------------|
-| **DimCustomer** | Customer master data | Type 2 | 5,000 |
-| **DimAccount** | Customer trading accounts | Type 2 | 5,000 |
-| **DimSecurity** | Financial instruments/stocks | Type 2 | 800 |
-| **DimCompany** | Public companies | Type 2 | 500 |
-| **DimBroker** | Financial brokers | Type 1 | 100 |
-| **DimDate** | Calendar dimension | None | 5,844 |
-| **DimTime** | Time of day dimension | None | 288 |
+## Warehouse Schema
 
-### Fact Tables
+The TPC-DI warehouse contains 20 core tables populated across the historical and incremental batches:
 
-| Table | Purpose | Rows (SF 1) |
-|-------|---------|-------------|
-| **FactTrade** | Trading transactions | 130,000 |
-| **FactCashBalances** | Account cash positions | 120,300 |
-| **FactHoldings** | Security holdings | 120,470 |
-| **FactMarketHistory** | Daily security prices | 541,550 |
-| **FactWatches** | Customer watch lists | 300,000 |
-
-The five fact tables and the customer, account, security and company dimensions grow linearly with the scale
-factor. DimDate and DimTime have the same size at every scale factor. DimBroker has 100 rows up to scale
-factor 2 and then grows (`max(100, int(50 * scale factor))` rows), while FactTrade still draws broker ids from 1
-to 100.
-
-#### How the row counts relate to the TPC-DI specification
-
-The TPC-DI specification gives no row counts; the figures below come from the design paper by the specification's
-authors ("TPC-DI: The First Industry Benchmark for Data Integration", PVLDB 7(13), 2014). One
-scale-factor unit is 5,000 customers, as in the paper. BenchBox generates 500 companies and 800 securities per
-unit. The fact tables use the paper's historical-load source-file row factors (Table 3): 130,000 trades, 120,300
-cash transactions, 120,470 holding-history rows, 541,550 daily-market rows and 300,000 watch-history rows per
-unit.
-
-BenchBox differs from the specification and the official generator in these ways:
-
-- It writes the warehouse tables directly; it does not produce the official generator's source files, so a
-  warehouse table has the row count of its source file. In the specification, FactCashBalances and FactWatches
-  hold fewer rows than their source files. BenchBox measures the query workload over the warehouse tables, not
-  the source-to-warehouse ETL, and keeping the source-file factors keeps the data volume stable. Changing it
-  would regenerate every published TPC-DI result.
-- It generates one account per customer. The official generator derives accounts from customer-management
-  actions, so its account count can differ. One account per customer keeps generation simple and
-  deterministic; deriving accounts from customer-management actions would change join fan-out and every
-  published result.
-- DimBroker, DimDate, DimTime and three reference tables are smaller than the official generator's source files,
-  whose row counts are in Table 2 of the design paper: DimBroker has 100 rows up to scale factor 2 and
-  `int(50 * scale factor)` rows above that, yet trades draw broker ids 1 to 100 at every scale factor (the
-  specification takes brokers from the HR file, which grows with the scale factor), DimDate has 5,844 days,
-  2010 to 2025 (the paper's Date.txt has 25,933 rows), DimTime has 288 rows (86,400), Industry has 12 rows
-  (102), StatusType 4 (6) and TaxRate 10 (320). TradeType is larger: 6 rows where the paper has 5. The queries
-  and fact generators use these fixed key ranges, and enlarging them touches every fact generator and query.
-- FactMarketHistory has 541,550 rows per unit, the DailyMarket.txt factor in Table 3 of the design paper. The
-  official generator's actual row count has not been measured for this page.
-
-### Key Schema Features
-
-**Slowly Changing Dimensions:**
-
-- **Type 1 (Overwrite)**: DimBroker - Simple attribute updates
-- **Type 2 (History)**: DimCustomer, DimAccount, DimSecurity, DimCompany
-  - `IsCurrent` flag for active records
-  - `EffectiveDate` and `EndDate` for temporal validity
-  - `BatchID` for data lineage tracking
-
-**Audit Fields:**
-
-- `BatchID`: Identifies the ETL batch that created/updated the record
-- `EffectiveDate`: When the record became effective
-- `EndDate`: When the record was superseded (NULL for current records)
-- `IsCurrent`: Boolean flag indicating the current version
-
-### Schema Relationships
+- **Dimensions (8 tables):** `DimAccount`, `DimBroker`, `DimCompany`, `DimCustomer`, `DimDate`, `DimSecurity`, `DimTime`, and `DimTrade`. `DimAccount`, `DimBroker`, `DimCompany`, `DimCustomer`, and `DimSecurity` track history with SCD Type 1/Type 2 columns (`IsCurrent`, `BatchID`, `EffectiveDate`, `EndDate`).
+- **Fact and financial tables (5 tables):** `FactCashBalances`, `FactHoldings`, `FactMarketHistory`, `FactWatches`, and `Financial`.
+- **Reference and operational tables (7 tables):** `Industry`, `Prospect`, `StatusType`, `TaxRate`, `TradeType`, `Audit`, and `DImessages`.
 
 ```mermaid
 erDiagram
-    DimDate ||--o{ FactTrade : trade_date
-    DimTime ||--o{ FactTrade : trade_time
+    DimDate ||--o{ DimTrade : trade_date
+    DimTime ||--o{ DimTrade : trade_time
     DimCustomer ||--o{ DimAccount : owns
-    DimCustomer ||--o{ FactTrade : customer
-    DimAccount ||--o{ FactTrade : account
-    DimSecurity ||--o{ FactTrade : security
+    DimCustomer ||--o{ DimTrade : customer
+    DimAccount ||--o{ DimTrade : account
+    DimSecurity ||--o{ DimTrade : security
     DimCompany ||--o{ DimSecurity : issues
-    DimBroker ||--o{ FactTrade : broker
+    DimBroker ||--o{ DimTrade : broker
     DimSecurity ||--o{ FactMarketHistory : security
     DimCustomer ||--o{ FactWatches : customer
     DimSecurity ||--o{ FactWatches : security
@@ -130,537 +66,57 @@ erDiagram
     DimSecurity ||--o{ FactHoldings : security
 ```
 
-## FinWire Source Format
+## Source Data Generation
 
-TPC-DI's FinWire feed is a proprietary **fixed-width flat file** format that
-encodes several record types with distinct layouts. BenchBox parses it in
-`benchbox/core/tpcdi/etl/finwire_processor.py`, which recognises four record
-types on the single file:
+TPC-DI source data is generated natively by `benchbox-datagen` (pre-built Rust wheels) with no Java 8 runtime required. `benchbox-datagen` matches official DIGen 1.1.0 SHA-256 digests across the 476 staging files (with run metadata in the generator report file normalized) at standard scales 3, 5, 10, and 100, and BenchBox core pins the SF 3 and SF 5 digests in integration tests.
 
-| Record | Purpose |
-|--------|---------|
-| **CMP** | Company fundamental data (earnings, market cap, S&P rating) |
-| **SEC** | Security master data (symbol changes, splits, dividends) |
-| **FIN** | Daily OHLC market data plus volume and value |
-| **NEWS** | Financial news headlines, analyst ratings, sentiment |
+The legacy Python generator has been removed: `--datagen-backend legacy` is refused for TPC-DI. TPC-DI staging data cannot be sorted, partitioned, or clustered; requesting data organization options fails explicitly instead of silently falling back.
 
-Each record type has a fixed column layout; the processor dispatches on the
-record-type prefix and materialises typed `FinWireRecord` rows for
-downstream ETL. The FinWire parser itself is pure stdlib (no pandas), but
-**pandas is a hard requirement** for the broader TPC-DI ETL pipeline
-(`loader.py`, `etl/backend.py`, `etl/scd_processor.py`, etc.), so the
-benchmark cannot run without it.
+## Metric and Audit Gate
 
-## ETL Process Overview
+BenchBox reports the specification throughput metric `TPC_DI_RPS` only when all 258 audit checks pass, both incremental updates finish within 3,600 seconds, visibility checks complete, and the staging manifest is intact.
 
-The TPC-DI benchmark focuses on the complete ETL pipeline rather than just final query performance:
+`TPC_DI_RPS` is the geometric mean combining historical load throughput with the lower of the two incremental update throughputs, applying a minimum 1,800-second denominator floor to each incremental update per the TPC-DI specification.
 
-### 1. Source Data Extraction
+Result bundles record the SHA-256 digests of the executed ETL SQL, the executed audit SQL, and the staging manifest alongside the audit counts.
 
-- **Customer files**: CSV format with demographic and account data
-- **Daily Market files**: Fixed-width format with security prices
-- **Trade files**: XML format with trading transaction details
-- **News articles**: Text files for sentiment analysis
-- **Reference data**: Industry classifications, status codes
+## Running TPC-DI
 
-### 2. Data Transformation
+### Local sub-scale check (SF 0.01)
 
-- **Data cleansing**: Handle missing values, format standardization
-- **Business rules**: Apply financial industry business logic
-- **Data validation**: Referential integrity and business rule validation
-- **Derived attributes**: Calculate customer tier, account status changes
-- **Slowly changing dimensions**: Track historical changes properly
+Start with a deterministic sub-scale generated by downsampling native SF 3 data in Python (`0.01`, `0.1`, or `1`). Sub-scale runs exercise the full three-batch ETL and 258-test audit locally and are labeled as unofficial sub-scale runs:
 
-### 3. Data Loading
+```bash
+# DuckDB (install with: pip install "benchbox[duckdb]")
+benchbox run --platform duckdb --benchmark tpcdi --scale 0.01 \
+  --platform-option allow_third_party_extensions=true
 
-- **Dimensional loading**: Load dimension tables with SCD logic
-- **Fact loading**: Load fact tables with proper foreign key resolution
-- **Incremental processing**: Handle updates and new records efficiently
-- **Audit trail**: Maintain data lineage and processing metadata
+# DataFusion (install with: pip install "benchbox[datafusion]")
+benchbox run --platform datafusion --benchmark tpcdi --scale 0.01
 
-## Usage Examples
-
-### Basic Benchmark Setup
-
-```python
-from benchbox import TPCDI
-
-tpcdi = TPCDI(scale_factor=1.0, output_dir="tpcdi_data")
-
-data_files = tpcdi.generate_data()
-
-validation_queries = tpcdi.get_queries()
-print(f"Generated {len(validation_queries)} validation queries")
-
-customer_validation = tpcdi.get_query("V1")
-print(customer_validation)
+# ClickHouse Local (install with: pip install "benchbox[clickhouse-local]")
+benchbox run --platform clickhouse-local --benchmark tpcdi --scale 0.01
 ```
 
-### ETL Process Simulation
-
-```python
-import duckdb
-from benchbox import TPCDI
-
-tpcdi = TPCDI(scale_factor=1.0, output_dir="tpcdi_etl")
-
-source_data = tpcdi.generate_source_data()
-
-conn = duckdb.connect(":memory:")
-schema_sql = tpcdi.get_create_tables_sql()
-conn.execute("BEGIN TRANSACTION")
-for statement in schema_sql.split(';'):
-    if statement.strip():
-        conn.execute(statement)
-conn.execute("COMMIT")
-
-transformation_results = tpcdi.run_etl_pipeline(
-    connection=conn,
-    batch_type="historical",
-    validate_data=True,
-)
-
-validation_results = {}
-for query_id in ["V1", "V2", "V3"]:
-    query_sql = tpcdi.get_query(query_id)
-    rows = conn.execute(query_sql).fetchall()
-    validation_results[query_id] = "PASSED" if rows else "EMPTY"
-```
-
-This simulates the ETL process: source files are generated, the pipeline loads them, and the validation queries execute against the loaded warehouse.
-
-### DuckDB Integration Example
-
-```python
-import duckdb
-from benchbox import TPCDI
-
-tpcdi = TPCDI(scale_factor=0.1, output_dir="tpcdi_small")
-data_files = tpcdi.generate_data()
-
-conn = duckdb.connect("tpcdi.duckdb")
-schema_sql = tpcdi.get_create_tables_sql()
-conn.execute("BEGIN TRANSACTION")
-for statement in schema_sql.split(';'):
-    if statement.strip():
-        conn.execute(statement)
-conn.execute("COMMIT")
-
-from pathlib import Path
-for table_file in data_files:
-    table_name = Path(table_file).stem
-    conn.execute(f"""
-        INSERT INTO {table_name}
-        SELECT * FROM read_csv('{table_file}', delim='|', header=false)
-    """)
-    print(f"Loaded {table_name}")
-
-validation_queries = ["V1", "V2", "V3"]
-for query_id in validation_queries:
-    query_sql = tpcdi.get_query(query_id)
-    result = conn.execute(query_sql).fetchall()
-    print(f"Validation {query_id}: {len(result)} validation records")
-
-analytical_queries = ["A1", "A2"]
-for query_id in analytical_queries:
-    query_sql = tpcdi.get_query(query_id)
-    result = conn.execute(query_sql).fetchall()
-    print(f"Analysis {query_id}: {len(result)} analysis records")
-```
-
-### SCD Type 2 Implementation Example
-
-```python
-def process_customer_scd_type2(new_customer_data, existing_dim_customer):
-    batch_id = 1001
-    effective_date = "2023-06-01"
-
-    scd_logic = """
-    -- Close existing records that have changed
-    UPDATE DimCustomer
-    SET IsCurrent = 0,
-        EndDate = '{effective_date}'
-    WHERE CustomerID IN (
-        SELECT CustomerID
-        FROM new_customer_data n
-        JOIN DimCustomer d ON n.CustomerID = d.CustomerID
-        WHERE d.IsCurrent = 1
-        AND (n.LastName != d.LastName
-             OR n.FirstName != d.FirstName
-             OR n.Address != d.Address)
-    );
-
-    -- Insert new records for changed customers
-    INSERT INTO DimCustomer (
-        CustomerID, TaxID, Status, LastName, FirstName,
-        Address, City, StateProv, Country,
-        IsCurrent, BatchID, EffectiveDate, EndDate
-    )
-    SELECT
-        n.CustomerID, n.TaxID, n.Status, n.LastName, n.FirstName,
-        n.Address, n.City, n.StateProv, n.Country,
-        1 as IsCurrent,
-        {batch_id} as BatchID,
-        '{effective_date}' as EffectiveDate,
-        NULL as EndDate
-    FROM new_customer_data n
-    WHERE CustomerID IN (
-        -- Changed customers
-        SELECT CustomerID FROM updated_customers
-        UNION
-        -- New customers
-        SELECT CustomerID FROM new_customers
-    );
-    """.format(
-        effective_date=effective_date,
-        batch_id=batch_id
-    )
-
-    return scd_logic
-```
-
-This is a simplified example of the transformation logic for SCD Type 2 processing of the customer dimension. The first statement closes existing records that have changed. The second inserts new records for changed customers and new customers.
-
-`EnhancedSCDType2Processor.process_scd_changes` (`benchbox/core/tpcdi/etl/scd_processor.py`) applies this rule to DimAccount, DimBroker, DimCompany, DimCustomer and DimSecurity through a DB-API connection that accepts `?` placeholders (DuckDB, SQLite). For each natural key whose Type 2 columns changed it sets `IsCurrent = 0` and `EndDate` to the new `EffectiveDate` on the current row, then inserts the new version with `IsCurrent = 1` and `EndDate = 9999-12-31`, as TPC-DI clause 4.4.1.3 requires. Rows whose only changes are non-SCD columns have those columns overwritten in place (Type 1 behaviour) and their `BatchID` updated. All statements run in one transaction with bound parameters, and the returned counts are the rows the database reports as affected. Table names must be one of the five history-tracking dimensions and column names must be plain identifiers; anything else is rejected before any SQL runs. If the current dimension cannot be read, or the transaction cannot be started, the run reports failure before writing anything. When the caller already holds a transaction, the changes run inside a SAVEPOINT that is rolled back on failure; connections without SAVEPOINT support (DuckDB) are refused instead. A non-SCD attribute that is NULL on both sides is not treated as a change.
-
-## Performance Characteristics
-
-### ETL Performance Patterns
-
-**Data Loading Performance:**
-
-- **Dimension loading**: Generally fast, limited by SCD logic complexity
-- **Fact loading**: Performance varies by table size and index strategy
-- **Incremental loading**: Optimized for changed records only
-
-**Transformation Complexity:**
-
-- **Simple transformations**: Basic data type conversions, formatting
-- **Complex transformations**: Business rule application, derived calculations
-- **SCD processing**: Most complex, requires historical tracking logic
-
-## Configuration Options
-
-### Running TPC-DI
+### Standard scale run (SF 3+)
 
 ```bash
 benchbox run --platform duckdb --benchmark tpcdi --scale 3 \
   --platform-option allow_third_party_extensions=true
 ```
 
-Admitted platforms are DuckDB, DataFusion, and ClickHouse Local (`chdb`). Standard scale factors are 3, 5 (default), 10, and 100; deterministic sub-scales (`0.01`, `0.1`, and `1`) are available for local testing and CI and are labeled as unofficial sub-scale runs.
-
-TPC-DI source data is generated by benchbox-datagen, which needs no Java.
-DIGen generation has been removed: `--datagen-backend legacy` is refused for
-TPC-DI. TPC-DI data cannot
-be sorted, partitioned or clustered; a run that asks for data organization fails
-by name until the native port supports it. Remove the organization options to
-generate plain TPC-DI data.
-
 ### Scale Factor Guidelines
 
-The standard scale factors for TPC-DI are 3, 5, 10 and 100; 5 is the default. Results at 3 and 5 are ranked by
-`TPC_DI_RPS`; results at 10 and 100 are published without a rank. Results at other whole scale factors of 3 or more
-are published as non-standard, also without a rank. Generated data sizes for the reworked generator are not
-documented yet.
+| Scale factor | Category | Notes |
+| --- | --- | --- |
+| `0.01`, `0.1`, `1` | Deterministic sub-scale | Unofficial; compare only within the same sampler version and scale |
+| `3`, `5` (default) | Standard (ranked) | Eligible for `TPC_DI_RPS` ranking once the 258-test audit passes |
+| `10`, `100` | Standard (unranked) | Published with full audit evidence without a rank |
+| Other whole scales >= 3 | Non-standard | Published as non-standard without a rank |
 
-### ETL Configuration
+### Python API note
 
-```python
-tpcdi = TPCDI(
-    scale_factor=1.0,
-    output_dir="tpcdi_data",
-    batch_size=10000,
-    enable_scd=True,
-    validate_data=True,
-    audit_trail=True,
-    parallel_loading=4
-)
-```
-
-These are ETL-specific options: `batch_size` is the number of records per batch, `enable_scd` enables SCD Type 2 processing, `validate_data` runs data quality checks, `audit_trail` enables audit logging, and `parallel_loading` sets the number of parallel load processes.
-
-## Integration Examples
-
-### Apache Airflow ETL Pipeline
-
-```python
-from airflow import DAG
-from airflow.operators.python import PythonOperator
-from benchbox import TPCDI
-from datetime import datetime, timedelta
-
-def extract_source_data(**context):
-    tpcdi = TPCDI(scale_factor=1.0)
-    source_data = tpcdi.generate_source_data()
-    return source_data
-
-def transform_and_load(**context):
-    tpcdi = TPCDI(scale_factor=1.0)
-    batch_id = context['batch_id']
-
-    results = tpcdi.run_etl_process(
-        batch_id=batch_id,
-        effective_date=context['ds']
-    )
-    return results
-
-def validate_data_quality(**context):
-    tpcdi = TPCDI(scale_factor=1.0)
-
-    validation_results = {}
-    for query_id in ["V1", "V2", "V3", "V4", "V5"]:
-        validation_results[query_id] = tpcdi.run_validation_query(query_id)
-
-    return validation_results
-
-dag = DAG(
-    'tpcdi_etl_pipeline',
-    default_args={
-        'owner': 'data-team',
-        'depends_on_past': False,
-        'start_date': datetime(2023, 1, 1),
-        'email_on_failure': True,
-        'retries': 1,
-        'retry_delay': timedelta(minutes=5)
-    },
-    description='TPC-DI ETL Pipeline',
-    schedule_interval='@daily',
-    catchup=False
-)
-
-extract_task = PythonOperator(
-    task_id='extract_source_data',
-    python_callable=extract_source_data,
-    dag=dag
-)
-
-transform_task = PythonOperator(
-    task_id='transform_and_load',
-    python_callable=transform_and_load,
-    dag=dag
-)
-
-validate_task = PythonOperator(
-    task_id='validate_data_quality',
-    python_callable=validate_data_quality,
-    dag=dag
-)
-
-extract_task >> transform_task >> validate_task
-```
-
-The last line sets the task dependencies: extract runs first, then transform and load, then validation.
-
-### Data Quality Framework
-
-```python
-class TPCDIDataQualityFramework:
-    def __init__(self, tpcdi: TPCDI, connection):
-        self.tpcdi = tpcdi
-        self.connection = connection
-
-    def run_systematic_validation(self) -> dict:
-        results = {
-            'validation_queries': {},
-            'data_quality_checks': {},
-            'referential_integrity': {},
-            'business_rules': {}
-        }
-
-        for query_id in ["V1", "V2", "V3", "V4", "V5"]:
-            query_sql = self.tpcdi.get_query(query_id)
-            result = self.connection.execute(query_sql).fetchall()
-            results['validation_queries'][query_id] = {
-                'status': 'PASSED' if len(result) > 0 else 'FAILED',
-                'row_count': len(result)
-            }
-
-        dq_checks = {
-            'DQ1': self._check_referential_integrity(),
-            'DQ2': self._check_temporal_consistency(),
-            'DQ3': self._check_business_rules(),
-            'DQ4': self._check_data_completeness(),
-            'DQ5': self._check_duplicate_detection()
-        }
-
-        for check_id, check_result in dq_checks.items():
-            results['data_quality_checks'][check_id] = check_result
-
-        return results
-
-    def _check_referential_integrity(self) -> dict:
-        checks = [
-            ("Customer-Account", "SELECT COUNT(*) FROM DimAccount a LEFT JOIN DimCustomer c ON a.SK_CustomerID = c.SK_CustomerID WHERE c.SK_CustomerID IS NULL"),
-            ("Trade-Customer", "SELECT COUNT(*) FROM FactTrade t LEFT JOIN DimCustomer c ON t.SK_CustomerID = c.SK_CustomerID WHERE c.SK_CustomerID IS NULL"),
-            ("Trade-Security", "SELECT COUNT(*) FROM FactTrade t LEFT JOIN DimSecurity s ON t.SK_SecurityID = s.SK_SecurityID WHERE s.SK_SecurityID IS NULL")
-        ]
-
-        results = {}
-        for check_name, check_sql in checks:
-            violation_count = self.connection.execute(check_sql).fetchone()[0]
-            results[check_name] = {
-                'violations': violation_count,
-                'status': 'PASSED' if violation_count == 0 else 'FAILED'
-            }
-
-        return results
-
-    def _check_temporal_consistency(self) -> dict:
-        overlap_check = """
-        SELECT COUNT(*) FROM DimCustomer c1
-        JOIN DimCustomer c2 ON c1.CustomerID = c2.CustomerID
-        AND c1.SK_CustomerID != c2.SK_CustomerID
-        WHERE c1.EffectiveDate <= COALESCE(c2.EndDate, '9999-12-31')
-        AND COALESCE(c1.EndDate, '9999-12-31') >= c2.EffectiveDate
-        """
-
-        overlaps = self.connection.execute(overlap_check).fetchone()[0]
-        return {
-            'overlapping_ranges': overlaps,
-            'status': 'PASSED' if overlaps == 0 else 'FAILED'
-        }
-
-    def _check_business_rules(self) -> dict:
-        rules = [
-            ("Positive Trade Amounts", "SELECT COUNT(*) FROM FactTrade WHERE TradePrice <= 0"),
-            ("Valid Customer Tiers", "SELECT COUNT(*) FROM DimCustomer WHERE Tier NOT IN (1,2,3)"),
-            ("Account Status Values", "SELECT COUNT(*) FROM DimAccount WHERE Status NOT IN ('Active','Inactive','Closed')")
-        ]
-
-        results = {}
-        for rule_name, rule_sql in rules:
-            violations = self.connection.execute(rule_sql).fetchone()[0]
-            results[rule_name] = {
-                'violations': violations,
-                'status': 'PASSED' if violations == 0 else 'FAILED'
-            }
-
-        return results
-
-    def _check_data_completeness(self) -> dict:
-        completeness_checks = [
-            ("Customer Names", "SELECT COUNT(*) FROM DimCustomer WHERE LastName IS NULL OR FirstName IS NULL"),
-            ("Trade Prices", "SELECT COUNT(*) FROM FactTrade WHERE TradePrice IS NULL"),
-            ("Security Symbols", "SELECT COUNT(*) FROM DimSecurity WHERE Symbol IS NULL")
-        ]
-
-        results = {}
-        for check_name, check_sql in completeness_checks.items():
-            missing_count = self.connection.execute(check_sql).fetchone()[0]
-            results[check_name] = {
-                'missing_values': missing_count,
-                'status': 'PASSED' if missing_count == 0 else 'WARNING'
-            }
-
-        return results
-
-    def _check_duplicate_detection(self) -> dict:
-        duplicate_checks = [
-            ("Current Customer Records", """
-                SELECT CustomerID, COUNT(*)
-                FROM DimCustomer
-                WHERE IsCurrent = 1
-                GROUP BY CustomerID
-                HAVING COUNT(*) > 1
-            """),
-            ("Trade Record Duplicates", """
-                SELECT TradeID, COUNT(*)
-                FROM FactTrade
-                GROUP BY TradeID
-                HAVING COUNT(*) > 1
-            """)
-        ]
-
-        results = {}
-        for check_name, check_sql in duplicate_checks:
-            duplicates = self.connection.execute(check_sql).fetchall()
-            results[check_name] = {
-                'duplicate_groups': len(duplicates),
-                'status': 'PASSED' if len(duplicates) == 0 else 'FAILED'
-            }
-
-        return results
-
-dq_framework = TPCDIDataQualityFramework(tpcdi, conn)
-quality_results = dq_framework.run_systematic_validation()
-print(f"Data Quality Score: {quality_results}")
-```
-
-The framework runs the validation queries first, then the data quality checks. `_check_temporal_consistency` looks for overlapping date ranges in SCD Type 2 tables.
-
-## Best Practices
-
-### ETL Development
-
-1. **Incremental processing** - Design for efficient incremental updates
-2. **SCD implementation** - Use proper Type 1 and Type 2 patterns
-3. **Data validation** - Implement systematic quality checks
-4. **Error handling** - Design robust error handling and recovery
-5. **Audit trails** - Maintain complete data lineage tracking
-
-### Performance Optimization
-
-1. **Batch processing** - Use appropriate batch sizes for loading
-2. **Parallel processing** - Use parallel ETL where possible
-3. **Index strategy** - Design indexes for both loading and querying
-4. **Staging tables** - Use staging areas for complex transformations
-5. **Monitoring** - Implement ETL performance monitoring
-
-### Data Quality
-
-1. **Validation queries** - Run all validation queries after ETL
-2. **Business rules** - Implement domain-specific validation
-3. **Referential integrity** - Maintain FK relationships properly
-4. **Temporal consistency** - Ensure valid SCD date ranges
-5. **Completeness checks** - Validate critical data presence
-
-## Common Issues and Solutions
-
-### ETL Performance Issues
-
-#### Issue: Slow SCD Type 2 processing
-
-Use merge or upsert patterns instead of separate UPDATE and INSERT statements.
-
-```sql
-MERGE DimCustomer AS target
-USING customer_staging AS source
-ON target.CustomerID = source.CustomerID AND target.IsCurrent = 1
-WHEN MATCHED AND (target.LastName != source.LastName OR target.Address != source.Address) THEN
-    UPDATE SET IsCurrent = 0, EndDate = CURRENT_DATE
-WHEN NOT MATCHED THEN
-    INSERT (CustomerID, LastName, FirstName, Address, IsCurrent, EffectiveDate)
-    VALUES (source.CustomerID, source.LastName, source.FirstName, source.Address, 1, CURRENT_DATE);
-```
-
-#### Issue: Memory issues during large batch loading
-
-Use smaller batch sizes and streaming. `batch_size=5000` gives smaller batches, and `streaming_load=True` streams large files.
-
-```python
-tpcdi = TPCDI(
-    scale_factor=1.0,
-    batch_size=5000,
-    streaming_load=True
-)
-```
-
-### Data Quality Issues
-
-#### Issue: Referential integrity violations
-
-Load dimensions before facts and validate foreign keys. The query uses `-1` as a default surrogate key for missing dimension rows.
-
-```sql
-INSERT INTO FactTrade (SK_CustomerID, SK_SecurityID, ...)
-SELECT COALESCE(c.SK_CustomerID, -1),
-       COALESCE(s.SK_SecurityID, -1),
-       ...
-FROM staging_trade st
-LEFT JOIN DimCustomer c ON st.CustomerID = c.CustomerID AND c.IsCurrent = 1
-LEFT JOIN DimSecurity s ON st.Symbol = s.Symbol AND s.IsCurrent = 1;
-```
+Because TPC-DI is an end-to-end ETL pipeline rather than a standalone query set, `TPCDI.get_query(...)` rejects query lookups (`ValueError`). Use `benchbox run --benchmark tpcdi` from the CLI or `TPCDI(scale_factor=...).generate_data()` and `get_create_tables_sql()` for data and DDL setup.
 
 ## Related Documentation
 
@@ -673,7 +129,7 @@ LEFT JOIN DimSecurity s ON st.Symbol = s.Symbol AND s.IsCurrent = 1;
 
 - **[databricks-tpc-di](https://github.com/shannon-barrow/databricks-tpc-di)** by Shannon Barrow and the databricks-tpc-di contributors (MIT). BenchBox's TPC-DI ETL is based on it: BenchBox adapts its SQL to run the same way on each supported platform and records every departure from it.
 - **[djouallah/tpcdi](https://github.com/djouallah/tpcdi)** by Mimoune Djouallah (MIT). This DuckDB implementation was the reference for adapting the ETL SQL to DuckDB, and BenchBox compares its DuckDB results with it.
-- **[abroniewski/TPC-DI-MS-SQL-Benchmark](https://github.com/abroniewski/TPC-DI-MS-SQL-Benchmark)**. BenchBox ships the copy of the specification's audit, validation and visibility SQL shared in this repository, unmodified. That SQL is copyright the TPC.
+- **[abroniewski/TPC-DI-MS-SQL-Benchmark](https://github.com/abroniewski/TPC-DI-MS-SQL-Benchmark)**. BenchBox ships the copy of the specification's audit, validation, and visibility SQL shared in this repository, unmodified, and executes it with placeholder removal and recorded dialect adaptations. That SQL is copyright the TPC.
 
 ## External Resources
 

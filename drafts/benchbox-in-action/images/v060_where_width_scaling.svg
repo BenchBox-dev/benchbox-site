@@ -72,7 +72,7 @@
 <rect class="chip" x="24" y="176" width="492" height="82" rx="8"/>
 <text x="40" y="202" class="h" font-size="14">Rows scanned: 60,175 (flat)</text>
 <text x="40" y="224" class="t" font-size="13">Every width read the exact same 60,175 lineitem rows.</text>
-<text x="40" y="242" class="t" font-size="13">Table scan cost did not explain the +0.207 ms increase.</text>
+<text x="40" y="242" class="t" font-size="13">Flat row count alone does not prove flat scan time.</text>
 
 <rect class="core" x="24" y="274" width="492" height="136" rx="10"/>
 <text x="40" y="302" class="h-inv" font-size="14.5">Separate analyzed profile: prep time grew</text>

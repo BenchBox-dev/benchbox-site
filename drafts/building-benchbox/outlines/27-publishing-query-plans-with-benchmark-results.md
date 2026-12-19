@@ -19,19 +19,19 @@ A timing tells you how long a query took; a query plan tells you what the engine
    - Per-operator bottlenecks inside slow queries.
    - Plan stability across upgrades and CI runs.
 2. **Capturing plans without skewing timings**
-   - Plan capture is opt-in via `--capture-plans`, running outside the query timer (static `EXPLAIN` is the default mode once enabled, ~1-5 ms per query; observed +1.62% median TPC-H SF 1 and +2.06% TPC-DS SF 1 across 3 paired hosted-Linux static power-only DuckDB runs, with higher cold first samples).
+   - Plan capture is opt-in via `--capture-plans`, running outside the query timer (static `EXPLAIN` is the default mode once enabled, ~1-5 ms per query; observed +1.62% median TPC-H SF 1 and +2.06% TPC-DS SF 1 whole-command wall time across 3 paired hosted-Linux multi-phase DuckDB runs with `--plan-config scope:power`, with higher cold first samples).
    - Opt-in `--analyze-plans` (`EXPLAIN ANALYZE`, ~1x runtime outside the timer; SELECT-only, DML stays static; BigQuery harvests from the completed job; DataFrame engines capture outside timed collection).
 3. **Inspecting and comparing plans in the terminal (one continuous `Q5` workflow)**
-   - Capture `$BASELINE` and `$CANDIDATE` (excluding `*.plans.json`) with `BENCHBOX_PLAN_HISTORY_DIR=./plan_history` set before repeated runs.
-   - `benchbox show-plan` using `Q5` and real captured DuckDB SF 1 tree output (`tpch-duckdb-sf1.0-20261217-948e6362.plans.json`), `--format json` for analyzed physical properties.
+   - Capture `$BASELINE` and `$CANDIDATE` into isolated results directories (asserting 1 primary result each, excluding `*.plans.json`) with `BENCHBOX_PLAN_HISTORY_DIR=./plan_history` set before repeated runs.
+   - `benchbox show-plan` using `Q5` and an abridged view of the real captured DuckDB SF 1 plan (`tpch-duckdb-sf1.0-20261217-948e6362.plans.json`, 18 logical nodes), `--format json` for analyzed physical properties.
    - `benchbox compare --include-plans --plan-threshold 0.9` plus clarify that `--normalize-plan-literals` stores an additional normalized fingerprint without automatically switching `compare` or `plan-history`.
-   - `benchbox plan-history --platform ... --check-flapping` (requires `BENCHBOX_PLAN_HISTORY_DIR` and at least three recorded runs).
+   - Capture a 3rd run, then run `benchbox plan-history --query-id Q5 --history-dir ./plan_history --check-flapping` (exact `Q5` ID match, case-sensitive `--platform DuckDB` only if sharing history across engines).
 4. **Reading plans in the Results Explorer and through MCP**
-   - Explorer **View query plans** under **Execution plans** (full-resolution image link, query/run/phase picker, physical operator view).
+   - Explorer **View query plans** under **Execution plans** (full-resolution image link, query/run/phase picker within a result, physical operator view).
    - MCP `get_query_plan` tool for AI-assisted regression triage.
 5. **What fingerprints guarantee, and where platforms differ**
-   - Logical structure vs physical scan methods/cost: identical logical fingerprints do not rule out physical scan changes (check `show-plan --format json` or Explorer physical details).
-   - SQL vs DataFrame engine support (note Beta status for Redshift and DataFusion structured parsers; `--plan-config queries:5` vs `--queries 5`).
+   - Recorded logical structure only: matching fingerprints do not guarantee identical pushed filters, physical operators, or engine-specific properties (check `show-plan --format json` or Explorer physical details).
+   - SQL vs DataFrame engine support (note Beta status for Redshift and DataFusion structured parsers; Dask plan capture unsupported; `--plan-config queries:5` vs `--queries 5`).
    - Published Explorer coverage scope.
 6. **Try it on your own workload**
    - Copy-paste reproducible local workflow with explicit file variables (no shell-redirect `<result_file>` placeholders) and links to `query-plan-analysis.md` and `cli/query-plans.md`.

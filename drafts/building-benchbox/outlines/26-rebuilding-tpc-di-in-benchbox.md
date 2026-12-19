@@ -12,7 +12,7 @@
 ## Sections
 
 1. **What TPC-DI is useful for**
-   - Define ETL and `TPC_DI_RPS` (geometric mean combining historical throughput with the lower incremental throughput, using a 1,800-second denominator floor per update) across CSV, fixed-width FinWire, and XML inputs, SCD Type 1/2 dimensions, fact tables + Financial, and two incremental batches.
+   - Define ETL and `TPC_DI_RPS` (geometric mean combining historical throughput with the lower incremental throughput, using a 1,800-second denominator floor per update) across CSV, fixed-width FinWire, and XML inputs, 8 dimension tables (`DimTrade` included, SCD Type 1/2 history), 4 `Fact*` tables + `Financial`, and two incremental batches.
    - Automated correctness verification (258/258 audit tests, 3,600 s update cap, visibility evidence, intact staging manifest).
    - Apples-to-apples cross-engine ETL comparison (DuckDB, DataFusion, ClickHouse Local).
    - Brief 1-sentence mention of replacing the earlier Python synthetic read-only workload (never claim BenchBox previously shipped Java DIGen).
@@ -21,7 +21,7 @@
    - Native Rust data generation (`benchbox-datagen>=0.4.5,<0.5`) matching official Java-8 DIGen digests (SF 3/5/10/100 in `benchbox-datagen`, SF 3/5 pinned in BenchBox core) without requiring Java.
    - Deterministic subscales (`0.01`, `0.1`, `1`) via Python downsampling of native SF 3 (seeded customer sample before retaining tax-rate and rare-case rows), with row-count table.
 3. **Three admitted engines, one SQL translator**
-   - DuckDB, DataFusion, and ClickHouse Local admission criteria (SF 0.01 export equality and broken-warehouse fault tests, SF 3 258-test audit within two hours, SF 3/5 outcome agreement).
+   - DuckDB, DataFusion, and ClickHouse Local admission criteria (SF 0.01 export equality and broken-warehouse fault tests, SF 3 258-test audit within two hours with DuckDB warehouse equality and visibility evidence, and SF 3/5 original-vs-adapted audit-modification outcome agreement on DuckDB).
    - Strict `translate_sql_query` path with shipped `benchbox-sqlglot` AST rewrites (`exact_decimal_quotients` across all three engines and `update_to_rebuild` on DataFusion/ClickHouse Local).
 4. **Built-in trust guardrails**
    - Cross-engine CI comparing warehouse exports table for table at SF 0.01.

@@ -28,7 +28,7 @@ Data engineers who store event data as JSON text, typed columns or Parquet VARIA
 
 - Credit Truta, sqlbenchdag and datafusion-variant early and accurately. She did not review or endorse this work, and the post says so.
 - Keep the current design draft withheld (`hold:` + `requires_release: 0.6.1`) until SF 1+ measurements exist. Never publish SF 0.01 smoke runs as performance rankings.
-- Distinguish the 20 canonical VARIANT queries from layout-applicable subsets (typed struct layouts exclude VARIANT-only dynamic-key queries), and distinguish the normal DataFusion 55.0.0 adapter from the optional DataFusion 56.0.0 VARIANT binding.
+- Distinguish the 20 canonical VARIANT queries from layout-applicable subsets (typed struct layouts omit `SS15`–`SS17`, not `SS18`), and distinguish the normal DataFusion 55.0.0 adapter from the optional DataFusion 56.0.0 VARIANT binding.
 - Every command and snippet is copied from the README, the site page or the example scripts.
 - No new numbers from Truta's study beyond what the post needs to describe her setup (1,000,000 Bluesky events, six experiments).
 

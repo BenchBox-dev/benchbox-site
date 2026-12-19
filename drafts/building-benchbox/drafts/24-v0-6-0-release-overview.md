@@ -14,7 +14,7 @@ meta_description: "BenchBox v0.6.0 brings fast Rust data generation, real TPC-DI
 
 > Spend less time setting up benchmarks and more time understanding why queries run the way they do.
 
-**TL;DR**: BenchBox v0.6.0 ships built-in Rust data generation (`benchbox-datagen`), a rebuilt beta TPC-DI ETL workload across three engines, safer CI/CD gates (`--timeout`, `results validate`, typed exit codes, and spend opt-ins), and query plan inspection across the CLI, Results Explorer, and Model Context Protocol (MCP). It also adds paired `WHERE` filter checks, verified DuckDB vector search, and an experimental Parquet VARIANT workload.
+**TL;DR**: BenchBox v0.6.0 ships built-in Rust data generation (`benchbox-datagen`), a rebuilt beta TPC-DI extract-transform-load (ETL) workload across three engines, safer CI/CD gates (`--timeout`, `results validate`, typed exit codes, and spend opt-ins), and query plan inspection across the CLI, Results Explorer, and Model Context Protocol (MCP). It also adds paired `WHERE` filter checks, verified DuckDB vector search, and an experimental Parquet VARIANT workload.
 
 ---
 
@@ -25,7 +25,7 @@ meta_description: "BenchBox v0.6.0 brings fast Rust data generation, real TPC-DI
 | What's new | What you can do with it |
 | --- | --- |
 | **Built-in Rust data generation** | Generate TPC-H, TPC-DS, TPC-DI, and synthetic datasets on supported wheel platforms without managing a C compiler or Java 8 |
-| **Rebuilt TPC-DI (beta)** | Benchmark real extract-transform-load (ETL) integration (historical load, two incremental updates, and a 258-test audit) on DuckDB, DataFusion, and ClickHouse Local |
+| **Rebuilt TPC-DI (beta)** | Benchmark real ETL integration (historical load, two incremental updates, and a 258-test audit) on DuckDB, DataFusion, and ClickHouse Local |
 | **Query plans next to timings** | Capture plans outside the query timer with `--capture-plans` and inspect them in the CLI, Results Explorer, or MCP |
 | **Safer automated runs** | Cap stalled jobs with `--timeout`, validate bundles with `benchbox results validate`, gate regressions with typed exit codes, and require opt-ins for cloud spend |
 | **Paired `WHERE` filter checks** | Test whether your database drops redundant dashboard filters and avoids unnecessary table scans |
@@ -42,11 +42,11 @@ Datasets that previously took minutes or gigabytes of memory in Python now gener
 
 TPC-DI tests whether an engine can load a warehouse from raw source files, apply two incremental updates, and pass a 258-test automated audit. BenchBox's earlier TPC-DI timed synthetic read queries on pre-built tables, so v0.6.0 withdraws those 33 results and replaces them with the specification's workload.
 
-The beta runs on **DuckDB**, **DataFusion**, and **ClickHouse Local**. Before running standard scales (3, 5, 10, or 100), deterministic subscales at `0.01`, `0.1`, and `1` let you run the full audit locally in seconds. BenchBox TPC-DI results are derived from TPC-DI and are not audited TPC results. See the [TPC-DI benchmark guide](../benchmarks/tpc-di.md).
+The beta runs on **DuckDB**, **DataFusion**, and **ClickHouse Local**. Before running standard scales (3, 5, 10, or 100), deterministic subscales at `0.01`, `0.1`, and `1` let you run the full audit locally for fast iteration without building a full SF 3 warehouse. BenchBox TPC-DI results are derived from TPC-DI and are not audited TPC results. See the [TPC-DI benchmark guide](../benchmarks/tpc-di.md).
 
 ## See why a query ran fast or slow
 
-A timing tells you how long a query took; a query plan shows how the engine planned it. Add `--capture-plans` to collect static `EXPLAIN` plans outside the query timer (observed median whole-command overhead of +1.62% on TPC-H and +2.06% on TPC-DS across three paired hosted-Linux DuckDB SF 1 power runs, with recorded query times untouched).
+A timing tells you how long a query took; a query plan shows how the engine planned it. Add `--capture-plans` to collect static `EXPLAIN` plans outside the query timer (observed median whole-command overhead of +1.62% on TPC-H and +2.06% on TPC-DS across three paired hosted-Linux DuckDB SF 1 multi-phase runs using power-only plan capture, with recorded query times untouched).
 
 Published results in the [Results Explorer](https://benchbox.dev/results/) can now display captured plans beside timings, and AI agents can query them through MCP's `get_query_plan` tool. Compare logical plan structure across runs with fingerprints, and inspect physical operator details in the Explorer or JSON export when checking scan methods or join algorithms.
 

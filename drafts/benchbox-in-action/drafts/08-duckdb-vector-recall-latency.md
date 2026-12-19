@@ -61,6 +61,8 @@ BENCHBOX_OUTPUT_DIR=/tmp/vs-run BENCHBOX_RESULTS_DIR=/tmp/vs-run/results \
   --compression zstd:3 --iterations 3 --seed 42 --non-interactive
 ```
 
+With v0.6.0's width-aware sizing, this command generates 19,865 vectors at SF 0.01 and width 64 (the illustrative 0.4.2 trace in section 1 below used the pre-0.4.4 fixed count of 10,000 vectors, so expect different raw timings on v0.6.0).
+
 Open the saved JSON bundle and inspect `benchmark.vector_search`:
 
 - **`operator`:** BenchBox records `Q5` only when DuckDB's plan confirms `HNSW_INDEX_SCAN` ([#5054](https://github.com/BenchBox-dev/BenchBox/pull/5054)). If `vss` is missing or the planner falls back to a full scan, BenchBox skips `Q5` (and `benchmark.vector_search` can be absent entirely) instead of reporting exact-scan timings as indexed times. Missing approximate-search evidence means recall is unknown, not zero.

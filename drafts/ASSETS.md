@@ -6,7 +6,7 @@ posts and their images live in `blog/`.
 
 | Path | Decision | Reason |
 |---|---|---|
-| `building-benchbox/images/*.png` (58 pre-v0.6.0 files, excluding `v060_*` and the named rows below) | keep | Legacy building-benchbox drafts and outlines link to them. Each is a byte-identical copy of the published image in `blog/images/`, which the published posts use; `scripts/render-blog-charts.mjs --publish` keeps the two in step for rendered charts. |
+| `building-benchbox/images/*.png` (57 pre-v0.6.0 files, excluding `v060_*` and the named rows below) | keep | Legacy building-benchbox drafts and outlines link to them. Each is a byte-identical copy of the published image in `blog/images/`, which the published posts use; `scripts/render-blog-charts.mjs --publish` keeps the two in step for rendered charts. |
 | `building-benchbox/images/comparison_template.png` | keep | Byte-identical to `blog/images/comparison_template.png`. No draft links to it, but the published copy is a public URL, so the pair stays together until the published one is retired. |
 | `building-benchbox/images/sqlglot_fork_translation_flow.{svg,png}` | keep | Hero diagram for the SQLGlot fork post. The SVG is the editable source (Martian Mono and Instrument Sans by local font name); the PNG is a 2x Chromium render of it at 1250x608 CSS pixels and is byte-identical to `blog/images/sqlglot_fork_translation_flow.png`. |
 | `building-benchbox/images/tpcds_obt_query_compatibility.{svg,png}` | keep | Hero diagram for the TPC-DS OBT post: the 99 TPC-DS queries coloured by compatibility. The SVG is the editable source; the PNG is a 2x Chromium render of it at 1250x608 CSS pixels and is byte-identical to `blog/images/tpcds_obt_query_compatibility.png`. |

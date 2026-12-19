@@ -14,7 +14,7 @@ meta_description: "BenchBox v0.6.0 ships a beta TPC-DI workload with Rust data g
 
 > A TPC-DI score means something when the engine ingests the raw source files, applies both incremental updates, and passes every audit check.
 
-**TL;DR**: BenchBox v0.6.0 ships a beta TPC-DI data-integration benchmark that runs the historical load, two incremental updates, visibility checks, and a 258-test automated audit on DuckDB, DataFusion, and ClickHouse Local. Built-in Rust data generation (`benchbox-datagen`) produces the official staging files with no Java 8 dependency, deterministic subscales (`0.01`, `0.1`, `1`) let you iterate locally in seconds, and cross-engine verification keeps all three platforms producing matching warehouse tables. BenchBox results are derived from TPC-DI and are not audited TPC results.
+**TL;DR**: BenchBox v0.6.0 ships a beta TPC-DI data-integration benchmark that runs the historical load, two incremental updates, visibility checks, and a 258-test automated audit on DuckDB, DataFusion, and ClickHouse Local. Built-in Rust data generation (`benchbox-datagen`) produces the official staging files with no Java 8 dependency, deterministic subscales (`0.01`, `0.1`, `1`) support fast local iteration, and cross-engine verification keeps all three platforms producing matching warehouse tables. BenchBox results are derived from TPC-DI and are not audited TPC results.
 
 ---
 
@@ -28,7 +28,7 @@ TPC-DI (Transaction Processing Performance Council - Data Integration) tests tha
 
 Teams evaluating embedded or analytical engines for ingestion and transformation pipelines get three things from TPC-DI that query-only benchmarks cannot show:
 
-1. **End-to-end ETL throughput (`TPC_DI_RPS`), not isolated reads.** Every run loads a financial-services warehouse from multi-format raw source feeds (CSV, fixed-width FinWire files, and `CustomerMgmt.xml`), builds dimensional history (`DimCustomer`, `DimAccount`, `DimSecurity`, `DimCompany`), resolves fact-table foreign keys (`FactTrade`, `FactCashBalances`, `FactHoldings`, `FactMarketHistory`, `FactWatches`, plus `Financial`), and applies two incremental update batches while running visibility checks. `TPC_DI_RPS` is not raw rows divided by total elapsed time: it is the integer geometric mean combining historical load throughput with the slower of the two incremental throughputs, using a minimum 1,800-second denominator for each incremental update as defined by the specification.
+1. **End-to-end ETL throughput (`TPC_DI_RPS`), not isolated reads.** Every run loads a 20-table financial-services warehouse from multi-format raw source feeds (CSV, fixed-width FinWire files, and `CustomerMgmt.xml`), builds dimensional history (`DimCustomer`, `DimAccount`, `DimSecurity`, `DimCompany`, `DimBroker`, and `DimTrade`), resolves fact and financial foreign keys (`FactCashBalances`, `FactHoldings`, `FactMarketHistory`, `FactWatches`, and `Financial`), and applies two incremental update batches while running visibility checks. `TPC_DI_RPS` is not raw rows divided by total elapsed time: it is the integer geometric mean combining historical load throughput with the slower of the two incremental throughputs, using a minimum 1,800-second denominator for each incremental update as defined by the specification.
 2. **Automated correctness verification on every run.** Unlike benchmarks that check only row counts, a BenchBox TPC-DI run reports `PASSED` only when all 258 official audit tests return `OK`, both incremental updates complete within 3,600 seconds, visibility evidence is complete, and the staging manifest is unchanged.
 3. **Apples-to-apples ETL comparisons across engines.** You can run the exact same multi-batch workload and audit on DuckDB, DataFusion, and ClickHouse Local and verify that each engine produces the same warehouse tables rather than reporting an unchecked wall-clock number.
 
@@ -58,7 +58,7 @@ Scale factor 3 loads about 4.5 million historical rows, which is heavy when iter
 | `0.1` | 300,543 | 4,631 | 4,623 |
 | `1` | 1,628,608 | 9,772 | 9,763 |
 
-Repeated runs with the same seed produce byte-identical staging files and run the full 258-test audit. At scale `0.01`, a local development run completes in seconds rather than minutes (BenchBox labels every subscale run as an unofficial subscale check rather than a standard-scale measurement).
+Repeated runs with the same seed produce byte-identical staging files and run the full 258-test audit. Subscales are built for fast local iteration and CI checks without materializing a full SF 3 warehouse (BenchBox labels every subscale run as an unofficial subscale check rather than a standard-scale measurement).
 
 ![Chart comparing TPC-DI historical load row counts across deterministic subscales (SF 0.01 at 143,234 rows, SF 0.1 at 300,543 rows, SF 1 at 1,628,608 rows) against standard SF 3 (~4.5M rows), running the same 258-test audit.](../images/v060_tpcdi_subscales.png)
 
@@ -70,7 +70,7 @@ Admitting an engine requires three checks:
 
 - **Warehouse parity at SF 0.01:** Exported warehouse tables must match DuckDB row for row.
 - **Fault sensitivity at SF 0.01:** Any approved dialect adaptation to audit SQL must produce the same pass/fail outcome as the original on deliberately broken warehouses.
-- **Standard-scale qualification:** SF 3 must pass all 258 audit tests within two hours with verified warehouse evidence, with outcome-agreement checks at SF 3 and SF 5.
+- **Standard-scale qualification:** SF 3 must pass all 258 audit tests within two hours with verified warehouse equality against DuckDB and visibility evidence; declared audit-SQL adaptations are additionally verified for identical pass/fail outcomes at SF 3 and SF 5 on DuckDB.
 
 To keep multi-engine SQL maintainable without per-engine query forks or brittle regular expressions, all TPC-DI SQL flows through `translate_sql_query` in BenchBox's SQLGlot fork (`benchbox-sqlglot` 30.40.0.9) using named AST rewrites. For example, DuckDB divides `DECIMAL` values in floating-point `DOUBLE`, which can drift financial ratios (`Yield`, `PERatio`) away from the specification's `DECIMAL(p,s)` rounding rules. BenchBox applies the named `exact_decimal_quotients` rewrite across all three admitted engines (plus `update_to_rebuild` for DataFusion and ClickHouse Local, where shadow-table rebuilds replace in-place `UPDATE` statements) so every engine computes identical financial values from one shared SQL source.
 
