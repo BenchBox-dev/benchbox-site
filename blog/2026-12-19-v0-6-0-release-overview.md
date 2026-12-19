@@ -1,6 +1,6 @@
 ---
 blogpost: true
-date: [TODO: set on publication]
+date: December 19, 2026
 author: Joe Harris
 series: building-benchbox
 post_number: 24
@@ -18,7 +18,7 @@ meta_description: "BenchBox v0.6.0 brings fast Rust data generation, real TPC-DI
 
 ---
 
-![BenchBox v0.6.0 overview across four areas: built-in Rust data generation, beta TPC-DI on three engines, safer CI/CD gates with typed exit codes, and query plan capture alongside WHERE and vector checks.](../images/v060_release_overview_hero.png)
+![BenchBox v0.6.0 overview across four areas: built-in Rust data generation, beta TPC-DI on three engines, safer CI/CD gates with typed exit codes, and query plan capture alongside WHERE and vector checks.](./images/v060_release_overview_hero.png)
 
 ## Highlights at a glance
 
@@ -50,7 +50,7 @@ A timing tells you how long a query took; a query plan shows how the engine plan
 
 Published results in the [Results Explorer](https://benchbox.dev/results/) can now display captured plans beside timings, and AI agents can query them through MCP's `get_query_plan` tool. Compare logical plan structure across runs with fingerprints, and inspect physical operator details in the Explorer or JSON export when checking scan methods or join algorithms.
 
-![Live Results Explorer Execution plans panel for a published DuckDB TPC-H SF 1 run, showing Q1's operator tree, physical operators, and SHA-256 plan fingerprint.](../images/v060_query_plans_explorer_hero.png)
+![Live Results Explorer Execution plans panel for a published DuckDB TPC-H SF 1 run, showing Q1's operator tree, physical operators, and SHA-256 plan fingerprint.](./images/v060_query_plans_explorer_hero.png)
 
 ## Three targeted analytical workloads
 

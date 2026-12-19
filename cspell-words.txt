@@ -896,3 +896,5 @@ truta
 sqlbenchdag
 unshredded
 subcolumns
+clflushopt
+subscales
