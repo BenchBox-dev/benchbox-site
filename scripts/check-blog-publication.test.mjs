@@ -343,3 +343,174 @@ test("published posts fail on unfinished placeholders and pre-release prose outs
     "blog/2026-10-07-a.md:13: published post contains release-candidate version reference (0.6.0rc1)",
   ]);
 });
+
+test("hardened L2 checks catch malformed draft YAML, padded post_number clashes, backticked plan paths, missing series plans, and draft image fallbacks", () => {
+  assert.deepEqual(
+    draftReleaseFindings([
+      { file: "drafts/s/drafts/broken.md", source: "---\ntags: [a, b\nrequires_release: 0.6.0\n---\n# Broken\n" },
+    ]),
+    ["drafts/s/drafts/broken.md: invalid front matter YAML"],
+  );
+  const planWithBacktickOnly = new Map([
+    ["s", { file: "drafts/s/outlines/series-plan.md", source: "See `../drafts/01-a.md` and [B](../drafts/02-b.md)\n" }],
+  ]);
+  assert.deepEqual(
+    seriesFindings({
+      posts: [{ name: "2026-10-07-one.md", source: "---\nseries: s\npost_number: 1\n---\n# One\n" }],
+      drafts: [
+        { file: "drafts/s/drafts/01-a.md", source: "---\nseries: s\npost_number: \"01\"\n---\n# A\n" },
+        { file: "drafts/s/drafts/02-b.md", source: "---\nseries: s\npost_number: 2\n---\n# B\n" },
+        { file: "drafts/noplan/drafts/01-orphan.md", source: "---\nseries: noplan\npost_number: 1\n---\n# Orphan\n" },
+      ],
+      plans: planWithBacktickOnly,
+    }).sort(),
+    [
+      "drafts/noplan/outlines/series-plan.md: missing series plan for numbered drafts in noplan",
+      "drafts/s/drafts/01-a.md: draft is not linked from drafts/s/outlines/series-plan.md",
+      "s post_number 1 is used by multiple posts: blog/2026-10-07-one.md, drafts/s/drafts/01-a.md",
+    ],
+  );
+  const onlyInPublishedBlog = new Set(["blog/images/shared.png", "docs/benchmarks/real.md"]);
+  assert.deepEqual(
+    draftLinkFindings(
+      "drafts/s/drafts/01-a.md",
+      "---\nblogpost: true\n---\n\n![Missing draft copy](../images/shared.png)\n[Doc](../benchmarks/real.md)\n",
+      (file) => onlyInPublishedBlog.has(file),
+    ),
+    ["drafts/s/drafts/01-a.md:5: link ../images/shared.png does not resolve"],
+  );
+});
+
+test("L2 parser handles CRLF/unterminated front matter, strict Markdown links with titles, HTML comments, images, and normalized draft image paths", () => {
+  assert.deepEqual(
+    draftReleaseFindings([
+      { file: "drafts/s/drafts/unterminated.md", source: "---\nrequires_release: 0.6.0\n# Missing closer\n" },
+      { file: "drafts/s/drafts/crlf-bad.md", source: "---\r\ntags: [a, b\r\nrequires_release: 0.6.0\r\n---\r\n# Bad\r\n" },
+      { file: "drafts/s/drafts/crlf-ok.md", source: "---\r\nrequires_release: 0.6.0\r\n---\r\n# Ok\r\n" },
+    ]),
+    [
+      "drafts/s/drafts/unterminated.md: invalid front matter YAML",
+      "drafts/s/drafts/crlf-bad.md: invalid front matter YAML",
+    ],
+  );
+  const trickyPlan = new Map([
+    [
+      "s",
+      {
+        file: "drafts/s/outlines/series-plan.md",
+        source: [
+          "<!-- [Commented](../drafts/01-comment.md) -->",
+          "![Not a link](../drafts/02-image.md)",
+          "Bare suffix ](../drafts/03-bare.md)",
+          '[With title](../drafts/04-titled.md "Draft 4")',
+        ].join("\n"),
+      },
+    ],
+  ]);
+  assert.deepEqual(
+    seriesFindings({
+      posts: [],
+      drafts: [
+        { file: "drafts/s/drafts/01-comment.md", source: "---\nseries: s\npost_number: 1\n---\n# 1\n" },
+        { file: "drafts/s/drafts/02-image.md", source: "---\nseries: s\npost_number: 2\n---\n# 2\n" },
+        { file: "drafts/s/drafts/03-bare.md", source: "---\nseries: s\npost_number: 3\n---\n# 3\n" },
+        { file: "drafts/s/drafts/04-titled.md", source: "---\nseries: s\npost_number: 4\n---\n# 4\n" },
+      ],
+      plans: trickyPlan,
+    }).sort(),
+    [
+      "drafts/s/drafts/01-comment.md: draft is not linked from drafts/s/outlines/series-plan.md",
+      "drafts/s/drafts/02-image.md: draft is not linked from drafts/s/outlines/series-plan.md",
+      "drafts/s/drafts/03-bare.md: draft is not linked from drafts/s/outlines/series-plan.md",
+    ],
+  );
+  const onlyInPublishedBlog = new Set(["blog/images/shared.png"]);
+  assert.deepEqual(
+    draftLinkFindings(
+      "drafts/s/drafts/01-a.md",
+      '---\nblogpost: true\n---\n\n![Sneaky path](.././images/shared.png)\n![Titled](.././images/shared.png "Title")\n[Missing](../drafts/gone.md "Title")\n',
+      (file) => onlyInPublishedBlog.has(file),
+    ),
+    [
+      "drafts/s/drafts/01-a.md:5: link .././images/shared.png does not resolve",
+      "drafts/s/drafts/01-a.md:6: link .././images/shared.png does not resolve",
+      "drafts/s/drafts/01-a.md:7: link ../drafts/gone.md does not resolve",
+    ],
+  );
+  assert.deepEqual(
+    linkFindings("drafts/s/outlines/series-plan.md", '[Missing](../drafts/gone.md "Title")\n', () => false),
+    ["drafts/s/outlines/series-plan.md:1: link ../drafts/gone.md does not resolve"],
+  );
+  const codeAndEscapedPlan = new Map([
+    [
+      "s",
+      {
+        file: "drafts/s/outlines/series-plan.md",
+        source: "[`A`](../drafts/01-code.md)\n\\[Escaped](../drafts/02-escaped.md)\n",
+      },
+    ],
+  ]);
+  assert.deepEqual(
+    seriesFindings({
+      posts: [],
+      drafts: [
+        { file: "drafts/s/drafts/01-code.md", source: "---\nseries: s\npost_number: 1\n---\n# 1\n" },
+        { file: "drafts/s/drafts/02-escaped.md", source: "---\nseries: s\npost_number: 2\n---\n# 2\n" },
+      ],
+      plans: codeAndEscapedPlan,
+    }),
+    ["drafts/s/drafts/02-escaped.md: draft is not linked from drafts/s/outlines/series-plan.md"],
+  );
+  const existingImage = new Set(["drafts/s/images/exists.png"]);
+  assert.deepEqual(
+    draftLinkFindings(
+      "drafts/s/drafts/01-a.md",
+      [
+        "---",
+        "blogpost: true",
+        "---",
+        "",
+        "![](../images/missing.png)",
+        "[![View](../images/exists.png)](../drafts/gone.md)",
+        "[![Missing inner](../images/missing.png)](../drafts/01-a.md)",
+      ].join("\n"),
+      (file) => existingImage.has(file) || file === "drafts/s/drafts/01-a.md",
+    ),
+    [
+      "drafts/s/drafts/01-a.md:5: link ../images/missing.png does not resolve",
+      "drafts/s/drafts/01-a.md:6: link ../drafts/gone.md does not resolve",
+      "drafts/s/drafts/01-a.md:7: link ../images/missing.png does not resolve",
+    ],
+  );
+  assert.deepEqual(
+    linkFindings(
+      "drafts/s/outlines/series-plan.md",
+      "![](../images/missing.png)\n[![View](../images/exists.png)](../drafts/gone.md)\n",
+      (file) => existingImage.has(file),
+    ),
+    [
+      "drafts/s/outlines/series-plan.md:1: link ../images/missing.png does not resolve",
+      "drafts/s/outlines/series-plan.md:2: link ../drafts/gone.md does not resolve",
+    ],
+  );
+  const doubleBacktickPlan = new Map([
+    [
+      "s",
+      {
+        file: "drafts/s/outlines/series-plan.md",
+        source: "Use ``[A](../drafts/01-double.md)`` and [![Read](../images/exists.png)](../drafts/02-linked-img.md)\n",
+      },
+    ],
+  ]);
+  assert.deepEqual(
+    seriesFindings({
+      posts: [],
+      drafts: [
+        { file: "drafts/s/drafts/01-double.md", source: "---\nseries: s\npost_number: 1\n---\n# 1\n" },
+        { file: "drafts/s/drafts/02-linked-img.md", source: "---\nseries: s\npost_number: 2\n---\n# 2\n" },
+      ],
+      plans: doubleBacktickPlan,
+    }),
+    ["drafts/s/drafts/01-double.md: draft is not linked from drafts/s/outlines/series-plan.md"],
+  );
+});
