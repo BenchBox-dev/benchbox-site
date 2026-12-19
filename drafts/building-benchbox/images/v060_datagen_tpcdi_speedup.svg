@@ -23,7 +23,7 @@
 <!-- Legend -->
 <g transform="translate(48,104)">
 <rect class="bar-native" x="0" y="2" width="18" height="14" rx="3"/>
-<text x="26" y="14" class="t" font-size="13.5" font-weight="600">benchbox-datagen (Rust wheel, no Java)</text>
+<text x="26" y="14" class="t" font-size="13.5" font-weight="600">benchbox-datagen 0.3.0 (Rust wheel, no Java)</text>
 <rect class="bar-digen" x="340" y="2" width="18" height="14" rx="3"/>
 <text x="366" y="14" class="t" font-size="13.5" font-weight="600">DIGen 1.1.0 (Java 8 reference)</text>
 </g>
@@ -79,6 +79,6 @@
 <text x="976" y="106" class="mono" font-size="14">146.82 s</text>
 </g>
 
-<text x="48" y="592" class="m" font-size="11.5">All 476 generated staging files verified byte for byte against DIGen 1.1.0 across all 8 wheel platforms with Java absent.</text>
+<text x="48" y="592" class="m" font-size="11.5">All 476 staging files match DIGen 1.1.0 digests (digen_report.txt run metadata normalized) across 8 wheel targets with Java absent.</text>
 <text x="1202" y="592" class="m" font-size="11" text-anchor="end">benchbox.dev</text>
 </svg>

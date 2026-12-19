@@ -27,7 +27,8 @@ Data engineers who store event data as JSON text, typed columns or Parquet VARIA
 ## Guardrails
 
 - Credit Truta, sqlbenchdag and datafusion-variant early and accurately. She did not review or endorse this work, and the post says so.
-- No timings, ratios or rankings from BenchBox. Smoke-scale runs are not results. Name what to measure instead.
+- Keep the current design draft withheld (`hold:` + `requires_release: 0.6.1`) until SF 1+ measurements exist. Never publish SF 0.01 smoke runs as performance rankings.
+- Distinguish the 20 canonical VARIANT queries from layout-applicable subsets (typed struct layouts exclude VARIANT-only dynamic-key queries), and distinguish the normal DataFusion 55.0.0 adapter from the optional DataFusion 56.0.0 VARIANT binding.
 - Every command and snippet is copied from the README, the site page or the example scripts.
 - No new numbers from Truta's study beyond what the post needs to describe her setup (1,000,000 Bluesky events, six experiments).
 
@@ -87,7 +88,8 @@ Lead with the gap: a study is a result, a benchmark is a method others can rerun
 
 `requires_release: 0.6.1`, `hold: "Publication withheld until v0.6.1 with SF 1+ measurements"`, `series: building-benchbox`, `post_number: 28`, `type: architecture-design`, `date: [TODO: set on publication]` (same convention as post 23).
 
-## Open items for the owner
+## Release acceptance criteria before lifting the v0.6.1 hold
 
-- Confirm the example scripts (core PR #5105) and site documentation (site PR #384) merge before this post moves to `blog/`.
-- Facts verified: 2026-12-17 against the README, the site page, the example scripts and Truta's post.
+- Capture complete, validated SF 1+ runs on real hardware (recording hardware, engine versions, seed, threads, cache policy, layout evidence, and complete vs incomplete query coverage) on DuckDB 2.x and optional Spark 4 / DataFusion 56.0.0 `read_external()` readers.
+- Rewrite the draft around those measured findings and limitations before removing `hold:` and promoting to `blog/`.
+- Facts verified: 2026-12-19 against `BenchBox` v0.6.0 (`semi_structured` module), site guide `docs/benchmarks/semi-structured.md`, and Truta's post.

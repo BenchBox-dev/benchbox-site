@@ -20,7 +20,7 @@
 <rect width="1250" height="608" fill="#f9f0e7"/>
 
 <text x="48" y="56" class="h" font-size="24">How BenchBox captures query plans without skewing timings</text>
-<text x="48" y="82" class="m" font-size="15">Plan capture runs in a deferred post-measurement pass so recorded query runtimes stay untouched</text>
+<text x="48" y="82" class="m" font-size="15">Plan capture runs outside the query timer so recorded query runtimes stay untouched</text>
 
 <!-- Phase 1: Timed Measurement Window -->
 <g transform="translate(48,120)">
@@ -32,9 +32,9 @@
 <text x="20" y="120" class="t" font-size="13">queries run uninterrupted while</text>
 <text x="20" y="138" class="t" font-size="13">BenchBox records executed SQL.</text>
 <rect class="chip" x="18" y="160" width="284" height="72" rx="8"/>
-<text x="32" y="182" class="h" font-size="12.5">Pre-mutation checkpoint</text>
+<text x="32" y="182" class="h" font-size="12.5">Untimed checkpoint</text>
 <text x="32" y="201" class="m" font-size="12">In combined runs, read plans are</text>
-<text x="32" y="218" class="m" font-size="12">captured before maintenance writes.</text>
+<text x="32" y="218" class="m" font-size="12">captured between phases, pre-write.</text>
 </g>
 
 <!-- Timer boundary line -->
@@ -47,12 +47,12 @@
 <g transform="translate(428,120)">
 <rect class="box" x="0" y="0" width="406" height="250" rx="12"/>
 <rect class="core" x="14" y="14" width="378" height="40" rx="8"/>
-<text x="203" y="39" class="h-inv" font-size="13.5" text-anchor="middle">2. Deferred Capture Pass</text>
+<text x="203" y="39" class="h-inv" font-size="13.5" text-anchor="middle">2. Capture Outside Timer</text>
 
 <rect class="chip" x="18" y="68" width="370" height="76" rx="8"/>
-<text x="32" y="90" class="h" font-size="13">--capture-plans (default)</text>
-<text x="32" y="110" class="t" font-size="12.5">Static EXPLAIN (~1-5 ms/query, no re-execution)</text>
-<text x="32" y="129" class="m" font-size="12">DuckDB SF 1 median wall cost: +1.62% TPC-H, +2.06% TPC-DS</text>
+<text x="32" y="90" class="h" font-size="13">--capture-plans (static default)</text>
+<text x="32" y="110" class="t" font-size="12.5">Deferred EXPLAIN (~1-5 ms/query, no re-run)</text>
+<text x="32" y="129" class="m" font-size="12">Observed DuckDB SF 1 power median: +1.62% / +2.06%</text>
 
 <rect class="chip" x="18" y="156" width="370" height="76" rx="8"/>
 <text x="32" y="178" class="h" font-size="13">--analyze-plans (opt-in)</text>
@@ -83,8 +83,8 @@
 <text x="24" y="32" class="h" font-size="15">What plan fingerprints track (and platform exceptions)</text>
 <rect class="chip" x="24" y="48" width="356" height="72" rx="8"/>
 <text x="38" y="70" class="t" font-size="13" font-weight="600">Logical structure SHA-256</text>
-<text x="38" y="89" class="m" font-size="12">Hashes operators, tables, joins, filters.</text>
-<text x="38" y="106" class="m" font-size="12">Use --normalize-plan-literals across seeds.</text>
+<text x="38" y="89" class="m" font-size="12">Logical structure only (not physical scans).</text>
+<text x="38" y="106" class="m" font-size="12">--normalize-plan-literals adds a 2nd hash.</text>
 
 <rect class="chip" x="398" y="48" width="356" height="72" rx="8"/>
 <text x="412" y="70" class="t" font-size="13" font-weight="600">BigQuery harvests completed jobs</text>
@@ -97,6 +97,6 @@
 <text x="786" y="106" class="m" font-size="12">Polars stores readable raw lazy plan text.</text>
 </g>
 
-<text x="48" y="592" class="m" font-size="11.5">Measured capture-on vs capture-off median overhead across 3 paired DuckDB SF 1 runs; query timings are never inflated.</text>
+<text x="48" y="592" class="m" font-size="11.5">Medians across 3 paired hosted-Linux DuckDB SF 1 static power-only runs (cold first samples were higher); DataFrame engines capture post-collection.</text>
 <text x="1202" y="592" class="m" font-size="11" text-anchor="end">benchbox.dev</text>
 </svg>

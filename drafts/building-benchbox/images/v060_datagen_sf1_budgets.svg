@@ -18,7 +18,7 @@
 <rect width="1250" height="608" fill="#f9f0e7"/>
 
 <text x="48" y="56" class="h" font-size="24">SF 1 native generation times vs CI wall budgets</text>
-<text x="48" y="82" class="m" font-size="15">Hosted GitHub Linux runners (benchbox-datagen wheels); every measured workload finishes inside its CI budget</text>
+<text x="48" y="82" class="m" font-size="15">Hosted GitHub Linux runners (benchbox-datagen 0.4.2 for TPC-H/TPC-DS; 0.4.4 for Vector Search); all measured runs pass budgets</text>
 
 <!-- Left panel: TPC-H and TPC-DS (0 to 6 s) -->
 <g transform="translate(48,112)">
@@ -86,7 +86,7 @@
 <g transform="translate(812,112)">
 <rect class="box" x="0" y="0" width="390" height="444" rx="12"/>
 <text x="24" y="34" class="h" font-size="15">Vector Search at SF 1</text>
-<text x="24" y="54" class="m" font-size="13">Slowest embedding widths on hosted Linux</text>
+<text x="24" y="54" class="m" font-size="13">Slowest median per format across 5 widths (0.4.4)</text>
 
 <!-- Bars vertical: y=340 baseline, 10s = 200px => 20px/s -->
 <g transform="translate(0,104)">
@@ -116,8 +116,8 @@
 <text x="276" y="82" class="h" font-size="13.5" text-anchor="middle">7.5 s</text>
 <text x="276" y="264" class="mono" font-size="12.5" text-anchor="middle">Delimited</text>
 
-<text x="24" y="302" class="m" font-size="12">SF 10 TPC-H/TPC-DS budgets: 40 s Parquet,</text>
-<text x="24" y="319" class="m" font-size="12">60 s delimited on hosted Linux runners.</text>
+<text x="24" y="302" class="m" font-size="11.5">Widths tested: 1, 2, 7, 128, 1,536 dims.</text>
+<text x="24" y="319" class="m" font-size="11.5">SF 10 TPC budgets: 40 s Parquet, 60 s tbl.</text>
 </g>
 </g>
 

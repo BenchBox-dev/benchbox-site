@@ -90,7 +90,7 @@
 <rect class="core" x="20" y="316" width="330" height="100" rx="8"/>
 <text x="36" y="344" class="h-inv" font-size="13">Reading width sweeps</text>
 <text x="36" y="368" font-family="Instrument Sans" font-size="12.5" fill="#f2e1d4">A faster Q1 at 1,536 dim at the same SF</text>
-<text x="36" y="386" font-family="Instrument Sans" font-size="12.5" fill="#f2e1d4">reflects scanning 24x fewer rows at</text>
+<text x="36" y="386" font-family="Instrument Sans" font-size="12.5" fill="#f2e1d4">can reflect scanning 24x fewer rows at</text>
 <text x="36" y="404" font-family="Instrument Sans" font-size="12.5" fill="#a7c6ed">matched dataset byte size.</text>
 </g>
 

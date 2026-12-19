@@ -9,7 +9,7 @@
 1. Open with two dashboard controls that both impose a lower bound. Credit Phil Eaton's [article in The Consensus](https://theconsensus.dev/p/2026/12/13/databases-dont-simplify-where-filters.html) for the question. His introduction shows that databases differ on simple redundant filters.
 2. Put each generated filter beside a simpler reference. Run both pairs on DuckDB with plan capture, analysis and increasing widths.
 3. Read the counts, submitted forms, remaining predicates and scan counters. Contrast a dropped comparison with a scan DuckDB avoided entirely.
-4. Investigate a slower dashboard. More bounds can leave the same scan and still take longer to process. Give the scale, hardware, sample size and separate profiling step.
+4. Investigate a slower dashboard. More bounds can leave the same scan and still increase the challenge-to-reference runtime ratio. Give the scale, hardware, sample size (two ABBA rounds, four measured samples per form), and separate post-run analyzed profiling step (do not subtract analyzed planner/optimizer timings from timed medians).
 5. End with an upgrade check: save the bundle and look for a scan that reappears even when the answer stays the same.
 
 ## Evidence
