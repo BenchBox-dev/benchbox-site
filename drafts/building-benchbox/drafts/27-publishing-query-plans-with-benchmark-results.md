@@ -26,7 +26,7 @@ Suppose an illustrative timing table shows query 5 slowing down by 35% after an 
 
 Capturing a **query plan** (the database optimizer's tree of scans, filters, joins, and aggregates) alongside a benchmark run answers four practical engineering questions that timings alone cannot:
 
-1. **Did the optimizer change logical plan shape?** BenchBox computes a **plan fingerprint** (a SHA-256 hash of the plan's logical structure) for each query. A changed fingerprint immediately points to an optimizer shift (join order, filter placement, or operator rewrite). An unchanged fingerprint rules out logical-shape drift, letting you check physical operator details, caching, or host contention next.
+1. **Did the optimizer change the recorded plan?** BenchBox computes a **plan fingerprint** (a SHA-256 hash of the plan's recorded logical structure) for each query. A changed fingerprint tells you that some recorded part of the plan changed: with the query and parameters held constant, inspect the differences for changes in join order, filter placement, or operator choice. A matching fingerprint narrows the investigation to differences the fingerprint does not capture (physical operator choices, pushed filters, caching, or host contention).
 2. **How do two engines solve the same query differently?** Comparing DuckDB against DataFusion or Polars side by side shows join types, filter placement, and scan topology instead of guessing from a single millisecond figure.
 3. **Where inside a slow query is the time going?** On engines that support `EXPLAIN ANALYZE`, opt-in analyzed capture records per-operator execution times and actual row counts after the timed run finishes, pinpointing the exact join or scan causing the bottleneck.
 4. **Are your plans staying stable across releases and CI runs?** Automated plan comparison and history tracking catch silent optimizer regressions and plan flapping before they turn into production incidents.
@@ -52,21 +52,35 @@ Here is a complete end-to-end workflow on DuckDB TPC-H SF 0.1: enable plan histo
 
 ### 1. Capture isolated runs with plan history enabled
 
-Set `BENCHBOX_PLAN_HISTORY_DIR` before running and give each run its own results directory so an unsuccessful run cannot mask an earlier file, while BenchBox records every run into the shared history directory automatically alongside each `.plans.json` companion:
+Set `BENCHBOX_PLAN_HISTORY_DIR` before running and give every invocation a fresh results directory (`mktemp -d`) with `set -euo pipefail`, so a failed benchmark or unexpected file count stops the script immediately instead of reusing a stale result, while BenchBox appends every run to the shared history directory automatically alongside each `.plans.json` companion:
 
 ```bash
+set -euo pipefail
 export BENCHBOX_PLAN_HISTORY_DIR=./plan_history
 
-BENCHBOX_RESULTS_DIR=./baseline_results \
+pick_primary() {
+  local dir="$1"
+  local files=()
+  while IFS= read -r f; do
+    files+=("$f")
+  done < <(find "$dir" -maxdepth 1 -type f -name 'tpch_sf01_duckdb_sql_*.json' ! -name '*.plans.json')
+  if [[ "${#files[@]}" -ne 1 ]]; then
+    echo "Expected 1 primary result in $dir, found ${#files[@]}" >&2
+    return 1
+  fi
+  printf '%s\n' "${files[0]}"
+}
+
+BASE_DIR="$(mktemp -d)"
+BENCHBOX_RESULTS_DIR="$BASE_DIR" \
   benchbox run --platform duckdb --benchmark tpch --scale 0.1 --seed 42 --capture-plans
-mapfile -t base_files < <(find ./baseline_results -maxdepth 1 -type f -name 'tpch_sf01_duckdb_sql_*.json' ! -name '*.plans.json')
-test "${#base_files[@]}" -eq 1 && BASELINE="${base_files[0]}"
+BASELINE="$(pick_primary "$BASE_DIR")"
 
 # After changing an engine version or configuration, capture a candidate run
-BENCHBOX_RESULTS_DIR=./candidate_results \
+CAND_DIR="$(mktemp -d)"
+BENCHBOX_RESULTS_DIR="$CAND_DIR" \
   benchbox run --platform duckdb --benchmark tpch --scale 0.1 --seed 42 --capture-plans
-mapfile -t cand_files < <(find ./candidate_results -maxdepth 1 -type f -name 'tpch_sf01_duckdb_sql_*.json' ! -name '*.plans.json')
-test "${#cand_files[@]}" -eq 1 && CANDIDATE="${cand_files[0]}"
+CANDIDATE="$(pick_primary "$CAND_DIR")"
 ```
 
 ### 2. Inspect a query plan with `show-plan`
@@ -121,8 +135,10 @@ When comparing runs that use different benchmark seeds, literal constants captur
 Flapping detection requires at least three recorded runs in `BENCHBOX_PLAN_HISTORY_DIR`. After capturing a third run into the same history directory, query the exact recorded query ID (`Q5` for TPC-H; `plan-history` does exact string matching without normalizing `5` to `Q5`):
 
 ```bash
-BENCHBOX_RESULTS_DIR=./run3_results \
+RUN3_DIR="$(mktemp -d)"
+BENCHBOX_RESULTS_DIR="$RUN3_DIR" \
   benchbox run --platform duckdb --benchmark tpch --scale 0.1 --seed 42 --capture-plans
+RUN3="$(pick_primary "$RUN3_DIR")"
 
 benchbox plan-history --query-id Q5 --history-dir ./plan_history --check-flapping
 ```

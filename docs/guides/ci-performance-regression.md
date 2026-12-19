@@ -23,11 +23,11 @@ This design stores a baseline. An alternative runs the base commit and the head 
 Run the benchmark at least five times on the runner class that the gate will use, keep each result file, and build the baseline from them:
 
 - **Use several runs.** A single run carries its own noise, so copying it over the baseline only moves the noise problem into the baseline. The baseline is the per-query median of the runs.
-- **Use one runner class.** Hosted runners come from several CPU models. In BenchBox's historical runs, representative totals spanned roughly 440 ms on an AMD EPYC 9V74 host, 520 to 535 ms on Intel Xeon hosts (8370C/8573C), and 540 to 590 ms on AMD EPYC 7763 hosts (+34% slower than the fastest host, or -25% faster from the slowest) for the same benchmark. A baseline built from a mixed pool fails the nights that land on slower hardware. BenchBox's builder reads `environment.cpu_model` from each result and uses only the results from the slowest CPU model that has at least five of them. A slower or equal night then compares cleanly, and a faster night cannot fail.
+- **Use one runner class.** Hosted runners come from several CPU models. In BenchBox's historical runs, representative totals spanned roughly 440 ms on an AMD EPYC 9V74 host, 520 to 535 ms on Intel Xeon hosts (8370C/8573C), and 540 to 590 ms on AMD EPYC 7763 hosts (34% slower than the fastest host, or 25% faster than the slowest) for the same benchmark. A baseline built from a mixed pool fails the nights that land on slower hardware. BenchBox's builder reads `environment.cpu_model` from each result and uses only the results from the slowest CPU model that has at least five of them. A slower or equal night then compares cleanly, and a faster night cannot fail.
 - **Never use a local run.** A laptop is a different runner class with different noise.
 - **Keep the sources.** Store a record of which runs went into the baseline, with their CPU models and totals, next to the baseline file. The builder writes it.
 
-The [example workflow](#the-example-workflow) uploads each run's result as an artifact named `perf-regression-result`. The first runs fail at the compare step, because no baseline exists yet, and still upload their results, so run the workflow five or more times, then build the baseline from those runs with the script below. It downloads each run's artifact, builds the baseline and the sources record with BenchBox's `perf_smoke_baseline.py`, replays every in-baseline source result through the gate, and prints the two minimum-delta values to set in the workflow.
+The [example workflow](#the-example-workflow) uploads each run's primary result file as an artifact named `perf-regression-result`. Normal pull-request and scheduled runs fail closed if no baseline exists yet. To bootstrap a new baseline, dispatch the workflow five or more times manually (`workflow_dispatch`) with `bootstrap_baseline=true` so each run uploads its primary artifact without comparing, then build the baseline from those run IDs with the script below. It downloads each run's artifact, builds the baseline and the sources record with BenchBox's `perf_smoke_baseline.py`, replays every in-baseline source result through the gate, and prints the two minimum-delta values to set in the workflow.
 
 ```bash
 ./build-perf-baseline.sh RUN_ID RUN_ID RUN_ID RUN_ID RUN_ID
@@ -45,7 +45,7 @@ Commit the baseline and its sources record. Rebuild them after a runner change, 
 | `--min-regression-delta 7ms` | Count a query as regressed only when it is also slower by more than this. Applies to individual queries. |
 | `--min-aggregate-regression-delta 82ms` | Count a total or average as regressed only when it is also slower by more than this. Applies to aggregate metrics. |
 
-Both minimum-delta options need `--fail-on-regression`. A query or an aggregate fails the gate only when it is over the percentage **and** over its minimum delta. At small scale factors a percentage alone is useless: BenchBox's TPC-H queries at scale factor 0.01 each run in 3 to 13 ms, so 10% is a fraction of a millisecond and scheduling jitter alone exceeds it.
+Both minimum-delta options need `--fail-on-regression`. A query or an aggregate fails the gate on timing only when it is over the percentage **and** over its minimum delta (a missing or failed baseline query fails the gate with exit code 3 regardless of either threshold). At small scale factors a percentage alone is useless: BenchBox's TPC-H queries at scale factor 0.01 each run in 3 to 13 ms, so 10% is a fraction of a millisecond and scheduling jitter alone exceeds it.
 
 ### Derive the minimum deltas from measured spread
 
@@ -77,7 +77,7 @@ The 10% figure is a starting point. The two floors usually bind first on a small
 
 Exit code 6, an acknowledgement refused for a billable platform, applies to runs of billable platforms and does not occur when comparing two files. Codes 75 to 79 belong to BenchBox's heavy-work host lock and are never `compare` results.
 
-Treat 3 differently from every other nonzero code. A 3 is a performance finding that someone should read. A 1, 2 or 4 means the gate did not measure anything, and a job that fails the same way for both gives people no way to tell a slow build from a broken pipeline. The example workflow maps each code to its own message.
+Treat 3 differently from every other nonzero code. A 3 is a regression-gate finding (a slowdown past the thresholds, or a missing/failed baseline query) that someone should read. A 1, 2 or 4 means the gate did not measure anything, and a job that fails the same way for both gives people no way to tell a slow or incomplete build from a broken pipeline. The example workflow maps each code to its own message.
 
 ## The example workflow
 
@@ -91,6 +91,11 @@ on:
   schedule:
     - cron: "17 3 * * *"
   workflow_dispatch:
+    inputs:
+      bootstrap_baseline:
+        description: "Collect baseline artifact without comparing"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -144,10 +149,18 @@ jobs:
           fi
           echo "path=${results[0]}" >> "$GITHUB_OUTPUT"
 
+      - name: Validate result integrity
+        run: benchbox results validate "${{ steps.current.outputs.path }}" --fail-on-warn --json
+
       - name: Compare against stored baseline
+        if: inputs.bootstrap_baseline != true
         env:
           CURRENT_RESULT: ${{ steps.current.outputs.path }}
         run: |
+          if [[ ! -f "$BASELINE_PATH" ]]; then
+            echo "::error::Missing baseline ${BASELINE_PATH}. Commit a baseline or run workflow_dispatch with bootstrap_baseline=true."
+            exit 1
+          fi
           set +e
           benchbox compare \
             "$BASELINE_PATH" \
@@ -185,7 +198,7 @@ jobs:
           esac
 
       - name: Upload result artifact
-        if: always()
+        if: always() && steps.current.outputs.path != ''
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: perf-regression-result
@@ -351,5 +364,5 @@ It catches large, broad slowdowns in the benchmarked path: a uniform slowdown be
 
 ## Related
 
-- [Result Bundle Schema](../reference/result-schema.md) describes the result files that `compare` reads.
+- [Result Bundle Schema (2.14)](../reference/result-schema.md) describes the result files that `compare` reads.
 - [Platform Comparison Guide](platform-comparison.md) covers comparing platforms with each other rather than a build with its baseline.

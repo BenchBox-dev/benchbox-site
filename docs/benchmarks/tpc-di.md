@@ -9,7 +9,7 @@ tags: [intermediate, concept, tpc-di]
 # TPC-DI Benchmark
 
 > [!IMPORTANT]
-> TPC-DI in BenchBox is a beta benchmark with three supported SQL platforms: DuckDB, DataFusion, and ClickHouse Local (`chdb`). Standard runs use scale factor 3 or more (3, 5, 10, and 100; 5 is the default) and report `TPC_DI_RPS` when the 258-test audit passes, with the audit evidence recorded in the result bundle. Deterministic sub-scales (`0.01`, `0.1`, and `1`) are supported for local testing and CI and are labeled as unofficial sub-scale runs. Earlier pre-v0.6.0 results were withdrawn because they did not run the TPC-DI ETL workload. Derived from TPC-DI; not an audited TPC result.
+> TPC-DI in BenchBox is a beta benchmark with three supported SQL platforms: DuckDB, DataFusion, and ClickHouse Local (`chdb`). Standard runs use scale factor 3, 5 (default), 10, or 100 and report `TPC_DI_RPS` when the 258-test audit passes, with the audit evidence recorded in the result bundle. The Results Explorer ranks qualifying TPC-DI results by `TPC_DI_RPS` at scale factors 3, 5, 10, and 100; the local `benchbox report rankings` command does not rank TPC-DI results. Deterministic sub-scales (`0.01`, `0.1`, and `1`) are supported for local testing and CI and are labeled as unofficial sub-scale runs. Earlier pre-v0.6.0 results were withdrawn because they did not run the TPC-DI ETL workload. Derived from TPC-DI; not an audited TPC result.
 
 > **CLI name:** `tpcdi` - use `benchbox run --benchmark tpcdi`
 
@@ -78,7 +78,7 @@ BenchBox reports the specification throughput metric `TPC_DI_RPS` only when all 
 
 `TPC_DI_RPS` is the geometric mean combining historical load throughput with the lower of the two incremental update throughputs, applying a minimum 1,800-second denominator floor to each incremental update per the TPC-DI specification.
 
-Result bundles record the SHA-256 digests of the executed ETL SQL, the executed audit SQL, and the staging manifest alongside the audit counts.
+Result bundles record SHA-256 digests of the canonical ETL SQL, the original and executed audit SQL, and the staging manifest alongside the audit counts.
 
 ## Running TPC-DI
 
@@ -110,8 +110,7 @@ benchbox run --platform duckdb --benchmark tpcdi --scale 3 \
 | Scale factor | Category | Notes |
 | --- | --- | --- |
 | `0.01`, `0.1`, `1` | Deterministic sub-scale | Unofficial; compare only within the same sampler version and scale |
-| `3`, `5` (default) | Standard (ranked) | Eligible for `TPC_DI_RPS` ranking once the 258-test audit passes |
-| `10`, `100` | Standard (unranked) | Published with full audit evidence without a rank |
+| `3`, `5` (default), `10`, `100` | Standard (ranked in Explorer) | Eligible for `TPC_DI_RPS` ranking in the Results Explorer once the 258-test audit passes (`benchbox report rankings` never ranks TPC-DI) |
 | Other whole scales >= 3 | Non-standard | Published as non-standard without a rank |
 
 ### Python API note
