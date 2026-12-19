@@ -1,0 +1,23 @@
+{
+  "acceptance": [
+    "Verify a non-prerelease GitHub release, available 0.6.0 distribution and released guide. A tag alone is insufficient. Preserve the release requirement and existing editorial work; if evidence is missing keep blocked.",
+    "Verify the individual CLI flags and JSON paths against release evidence, rendered guide links, Phil Eaton attribution, hero and alt text. Check 30,085 matches vs 60,175 scanned and impossible range zero vs scan avoided, not an inferred zero scan counter. Label DuckDB 2.0.1, scale, seed and hardware; avoid rankings. Do not require the post-tag script.",
+    "Run site Node blog lint and applicable build/link checks; record evidence and any merged draft-only corrections on next. Hand the verified draft to Joe for an explicit scheduling decision. No inferred publication date, move into blog/, main merge, publishing or deployment. Record the handoff separately from publication."
+  ],
+  "context": "requires_release: 0.6.0\nUse drafts/benchbox-in-action/{drafts,outlines}/09-where-filter-simplification.md and drafts/PUBLICATION_SCHEDULE.md, not the earlier post 8 slug. Site #395 delivered the draft; #378 and #422 cover the guide. The optional script landed after the tag. Owner unblocks after release confirmation. Follow drafts/PUBLISHING.md.",
+  "description": "The outline and article are drafted, not published. The queue still awaits a date for BenchBox in action post 9. Verify that readers can use the released commands and links, then hand the decision to Joe. This is not authorization to publish.",
+  "links": [
+    "https://github.com/BenchBox-dev/benchbox-site/pull/395",
+    "https://github.com/BenchBox-dev/benchbox-site/pull/422"
+  ],
+  "sessions": [
+    {
+      "actor": "where-tracker-reconcile-site",
+      "at": "2026-12-19T16:14:17Z",
+      "client": "omp-coding-agent",
+      "op": "create",
+      "op_id": "dfa6e40cc45f4d28b57516c6ae1a8a3b",
+      "session_id": "00645544daed49ebb6f767f35ad92815"
+    }
+  ]
+}

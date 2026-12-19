@@ -969,6 +969,13 @@
       "priority": "low",
       "status": "done",
       "title": "Let the version-chart capture accept a chart with no class labels"
+    },
+    "where-filter-post-9-release-evidence": {
+      "claim": null,
+      "needs": [],
+      "priority": "medium",
+      "status": "open",
+      "title": "Verify release evidence and hand the WHERE filter draft to the author for scheduling"
     }
   },
   "schema_version": 4
