@@ -722,7 +722,7 @@
       "claim": null,
       "needs": [],
       "priority": "low",
-      "status": "open",
+      "status": "blocked",
       "title": "Measure the Parquet VARIANT post at SF 1+ and publish it with v0.6.1"
     },
     "pin-bundle-production-choice": {
