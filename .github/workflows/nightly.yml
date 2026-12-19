@@ -70,7 +70,7 @@ jobs:
             mapfile -t pages < "$batch"
             status=1
             for attempt in 1 2 3; do
-              lychee --config .lychee.toml --no-progress --max-concurrency 4 --include-fragments --include "$origin_pattern" --scheme https --cache --format json --output "$batch.json" "${pages[@]}"
+              lychee --config .lychee.toml --no-progress --max-concurrency 4 --include-fragments --include "$origin_pattern" --scheme https --cache --cache-exclude-status '500..' --format json --output "$batch.json" "${pages[@]}"
               status=$?
               if [ "$status" -eq 0 ] || [ "$status" -eq 2 ]; then
                 break
