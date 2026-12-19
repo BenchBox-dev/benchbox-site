@@ -6,7 +6,7 @@
     "Any DataFusion mixed-layout claim is consistent with core's semi-structured-datafusion-mixed-layout follow-up",
     "After v0.6.1 is released and the owner sets the date, the post is published under blog/ with requires_release: 0.6.1, the hold key removed, and npm run lint:blog passing"
   ],
-  "context": "Filed 2026-12-19 at the request of the VARIANT session (core-bound tracker), which wrote the draft and the semi_structured docs (benchbox-site#384, core #5073 shipped in 0.6.0). Unblock when v0.6.1 is released and the owner has chosen a publication date; the measurement work can start earlier on a release candidate if the owner asks.",
+  "context": "Filed 2026-12-19 at the request of the VARIANT session (core-bound tracker), which wrote the draft and the semi_structured docs (benchbox-site#384, core #5073 shipped in 0.6.0). Unblock when v0.6.1 is released and the owner has chosen a publication date; the measurement work can start earlier on a release candidate if the owner asks.\n\nRelease gate for the docs-release-pending issue:\nrequires_release: 0.6.1",
   "description": "Problem: drafts/building-benchbox/drafts/28-parquet-variant-benchmark.md describes BenchBox's experimental semi_structured benchmark (Parquet VARIANT layouts against JSON text and typed nested columns), but it has no real measurements at a meaningful scale. drafts/PUBLICATION_SCHEDULE.md withholds it for v0.6.1.\n\nChange: capture real SF 1 or larger measurements on DuckDB (optionally Spark 4 and DataFusion), rewrite the post around what they show, and publish it under blog/ once v0.6.1 is released, on the date the owner sets.\n\nGuardrails:\n- The study is not reviewed or endorsed by Ramona C. Truta. Credit her study, sqlbenchdag and datafusion-variant, and say plainly that she did not review or endorse this work.\n- Run every measurement through core's make heavy-run, and delete the run data afterwards.\n- Any claim about DataFusion mixed layouts must account for the core follow-up semi-structured-datafusion-mixed-layout (core tracker); do not state a DataFusion mixed-layout result that the follow-up leaves open.\n- Figures come only from recorded runs; do not change a figure without rerunning its measurement.",
   "links": [
     "https://github.com/BenchBox-dev/benchbox-site/blob/next/drafts/building-benchbox/drafts/28-parquet-variant-benchmark.md",
@@ -19,6 +19,14 @@
       "client": "omp-coding-agent",
       "op": "create",
       "op_id": "a41467c8fb2b40609ad8c8f0345d6bae",
+      "session_id": "119ca8df2f264ebcb2e8faf82d0621a1"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:87fb873a6b582c1d44951c3a",
+      "at": "2026-12-19T15:56:05Z",
+      "client": "omp-coding-agent",
+      "op": "update",
+      "op_id": "8faaba891a2944e687723a261d31494a",
       "session_id": "119ca8df2f264ebcb2e8faf82d0621a1"
     }
   ]
