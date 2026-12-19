@@ -292,7 +292,7 @@ Most platform comparisons only account for compute and storage. Your TCO model s
 
 **US regulatory interest**:
 
-- FTC published a cloud market study in 2024 identifying egress fees and switching costs as competition concerns
+- FTC staff summarized its 2023 cloud computing inquiry, reporting public comments that egress fees discourage multi-cloud use and switching providers
 - No enforcement action yet, but the issue is on the regulatory radar
 
 <span id="§the-free-to-leave-offer-that-almost-nobody-can-use"></span>
@@ -367,7 +367,7 @@ The egress tax is real. The intra-cloud transfer tax is real and less visible. P
 
 <span id="footnote-1"></span>**[1](#footnote-anchor-1).** [Data Gravity: In the Clouds](https://datagravity.org/) - Dave McCrory, 2010. Original concept definition.
 
-<span id="footnote-2"></span>**[2](#footnote-anchor-2).** [2024 Internet Transit Pricing](https://drpeering.net/white-papers/Internet-Transit-Pricing-Historical-And-Projected.php) - DrPeering. Wholesale bandwidth cost analysis.
+<span id="footnote-2"></span>**[2](#footnote-anchor-2).** [2024 Internet Transit Pricing](https://web.archive.org/web/20260507123847/http://drpeering.net/white-papers/Internet-Transit-Pricing-Historical-And-Projected.php) - DrPeering (archived copy). Wholesale bandwidth cost analysis.
 
 <span id="footnote-3"></span>**[3](#footnote-anchor-3).** [ClickHouse Cloud Pricing Changes](https://clickhouse.com/pricing) - ClickHouse, 2024-2025. Evolution from zero egress to consumption-based egress.
 
@@ -393,7 +393,7 @@ The egress tax is real. The intra-cloud transfer tax is real and less visible. P
 
 <span id="footnote-14"></span>**[14](#footnote-anchor-14).** [Digital Markets Act](https://commission.europa.eu/strategy-and-policy/priorities-2019-2024/europe-fit-digital-age/digital-markets-act-ensuring-fair-and-open-digital-markets_en) - European Commission. Regulation (EU) 2022/1925, effective May 2023.
 
-<span id="footnote-15"></span>**[15](#footnote-anchor-15).** [Examining the Impact of Cloud Computing on Competition](https://www.ftc.gov/reports/examining-impact-cloud-computing-competition) - FTC, October 2024. Identifies egress fees and switching costs as barriers to competition.
+<span id="footnote-15"></span>**[15](#footnote-anchor-15).** [Cloud Computing RFI: What we heard and learned](https://www.ftc.gov/policy/advocacy-research/tech-at-ftc/2023/11/cloud-computing-rfi-what-we-heard-learned) - FTC Office of Technology, November 2023. Summarizes public comments, including concerns that egress fees discourage multi-cloud use and switching providers.
 
 <span id="footnote-16"></span>**[16](#footnote-anchor-16).** [Oracle Cloud Networking Pricing](https://www.oracle.com/cloud/networking/pricing/) - Oracle. $0.0085/GB egress after 10 TB/month free.
 
