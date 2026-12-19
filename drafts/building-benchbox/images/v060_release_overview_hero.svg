@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1250" height="608" viewBox="0 0 1250 608">
+<defs>
+<style>
+@font-face{font-family:"Martian Mono";src:local("Martian Mono") format("woff2");font-weight:400 700;font-stretch:75% 112.5%}
+@font-face{font-family:"Instrument Sans";src:local("Instrument Sans") format("woff2");font-weight:400 700}
+.h{font-family:"Martian Mono",monospace;font-stretch:87.5%;fill:#5c1a2e}
+.h-inv{font-family:"Martian Mono",monospace;font-stretch:87.5%;fill:#f9f0e7}
+.t{font-family:"Instrument Sans",sans-serif;fill:#4b2c3a}
+.t-inv{font-family:"Instrument Sans",sans-serif;fill:#f2e1d4}
+.m{font-family:"Instrument Sans",sans-serif;fill:#7d4656}
+.mono{font-family:"Martian Mono",monospace;font-stretch:87.5%;fill:#4b2c3a}
+.box{fill:#f2e1d4;stroke:#d7bca8;stroke-width:1.5}
+.core{fill:#5c1a2e}
+.code{fill:#432533}
+.chip{fill:#f9f0e7;stroke:#d7bca8;stroke-width:1.2}
+.pill{fill:#a7c6ed}
+</style>
+</defs>
+<rect width="1250" height="608" fill="#f9f0e7"/>
+
+<text x="48" y="56" class="h" font-size="24">BenchBox v0.6.0 at a glance</text>
+<text x="48" y="82" class="m" font-size="15">Faster data generation, real TPC-DI on three engines, safer CI/CD gates, and query plans beside timings</text>
+
+<!-- Card 1: Rust Data Generation -->
+<g transform="translate(48,108)">
+<rect class="box" x="0" y="0" width="564" height="218" rx="12"/>
+<rect class="core" x="20" y="20" width="524" height="44" rx="8"/>
+<text x="36" y="48" class="h-inv" font-size="15">1. Built-in Rust data generation</text>
+<rect class="pill" x="404" y="28" width="126" height="28" rx="14"/>
+<text x="467" y="46" class="mono" font-size="11.5" text-anchor="middle">8 wheel targets</text>
+<text x="20" y="92" class="t" font-size="14" font-weight="600">Zero C compiler or Java 8 setup via benchbox-datagen</text>
+<text x="20" y="114" class="t" font-size="13.5">Generates TPC-H, TPC-DS, TPC-DI, TPC-DS OBT, and synthetic suites</text>
+<text x="20" y="134" class="t" font-size="13.5">on supported wheel targets, verified on reference TPC scales.</text>
+<rect class="chip" x="20" y="152" width="166" height="46" rx="8"/>
+<text x="34" y="172" class="h" font-size="15">2.4 - 4.7 s</text>
+<text x="34" y="189" class="m" font-size="11.5">SF 1 TPC-H / TPC-DS</text>
+<rect class="chip" x="198" y="152" width="166" height="46" rx="8"/>
+<text x="212" y="172" class="h" font-size="15">3.6x faster</text>
+<text x="212" y="189" class="m" font-size="11">vs DIGen, SF 3 (0.3.0)</text>
+<rect class="chip" x="376" y="152" width="168" height="46" rx="8"/>
+<text x="390" y="172" class="h" font-size="15">&gt;=0.4.5,&lt;0.5</text>
+<text x="390" y="189" class="m" font-size="11.5">cache-safe contracts</text>
+</g>
+
+<!-- Card 2: Rebuilt TPC-DI -->
+<g transform="translate(638,108)">
+<rect class="box" x="0" y="0" width="564" height="218" rx="12"/>
+<rect class="core" x="20" y="20" width="524" height="44" rx="8"/>
+<text x="36" y="48" class="h-inv" font-size="15">2. Real TPC-DI data integration</text>
+<rect class="pill" x="458" y="28" width="72" height="28" rx="14"/>
+<text x="494" y="46" class="mono" font-size="11.5" text-anchor="middle">beta</text>
+<text x="20" y="92" class="t" font-size="14" font-weight="600">Full historical load, two incremental updates, and audit</text>
+<text x="20" y="114" class="t" font-size="13.5">Admitted on DuckDB, DataFusion, and ClickHouse Local with</text>
+<text x="20" y="134" class="t" font-size="13.5">cross-engine warehouse parity checks and fast laptop subscales.</text>
+<rect class="chip" x="20" y="152" width="166" height="46" rx="8"/>
+<text x="34" y="172" class="h" font-size="15">258 / 258</text>
+<text x="34" y="189" class="m" font-size="11.5">automated audit tests</text>
+<rect class="chip" x="198" y="152" width="166" height="46" rx="8"/>
+<text x="212" y="172" class="h" font-size="15">3 engines</text>
+<text x="212" y="189" class="m" font-size="11.5">DuckDB, DF, chDB</text>
+<rect class="chip" x="376" y="152" width="168" height="46" rx="8"/>
+<text x="390" y="172" class="h" font-size="15">0.01 / 0.1 / 1</text>
+<text x="390" y="189" class="m" font-size="11.5">deterministic subscales</text>
+</g>
+
+<!-- Card 3: Safer CI/CD Automation -->
+<g transform="translate(48,346)">
+<rect class="box" x="0" y="0" width="564" height="218" rx="12"/>
+<rect class="core" x="20" y="20" width="524" height="44" rx="8"/>
+<text x="36" y="48" class="h-inv" font-size="15">3. Safer CI/CD automation</text>
+<rect class="pill" x="412" y="28" width="118" height="28" rx="14"/>
+<text x="471" y="46" class="mono" font-size="11.5" text-anchor="middle">typed exits</text>
+<text x="20" y="92" class="t" font-size="14" font-weight="600">Noise-aware regression gates with explicit spend opt-ins</text>
+<text x="20" y="114" class="t" font-size="13.5">Cap stalled jobs with --timeout, validate bundles before diffing,</text>
+<text x="20" y="134" class="t" font-size="13.5">and separate real slowdowns from incomparable baselines or errors.</text>
+<rect class="code" x="20" y="152" width="524" height="46" rx="8"/>
+<text x="36" y="173" class="mono" font-size="11.5" style="fill:#f2e1d4">exit 0 pass   |  exit 3 regression  |  exit 4 incomparable</text>
+<text x="36" y="190" class="mono" font-size="11.5" style="fill:#a7c6ed">exit 5 invalid | exit 6 spend/opt-in | exit 124 timeout</text>
+</g>
+
+<!-- Card 4: Plans and Targeted Workloads -->
+<g transform="translate(638,346)">
+<rect class="box" x="0" y="0" width="564" height="218" rx="12"/>
+<rect class="core" x="20" y="20" width="524" height="44" rx="8"/>
+<text x="36" y="48" class="h-inv" font-size="15">4. Plans &amp; targeted checks</text>
+<rect class="pill" x="404" y="28" width="126" height="28" rx="14"/>
+<text x="467" y="46" class="mono" font-size="11.5" text-anchor="middle">Explorer + MCP</text>
+<text x="20" y="92" class="t" font-size="14" font-weight="600">Inspect execution plans and probe real optimizer questions</text>
+<text x="20" y="114" class="t" font-size="13.5">Capture static EXPLAIN plans outside the query timer (observed</text>
+<text x="20" y="134" class="t" font-size="13.5">+1.62-2.06% DuckDB SF 1 median), test WHERE filters, check HNSW.</text>
+<rect class="chip" x="20" y="152" width="166" height="46" rx="8"/>
+<text x="34" y="172" class="h" font-size="14">--capture-plans</text>
+<text x="34" y="189" class="m" font-size="11.5">CLI, Explorer, MCP</text>
+<rect class="chip" x="198" y="152" width="166" height="46" rx="8"/>
+<text x="212" y="172" class="h" font-size="14">46 WHERE cases</text>
+<text x="212" y="189" class="m" font-size="11.5">paired filter checks</text>
+<rect class="chip" x="376" y="152" width="168" height="46" rx="8"/>
+<text x="390" y="172" class="h" font-size="14">HNSW recall@10</text>
+<text x="390" y="189" class="m" font-size="11.5">+ VARIANT (exp.)</text>
+</g>
+
+<text x="48" y="592" class="m" font-size="11.5">BenchBox v0.6.0  |  DuckDB 2.0.1, Polars 2.1.0, DataFusion 55.0.0, chDB 4.5.0+, ClickHouse 26.8, Trino 484, StarRocks 4.1.8</text>
+<text x="1202" y="592" class="m" font-size="11" text-anchor="end">benchbox.dev</text>
+</svg>

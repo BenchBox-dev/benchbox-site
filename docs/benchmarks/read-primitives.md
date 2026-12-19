@@ -12,7 +12,7 @@ tags: [intermediate, concept, read-primitives, custom-benchmark, performance]
 
 ## Overview
 
-The Read Primitives benchmark provides focused testing of fundamental database operations without the complexity of business logic. It offers systematic testing of specific database capabilities through 157 primitive SQL queries organized into 31 operation categories.
+The Read Primitives benchmark provides focused testing of fundamental database operations without the complexity of business logic. It offers systematic testing of specific database capabilities through 213 primitive SQL queries organized into 31 operation categories.
 
 The benchmark uses the familiar TPC-H schema for data generation while focusing on isolated testing of individual database features. This approach enables developers to identify performance regressions, validate database engine optimizations, and perform focused hardware and configuration comparisons.
 
@@ -41,7 +41,7 @@ The targeted-perf workload provides systematic testing of:
 
 #### 2. Optimizer Sniff Tests
 
-The 13 `optimizer_*` queries are based on **Justin Jaffray's optimizer sniff test** concepts, which provide focused tests for common query optimizer patterns.
+Thirteen of the `optimizer_*` queries are based on **Justin Jaffray's optimizer sniff test** concepts, which provide focused tests for common query optimizer patterns.
 
 - **Author**: Justin Jaffray
 - **Source**: [A Sniff Test for Some Query Optimizers](https://buttondown.com/jaffray/archive/a-sniff-test-for-some-query-optimizers/)
@@ -61,6 +61,10 @@ These queries test optimizer capabilities including:
 - Subquery transformation (IN to EXISTS)
 - Set operation optimization
 - Runtime filter generation
+
+Read Primitives includes 56 `optimizer_simplify_*` queries by default: 46 challenges and 10 shared references. They cover redundant bounds, contradictions, Boolean logic, sets, NULLs, conditional filters and transitive reasoning. When comparing with an older catalog, compare shared query IDs rather than total time.
+
+A default run does not tell you whether a database removed a predicate. To compare each challenge with its simpler reference, add `--benchmark-option paired=true`. See [Investigating WHERE clause simplification](where-simplification.md) for a two-query example and how to read the plans.
 
 See [Optimizer Tests Documentation](../advanced/optimizer-tests.md) for detailed information.
 
@@ -87,7 +91,7 @@ These extensions reflect modern SQL:2016+ features and real-world analytical wor
 
 ## Key Features
 
-- **157 comprehensive primitive queries** covering fundamental database operations
+- **213 comprehensive primitive queries** covering fundamental database operations
 - **31 operation categories** for systematic testing (aggregation, joins, filters, window functions, etc.)
 - **Query categorization system** with metadata-driven organization
 - **Optimized data generation** leveraging existing TPC-H infrastructure
@@ -109,7 +113,7 @@ The Read Primitives benchmark provides:
 
 ## Query Categories
 
-The 157 primitive queries are organized into 31 categories, each targeting specific database operations:
+The 213 primitive queries are organized into 31 categories, each targeting specific database operations:
 
 ### Core Operation Categories
 
@@ -422,9 +426,8 @@ The categories are sorted by total time to identify bottlenecks.
 | 10.0 (xlarge) | ~11 GB | 10s-60s | Stress testing |
 
 The 1.0 size is the measured uncompressed size from [SF1 calibrated sizes](sf1-calibrated-sizes.md); the other
-sizes are estimates that scale it in proportion. The standard scale factors for Read Primitives are 0.01 and
-0.1. The 1.0 and 10.0 rows run with a note that their results are not comparable with published results; see
-[Scale factors](index.md#scale-factors).
+sizes are estimates that scale it in proportion. The standard scale factors for Read Primitives are 0.01, 0.1, 1 and
+10.
 
 ## Configuration Options
 
@@ -531,16 +534,12 @@ The Read Primitives benchmark provides **full DataFrame support** for both expre
 
 ### Platform Support Matrix
 
-| Platform | Family | Status | Implementation Count |
-|----------|--------|--------|---------------------|
-| **Polars** | Expression | Full support | 149 queries |
-| **PySpark** | Expression | Full support | 149 queries |
-| **DataFusion** | Expression | Full support | 149 queries |
-| **Pandas** | Pandas | Full support | 149 queries |
-| **Dask** | Pandas | Full support | 149 queries |
-| **cuDF** | Pandas | Full support | 149 queries |
+The DataFrame catalog has 208 queries, including all 56 WHERE queries. It omits three correlated subqueries and two approximate aggregates (`approx_quantiles_array` and `approx_top_k_lineitem`) from the 213 SQL queries. An adapter can skip additional queries, so use the run's query IDs to check coverage.
 
-**Note**: Only 3 queries are skipped for DataFrame platforms (correlated subqueries that have no DataFrame equivalent): [`optimizer_exists_to_semijoin`](queries/read_primitives/optimizer-exists-to-semijoin.md), [`optimizer_in_to_exists`](queries/read_primitives/optimizer-in-to-exists.md), [`optimizer_scalar_subquery_flattening`](queries/read_primitives/optimizer-scalar-subquery-flattening.md).
+| Family | Example platforms |
+|---|---|
+| Expression | Polars, PySpark, DataFusion |
+| Pandas | pandas, Dask, cuDF |
 
 ### DataFrame Execution
 
@@ -617,7 +616,7 @@ The filter uses Pandas-style boolean indexing.
 
 ### DataFrame Query Categories
 
-All 26 SQL query categories have DataFrame implementations:
+Examples of DataFrame coverage by category:
 
 | Category | Expression Family | Pandas Family | Notes |
 |----------|------------------|---------------|-------|

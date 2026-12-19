@@ -6,10 +6,11 @@ import { canonicalBenchmarkSlug, canonicalPhase, formatBenchmarkLabel, formatCoh
 import { formatTimingExclusion, normalizePrimaryMetric, phaseScoreValue, primaryMetricLabel, primaryMetricValue, type PrimaryMetric } from "@/lib/displayEligibility";
 import { getBenchmarkRanking, listResults, listSpecSequenceResultIds, type BenchmarkRankingRow, type ResultRow } from "@/lib/duckdbQueries";
 import { SPEC_SEQUENCE, withSpecSequenceLabel, type PowerSequence } from "@/lib/powerSequence";
+import { isTpcDiBenchmark } from "@/lib/tpcDi";
 import { loadCorpusLabels } from "@/lib/corpusLabelQueries";
 import { corpusLabelTexts, type CorpusLabels } from "@/lib/corpusLabels";
 import { resultReceiptHref } from "@/lib/resultLinks";
-import { buildReceipts, type ResultReceipt } from "./result-receipts.ts";
+import { buildReceipts, citationLineFor, type ResultReceipt } from "./result-receipts.ts";
 import { platformVersionDisplay } from "@/lib/versionLabel";
 import { fmtGeomean } from "@/utils";
 import { closeResultsSnapshot, openResultsSnapshot, queryRows } from "./results-db.ts";
@@ -28,6 +29,7 @@ export interface SnapshotIdentity {
   snapshotSha256: string;
   readModelVersion: number;
   resultCount: number;
+  accessedOn: string;
 }
 
 export interface RunLine extends RunContext {
@@ -45,6 +47,7 @@ export interface RunLine extends RunContext {
   ranked: boolean;
   rankingStatus: string;
   receiptHref: string;
+  citation: string | null;
   corpusLabels?: readonly string[];
 }
 
@@ -60,6 +63,7 @@ export interface RankingLine extends RunContext {
   geomean: string;
   exclusion: string | null;
   receiptHref: string;
+  citation: string | null;
   corpusLabels?: readonly string[];
 }
 
@@ -142,9 +146,9 @@ function labelFields(labels: CorpusLabels | undefined): { corpusLabels?: readonl
   return texts.length > 0 ? { corpusLabels: texts } : {};
 }
 
-function runLine(row: ResultRow, corpusLabels: CorpusLabels | undefined): RunLine {
+function runLine(row: ResultRow, accessedOn: string, corpusLabels: CorpusLabels | undefined): RunLine {
   const phase = canonicalPhase(row.test_type);
-  const metric = phase === "throughput" ? "throughput_at_size" : "power_score";
+  const metric: PrimaryMetric = isTpcDiBenchmark(row.benchmark) ? "tpc_di_rps" : phase === "throughput" ? "throughput_at_size" : "power_score";
   const benchmarkId = canonicalBenchmarkSlug(row.benchmark);
   return {
     ...runContext(row),
@@ -162,13 +166,14 @@ function runLine(row: ResultRow, corpusLabels: CorpusLabels | undefined): RunLin
     ranked: row.ranking_exclusion_reason === null,
     rankingStatus: row.ranking_exclusion_reason === null ? "Ranked" : formatTimingExclusion(row.ranking_exclusion_reason),
     receiptHref: resultReceiptHref(row),
+    citation: citationLineFor(row, accessedOn),
     ...labelFields(corpusLabels),
   };
 }
 
-function rankingLine(row: BenchmarkRankingRow, context: ResultRow | undefined, corpusLabels: CorpusLabels | undefined): RankingLine {
+function rankingLine(row: BenchmarkRankingRow, context: ResultRow | undefined, accessedOn: string, corpusLabels: CorpusLabels | undefined): RankingLine {
   const metric = normalizePrimaryMetric(row.primary_metric);
-  const value = primaryMetricValue(row, metric);
+  const value = primaryMetricValue({ ...row, tpc_di_rps: context?.tpc_di_rps ?? null }, metric);
   return {
     ...runContext({ ...row, ...context, trust_label: row.trust_label, tuning_mode: context ? context.tuning_mode : row.tuning_mode }),
     metric,
@@ -182,6 +187,7 @@ function rankingLine(row: BenchmarkRankingRow, context: ResultRow | undefined, c
     geomean: fmtGeomean(row.display_geomean_ms),
     exclusion: row.ranking_exclusion_reason === null ? null : formatTimingExclusion(row.ranking_exclusion_reason),
     receiptHref: resultReceiptHref(row),
+    citation: context === undefined ? null : citationLineFor(context, accessedOn),
     ...labelFields(corpusLabels),
   };
 }
@@ -240,7 +246,7 @@ export async function buildResultsSummary(
 
   const platforms = platformEntries.map((entry: SectionEntry): PlatformPage => {
     const own = rows.filter((row) => row.platform_id === entry.id);
-    const runs = own.map((row) => runLine(row, labels.get(row.result_id))).sort(byRunOrder);
+    const runs = own.map((row) => runLine(row, snapshot.accessedOn, labels.get(row.result_id))).sort(byRunOrder);
     return {
       id: entry.id,
       label: entry.label,
@@ -272,7 +278,7 @@ export async function buildResultsSummary(
       const scale = formatScaleFactor(cohort.scaleFactor);
       const phaseLabel = formatCohortPhaseLabel(cohort.phase, cohort.streamCount, cohort.workloadRevision);
       const phase = cohort.sequence === SPEC_SEQUENCE ? withSpecSequenceLabel(phaseLabel) : phaseLabel;
-      const rendered = lines.map((line) => rankingLine(line, admitted.get(line.result_id), labels.get(line.result_id)));
+      const rendered = lines.map((line) => rankingLine(line, admitted.get(line.result_id), snapshot.accessedOn, labels.get(line.result_id)));
       excluded.push(...rendered.filter((line) => line.exclusion !== null).map((line) => ({ ...line, scale, phase })));
       const ranked = rendered.filter((line) => line.exclusion === null);
       if (ranked.length === 0) continue;
@@ -320,10 +326,12 @@ export function loadResultsSummary(): Promise<PublishedResults> {
       const snapshotSha256 = fileSha256(file);
       if (!manifest.produced_at) throw new Error("The core bundle manifest has no produced_at, so the result pages cannot state a snapshot date.");
       const results = await listResults(undefined, { includeHardware: true });
+      const accessedOn = new Date().toISOString().slice(0, 10);
       const labels = await loadCorpusLabels();
       const summary = await buildResultsSummary(
         results,
         {
+          accessedOn,
           coreSha: manifest.core_sha,
           corpusSha: manifest.corpus_sha,
           packageVersion: manifest.package_version,
@@ -333,7 +341,7 @@ export function loadResultsSummary(): Promise<PublishedResults> {
         },
         labels,
       );
-      const receipts = await buildReceipts(indexedResults(results), { snapshotSha256, snapshotDate: manifest.produced_at.slice(0, 10) }, labels);
+      const receipts = await buildReceipts(indexedResults(results), { snapshotSha256, snapshotDate: manifest.produced_at.slice(0, 10), accessedOn }, labels);
       return { ...summary, receipts };
     } finally {
       closeResultsSnapshot();

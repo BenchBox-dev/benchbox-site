@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1250" height="608" viewBox="0 0 1250 608">
+<defs>
+<style>
+@font-face{font-family:"Martian Mono";src:local("Martian Mono") format("woff2");font-weight:400 700;font-stretch:75% 112.5%}
+@font-face{font-family:"Instrument Sans";src:local("Instrument Sans") format("woff2");font-weight:400 700}
+.h{font-family:"Martian Mono",monospace;font-stretch:87.5%;fill:#5c1a2e}
+.h-inv{font-family:"Martian Mono",monospace;font-stretch:87.5%;fill:#f9f0e7}
+.t{font-family:"Instrument Sans",sans-serif;fill:#4b2c3a}
+.m{font-family:"Instrument Sans",sans-serif;fill:#7d4656}
+.mono{font-family:"Martian Mono",monospace;font-stretch:87.5%;fill:#4b2c3a}
+.box{fill:#f2e1d4;stroke:#d7bca8;stroke-width:1.5}
+.code{fill:#432533}
+.row-head{fill:#e7d2c1}
+.row-alt{fill:#f6eadf}
+.hl{fill:#7a2e45}
+.pill{fill:#a7c6ed}
+</style>
+</defs>
+<rect width="1250" height="608" fill="#f9f0e7"/>
+
+<text x="48" y="56" class="h" font-size="24">Matching answers, different execution work</text>
+<text x="48" y="82" class="m" font-size="15">BenchBox v0.6.0 paired WHERE diagnostics on DuckDB 2.0.1 (TPC-H lineitem, SF 0.01, 60,175 rows)</text>
+
+<!-- Left Card: Redundant Bound -->
+<g transform="translate(48,112)">
+<rect class="box" x="0" y="0" width="562" height="420" rx="12"/>
+<text x="24" y="34" class="h" font-size="16">Redundant bound</text>
+<text x="24" y="56" class="m" font-size="13">optimizer_simplify_redundant_lower vs reference</text>
+
+<!-- SQL code box -->
+<rect class="code" x="24" y="72" width="514" height="96" rx="8"/>
+<text x="40" y="98" class="mono" font-size="12" style="fill:#d7bca8">-- Dashboard challenge</text>
+<text x="40" y="120" class="mono" font-size="13.5" style="fill:#f9f0e7">WHERE l_quantity &gt; 25</text>
+<rect class="hl" x="248" y="104" width="212" height="22" rx="4"/>
+<text x="256" y="120" class="mono" font-size="13.5" style="fill:#f9f0e7">AND l_quantity &gt; 10</text>
+<text x="40" y="150" class="mono" font-size="12" style="fill:#a7c6ed">-- Reference: WHERE l_quantity &gt; 25</text>
+
+<!-- Diagnostic table -->
+<g transform="translate(24,188)">
+<rect class="row-head" x="0" y="0" width="514" height="34" rx="4"/>
+<text x="14" y="22" class="h" font-size="12.5">Diagnostic check</text>
+<text x="240" y="22" class="h" font-size="12.5">Observed in DuckDB 2.0.1</text>
+
+<rect class="row-alt" x="0" y="34" width="514" height="40"/>
+<text x="14" y="59" class="mono" font-size="12.5">correctness</text>
+<text x="240" y="59" class="mono" font-size="12.5">match (30,085 rows)</text>
+
+<line x1="0" y1="74" x2="514" y2="74" stroke="#d7bca8"/>
+<text x="14" y="99" class="mono" font-size="12.5">residual_predicates</text>
+<text x="240" y="99" class="h" font-size="12.5">(l_quantity &gt; 25.00)</text>
+
+<rect class="row-alt" x="0" y="114" width="514" height="40"/>
+<line x1="0" y1="114" x2="514" y2="114" stroke="#d7bca8"/>
+<text x="14" y="139" class="mono" font-size="12.5">work.rows_scanned</text>
+<text x="240" y="139" class="h" font-size="13">60,175 (full table scan)</text>
+
+<line x1="0" y1="154" x2="514" y2="154" stroke="#d7bca8"/>
+<text x="14" y="182" class="t" font-size="13" font-weight="600">Takeaway:</text>
+<text x="92" y="182" class="t" font-size="13">Dropped the weaker bound; still scanned every row.</text>
+</g>
+</g>
+
+<!-- Right Card: Impossible Range -->
+<g transform="translate(640,112)">
+<rect class="box" x="0" y="0" width="562" height="420" rx="12"/>
+<text x="24" y="34" class="h" font-size="16">Impossible range</text>
+<text x="24" y="56" class="m" font-size="13">optimizer_simplify_impossible_range vs reference</text>
+
+<!-- SQL code box -->
+<rect class="code" x="24" y="72" width="514" height="96" rx="8"/>
+<text x="40" y="98" class="mono" font-size="12" style="fill:#d7bca8">-- Contradictory dashboard controls</text>
+<text x="40" y="120" class="mono" font-size="13.5" style="fill:#f9f0e7">WHERE</text>
+<rect class="hl" x="104" y="104" width="374" height="22" rx="4"/>
+<text x="112" y="120" class="mono" font-size="13.5" style="fill:#f9f0e7">l_quantity &gt; 30 AND l_quantity &lt; 20</text>
+<text x="40" y="150" class="mono" font-size="12" style="fill:#a7c6ed">-- Reference: WHERE 1 = 0</text>
+
+<!-- Diagnostic table -->
+<g transform="translate(24,188)">
+<rect class="row-head" x="0" y="0" width="514" height="34" rx="4"/>
+<text x="14" y="22" class="h" font-size="12.5">Diagnostic check</text>
+<text x="240" y="22" class="h" font-size="12.5">Observed in DuckDB 2.0.1</text>
+
+<rect class="row-alt" x="0" y="34" width="514" height="40"/>
+<text x="14" y="59" class="mono" font-size="12.5">correctness</text>
+<text x="240" y="59" class="mono" font-size="12.5">match (0 rows)</text>
+
+<line x1="0" y1="74" x2="514" y2="74" stroke="#d7bca8"/>
+<text x="14" y="99" class="mono" font-size="12.5">plan_comparison</text>
+<text x="240" y="99" class="h" font-size="12.5">scan eliminated pre-run</text>
+
+<rect class="row-alt" x="0" y="114" width="514" height="40"/>
+<line x1="0" y1="114" x2="514" y2="114" stroke="#d7bca8"/>
+<text x="14" y="139" class="mono" font-size="12.5">work.rows_scanned</text>
+<text x="240" y="139" class="h" font-size="13">none (scan pruned)</text>
+
+<line x1="0" y1="154" x2="514" y2="154" stroke="#d7bca8"/>
+<text x="14" y="182" class="t" font-size="13" font-weight="600">Takeaway:</text>
+<text x="92" y="182" class="t" font-size="13">Short-circuited before scanning the table at all.</text>
+</g>
+</g>
+
+<text x="48" y="562" class="m" font-size="12">Paired diagnostics confirm submission was preserved, answers matched, and which predicates and table scans survived.</text>
+<text x="48" y="582" class="m" font-size="11.5">Diagnostic sample: DuckDB 2.0.1, 8 threads, Apple M4, 16 GB RAM, read_primitives paired=true with --capture-plans --analyze-plans.</text>
+<text x="1202" y="592" class="m" font-size="11" text-anchor="end">benchbox.dev</text>
+</svg>

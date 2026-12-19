@@ -1,3 +1,6 @@
+import type { HardwareFields } from "@/lib/hardwareClass";
+import type { TpcDiPhaseRates } from "@/lib/tpcDi";
+
 export interface Environment {
   os?: string;
   arch?: string;
@@ -76,7 +79,7 @@ export interface CombinedCohortFields {
 
 export type TranslatorVersionSource = "recorded" | "attested" | "not_recorded" | "not_applicable";
 
-export interface DetailResult extends CostDeploymentFields, CombinedCohortFields {
+export interface DetailResult extends CostDeploymentFields, CombinedCohortFields, HardwareFields {
   result_id: string;
   benchmark: string;
   scale_factor: number;
@@ -98,6 +101,8 @@ export interface DetailResult extends CostDeploymentFields, CombinedCohortFields
   power_score: number | null;
   power_score_source?: string | null;
   throughput_at_size?: number | null;
+  tpc_di_rps?: number | null;
+  tpc_di_phase_rates?: TpcDiPhaseRates | null;
   stream_count?: number | null;
   has_display_timing: boolean;
   logical_query_count?: number;
@@ -186,6 +191,7 @@ export interface PlatformRow extends CostDeploymentFields, CombinedCohortFields 
   power_score: number | null;
   power_score_source?: string | null;
   throughput_at_size?: number | null;
+  tpc_di_rps?: number | null;
   display_geomean_ms: number | null;
   sample_geomean_ms: number | null;
   cost_usd: number | null;

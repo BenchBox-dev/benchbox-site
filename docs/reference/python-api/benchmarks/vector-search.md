@@ -11,9 +11,9 @@ Python API reference for the Vector Search benchmark.
 ## Overview
 
 Vector Search generates `vectors` (the synthetic corpus) and `vector_queries`
-(100 query vectors). Its six exact and filtered kNN queries use only two of
-those vectors: Q1–Q5 use probe 1 and Q6 uses probe 2. The released loader does
-not build an HNSW index, and normal results do not report recall.
+(100 query vectors). Q1–Q5 use probe 1 and Q6 uses probe 2. Only an indexed
+DuckDB run of Q5 reports recall. See [measuring approximate search](../../../benchmarks/vector-search.md#measuring-approximate-search-on-duckdb).
+For runnable scenarios (exact vs ANN, filters, width and scale sweeps, result analysis), see the [scenario cookbook](../../../benchmarks/vector-search.md#scenario-cookbook).
 
 | Query | What it returns |
 | --- | --- |
@@ -21,7 +21,7 @@ not build an HNSW index, and normal results do not report recall.
 | `Q2` | Top 10 by L2 distance, ascending |
 | `Q3` | Top 10 by cosine similarity within one category |
 | `Q4` | Top 100 by cosine similarity |
-| `Q5` | Top 10 by cosine similarity; repeats `Q1`'s SQL |
+| `Q5` | Approximate top 10 by cosine similarity using DuckDB VSS |
 | `Q6` | Top 20 by cosine similarity within three categories |
 
 ## `benchbox.VectorSearch`
@@ -36,12 +36,17 @@ Creates a Vector Search benchmark that generates synthetic embedding data and se
 
 | Name | Type | Default | Meaning |
 | --- | --- | --- | --- |
-| `scale_factor` | `float` | `1.0` | Corpus size: `1_000_000 * scale_factor` vectors, so 0.01 gives 10,000 and 0.1 gives 100,000. Must be positive. Values of 1 or more must be whole numbers. |
+| `scale_factor` | `float` | `1.0` | Modeled data volume. Must be positive; values of 1 or more must be whole numbers. At SF 0.01, 128 dimensions give 10,000 vectors but 1,536 give 812. See [counts by width](../../../benchmarks/vector-search.md#scale-factors). |
 | `output_dir` | `str`, `Path` or `None` | `None` | Directory for generated data files. When `None`, the directory is `benchmark_runs/datagen/vector_search_<sf token>` under the current directory (for example `vector_search_sf001` for 0.01), or under `$BENCHBOX_OUTPUT_DIR/datagen` when that variable is set. |
-| `dimensions` | `int` | `128` | Length of each embedding. Keyword-only, at least 1. |
+| `dimensions` | `int` | `128` | Keyword-only embedding width, 1 to 1,048,576. BenchBox 0.6.0 limits generation to 65,536 dimensions. For a larger valid width, the default backend raises an error at generation. With `datagen_backend="native"`, the constructor raises it instead. |
+| `datagen_backend` | `str` or `None` | `None` | Leave unset or pass `"native"`. `"legacy"` is refused: BenchBox 0.5.1 was the last release with the legacy generator. |
 | `**kwargs` | keyword arguments | none | `verbose` (`bool` or `int`) and `quiet` (`bool`) set the log level. |
 
-The constructor creates no files. Data is written by `generate_data()`.
+The constructor creates no files. `generate_data()` records the embedding
+width in the dataset identity. Changing `dimensions` in the same directory
+requires regeneration, as does a manifest without width information or
+matching row counts. After upgrading from a benchbox-datagen release before
+0.4.4, regenerate older caches and reload the database.
 
 ### Returns
 
@@ -49,30 +54,34 @@ A `VectorSearch` instance. It subclasses `BaseBenchmark`; see [Base Benchmark AP
 
 ### Raises
 
-- `ValueError` when `scale_factor` is zero or negative (`Scale factor must be positive`), is 1 or more and not a whole number, or when `dimensions` is below 1 (`dimensions must be >= 1, got 0`).
+- `ValueError` when `scale_factor` is zero or negative, is 1 or more and not a whole number, or when `dimensions` is outside the supported range.
 - `TypeError` when `scale_factor` is not a number, or `dimensions` is passed by position.
 
 ### Example
 
 ```python
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+import duckdb
 from benchbox import VectorSearch
 from benchbox.platforms.duckdb import DuckDBAdapter
 
-bench = VectorSearch(scale_factor=0.01, output_dir="vs_data", dimensions=8)
-print(bench.generate_data())
-adapter = DuckDBAdapter(database=":memory:")
-conn = adapter.create_connection()
-adapter.create_schema(bench, conn)
-adapter.load_data(bench, conn, bench.output_dir)
-rows = conn.execute(bench.get_query("Q1")).fetchall()
-bench.validate_query_result("Q1", rows)
-print(len(rows), sorted(bench.get_queries()))
+with TemporaryDirectory() as folder, duckdb.connect() as conn:
+    bench = VectorSearch(scale_factor=0.01, output_dir=folder, dimensions=8)
+    print(sorted(bench.generate_data()))
+    adapter = DuckDBAdapter()
+    adapter.create_schema(bench, conn)
+    adapter.load_data(bench, conn, Path(folder))
+    rows = conn.execute(bench.get_query("Q1")).fetchall()
+    bench.validate_query_result("Q1", rows)
+    print(len(rows), sorted(bench.get_queries()))
 ```
 
-Output on 0.4.1, after the adapter's progress lines:
+The first call lists `vector_queries` and `vectors`. The last prints the
+number of exact neighbors and available query IDs:
 
 ```text
-{'vectors': 'vs_data/vectors.csv', 'vector_queries': 'vs_data/vector_queries.csv'}
 10 ['Q1', 'Q2', 'Q3', 'Q4', 'Q5', 'Q6']
 ```
 
@@ -86,7 +95,7 @@ The DuckDB adapter needs the `duckdb` package.
 
 <span id="benchbox.vector_search.VectorSearch.__init__"></span>
 
-`VectorSearch(scale_factor=1.0, output_dir=None, *, dimensions=128, **kwargs)`. The arguments are in the Parameters table above.
+`VectorSearch(scale_factor=1.0, output_dir=None, *, dimensions=128, datagen_backend=None, **kwargs)`. The arguments are in the Parameters table above.
 
 ## Data methods
 
@@ -94,16 +103,17 @@ The DuckDB adapter needs the `duckdb` package.
 
 <span id="benchbox.vector_search.VectorSearch.generate_data"></span>
 
-`generate_data(tables=None, output_format="memory") -> dict` writes the data files to `output_dir` and returns a `dict` that maps table name to file path (a `str`), plus `_datagen_manifest.json`.
+`generate_data(tables=None, output_format="memory") -> dict` writes the data files to `output_dir` and returns a mapping from table names to generated paths. Use the returned paths rather than assuming a filename or compression suffix.
 
 | Name | Type | Default | Meaning |
 | --- | --- | --- | --- |
-| `tables` | `list[str]` or `None` | `None` | Subset of `"vectors"` and `"vector_queries"`. `None` generates both. An unknown name generates nothing and returns `{}`. |
+| `tables` | `list[str]` or `None` | `None` | Subset of `"vectors"` and `"vector_queries"`. `None` generates both. An unknown name raises `ValueError`. |
 | `output_format` | `str` | `"memory"` | Ignored: files are always written. |
 
-Both files are pipe-delimited with a header row. `vectors` has the columns `id`, `embedding`, `category` and `doc_id`; `category` is one of `category_01` to `category_10`. `vector_queries` has `query_id` and `query_vector`, with 100 rows. An embedding is written as a bracketed list such as `[0.106148,-0.362278,...]`. At scale factor 0.01 with 8 dimensions, `vectors.csv` has 10,000 rows and is about 1 MB.
-
-The returned dict is not stored: `benchmark.tables` stays empty.
+The delimited files have a header row. `vectors` has `id`, `embedding`,
+`category` and `doc_id`. `vector_queries` has `query_id` and `query_vector`,
+with 100 rows. For counts and version-specific sizing, see
+[Scale factors](../../../benchmarks/vector-search.md#scale-factors).
 
 ### get_schema(dialect="duckdb")
 
@@ -125,7 +135,7 @@ The returned dict is not stored: `benchmark.tables` stays empty.
 | `clickhouse` | `Array(Float32)` |
 | `bigquery` | `ARRAY<FLOAT64>` |
 | `spark`, `databricks`, `doris`, `starrocks`, `lakesail`, `pyspark`, `velox` | `ARRAY<REAL>` |
-| `mysql` | `VECTOR(8, F32)` |
+| `singlestore` | `VECTOR(8, F32)` |
 | other | `REAL[8]` |
 
 With `tuning_config=None`, no keys are emitted. A `UnifiedTuningConfiguration()` with its default primary-key setting adds `PRIMARY KEY` to `vectors.id` and `vector_queries.query_id`.
@@ -136,33 +146,42 @@ for vector columns.
 
 ## Query methods
 
-### get_query(query_id, \*, params=None)
+### get_query(query_id, \*, params=None, dialect=None, platform_version=None)
 
 <span id="benchbox.vector_search.VectorSearch.get_query"></span>
 
-`get_query(query_id, *, params=None) -> str` returns one query as DuckDB SQL.
+`get_query(query_id, *, params=None, dialect=None, platform_version=None) -> str`
+returns one SQL template. Q5 requires the benchmark's temporary DuckDB index
+and probe; it is not a standalone SQL example.
 
 | Name | Type | Default | Meaning |
 | --- | --- | --- | --- |
 | `query_id` | `str` | required | `"Q1"` to `"Q6"`, case-insensitive (`"q1"` works). An integer is rejected, although the signature allows `int`. |
 | `params` | `None` | `None` | Queries are static. Any value other than `None`, even `{}`, raises `ValueError`. |
+| `dialect` | `str` or `None` | `None` | SQL target, for example `postgresql`. Defaults to DuckDB. |
+| `platform_version` | `str` or `None` | `None` | Engine version for compatibility checks, for example `3.3.15` for StarRocks. |
 
-Raises `ValueError` for an unknown id (`Invalid query ID: 'Q9'. Available: Q1, Q2, Q3, Q4, Q5, Q6`) and for `params`. The wrapper has no `dialect` argument: `get_query("Q1", dialect="postgresql")` raises `TypeError`. Get dialect text from `get_queries()`.
+An unknown ID or non-null `params` raises `ValueError`. A query excluded by
+the requested dialect or version raises `QuerySkippedError`, a `ValueError`
+subclass, with a reason.
 
-### get_queries(dialect=None)
+### get_queries(dialect=None, platform_version=None)
 
 <span id="benchbox.vector_search.VectorSearch.get_queries"></span>
 
-`get_queries(dialect=None) -> dict[str, str]` returns all six queries keyed `"Q1"` to `"Q6"`. `None` returns DuckDB SQL. These dialects return rewritten SQL for every query: `postgresql` (`1 - (v.embedding <=> q.query_vector)`), `clickhouse` (`cosineDistance`), `snowflake` (`VECTOR_COSINE_SIMILARITY`), `spark`, `databricks`, `velox`, `starrocks` and `doris`. Any other name, including `postgres` and `bigquery`, returns the DuckDB SQL.
+`get_queries(dialect=None, platform_version=None) -> dict[str, str]` returns a
+mapping keyed by query ID, omitting unsupported queries. DuckDB has six templates.
+Other dialects omit Q5. `get_queries(dialect="starrocks", platform_version="3.3.15")`
+also omits Q2. Without a version the StarRocks preview includes Q2.
 
 These are SQL renderings, not a list of platforms that can load the data and
 run the benchmark. See [Vector Search platform support](../../../benchmarks/vector-search.md#platform-support).
 
-### get_all_queries()
+### get_all_queries(dialect=None, platform_version=None)
 
 <span id="benchbox.vector_search.VectorSearch.get_all_queries"></span>
 
-`get_all_queries() -> dict[str, str]` returns the DuckDB SQL of all six queries, the same as `get_queries()`.
+`get_all_queries()` accepts the same arguments and returns the same mapping as `get_queries()`.
 
 ### validate_query_result(query_id, rows)
 

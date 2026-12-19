@@ -201,7 +201,9 @@ The Snowflake account, user, and password come from
 
 `benchbox setup` saves platform credentials in `~/.benchbox/credentials.yaml`. The file is plain YAML and is not encrypted. It holds secrets such as Snowflake, Redshift, SingleStore and Athena passwords, AWS keys and the Databricks token, and any process you run can read it. Only the hosted-submission token (`benchbox auth login`) is kept in the operating system keyring.
 
-A value written as `${VAR}` is read from the environment when `benchbox run` loads the file. A later save of the file, such as `benchbox setup` or `benchbox setup --remove`, writes the resolved values in place of the `${VAR}` references, so a secret read from the environment ends up in the file.
+- **Modes:** `~/.benchbox` is created with mode `0700`. The file is written through a temporary file with mode `0600` in the same directory and renamed into place, so no other local user can read it at any point. If BenchBox cannot create the file privately, the save fails.
+- **Wider existing files:** a file that is readable by group or others is tightened to `0600` on the next save, with a one-line warning.
+- **References:** a value written as `${VAR}` is read from the environment when `benchbox run` loads the file, and the reference is kept as written when the file is saved again. The secret is not written back to the file.
 
 ```yaml
 snowflake:
@@ -212,6 +214,8 @@ snowflake:
 ```
 
 `benchbox run` reads Snowflake settings only from this file. The `SNOWFLAKE_*` variables are read only by `benchbox setup`; `${SNOWFLAKE_*}` references in the file are how `run` picks them up from the environment.
+
+In a session with no terminal, `benchbox setup --remove` needs `--yes`, and a credential prompt that nothing can answer is declined; `benchbox run --non-interactive` no longer offers credential setup after a credential failure.
 
 ### Compute Settings
 
@@ -355,6 +359,7 @@ Performance and execution control settings.
 | `max_workers` | integer | `4` | Maximum worker threads for parallel execution |
 | `memory_limit_gb` | integer | `0` | Memory cap in GB; `0` means no limit (auto) |
 | `verbose` | boolean | `true` | Enable verbose progress output |
+| `timeout_seconds` | integer | unset | Run time limit in seconds for the whole of `benchbox run` and `benchbox datagen`: generation, loading and execution share one clock. Unset or `0` means no limit; a negative or fractional value is rejected as a usage error. The `--timeout SECONDS` option overrides it. See [Run Time Limit](run.md#run-time-limit) |
 
 **`execution.power_run`** - settings for multi-iteration power runs:
 
@@ -373,7 +378,7 @@ Performance and execution control settings.
 | `enabled` | boolean | `false` | Enable concurrent query streams |
 | `max_concurrent` | integer | `2` | Number of concurrent query streams |
 | `query_timeout_seconds` | integer | `300` | Per-query timeout in concurrent mode |
-| `stream_timeout_seconds` | integer | unset | Timeout in seconds for each throughput stream in `benchbox run`. Unset keeps the benchmark default (3600 for TPC-H, 7200 for TPC-DS) |
+| `stream_timeout_seconds` | integer | unset | Timeout in seconds for each throughput stream in `benchbox run`. Unset means no per-stream timeout; a run time limit (`--timeout`) still applies. Throughput streams no longer stop at 3600 seconds (TPC-H) or 7200 seconds (TPC-DS) unless you set a limit |
 | `cancel_on_timeout` | boolean | `false` | Signal a timed-out throughput stream to stop before its next query |
 | `retry_failed_queries` | boolean | `true` | Retry failed queries in concurrent streams |
 | `max_retries` | integer | `3` | Maximum retry attempts per query |

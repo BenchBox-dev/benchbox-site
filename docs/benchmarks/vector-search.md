@@ -39,24 +39,87 @@ project's datasets or claim conformance with either benchmark.
 | Q2 | Top 10 by Euclidean (L2) distance |
 | Q3 | Top 10 by cosine similarity within one category |
 | Q4 | Top 100 by cosine similarity (large-k query) |
-| Q5 | Repeats Q1's top-10 cosine SQL |
+| Q5 | Approximate cosine top 10 with DuckDB's HNSW index |
 | Q6 | Top 20 by cosine similarity within three categories |
 
 <span id="notes"></span>
 
-The six queries use only two distinct probe vectors: Q1–Q5 use probe 1 and
-Q6 uses probe 2. The released benchmark does not build an HNSW index during
-loading. Q5 does not demonstrate indexed approximate nearest-neighbor (ANN)
-execution, and Q4 is a larger exact result, not a recall measurement. Normal
-BenchBox results do not report recall.
+Q1–Q5 use probe 1 and Q6 uses probe 2. On unit vectors, cosine and L2 give
+essentially the same ranking. Q2 measures the cost of a different operator.
+Q4 requests a larger exact result; it is not the reference for Q5.
+
+## Measuring approximate search on DuckDB
+
+To run Q5, install the [DuckDB VSS extension](https://duckdb.org/docs/stable/core_extensions/vss.html)
+once for the DuckDB version and user that run BenchBox. In that DuckDB session, run:
+
+```sql
+INSTALL vss;
+```
+
+BenchBox does not install extensions for this workload. It loads VSS, obtains
+the exact top 10 from the original table with Q1, and builds a cosine HNSW
+index on a temporary copy of the IDs and embeddings. Allow memory for that
+copy and the index. Neither setup nor the reference search counts toward Q5
+latency. The index does not persist in the database.
+
+BenchBox checks the plan for `HNSW_INDEX_SCAN`. Without VSS or that operator,
+Q5 is skipped, not timed as a scan. A dry run shows the candidate SQL, but
+does not prepare its temporary table or probe, verify the plan or measure recall.
+
+In result bundles from schema 2.13, `benchmark.vector_search` reports:
+
+- `recall_at_10`: the fraction of the ten exact IDs that Q5 returned, averaged
+  over successful measurements. Seven matching IDs means 0.7, regardless of order.
+- `latency_ms`: p50, p95 and p99 for those measurements.
+- `queries_per_second`: measured calls divided by their total execution time in seconds.
+- `measurements`, `probe_id`, `query_id` and `operator`: the sample count and
+  the search these numbers describe.
+
+This is a serial rate for repeated searches with **one probe**, not concurrent
+serving throughput. A single measurement cannot characterize tail latency.
+Earlier versions repeated Q1 for Q5, so their Q5 timings are not comparable.
 
 ## Scale Factors
 
-| Scale | Vectors | Notes                               |
-| ----: | ------: | ----------------------------------- |
-|  0.01 |  ~10 K  | Quick smoke test                    |
-|   0.1 | ~100 K  | Dev / CI                            |
-|   1.0 |   ~1 M  | Default - representative workload   |
+From BenchBox 0.6.0, scale targets a modeled data volume, not a fixed
+number of rows. Wider embeddings leave room for fewer vectors. The count comes
+from `benchbox_datagen.vector_search_vectors(scale_factor, dimensions)`, which
+gives the same values in benchbox-datagen 0.4.4 and 0.4.5. The default width
+of 128 still gives one million vectors at SF 1. `vector_queries` always
+contains 100 probes.
+
+| Dimensions | Vectors at SF 0.01 | Vectors at SF 0.1 | Vectors at SF 1 |
+| ---: | ---: | ---: | ---: |
+| 1 | 345,999 | 3,459,998 | 34,599,983 |
+| 64 | 19,865 | 198,656 | 1,986,566 |
+| 128 | 10,000 | 100,000 | 1,000,000 |
+| 384 | 3,297 | 32,977 | 329,774 |
+| 768 | 1,637 | 16,377 | 163,770 |
+| 1,536 | 812 | 8,127 | 81,270 |
+| 65,536 | 17 | 176 | 1,767 |
+
+These are row counts, not file sizes. The [SF 1 calibration](sf1-calibrated-sizes.md)
+used the default width of 128. In a separate
+[Linux measurement](https://github.com/BenchBox-dev/BenchBox/actions/runs/49896986180),
+benchbox-datagen 0.4.4 wrote about 1.31 to 1.34 GB of delimited data across
+five widths at SF 1. The totals include both `vectors` and the 100 rows of
+`vector_queries`. They are measured bytes, not estimates or Parquet sizes.
+
+| Dimensions | Delimited bytes at SF 1 |
+| ---: | ---: |
+| 1 | 1,309,879,575 |
+| 2 | 1,332,458,953 |
+| 7 | 1,333,434,433 |
+| 128 | 1,341,069,479 |
+| 1,536 | 1,342,847,031 |
+
+BenchBox 0.6.0 requires native generation and limits it to 65,536 dimensions.
+Installing a newer benchbox-datagen does not raise the BenchBox limit.
+`--datagen-backend legacy` is refused: BenchBox 0.5.1 was the last release
+with the legacy NumPy generator.
+Regenerate older datasets and reload DuckDB after upgrading or changing width.
+For small runnable experiments, start with the [scenario cookbook](#scenario-cookbook).
 
 ## Usage
 
@@ -70,13 +133,13 @@ benchbox run --platform duckdb --benchmark vector_search --scale 1.0 \
   --benchmark-option dimensions=768
 ```
 
-The first command uses the defaults: 128-dimensional vectors at SF=1 (about 1M vectors). The second uses smaller vectors for quick tests, and the third uses higher-dimensional embeddings.
+The three commands generate 1,000,000, 198,656 and 163,770 vectors respectively.
 
 ## Benchmark Options
 
 | Option       | Default | Description                    |
 | ------------ | ------: | ------------------------------ |
-| `dimensions` |     128 | Embedding vector dimensionality |
+| `dimensions` | 128 | Positive embedding width, up to 65,536. A larger width fails when data is generated. |
 
 ## Platform Support
 
@@ -87,9 +150,198 @@ does not establish that a platform can create the schema, load the embeddings,
 and run all six queries. For known restrictions, see the
 [compatibility matrix](../compat/capability-matrix.md).
 
-In particular, the Snowflake `VECTOR` SQL is not a recipe for loading directly
-into a `VECTOR` column with `COPY INTO`. The DataFusion rendering in the query
-catalog is for reference only, not executable on DataFusion.
+BenchBox refuses Vector Search runs on BigQuery, DataFusion SQL, QuestDB,
+Redshift, SQLite and Snowflake. BigQuery cannot load repeated vector fields
+from CSV, and Snowflake cannot `COPY INTO` a `VECTOR` column directly.
+StarRocks versions before 3.4 skip Q2 because they lack `l2_distance`.
+Only DuckDB with VSS can provide the indexed Q5 measurement.
+
+## Scenario cookbook
+
+Use Bash and `uv` with BenchBox 0.6.0. With the CLI installed in a virtual
+environment, activate it and replace `uv run -- benchbox` with `benchbox`.
+For the [worked examples](https://github.com/BenchBox-dev/BenchBox/blob/v0.6.0/examples/use_cases/vector_search.md)
+and [neighbor check](https://github.com/BenchBox-dev/BenchBox/blob/v0.6.0/examples/use_cases/vector_search.py),
+use the repository root at tag `v0.6.0`. The scripts are not CLI subcommands.
+
+```bash
+uv run -- python examples/use_cases/vector_search.py --dimensions 64
+```
+
+The script prints neighbor IDs from a separate run without timings. Rebuilding the
+index can change the matches. Keep the same DuckDB version and user for
+extension setup and the run. The five exact queries work without VSS.
+
+### Can I run it locally?
+
+Use a new output directory per experiment. This keeps an earlier database or
+result from being mistaken for the current one. Keep this shell open for the
+remaining recipes.
+
+```bash
+work=$(mktemp -d)
+echo "$work"
+vector_run() {
+  local dir="$work/$1"
+  BENCHBOX_OUTPUT_DIR="$dir" BENCHBOX_RESULTS_DIR="$dir/results" \
+    uv run -- benchbox run --platform duckdb --benchmark vector_search \
+    --mode sql --phases generate,load,power --scale "$2" \
+    --benchmark-option dimensions="$3" --compression zstd:3 \
+    --iterations 3 --seed 42 "${@:4}"
+}
+vector_run preview 0.01 64 --dry-run "$work/preview/sql"
+vector_run small 0.01 64
+```
+
+The preview writes the schema and six query templates, not an index plan.
+The second command generates data, loads DuckDB and measures the queries.
+Keep the main JSON path printed at the end. A skipped Q5 means no ANN
+measurement, not zero recall. The seed does not rotate the probe vectors.
+
+### Is approximate search worth missing some neighbors?
+
+With VSS installed, run `vector_run indexed 0.01 64`. Check the operator,
+measurement count and recall in the JSON using the Python recipe below.
+Compare Q1 and Q5 only within the same run, using the same probe and top ten.
+
+In a check of the 0.6.0 wheel with DuckDB 2.0.1 and benchbox-datagen 0.4.5,
+the small run searched 19,865 vectors. Q1 and Q5 took 1.156 and 0.726 ms
+at p50 across three measurements each. The index returned nine of the ten
+exact neighbors. A recall floor of 0.95 would rule it out for that probe,
+despite the lower latency. Without VSS, Q5 was skipped and the result
+contained no ANN metrics.
+
+The following historical example predates volume-based sizing. Do not
+compare timings across the two datasets.
+
+A DuckDB 2.0.1 development run with benchbox-datagen 0.4.2, 10,000 vectors,
+64 dimensions, Zstandard level 3 and three measurements per query gave:
+
+| Query | Median (ms) | Interpretation |
+| --- | ---: | --- |
+| Q1 | 0.700 | Exact cosine top ten |
+| Q2 | 0.625 | L2 on the same unit vectors |
+| Q3 | 0.523 | One category |
+| Q4 | 0.716 | Exact cosine top 100 |
+| Q5 | 0.672 | HNSW, recall@10 of 0.80 |
+| Q6 | 0.713 | Three categories, different probe and limit |
+
+Q5 returned eight of the ten exact neighbors on average. Its serial rate was
+1,495 queries/s. The median ratio was only about 1.04 (0.700 / 0.672).
+Three observations do not establish a speed advantage or meaningful tail
+latency. If the application needs at least 0.95 recall, this run misses the
+target regardless of speed. Test more than one probe outside this workload
+before applying the result to production.
+
+### What if a RAG application restricts candidates by category?
+
+Use `vector_run filtered 0.01 64` and compare Q1 with Q3. The latter selects
+`category_01` before ranking. In the example the filtered median was lower,
+but the sample is too small to attribute the difference confidently.
+Q6 searches `category_01`, `category_02` and `category_03` with probe 2 and
+returns up to 20 rows. It does not isolate the effect of widening the filter.
+These are exact searches, not filtered HNSW, authorization tests or measures
+of answer relevance.
+
+### What does a wider embedding cost?
+
+```bash
+for width in 128 384 768 1536; do
+  vector_run "width-$width" 0.01 "$width" || break
+done
+du -sh "$work"/width-*
+```
+
+Compare Q1 and Q2 within each run to isolate operator choice. Check
+`tables.vectors.rows`: the four runs search 10,000, 3,297, 1,637 and 812
+vectors respectively. A faster Q1 at a larger width may simply scan fewer
+rows. This compares fixed scale, not the cost of width alone. The directory
+sizes include databases and results. Record the backend and data identity
+and use a fresh database for each width.
+
+### At what size would an index pay for itself?
+
+```bash
+for sf in 0.01 0.02 0.05; do
+  vector_run "scale-$sf" "$sf" 64 || break
+done
+```
+
+For each size, compare Q1 and Q4 to see what returning 100 rather than ten
+costs. For indexing, require acceptable Q5 recall first. Divide independently
+measured setup cost by the mean time saved per lookup, using the same units,
+and round up. A hypothetical 200 ms setup and 0.5 ms saving require 400
+lookups. If Q5 is no faster, there is no crossover. The bundle does not
+isolate index setup, so it cannot give a measured break-even count on its own.
+
+### How do I inspect the JSON in Python?
+
+Save this as `inspect_vectors.py` and run it with the **main** JSON file,
+not a plan or tuning sidecar. The example uses the standard library and
+BenchBox's nearest-rank p50 convention. For 1 and 9 ms, p50 is 1 ms, not
+the arithmetic median of 5 ms.
+
+```python
+import json
+import sys
+from pathlib import Path
+
+bundle = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+benchmark = bundle["benchmark"]
+print(bundle["platform"]["engine_version"], benchmark["data_generation_hash"])
+print(bundle["tables"]["vectors"]["rows"], "vectors")
+for number in range(1, 7):
+    times = [
+        row["ms"] for row in bundle["queries"]
+        if str(row["id"]).removeprefix("Q") == str(number)
+        and row.get("run_type") == "measurement" and row["status"] == "SUCCESS"
+    ]
+    if times:
+        p50 = sorted(times)[(len(times) - 1) // 2]
+        print(f"Q{number}: {len(times)} samples, p50 {p50:.3f} ms")
+ann = benchmark.get("vector_search")
+revisions = benchmark.get("query_revisions") or {}
+if ann and revisions.get("Q5") == "duckdb-hnsw" and ann["operator"] == "HNSW_INDEX_SCAN":
+    print(ann["operator"], ann["probe_id"], ann["measurements"])
+    print(ann["recall_at_10"], ann["queries_per_second"], ann["latency_ms"])
+else:
+    print("No revision-stamped HNSW measurement")
+```
+
+```bash
+uv run -- python inspect_vectors.py "$work"/small/results/vector_search_*.json
+```
+
+Use one result per directory. A successful Q5 row alone does not establish
+index use: older releases timed an exact scan. Look for `HNSW_INDEX_SCAN`.
+
+### Did a DuckDB upgrade cause a regression?
+
+Run the quickstart twice with separate environments and matching VSS builds.
+Set `baseline` and `candidate` to the two main JSON paths. Verify that only
+the intended engine version changed: match BenchBox, hardware, thread count,
+scale, width, data hash, phases, query revisions, warmups and sample counts.
+
+```bash
+uv run -- python inspect_vectors.py "$baseline"
+uv run -- python inspect_vectors.py "$candidate"
+uv run -- benchbox compare "$baseline" "$candidate" --fail-on-regression 10%
+```
+
+Exit 3 signals a timing or availability regression, 4 a refused comparison
+(such as different timing methods), and 1 an error. A data hash mismatch
+can produce a warning with exit 0. Do not use those deltas. Exit 0 does
+not certify recall either. Check revisions **before**
+running the comparison: BenchBox 0.6.0 can report a timing change for
+numeric query ID `5` across the switch from exact to indexed search.
+Discard that comparison. Require `duckdb-hnsw`
+for Q5 in both `benchmark.query_revisions` mappings and verified measurements
+on both sides before comparing ANN. A skipped search gives no quality delta.
+
+Choose a separate recall tolerance before running. With a maximum loss of
+0.05, a drop from 0.80 to 0.75 is at the limit; 0.70 fails even if latency
+improves. Repeat suspected changes with more measurements and inspect the plan.
+Save the bundles you need, then remove only your new experiment directory.
 
 ## See Also
 

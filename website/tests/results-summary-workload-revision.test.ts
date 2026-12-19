@@ -169,6 +169,7 @@ describe("read-model v23 workload_revision separation in DuckDB", () => {
 
     const rows = await listResults(undefined, { includeHardware: true });
     const built = await buildResultsSummary(rows, {
+      accessedOn: "2026-12-03",
       coreSha: "a".repeat(40),
       corpusSha: "b".repeat(40),
       packageVersion: "0.0.0",

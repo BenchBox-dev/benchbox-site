@@ -50,6 +50,7 @@ import { TrayAnnouncer } from "@/components/TrayAnnouncer";
 import { RunDateChip } from "@/components/RunAge";
 import { DerivedResultsNotice } from "@/components/DerivedResultsNotice";
 import { DERIVED_POWER_NOTE, isDerivedPowerScore } from "@/lib/powerScoreSource";
+import { TPC_DI_METRIC_NAME, isTpcDiBenchmark } from "@/lib/tpcDi";
 import { NotFound } from "@/pages/NotFound";
 import { useDocumentTitle } from "@/lib/useDocumentTitle";
 import {
@@ -1375,7 +1376,7 @@ function ListTable({
               onSort={toggleSort}
             />
             <ListSortHeader
-              label={phase === "throughput" ? "Throughput@Size" : "Power score"}
+              label={isTpcDiBenchmark(benchmark) ? TPC_DI_METRIC_NAME : phase === "throughput" ? "Throughput@Size" : "Power score"}
               sortKey="power_score"
               ariaSort={ariaSort}
               sortArrow={sortArrow}

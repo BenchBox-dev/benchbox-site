@@ -219,7 +219,7 @@ Planned platform and benchmark additions, including DataFrame support expansion 
 
 - **CLI name**: `read_primitives`
 - **Purpose**: Individual database operation testing
-- **Queries**: 157 primitive operation queries across 31 categories
+- **Queries**: 213 primitive operation queries across 31 categories
 - **Schema**: TPC-H schema for familiar data patterns
 - **Scale**: Lightweight focused testing
 - **Use Cases**: Unit testing, regression detection, optimizer sniff tests, development validation
@@ -282,7 +282,7 @@ Planned platform and benchmark additions, including DataFrame support expansion 
 
 - **CLI name**: `vector_search`
 - **Purpose**: Exact and filtered similarity search as a SQL retrieval baseline
-- **Queries**: 6 queries over two probe vectors, including a top-100 query and a repeat of the top-10 cosine query
+- **Queries**: Five exact queries over two probe vectors and an optional DuckDB HNSW search with recall@10
 - **Schema**: Synthetic embeddings, 128-dim default (configurable)
 - **Reference platform**: DuckDB; see the benchmark page for dialect and execution limits
 
@@ -326,6 +326,17 @@ schema variants.
 - **Schema**: TPC-H schema with Zipfian, normal, or exponential data distributions
 - **Scale**: Standard values 0.01 to 10; see [Scale factors](#scale-factors)
 - **Use Cases**: Skew handling, cardinality estimation testing, join strategy evaluation under data imbalance
+
+#### [Semi-Structured](semi-structured.md)
+
+**Parquet VARIANT, JSON and Nested-Column Benchmark.**
+
+- **CLI name**: `semi_structured`
+- **Purpose**: Compare Parquet VARIANT shredding layouts with JSON text and typed nested columns
+- **Queries**: 20 event queries, plus an optional domain query for the domain profiles
+- **Schema**: One `events` table of synthetic nested events
+- **Scale**: 1,000,000 events at scale 1; standard values 0.01 to 100; see [Scale factors](#scale-factors)
+- **Use Cases**: Shredding and codec studies, write costs, DuckDB, Spark and DataFusion VARIANT readers on the same files
 
 ## Benchmark Selection Guide
 
@@ -485,7 +496,7 @@ for query_id in regression_queries:
 | TPC-DS     | Q1, Q6, Q11        | Q14, Q67, Q78          | 99            |
 | SSB        | Q1.1-Q1.3          | Q4.1-Q4.3              | 13            |
 | Join Order | 2-3 table joins    | 6+ table joins         | 113           |
-| Primitives | Single-table scans | Complex aggregations | 157           |
+| Primitives | Single-table scans | Complex aggregations | 213           |
 | ClickBench | Simple scans       | Multi-column analytics | 43            |
 
 **Note:** Execution times vary significantly based on platform, hardware, and configuration. Run benchmarks to establish baselines for your environment.

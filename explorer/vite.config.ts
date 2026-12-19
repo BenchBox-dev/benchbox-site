@@ -1,9 +1,14 @@
 import { defineConfig } from "vitest/config";
 import preact from "@preact/preset-vite";
 import { resolve } from "path";
+import { assertBundleCoversPreviewFixtures, readResultSchemaVersions } from "./scripts/read-result-schema-versions.mjs";
 
 const PRODUCTION_ORIGIN = "https://benchbox.dev";
 const siteOrigin = (process.env.SITE_ORIGIN ?? PRODUCTION_ORIGIN).replace(/\/+$/, "");
+const resultSchemaVersions = readResultSchemaVersions();
+if (process.env.VITEST) {
+  assertBundleCoversPreviewFixtures(resultSchemaVersions);
+}
 
 export default defineConfig({
   plugins: [
@@ -16,6 +21,7 @@ export default defineConfig({
 
   define: {
     "import.meta.env.SITE_ORIGIN": JSON.stringify(siteOrigin),
+    __RESULT_SCHEMA_VERSIONS__: JSON.stringify(resultSchemaVersions),
   },
 
   base: "/results/",

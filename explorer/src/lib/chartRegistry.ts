@@ -382,6 +382,7 @@ function detailToPlatformRow(detail: DetailResult): PlatformRow {
     ranking_exclusion_reason: detail.ranking_exclusion_reason,
     power_score: detail.power_score,
     throughput_at_size: detail.throughput_at_size ?? null,
+    tpc_di_rps: detail.tpc_di_rps ?? null,
     qphh_at_size: detail.qphh_at_size ?? null,
     qphds_at_size: detail.qphds_at_size ?? null,
     load_scope: detail.load_scope ?? null,
@@ -463,7 +464,8 @@ function getChartCapabilities(context: ChartContext): ChartCapabilities {
         (platform) =>
           isValidTimingValue(platform.power_score) ||
           isValidTimingValue(platform.qphh_at_size) ||
-          isValidTimingValue(platform.qphds_at_size),
+          isValidTimingValue(platform.qphds_at_size) ||
+          isValidTimingValue(platform.tpc_di_rps),
       ) ?? false,
     hasPhaseDurations:
       summary?.platforms.some(

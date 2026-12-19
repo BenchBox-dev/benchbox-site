@@ -297,8 +297,19 @@ test.describe("responsive explorer assertions", () => {
       name: "filtered deep link",
       path: "/results/compare/?bm=clickbench&scale_factor=0.1&trust_tier=maintainer-run",
     },
+    {
+      name: "fixture with selectable hardware",
+      path: "/results/compare/?bm=tpch&scale_factor=0.01",
+      hasHardware: true,
+    },
+    {
+      name: "fixture without selectable hardware",
+      path: "/results/compare/?bm=tpch&scale_factor=0.1",
+      hasHardware: false,
+    },
   ]) {
-    test(`home skeleton and loaded shell keep the same rendered mobile geometry for the ${homeRoute.name} route`, async ({
+    const tag = homeRoute.hasHardware === undefined ? "@bundle-geometry" : "@fixture-geometry";
+    test(`home skeleton and loaded shell keep the same rendered mobile geometry for the ${homeRoute.name} route`, { tag }, async ({
       page,
     }) => {
       await page.setViewportSize({ width: 390, height: 844 });
@@ -321,6 +332,13 @@ test.describe("responsive explorer assertions", () => {
       releaseSnapshot();
       await expect(page.getByRole("region", { name: "Cross-benchmark leaderboard loading" })).toHaveCount(0, { timeout: 30_000 });
       await expect(page.getByRole("region", { name: "Leaderboard ranking selector" })).toBeVisible();
+      const hardware = page.getByRole("combobox", { name: "Hardware class" });
+      if (homeRoute.hasHardware === true) {
+        await expect(hardware).toBeVisible();
+        await expect(hardware.getByRole("option", { name: /^T2\b/ })).toBeAttached();
+      } else if (homeRoute.hasHardware === false) {
+        await expect(hardware).toHaveCount(0);
+      }
       const loadedGeometry = await homeSharedGeometry(page);
 
       expect(loadedGeometry).toEqual(skeletonGeometry);

@@ -44,6 +44,7 @@ benchbox run [OPTIONS]
     below.
 - `--iterations INTEGER`: Number of measured power test iterations (default: 3, minimum 1). Each power test also runs one warm-up pass first. Power phase only; a warning is printed when no power phase is selected. An advanced option listed by `benchbox run --help-topic all`.
 - `--force [MODE]`: Force a rerun (modes: `all`, `datagen`, `upload`, or `datagen,upload`; a bare `--force` means `all`). What each value deletes is in [Forced Reruns](#forced-reruns)
+- `--timeout SECONDS`: Stop the whole run (generate, load and execute) after this many seconds. Exits with code 124 and keeps a partial result marked `timed_out`. Unset means no limit and `0` also means no limit; a negative or fractional value is a usage error. When omitted, `execution.timeout_seconds` from the config file applies. Details in [Run Time Limit](#run-time-limit)
 - `--non-interactive`: Use defaults for all prompts (useful for automation)
 
 **Output and Paths:**
@@ -355,6 +356,59 @@ benchbox run --platform databricks --benchmark tpch --scale 1 \
 
 The commands, in order, run Databricks with Z-order clustering, with liquid clustering on specific columns, and with automatic liquid clustering.
 
+## Billable Platforms
+
+A platform is billable when its registry category is `cloud` or its resolved deployment mode is managed. A non-interactive `run` of a billable platform exits with code 6 unless you acknowledge that it may incur cost. The refusal happens before the platform manager, saved credentials, adapter or any connection is used.
+
+```bash
+benchbox run --platform snowflake --benchmark tpch --non-interactive
+
+benchbox run --platform snowflake --benchmark tpch --non-interactive --acknowledge-billable-platform
+
+BENCHBOX_ACKNOWLEDGE_BILLABLE_PLATFORM=1 benchbox run --platform snowflake --benchmark tpch --non-interactive
+```
+
+The first command exits 6 with the refusal message. The second acknowledges with the flag, and the third with the environment variable (`1`, `true`, `yes` or `on`). The result bundle records the acknowledgement and its source under `execution.billable_platform_acknowledgement` (see [Result Formats](../result-formats.md)).
+
+- **Non-interactive** means `--non-interactive`, `BENCHBOX_NON_INTERACTIVE` set to a true value, or a standard input or output that is not a terminal. On a terminal the usual prompt applies.
+- **`benchbox compare -p`** applies the same rule and takes the same flag.
+- **Billable by default:** `athena`, `athena-spark`, `bigquery`, `clickhouse-cloud`, `databend`, `databricks`, `databricks-df`, `dataproc`, `dataproc-serverless`, `emr-serverless`, `fabric-lakehouse`, `fabric-spark`, `fabric_dw`, `firebolt`, `glue`, `influxdb`, `motherduck`, `quanton`, `redshift`, `snowflake`, `snowpark-connect`, `starburst`, `synapse`, `synapse-spark`. `timescaledb` (`cloud` mode) and `pg-duckdb` (`motherduck` mode) are billable only in a managed mode.
+- **`run-official`** takes the same `--acknowledge-billable-platform` flag and forwards it to `run`; the environment variable works there too.
+
+> [!WARNING]
+> The acknowledgement is a statement of intent, not an access control.
+>
+> - Any caller that can start the command can set the flag or the variable itself.
+> - `--dry-run` is exempt. It reads saved credentials but installs no package and makes no Databricks network call.
+> - `databend` and `firebolt` stay billable when you run them self-hosted or in core mode, and a billable service reached through a self-hosted mode is not detected.
+> - The paths in [Paths the guard does not cover](#paths-the-guard-does-not-cover) are not guarded.
+> - Platform credentials saved in `~/.benchbox/credentials.yaml` are stored in plain text, readable by any process you run. The operating system keyring holds only the hosted-submission token.
+
+### Paths the guard does not cover
+
+| Path | Why it is not guarded |
+|---|---|
+| `run --dry-run` | It previews configuration. It reads `~/.benchbox/credentials.yaml`, installs no package and makes no Databricks network call. |
+| `setup --validate-only`, `setup --diagnose` | Connecting is their purpose. A Snowflake check can resume a suspended warehouse. |
+| Remote `start_benchmark` | Gated only by the operator allow-list; the acknowledgement is not passed through it. |
+| `shell` with an `md:` MotherDuck path | You asked for that connection. |
+
+The local MCP `run_benchmark` tool is guarded.
+
+The MCP server applies the same rule: it allows no billable platform unless the operator started the server with `BENCHBOX_ACKNOWLEDGE_BILLABLE_PLATFORM=1`, and no tool argument can grant it. See [MCP](../mcp.md).
+
+## Driver Auto-Install
+
+`--platform-option driver_version=X` selects an exact driver version. The value must be a valid package version such as `1.2.3`; anything else is refused before it reaches an installer, and `run` exits 2.
+
+When the installed driver differs from the requested version and no isolated runtime matches, BenchBox can install the requested version with `uv pip install` or `pip install`. That happens only when `driver_auto_install=true` is passed as a platform option or `BENCHBOX_DRIVER_AUTO_INSTALL=1` is set. BenchBox prints the exact `package==version` and the target interpreter to stderr before it installs.
+
+- **Terminal session:** the platform option alone installs, after the printed notice.
+- **Non-interactive session** (standard input or output is not a terminal, or `BENCHBOX_NON_INTERACTIVE` is set): the platform option alone is refused with exit 6. Set `BENCHBOX_DRIVER_AUTO_INSTALL=1` to allow the install.
+- **Dry run:** a `--dry-run` never installs a package. A missing or mismatched driver is reported and the preview continues.
+
+`benchbox run-official` follows the same rule. `benchbox platforms install` prints installation instructions only and never installs ([platforms](platforms.md#platforms-install-installation-guide)).
+
 ## Forced Reruns
 
 | Value | Local data | Target database |
@@ -364,6 +418,59 @@ The commands, in order, run Databricks with Z-order clustering, with liquid clus
 | `all` or `datagen,upload` | As `datagen` | As `datagen`, plus the re-upload |
 
 Deleting the target database means a local database file or directory is deleted. On a remote platform the database is dropped, except Snowflake (drops this benchmark's tables and its tuning metadata and keeps the database) and Databricks (truncates every table in the schema). A platform that cannot drop a database refuses the run instead.
+
+## Run Time Limit
+
+`--timeout SECONDS` bounds one invocation of `benchbox run`, `benchbox run-official` or `benchbox datagen` (see [datagen](datagen.md)). It is optional: BenchBox sets no limit unless you ask for one.
+
+```bash
+benchbox run --platform duckdb --benchmark tpch --scale 10 --timeout 3600
+```
+
+**Setting the limit**
+
+- Unset means no limit. `0` also means no limit, so the command line can switch off a value set in the config file.
+- A negative or fractional value is a usage error, as is an invalid `execution.timeout_seconds` in the config file.
+- The command line wins over the config file: `--timeout` overrides `execution.timeout_seconds` ([Configuration](configuration.md#execution)).
+- The same setting exists as `timeout_seconds` on the MCP `run_benchmark` and `start_benchmark` tools ([MCP Server Reference](../mcp.md#run-surface-contract)), and as `timeout_seconds=` on `benchmark.generate_data()` and `adapter.run_benchmark()` in Python.
+
+**What the clock covers**
+
+- One clock covers the whole invocation: generation, loading and execution share it.
+- The clock starts when the command starts running the benchmark. Time spent waiting for the host lock does not count.
+- Container start-up, health checks, credential checks and the generator `-h` probes keep their own limits. Query plan capture keeps its own 30-second limit (`plan_capture_timeout_seconds`).
+- Throughput streams no longer stop after 3600 seconds (TPC-H) or 7200 seconds (TPC-DS) unless you set a limit. See `stream_timeout_seconds` in [Configuration](configuration.md#execution).
+
+**What happens at the limit**
+
+- BenchBox checks the limit between phases and between queries, never inside a timed query. A query cut short by the limit is reported with status `TIMEOUT`; on GizmoSQL the limit also tells the server how long a query may run.
+- The external TPC programs a run starts are ended at the limit: `dbgen` and `dsdgen` (data generation, including parallel and streaming generation), `qgen` and `dsqgen` (query generation), and the `make` builds of the TPC tools. Each is stopped together with its process group; on a platform without process groups, only the process BenchBox started is ended. The error names the limit and the tool. Generators that start no such program, such as the Python generators of the other benchmarks, are not interrupted: they finish, and the run stops at the next check or at the 30-second hard stop below. The `-h` start-up probes keep their short limits.
+- If the run has not stopped 30 seconds after the limit, the hard stop starts. It cancels remote work (if that cleanup had not already started at the limit), writes the partial result, prints its path, ends every child process it started and exits. That takes a few seconds: within 5 seconds when the cleanup had started at the limit, which it does whenever the platform supports it. The 30 seconds is fixed, not a setting.
+- The command exits with code 124, the value `timeout(1)` uses. A run that failed, errored or was interrupted keeps that verdict and its exit code even if it also passed the limit; the timeout is recorded beside it.
+
+**The partial result**
+
+- The result keeps the queries that finished and is marked `timed_out` (`summary.validation`). `execution.timeout` records `timeout_seconds`, `phase` and `query_id`, the query that was about to start when the run stopped. `query_id` is absent when the run stopped between phases, finished its work after the limit, or was ended by the hard stop. Result schema 2.6 adds `execution.timeout`.
+- A timed-out result is never official, published, submitted or ranked. It loses an official compliance class, and publish and submit refuse it.
+- A power test stopped at the limit is not a success and reports no Power@Size.
+
+**Cloud platforms**
+
+When a limit is set, BenchBox warns once for every platform in the registry category `cloud`; no warning is printed without a limit or for a local platform. Cleanup of remote work is implemented for Onehouse Quanton, Google BigQuery, Amazon EMR Serverless, AWS Glue and Google Dataproc, which print:
+
+> A run time limit is set. If the run times out, BenchBox will try to cancel the work it started on {platform}. This cleanup has not been checked against the live service, so work may keep running and billing.
+
+Every other cloud platform prints:
+
+> A run time limit is set. If the run times out, work BenchBox started on {platform} may keep running and billing: BenchBox cannot cancel it on this platform.
+
+Remote cleanup has not been checked against live services. It is verified only with stubbed clients: no cloud run was made and no credentials were used. Work may keep running and billing after a timeout.
+
+A failed cleanup does not change exit code 124 or the `timed_out` result. Its error is printed to standard error as `Remote cleanup failed: ...` and recorded in `validation_details["timeout"]["cleanup_errors"]` of the result. The cleanup cancels only work this run started; it never stops a warehouse, application, cluster or session that existed before the run.
+
+**Python**
+
+`adapter.run_benchmark(benchmark, timeout_seconds=...)` raises `RunTimeoutError`, which carries the partial result as `partial_result`; it never exits the caller's process, and Python has no hard stop. `benchmark.generate_data(timeout_seconds=...)` raises `RunTimeoutError` at the limit: when a TPC generator was stopped, `partial_result` is `None`; when generation finished after the limit, it holds the generated paths. Each call has its own clock; a call made inside an already bounded run uses that run's clock.
 
 ## Execution Control Options
 
@@ -448,6 +555,7 @@ benchbox run-official {tpch|tpcds} [OPTIONS]
 - `--output PATH`: Output directory
 - `-v`, `--verbose`: Enable verbose logging
 - `--validate-results`: Enable result validation
+- `--timeout SECONDS`: Stop the whole run after this many seconds (exit code 124). A timed-out run is not an official result. `0` means no limit. When omitted, `execution.timeout_seconds` from the config file applies, as for `run`; with neither set there is no limit. See [Run Time Limit](#run-time-limit)
 
 **Note:** plain `run` (including `run --official`) accepts `--streams N` (with
 `--concurrency N` as an alias), an advanced option that sets

@@ -53,6 +53,15 @@ describe("embed metric values match the Explorer for the same snapshot", () => {
   });
 });
 
+describe("TPC-DI results", () => {
+  it("shows the recorded TPC-DI score from the lane scores, which the wide metrics row does not carry", async () => {
+    const row = await getResultDetailMetrics(resultIds[0]!);
+    const embedded = presentEmbedResult(row!.result_id, { ...row!, benchmark: "tpcdi", power_score: null }, "tpc_di_rps", undefined, 4280);
+    if (embedded.state !== "published") throw new Error("expected a published result");
+    expect(embedded.metric.text).toBe("4,280");
+  });
+});
+
 describe("withdrawn results", () => {
   it("renders an id that the published snapshot does not contain as withdrawn", async () => {
     expect(await loadEmbedResult("tpch-duckdb-sf1.0-20200101-00000000")).toEqual({
@@ -86,9 +95,9 @@ describe("origin label", () => {
 
   it.each(cases)("shows the same label on the embed and the result page for producer %s with trust label %s", async (producer, trustLabel, expected) => {
     const row = { ...(await getResultDetailMetrics(resultIds[0]!))!, trust_label: trustLabel };
-    const embedded = presentEmbedResult(row.result_id, row, "power_score", undefined, producer);
+    const embedded = presentEmbedResult(row.result_id, row, "power_score", undefined, null, producer);
     if (embedded.state !== "published") throw new Error("expected a published result");
-    const receipt = buildReceipt(row, "power_score", { snapshotSha256: "0".repeat(64), snapshotDate: "2026-12-11" }, undefined, producer);
+    const receipt = buildReceipt(row, "power_score", { snapshotSha256: "0".repeat(64), snapshotDate: "2026-12-11", accessedOn: "2026-12-11" }, {}, undefined, producer);
     const origin = receipt.sections.flatMap((section) => section.rows).find((entry) => entry.label === "Origin");
     expect(embedded.origin).toBe(expected);
     expect(origin?.value).toBe(expected);
