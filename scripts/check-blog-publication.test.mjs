@@ -380,3 +380,57 @@ test("hardened L2 checks catch malformed draft YAML, padded post_number clashes,
     ["drafts/s/drafts/01-a.md:5: link ../images/shared.png does not resolve"],
   );
 });
+
+test("L2 parser handles CRLF/unterminated front matter, strict Markdown links with titles, HTML comments, images, and normalized draft image paths", () => {
+  assert.deepEqual(
+    draftReleaseFindings([
+      { file: "drafts/s/drafts/unterminated.md", source: "---\nrequires_release: 0.6.0\n# Missing closer\n" },
+      { file: "drafts/s/drafts/crlf-bad.md", source: "---\r\ntags: [a, b\r\nrequires_release: 0.6.0\r\n---\r\n# Bad\r\n" },
+      { file: "drafts/s/drafts/crlf-ok.md", source: "---\r\nrequires_release: 0.6.0\r\n---\r\n# Ok\r\n" },
+    ]),
+    [
+      "drafts/s/drafts/unterminated.md: invalid front matter YAML",
+      "drafts/s/drafts/crlf-bad.md: invalid front matter YAML",
+    ],
+  );
+  const trickyPlan = new Map([
+    [
+      "s",
+      {
+        file: "drafts/s/outlines/series-plan.md",
+        source: [
+          "<!-- [Commented](../drafts/01-comment.md) -->",
+          "![Not a link](../drafts/02-image.md)",
+          "Bare suffix ](../drafts/03-bare.md)",
+          '[With title](../drafts/04-titled.md "Draft 4")',
+        ].join("\n"),
+      },
+    ],
+  ]);
+  assert.deepEqual(
+    seriesFindings({
+      posts: [],
+      drafts: [
+        { file: "drafts/s/drafts/01-comment.md", source: "---\nseries: s\npost_number: 1\n---\n# 1\n" },
+        { file: "drafts/s/drafts/02-image.md", source: "---\nseries: s\npost_number: 2\n---\n# 2\n" },
+        { file: "drafts/s/drafts/03-bare.md", source: "---\nseries: s\npost_number: 3\n---\n# 3\n" },
+        { file: "drafts/s/drafts/04-titled.md", source: "---\nseries: s\npost_number: 4\n---\n# 4\n" },
+      ],
+      plans: trickyPlan,
+    }).sort(),
+    [
+      "drafts/s/drafts/01-comment.md: draft is not linked from drafts/s/outlines/series-plan.md",
+      "drafts/s/drafts/02-image.md: draft is not linked from drafts/s/outlines/series-plan.md",
+      "drafts/s/drafts/03-bare.md: draft is not linked from drafts/s/outlines/series-plan.md",
+    ],
+  );
+  const onlyInPublishedBlog = new Set(["blog/images/shared.png"]);
+  assert.deepEqual(
+    draftLinkFindings(
+      "drafts/s/drafts/01-a.md",
+      "---\nblogpost: true\n---\n\n![Sneaky path](.././images/shared.png)\n",
+      (file) => onlyInPublishedBlog.has(file),
+    ),
+    ["drafts/s/drafts/01-a.md:5: link .././images/shared.png does not resolve"],
+  );
+});
