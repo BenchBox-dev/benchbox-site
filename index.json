@@ -910,6 +910,15 @@
       "status": "blocked",
       "title": "Verify final native Vector Search width guidance after BenchBox adopts byte caps"
     },
+    "vector-search-post-8-release-evidence": {
+      "claim": null,
+      "needs": [
+        "vector-search-cookbook-release-parity"
+      ],
+      "priority": "medium",
+      "status": "open",
+      "title": "Check Vector Search post 8 against released examples before publication"
+    },
     "vector-search-released-claims": {
       "claim": null,
       "needs": [],

@@ -1,0 +1,23 @@
+{
+  "acceptance": [
+    "Decision gate: check distribution availability, current editorial queue and release guards. Author decides whether to retain the labelled historical trace or refresh it. Do not infer approval to set a date, remove a hold, restore the removed hook or replace the separate six-engine outline.",
+    "Confirm CLI and JSON paths from the release cookbook, executable invocation of the neighbor helper, distinct untimed index builds, exact reference, skip vs zero, serial QPS and CLI regression scope. Recompute 0.700/0.672 and hypothetical 200/0.5. Avoid broad performance claims from three hot-probe samples. Verify chart and alt text reflect modeled, not equal, bytes and the actual count ratio.",
+    "If refreshed record host, threads, versions, seed, row count, artifact identity, samples, independent recall and plan. Otherwise keep 10,000 at 0.4.2 separate from 19,865 at width 64 SF0.01 today. No invented measurements, automatic VSS install or raw bundles. Verify outline, draft, images, series index, publication queue, lint:blog and author handoff. Verify rendered pages and links, scoped lint, site checks and reviewed merge to next. Respect release pin, owner holds and normal promotion. No direct main edit, publication, deployment, cloud use or unsupported performance claims."
+  ],
+  "description": "Draft 08-duckdb-vector-recall-latency, outline, chart and queue evolved after #399 (#416, #420). Preserve the newer practical framing. The existing 0.4.2 trace lacks hardware detail and is not 0.6.0 release evidence. This is an editorial evidence task, not approval to publish.",
+  "links": [
+    "https://github.com/BenchBox-dev/benchbox-site/pull/399",
+    "https://github.com/BenchBox-dev/benchbox-site/pull/416",
+    "https://github.com/BenchBox-dev/benchbox-site/pull/420"
+  ],
+  "sessions": [
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:cba61201d7363cba01423942",
+      "at": "2026-12-19T13:48:56Z",
+      "client": "omp-coding-agent",
+      "op": "create",
+      "op_id": "fea08726490d4c428ad5f93624dbf87a",
+      "session_id": "21a5b5f460fb4ecf863c7ca23de6230b"
+    }
+  ]
+}
