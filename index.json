@@ -883,6 +883,15 @@
       "status": "done",
       "title": "Stop the generated tuning page rendering 'Aliases resolve to another platform's entry: .' when a platform has no aliases"
     },
+    "vector-search-measured-size-and-limit-guidance": {
+      "claim": null,
+      "needs": [
+        "vector-search-scale-docs"
+      ],
+      "priority": "high",
+      "status": "open",
+      "title": "Correct the Vector Search width-limit explanation and reconcile measured sizes"
+    },
     "vector-search-native-width-docs-after-adoption": {
       "claim": null,
       "needs": [

@@ -1,0 +1,25 @@
+{
+  "acceptance": [
+    "Decision gate: compare the target release and installed dependency against BenchBox datagen_backend.py and upstream wide-vector tests. Distinguish constructor bounds, named default/native refusal, removed legacy and qualification from upstream capability. Coordinate core vector-search-width-limit-attribution. If a later cap has landed use only its verified matrix.",
+    "Check widths 65,536, 65,537, 131,072, 1,048,576 and 1,048,577 against CLI and Python behavior. Cross-check docs/benchmarks/{vector-search,sf1-calibrated-sizes}.md and docs/reference/python-api/benchmarks/vector-search.md; do not suggest a backend fallback.",
+    "Read vector_search.json artifact 17048452836, run 49896986180. At SF1 tbl widths 1/2/7/128/1536 output_bytes were 1309879575/1332458953/1333434433/1341069479/1342847031. Confirm wheel, format, both tables including 100 probes and host. Distinguish output_bytes from estimated_output_bytes, GB from GiB and the default calibration 1342083621 bytes. Explain differing conditions or label separately, never replace calibration with sweep data. If provenance is unavailable stop the numeric claim and flag the gap.",
+    "Link measured scope from both scale pages and report evidence to core vector-search-constant-size-scale-adoption. Verify rendered pages and links, scoped lint, site checks and reviewed merge to next. Respect release pin, owner holds and normal promotion. No direct main edit, publication, deployment, cloud use or unsupported performance claims."
+  ],
+  "description": "On next, the benchmark, calibration and Python pages attribute the 65,536 generation ceiling to benchbox-datagen. Upstream 0.4.5 tests wider writes; BenchBox sets its own limit. The scale task also asks for the measured width sweep, not just modeled counts. This correction must not wait for or imply a cap lift.",
+  "links": [
+    "https://github.com/BenchBox-dev/benchbox-datagen/blob/v0.4.5/tests/test_vector_search.py",
+    "https://github.com/BenchBox-dev/BenchBox/actions/runs/49896986180/artifacts/17048452836",
+    "https://github.com/BenchBox-dev/BenchBox/tree/v0.6.0",
+    "https://github.com/BenchBox-dev/benchbox-site/pull/421"
+  ],
+  "sessions": [
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:cba61201d7363cba01423942",
+      "at": "2026-12-19T13:48:52Z",
+      "client": "omp-coding-agent",
+      "op": "create",
+      "op_id": "3dab223c2c30476498bc3942b43cb07a",
+      "session_id": "21a5b5f460fb4ecf863c7ca23de6230b"
+    }
+  ]
+}
