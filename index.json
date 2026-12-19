@@ -974,7 +974,7 @@
       "claim": null,
       "needs": [],
       "priority": "medium",
-      "status": "open",
+      "status": "blocked",
       "title": "Verify release evidence and hand the WHERE filter draft to the author for scheduling"
     }
   },
