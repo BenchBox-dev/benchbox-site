@@ -81,7 +81,7 @@ print(len(benchmark.get_queries()), len(benchmark.get_query_categories()))
 print(benchmark.get_data_source_benchmark())
 ```
 
-Output on the current development version:
+Output on 0.6.0:
 
 ```text
 213 31
