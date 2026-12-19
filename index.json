@@ -893,12 +893,17 @@
       "title": "Verify the seven Vector Search recipes against the final distribution and align percentile examples"
     },
     "vector-search-measured-size-and-limit-guidance": {
-      "claim": null,
+      "claim": {
+        "expires_at": "2026-12-20T15:46:45Z",
+        "generation": "ebccb3d4ec964ce2a6c0426498b0fa61",
+        "renewals": 0,
+        "worker": "mcp:omp-coding-agent:joe@joe-mac-mini.local:cba61201d7363cba01423942"
+      },
       "needs": [
         "vector-search-scale-docs"
       ],
       "priority": "high",
-      "status": "open",
+      "status": "active",
       "title": "Correct the Vector Search width-limit explanation and reconcile measured sizes"
     },
     "vector-search-native-width-docs-after-adoption": {
