@@ -12,6 +12,14 @@ A dashboard asks for quantities above 25. A second control adds a minimum of 10.
 
 [Install BenchBox](../usage/installation.md) with the `duckdb` extra. Use the `dataframe-polars` extra for the Polars comparison below. The examples use a small local dataset to inspect behavior, not to rank engines.
 
+With BenchBox 0.6.0, use the individual `benchbox run` commands in this guide. The optional [script that runs all four examples](https://github.com/BenchBox-dev/benchbox/blob/4e85df70010f13b4ae1ebf9ce555cbcb36745323/examples/use_cases/where_simplification.sh) was added **after 0.6.0**. To use it, run this command from a checkout that includes the script, with Bash and `jq` installed:
+
+```bash
+uv run --extra duckdb --extra dataframe-polars -- bash examples/use_cases/where_simplification.sh
+```
+
+The script prints the results directory. It stops if a comparison is missing, a query has the wrong width, the values disagree, or the report lacks the requested DuckDB plans or revenue inputs.
+
 Start with DuckDB. Save the result JSON so you can inspect the plans and compare later runs.
 
 ```bash
