@@ -7,6 +7,17 @@
   ],
   "blocked_reason": "Joe has not set a date or authorized scheduling. The 0.6.0 release and RC1 evidence are settled. Do not publish.",
   "context": "See drafts/PUBLICATION_SCHEDULE.md, drafts/PUBLISHING.md and drafts/benchbox-in-action/drafts/09-where-filter-simplification.md on next. Site #395, #413 and #414; guides #378 and #422. Verification item decision 1 accepts RC1 bundle 28e75fd7 as final. The released CLI was dry-run only.",
+  "decisions": [
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:8d645a37cfbf0519064b45e8",
+      "id": 1,
+      "kind": "decision",
+      "recorded_at": "2026-12-20T19:15:59Z",
+      "session": "0d800701301f45f5af1a17f0af037068",
+      "source": "Joe, 2026-12-20: proceed with verification. do not publish. Later accepted the RC1 reproduction as final.",
+      "text": "Keep the verified article unpublished. Acceptance of the RC1 reproduction closes verification only."
+    }
+  ],
   "description": "Post 9 is verified but unscheduled. The next queue still says to set the date when 0.6.0 publishes, although that release is live. The completed evidence handoff is not permission to publish. Track the editorial decision separately from verification.",
   "sessions": [
     {
@@ -23,6 +34,14 @@
       "client": "omp-coding-agent",
       "op": "update",
       "op_id": "c3295cb360ec48d2b9d27443e073deea",
+      "session_id": "0d800701301f45f5af1a17f0af037068"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:8d645a37cfbf0519064b45e8",
+      "at": "2026-12-20T19:15:59Z",
+      "client": "omp-coding-agent",
+      "op": "decide",
+      "op_id": "e7e6bd821d0d4b1498dc6d5e7f71db42",
       "session_id": "0d800701301f45f5af1a17f0af037068"
     }
   ]
