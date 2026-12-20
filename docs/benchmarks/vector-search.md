@@ -39,7 +39,7 @@ project's datasets or claim conformance with either benchmark.
 | Q2 | Top 10 by Euclidean (L2) distance |
 | Q3 | Top 10 by cosine similarity within one category |
 | Q4 | Top 100 by cosine similarity (large-k query) |
-| Q5 | Approximate cosine top 10 with DuckDB's HNSW index |
+| Q5 | Approximate cosine top 10 with an HNSW index on DuckDB or PostgreSQL |
 | Q6 | Top 20 by cosine similarity within three categories |
 
 <span id="notes"></span>
@@ -154,7 +154,14 @@ BenchBox refuses Vector Search runs on BigQuery, DataFusion SQL, QuestDB,
 Redshift, SQLite and Snowflake. BigQuery cannot load repeated vector fields
 from CSV, and Snowflake cannot `COPY INTO` a `VECTOR` column directly.
 StarRocks versions before 3.4 skip Q2 because they lack `l2_distance`.
-Only DuckDB with VSS can provide the indexed Q5 measurement.
+
+In DataFrame mode, pandas, Polars and PySpark run the five exact queries
+(Q1–Q4 and Q6). They do not provide an indexed Q5 measurement.
+
+For Q5, use DuckDB with VSS or PostgreSQL with `pgvector` already enabled.
+PostgreSQL reports recall only when the plan uses the cosine HNSW index.
+Schema 2.15 distinguishes PostgreSQL evidence from DuckDB VSS evidence.
+Compare Q5 results only within the same index backend.
 
 ## Scenario cookbook
 
