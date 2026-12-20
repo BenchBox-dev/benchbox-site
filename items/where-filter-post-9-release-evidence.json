@@ -4,7 +4,6 @@
     "Verify the individual CLI flags and JSON paths against release evidence, rendered guide links, Phil Eaton attribution, hero and alt text. Check 30,085 matches vs 60,175 scanned and impossible range zero vs scan avoided, not an inferred zero scan counter. Label DuckDB 2.0.1, scale, seed and hardware; avoid rankings. Do not require the post-tag script.",
     "Run site Node blog lint and applicable build/link checks; record evidence and any merged draft-only corrections on next. Hand the verified draft to Joe for an explicit scheduling decision. No inferred publication date, move into blog/, main merge, publishing or deployment. Record the handoff separately from publication."
   ],
-  "blocked_reason": "Await published BenchBox 0.6.0 and released guide, then owner unblock. Tag exists but release-v2 run 50491560986 is in progress and PyPI 0.6.0 was unavailable at review.",
   "context": "requires_release: 0.6.0\nUse drafts/benchbox-in-action/{drafts,outlines}/09-where-filter-simplification.md and drafts/PUBLICATION_SCHEDULE.md, not the earlier post 8 slug. Site #395 delivered the draft; #378 and #422 cover the guide. The optional script landed after the tag. Owner unblocks after release confirmation. Follow drafts/PUBLISHING.md.",
   "decisions": [
     {
@@ -45,6 +44,14 @@
       "client": "omp-coding-agent",
       "op": "decide",
       "op_id": "266abd9d688e4429b6d585952001e263",
+      "session_id": "0d800701301f45f5af1a17f0af037068"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:8d645a37cfbf0519064b45e8",
+      "at": "2026-12-20T19:11:32Z",
+      "client": "omp-coding-agent",
+      "op": "update",
+      "op_id": "f0a20d8778334d45806ba26ade980dc0",
       "session_id": "0d800701301f45f5af1a17f0af037068"
     }
   ]
