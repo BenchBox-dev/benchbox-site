@@ -422,6 +422,13 @@
       "status": "done",
       "title": "Replace the byte SHA-256 of the deployed snapshot cited in blog draft 17 with a content digest or remove the claim"
     },
+    "blog-queue-time-sensitive-evidence": {
+      "claim": null,
+      "needs": [],
+      "priority": "low",
+      "status": "open",
+      "title": "Verify or explicitly hold time-sensitive draft claims flagged by blog lint"
+    },
     "blog-scd2-sf1-scale-row": {
       "claim": null,
       "needs": [],

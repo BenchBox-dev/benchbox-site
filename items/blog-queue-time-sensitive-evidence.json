@@ -1,0 +1,19 @@
+{
+  "acceptance": [
+    "Recount the live warnings with npm run lint:blog and reconcile each flagged queue row with its draft and existing work. Record removed or already-covered rows rather than creating duplicate work. Do not expand into unrelated editorial rewrites.",
+    "Before dating a row check each volatile claim against current first-party terms, including region, dates and eligibility. Record source, retrieval date and outcome per draft. Keep never or the prior date for unverified claims and name the hold, owner and next check. No signups, paid probes or inferred prices.",
+    "Only record verified dates for fully checked rows. For any authorized draft or queue corrections on next, run blog, comment and boundary lint and check affected links and build. Account for every original warning with evidence or an explicit hold. No suppression, mass date changes, scheduling, publishing, deployment or main merge."
+  ],
+  "context": "See drafts/PUBLICATION_SCHEDULE.md and drafts/PUBLISHING.md. Recheck before any release if facts have aged. This is an evidence inventory, not clearance to publish.",
+  "description": "The post 9 site checks on next 7baf7033 reported 17 queue rows with never-verified facts in the free-trial and cloud-cost series. The warning is independent of post 9 and does not block it. Prevent unverified price, eligibility or credit claims from being treated as current.",
+  "sessions": [
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:8d645a37cfbf0519064b45e8",
+      "at": "2026-12-20T19:16:01Z",
+      "client": "omp-coding-agent",
+      "op": "create",
+      "op_id": "9bca20c711fd4e9f8015d1ff3bdb0542",
+      "session_id": "0d800701301f45f5af1a17f0af037068"
+    }
+  ]
+}
