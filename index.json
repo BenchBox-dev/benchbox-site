@@ -740,15 +740,10 @@
       "title": "Measure the Parquet VARIANT post at SF 1+ and publish it with v0.6.1"
     },
     "part-set-datagen-docs-20261220": {
-      "claim": {
-        "expires_at": "2026-12-21T19:46:19Z",
-        "generation": "aebfc1a631f64ba58f65943a3db33241",
-        "renewals": 0,
-        "worker": "mcp:omp-coding-agent:joe@joe-mac-mini.local:27bd6c83b77a90850ac5b13b"
-      },
+      "claim": null,
       "needs": [],
       "priority": "medium",
-      "status": "active",
+      "status": "done",
       "title": "Publish user docs for generating a dataset in parts across nodes"
     },
     "pin-bundle-production-choice": {
