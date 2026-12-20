@@ -8,7 +8,8 @@ export const STALE_AFTER_DAYS = 45;
 const MONTH_NAMES = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
 const POST_NAME = /^(\d{4})-(\d{2})-(\d{2})-[a-z0-9][a-z0-9-]*\.md$/;
 const DATE_FIELD = /^([A-Za-z]+)\.? (\d{1,2}), (\d{4})$/;
-const MARKDOWN_LINK = /\]\(([^)\s]+)\)/g;
+const DEST_SUFFIX = /^\(\s*<?([^)\s>]+)>?(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)/;
+const HTML_COMMENT = /<!--[\s\S]*?-->/g;
 const PLAN_NOTE = "Time-sensitive figures";
 const RELEASE_VERSION = /^\d+\.\d+\.\d+$/;
 const FACTS_VERIFIED = /^(-|never|\d{4}-\d{2}-\d{2})$/;
@@ -24,15 +25,26 @@ const PRERELEASE_MARKERS = [
   { pattern: /\b\d+\.\d+\.\d+rc\d+\b/i, label: "release-candidate version reference" },
 ];
 
-export function frontMatterOf(source) {
-  const match = /^---\n([\s\S]*?)\n---(\n|$)/.exec(source);
-  if (!match) return null;
+const DRAFT_LOCAL_TARGET = /^\.\.\/(?:images|outlines|research|drafts)\//;
+
+export function parseFrontMatter(source) {
+  const normalized = source.replace(/\r\n?/g, "\n");
+  if (!/^---(?:\n|$)/.test(normalized)) return { front: null, invalid: false };
+  const match = /^---\n([\s\S]*?)\n---(?:\n|$)/.exec(normalized);
+  if (!match) return { front: null, invalid: true };
   try {
     const parsed = parseYaml(match[1]);
-    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : null;
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      return { front: parsed, invalid: false };
+    }
+    return { front: null, invalid: true };
   } catch {
-    return null;
+    return { front: null, invalid: true };
   }
+}
+
+export function frontMatterOf(source) {
+  return parseFrontMatter(source).front;
 }
 
 export function isoFromPostDate(value) {
@@ -183,10 +195,10 @@ export function queueFindings({ scheduleSource, draftFiles, readDraft, today }) 
 }
 
 function proseLines(source) {
-  const lines = source.split("\n");
+  const lines = source.replace(/\r\n?/g, "\n").split("\n");
   const result = [];
   let fence = null;
-  let inFrontMatter = lines[0] === "---";
+  let inFrontMatter = lines[0] === "---" && lines.slice(1).includes("---");
   for (let index = 0; index < lines.length; index += 1) {
     const line = lines[index];
     if (inFrontMatter) {
@@ -209,7 +221,11 @@ function proseLines(source) {
 export function draftReleaseFindings(drafts) {
   const findings = [];
   for (const { file, source } of drafts) {
-    const front = frontMatterOf(source);
+    const { front, invalid } = parseFrontMatter(source);
+    if (invalid) {
+      findings.push(`${file}: invalid front matter YAML`);
+      continue;
+    }
     if (!front || !Object.hasOwn(front, "requires_release")) continue;
     const required = front.requires_release;
     if (typeof required !== "string" || !RELEASE_VERSION.test(required)) {
@@ -219,11 +235,113 @@ export function draftReleaseFindings(drafts) {
   return findings;
 }
 
+function normalizePostNumber(value) {
+  const text = String(value).trim();
+  return /^\d+$/.test(text) ? String(Number(text)) : text;
+}
+
+function findClosingBackticks(text, start, count) {
+  let index = start;
+  while (index < text.length) {
+    if (text[index] !== "`") {
+      index += 1;
+      continue;
+    }
+    let end = index;
+    while (end < text.length && text[end] === "`") end += 1;
+    if (end - index === count) return end;
+    index = end;
+  }
+  return -1;
+}
+
+function findClosingBracket(text, openIndex) {
+  let depth = 0;
+  let index = openIndex;
+  while (index < text.length) {
+    const ch = text[index];
+    if (ch === "\\") {
+      index += 2;
+      continue;
+    }
+    if (ch === "`") {
+      let end = index;
+      while (end < text.length && text[end] === "`") end += 1;
+      const close = findClosingBackticks(text, end, end - index);
+      index = close > 0 ? close : end;
+      continue;
+    }
+    if (ch === "[") depth += 1;
+    else if (ch === "]") {
+      depth -= 1;
+      if (depth === 0) return index;
+    }
+    index += 1;
+  }
+  return -1;
+}
+
+function scanLineTargets(line, number, includeImages, results) {
+  let index = 0;
+  while (index < line.length) {
+    const ch = line[index];
+    if (ch === "\\") {
+      index += 2;
+      continue;
+    }
+    if (ch === "`") {
+      let end = index;
+      while (end < line.length && line[end] === "`") end += 1;
+      const close = findClosingBackticks(line, end, end - index);
+      index = close > 0 ? close : end;
+      continue;
+    }
+    const isImage = ch === "!" && line[index + 1] === "[";
+    if (isImage || ch === "[") {
+      const openIndex = isImage ? index + 1 : index;
+      const closeBracket = findClosingBracket(line, openIndex);
+      if (closeBracket > openIndex) {
+        const label = line.slice(openIndex + 1, closeBracket);
+        const destMatch = DEST_SUFFIX.exec(line.slice(closeBracket + 1));
+        if (destMatch) {
+          const rawTarget = destMatch[1];
+          if (isImage || label.trim().length > 0) {
+            if (!isImage || includeImages) {
+              results.push({ rawTarget, target: rawTarget.split("#")[0], number });
+            }
+          }
+          scanLineTargets(label, number, includeImages, results);
+          index = closeBracket + 1 + destMatch[0].length;
+          continue;
+        }
+      }
+    }
+    index += 1;
+  }
+}
+
+function stripHtmlCommentsPreserveLines(source) {
+  return source.replace(HTML_COMMENT, (comment) => comment.replace(/[^\n]/g, ""));
+}
+
+function extractMarkdownTargets(source, { includeImages = true } = {}) {
+  const results = [];
+  const cleaned = stripHtmlCommentsPreserveLines(source.replace(/\r\n?/g, "\n"));
+  for (const { line, number } of proseLines(cleaned)) {
+    scanLineTargets(line, number, includeImages, results);
+  }
+  return results;
+}
+
+function hasMarkdownLinkTarget(source, expectedTarget) {
+  return extractMarkdownTargets(source, { includeImages: false }).some(({ target }) => target === expectedTarget);
+}
+
 export function seriesFindings({ posts, drafts, plans }) {
   const findings = [];
   const postNumbers = new Map();
   const addPostNumber = (series, number, file) => {
-    const key = `${series}#${number}`;
+    const key = `${series}#${normalizePostNumber(number)}`;
     const list = postNumbers.get(key) ?? [];
     list.push(file);
     postNumbers.set(key, list);
@@ -231,18 +349,20 @@ export function seriesFindings({ posts, drafts, plans }) {
   for (const { name, source } of posts) {
     const front = frontMatterOf(source);
     if (front?.series && front.post_number !== undefined && front.post_number !== null) {
-      addPostNumber(String(front.series), String(front.post_number), `blog/${name}`);
+      addPostNumber(String(front.series), front.post_number, `blog/${name}`);
     }
   }
   const filePrefixes = new Map();
+  const missingPlanSeries = new Set();
   for (const { file, source } of drafts) {
     const parts = file.split("/");
     const seriesDir = parts[1];
     const baseName = parts[3];
     const front = frontMatterOf(source);
     const series = front?.series ? String(front.series) : seriesDir;
-    if (front && front.post_number !== undefined && front.post_number !== null) {
-      addPostNumber(series, String(front.post_number), file);
+    const hasPostNumber = front && front.post_number !== undefined && front.post_number !== null;
+    if (hasPostNumber) {
+      addPostNumber(series, front.post_number, file);
     }
     const prefix = NUMBER_PREFIX.exec(baseName)?.[1];
     if (prefix) {
@@ -252,9 +372,16 @@ export function seriesFindings({ posts, drafts, plans }) {
       filePrefixes.set(key, list);
     }
     const plan = plans.get(seriesDir);
-    if (plan && !plan.source.includes(`../drafts/${baseName}`)) {
-      findings.push(`${file}: draft is not linked from ${plan.file}`);
+    if (plan) {
+      if (!hasMarkdownLinkTarget(plan.source, `../drafts/${baseName}`)) {
+        findings.push(`${file}: draft is not linked from ${plan.file}`);
+      }
+    } else if (prefix || hasPostNumber) {
+      missingPlanSeries.add(seriesDir);
     }
+  }
+  for (const seriesDir of [...missingPlanSeries].sort()) {
+    findings.push(`drafts/${seriesDir}/outlines/series-plan.md: missing series plan for numbered drafts in ${seriesDir}`);
   }
   for (const [key, files] of postNumbers) {
     if (files.length > 1) {
@@ -274,19 +401,19 @@ export function seriesFindings({ posts, drafts, plans }) {
 export function draftLinkFindings(file, source, exists) {
   const findings = [];
   const base = path.posix.dirname(file);
-  for (const { line, number } of proseLines(source)) {
-    const withoutCode = line.replace(/`[^`]*`/g, "");
-    for (const match of withoutCode.matchAll(MARKDOWN_LINK)) {
-      const target = match[1].split("#")[0];
-      if (!target || target.startsWith("/") || /^[a-z][a-z0-9+.-]*:/i.test(target)) continue;
-      const candidates = [
-        path.posix.normalize(path.posix.join(base, target)),
-        path.posix.normalize(path.posix.join("docs/blog", target)),
-        path.posix.normalize(path.posix.join("blog", target)),
-      ];
-      if (!candidates.some((candidate) => exists(candidate))) {
-        findings.push(`${file}:${number}: link ${match[1]} does not resolve`);
-      }
+  for (const { rawTarget, target, number } of extractMarkdownTargets(source, { includeImages: true })) {
+    if (!target || target.startsWith("/") || /^[a-z][a-z0-9+.-]*:/i.test(target)) continue;
+    const normalizedTarget = path.posix.normalize(target);
+    const localCandidate = path.posix.normalize(path.posix.join(base, normalizedTarget));
+    const candidates = DRAFT_LOCAL_TARGET.test(normalizedTarget)
+      ? [localCandidate]
+      : [
+          localCandidate,
+          path.posix.normalize(path.posix.join("docs/blog", normalizedTarget)),
+          path.posix.normalize(path.posix.join("blog", normalizedTarget)),
+        ];
+    if (!candidates.some((candidate) => exists(candidate))) {
+      findings.push(`${file}:${number}: link ${rawTarget} does not resolve`);
     }
   }
   return findings;
@@ -318,16 +445,12 @@ export function prereleaseFindings(file, source) {
 export function linkFindings(file, source, exists) {
   const findings = [];
   const base = path.posix.dirname(file);
-  const lines = source.split("\n");
-  lines.forEach((line, index) => {
-    for (const match of line.matchAll(MARKDOWN_LINK)) {
-      const target = match[1].split("#")[0];
-      if (!target || /^[a-z][a-z0-9+.-]*:/i.test(target)) continue;
-      if (!exists(path.posix.normalize(path.posix.join(base, target)))) {
-        findings.push(`${file}:${index + 1}: link ${match[1]} does not resolve`);
-      }
+  for (const { rawTarget, target, number } of extractMarkdownTargets(source, { includeImages: true })) {
+    if (!target || /^[a-z][a-z0-9+.-]*:/i.test(target)) continue;
+    if (!exists(path.posix.normalize(path.posix.join(base, target)))) {
+      findings.push(`${file}:${number}: link ${rawTarget} does not resolve`);
     }
-  });
+  }
   return findings;
 }
 
