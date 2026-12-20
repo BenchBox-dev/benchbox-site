@@ -267,7 +267,7 @@ jobs:
           node scripts/bundle-verify.mjs --offline "$dir"
 
   ci:
-    name: ci
+    name: ${{ github.event_name == 'pull_request' && 'ci' || format('ci ({0})', github.event_name) }}
     if: always()
     needs: [bundle, checks, e2e, browser-acceptance, read-model-labels, audit, bundle-schema]
     runs-on: ubuntu-latest

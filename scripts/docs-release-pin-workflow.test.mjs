@@ -134,6 +134,16 @@ test("the checks job verifies the pin", () => {
   assert.equal(step.env.GH_TOKEN, "${{ github.token }}");
 });
 
+test("only the pull request verdict can satisfy or block the required ci check on a shared commit", () => {
+  const check = (event) => evaluate(ci.jobs.ci.name, { "github.event_name": event });
+  const events = Object.keys(ci.on);
+  assert.equal(check("pull_request"), "ci");
+  assert.equal(new Set(events.map(check)).size, events.length);
+  for (const event of ["push", "workflow_dispatch"]) {
+    assert.notEqual(check(event), "ci");
+  }
+});
+
 test("the aggregate ci job needs every other job", () => {
   const others = Object.keys(ci.jobs).filter((name) => name !== "ci").sort();
   assert.deepEqual([...ci.jobs.ci.needs].sort(), others);
