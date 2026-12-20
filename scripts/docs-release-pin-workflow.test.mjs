@@ -123,7 +123,7 @@ test("on next the checks job also assembles the docs against the pin", () => {
   const [step] = matching;
   assert.equal(step.if, "env.DOCS_INPUTS != ''");
   assert.equal(step.env, undefined);
-  assert.equal(step.run, `DOCS_INPUTS= ${command}`);
+  assert.equal(step.run, `DOCS_INPUTS='' ${command}`);
   assert.ok(!steps.some((candidate) => /docs:check/.test(candidate.run ?? "") && /DOCS_INPUTS=/.test(candidate.run ?? "")));
   assert.ok(steps.indexOf(step) < steps.findIndex((candidate) => candidate.run === "npm run build"));
 });
