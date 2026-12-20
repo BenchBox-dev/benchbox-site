@@ -973,15 +973,10 @@
       "title": "Let the version-chart capture accept a chart with no class labels"
     },
     "where-filter-post-9-release-evidence": {
-      "claim": {
-        "expires_at": "2026-12-21T19:11:34Z",
-        "generation": "99386beaf50a49c08f21416b5c7f04a9",
-        "renewals": 0,
-        "worker": "mcp:omp-coding-agent:joe@joe-mac-mini.local:8d645a37cfbf0519064b45e8"
-      },
+      "claim": null,
       "needs": [],
       "priority": "medium",
-      "status": "active",
+      "status": "done",
       "title": "Verify release evidence and hand the WHERE filter draft to the author for scheduling"
     }
   },

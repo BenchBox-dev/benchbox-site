@@ -9,6 +9,7 @@
     "Verify the individual CLI flags and JSON paths against release evidence, rendered guide links, Phil Eaton attribution, hero and alt text. Check 30,085 matches vs 60,175 scanned and impossible range zero vs scan avoided, not an inferred zero scan counter. Label DuckDB 2.0.1, scale, seed and hardware; avoid rankings. Do not require the post-tag script.",
     "Run site Node blog lint and applicable build/link checks; record evidence and any merged draft-only corrections on next. Hand the verified draft to Joe for an explicit scheduling decision. No inferred publication date, move into blog/, main merge, publishing or deployment. Record the handoff separately from publication."
   ],
+  "closing_note": "Post 9 (#395) verified and handed to Joe for a separate scheduling decision. GitHub v0.6.0 is a published stable release, PyPI wheel and sdist available, guide (#378, #422) live. The published 0.6.0 CLI dry run confirmed the flags, SQL, seed and widths. Joe accepted the original 0.6.0rc1 measurements as final, not a new timed 0.6.0 run. Bundle 28e75fd7: DuckDB 2.0.1, SF 0.01, seed 42, Apple M4, 16 GB, 8 threads; 30,085 matched vs 60,175 scanned; impossible range returned zero with scan avoided and counter unavailable. Checked JSON paths, width metrics, separate profiles, attribution, images, alt text and links. Site next 7baf7033: blog lint passed with one queue-wide warning, guard, comment checks, bundle verification and 1,993-page build passed. No draft edits, scheduling, publication or deployment.",
   "context": "requires_release: 0.6.0\nUse drafts/benchbox-in-action/{drafts,outlines}/09-where-filter-simplification.md and drafts/PUBLICATION_SCHEDULE.md, not the earlier post 8 slug. Site #395 delivered the draft; #378 and #422 cover the guide. The optional script landed after the tag. Owner unblocks after release confirmation. Follow drafts/PUBLISHING.md.",
   "decisions": [
     {
@@ -74,6 +75,15 @@
       "client": "omp-coding-agent",
       "op": "update",
       "op_id": "95cf2b7be9d54445adbe71ac1b295218",
+      "session_id": "0d800701301f45f5af1a17f0af037068"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:8d645a37cfbf0519064b45e8",
+      "at": "2026-12-20T19:11:38Z",
+      "client": "omp-coding-agent",
+      "generation": "99386beaf50a49c08f21416b5c7f04a9",
+      "op": "finish",
+      "op_id": "d733ff9695ab44a4a66c2ef3d266f5b5",
       "session_id": "0d800701301f45f5af1a17f0af037068"
     }
   ]
