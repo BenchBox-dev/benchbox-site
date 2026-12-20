@@ -1,0 +1,18 @@
+{
+  "acceptance": [
+    "A published page explains the part-set workflow: K/N and A-B/N syntax, the c-cores-per-node pattern, which tables split for each benchmark (link the library README), verify-parts and the load refusal on an unverified set, and the refused combinations.",
+    "The page names the BenchBox release that first ships the feature and is gated on that release (requires_release or the site's equivalent).",
+    "Site checks pass and the page is linked from the data-generation or CLI reference navigation."
+  ],
+  "description": "BenchBox gains `benchbox datagen --datagen-part K/N` (also A-B/N) and `--verify-parts DIR`, so each node generates its own slice of a large dataset (the dsdgen -PARALLEL/-CHILD and dbgen -C/-S workflow) and the assembled set is verified before loading. The core repo has only an internal page (docs/operations/part-set-datagen.md, excluded from publishing); users need a published page.\n\nDecision gate: publish only after the BenchBox part-set PR has merged; if the CLI changes in review, follow the merged behaviour, not the draft.\n\nGuardrails: document merged behaviour only; no claims of Spark adapter integration (BenchBox does not start nodes); link the benchbox-datagen README Spark recipe rather than copying it; changes go through a site PR to the branch the site uses for unreleased behaviour if the feature is not yet in a release.",
+  "sessions": [
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:27bd6c83b77a90850ac5b13b",
+      "at": "2026-12-20T05:33:06Z",
+      "client": "omp-coding-agent",
+      "op": "create",
+      "op_id": "85a43b4ec4e94e738747d9912c5dc73f",
+      "session_id": "624698107d014768957e6887aa3e3001"
+    }
+  ]
+}
