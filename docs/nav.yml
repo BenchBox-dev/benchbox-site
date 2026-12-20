@@ -146,11 +146,8 @@ groups:
         items:
           - guides/tpc/tpc-h-official-guide.md
           - guides/tpc/tpc-ds-official-guide.md
-          - guides/tpc/tpc-di-deployment-guide.md
-          - guides/tpc/tpc-di-etl-guide.md
           - guides/tpc/maintenance-phase-guide.md
           - guides/tpc/tpc-patterns-usage.md
-          - guides/tpc/tpc-validation-guide.md
       - page: guides/table-formats/index.md
         items:
           - guides/table-formats/parquet-deep-dive.md
