@@ -6,6 +6,17 @@
   ],
   "blocked_reason": "Await published BenchBox 0.6.0 and released guide, then owner unblock. Tag exists but release-v2 run 50491560986 is in progress and PyPI 0.6.0 was unavailable at review.",
   "context": "requires_release: 0.6.0\nUse drafts/benchbox-in-action/{drafts,outlines}/09-where-filter-simplification.md and drafts/PUBLICATION_SCHEDULE.md, not the earlier post 8 slug. Site #395 delivered the draft; #378 and #422 cover the guide. The optional script landed after the tag. Owner unblocks after release confirmation. Follow drafts/PUBLISHING.md.",
+  "decisions": [
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:8d645a37cfbf0519064b45e8",
+      "id": 1,
+      "kind": "decision",
+      "recorded_at": "2026-12-20T19:11:30Z",
+      "session": "0d800701301f45f5af1a17f0af037068",
+      "source": "Joe, 2026-12-20: accept the existing rc1 reproduction as final. close out the tracker item",
+      "text": "Accept the existing BenchBox 0.6.0rc1 reproduction as final evidence for post 9. No new timed run on 0.6.0 is required. This does not authorize publication."
+    }
+  ],
   "description": "The outline and article are drafted, not published. The queue still awaits a date for BenchBox in action post 9. Verify that readers can use the released commands and links, then hand the decision to Joe. This is not authorization to publish.",
   "links": [
     "https://github.com/BenchBox-dev/benchbox-site/pull/395",
@@ -27,6 +38,14 @@
       "op": "update",
       "op_id": "79700ddebd9f42b6bf34b7502e6e564c",
       "session_id": "00645544daed49ebb6f767f35ad92815"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:8d645a37cfbf0519064b45e8",
+      "at": "2026-12-20T19:11:30Z",
+      "client": "omp-coding-agent",
+      "op": "decide",
+      "op_id": "266abd9d688e4429b6d585952001e263",
+      "session_id": "0d800701301f45f5af1a17f0af037068"
     }
   ]
 }
