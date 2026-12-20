@@ -360,4 +360,3 @@ BenchBox uses schema versioning to manage result format evolution.
 - [Architecture](architecture.md) - How results fit into system design
 - [Workflow](workflow.md) - Result collection in different workflows
 - [Performance Monitoring](../advanced/performance.md) - Analyzing results over time
-- [TPC Validation](../guides/tpc/tpc-validation-guide.md) - Validation for compliance

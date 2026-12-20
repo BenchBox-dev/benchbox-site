@@ -41,7 +41,7 @@ The commands run a full TPC-DS benchmark on Databricks, run BigQuery with custom
 ## Data Pipeline Testing
 
 ```bash
-benchbox run --benchmark tpcdi --scale 0.1 --phases generate,load \
+benchbox run --benchmark tpch --scale 0.1 --phases generate \
   --output s3://my-bucket/test-data/
 
 benchbox run --platform redshift --benchmark tpch --scale 1 \

@@ -27,7 +27,7 @@ BenchBox exposes advanced tooling for teams that need to tune production workloa
 
 ## Additional References
 
-- [TPC reference material](../guides/tpc/tpc-validation-guide.md) for official compliance work.
+- [TPC reference material](../guides/tpc/index.md) for official compliance work.
 - [Data lake loading patterns](../guides/cloud-storage.md) for S3/GCS/ABFSS staging.
 - [Compression strategies](../guides/compression.md) for large-scale data generation.
 

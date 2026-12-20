@@ -15,10 +15,8 @@ Procedures for running TPC-derived benchmarks. Results are derived from TPC benc
 - [TPC Guides Overview](tpc/index.md) - Index of all TPC-specific documentation
 - [TPC-H Official Guide](tpc/tpc-h-official-guide.md) - Complete TPC-H benchmark procedure
 - [TPC-DS Official Guide](tpc/tpc-ds-official-guide.md) - Complete TPC-DS benchmark procedure
-- [TPC-DI Deployment Guide](tpc/tpc-di-deployment-guide.md) - TPC-DI setup and deployment
-- [TPC-DI ETL Guide](tpc/tpc-di-etl-guide.md) - TPC-DI ETL implementation
+- [TPC-DI Benchmark](../benchmarks/tpc-di.md) - TPC-DI workload, platforms and how to run it
 - [Maintenance Phase Guide](tpc/maintenance-phase-guide.md) - Data modification operations
-- [TPC Validation Guide](tpc/tpc-validation-guide.md) - Result validation procedures
 
 ## Performance & Optimization
 

@@ -144,8 +144,6 @@ benchbox run [OPTIONS]
   | `flightdata` | `force_regenerate` | - | Force data regeneration (`true`/`false`) |
   | `joinorder` | `queries_dir` | - | Directory containing custom query files; defaults to the embedded 113 canonical JOB queries |
   | `joinorder` | `force_regenerate` | - | Clear and refetch verified canonical data (`true`/`false`); `joinorder` still requires `--scale 1` |
-  | `tpcdi` | `enable_parallel` | `false` | Enable parallel processing for ETL |
-  | `tpcdi` | `max_workers` | - | Maximum number of parallel workers |
   | `tpcds_obt` | `dimension_mode` | `full` | OBT dimension mode: `full`, `minimal` |
   | `tpcds_obt` | `channels` | - | Sales channels: `store`, `web`, `catalog` (comma-separated) |
   | `tpcds_obt` | `output_format` | `parquet` | Output format: `dat`, `parquet` |
@@ -253,10 +251,6 @@ benchbox run --platform duckdb --benchmark tsbs_devops \
   --benchmark-option num_hosts=100 \
   --benchmark-option interval_seconds=30
 
-benchbox run --platform duckdb --benchmark tpcdi \
-  --benchmark-option enable_parallel=true \
-  --benchmark-option max_workers=4
-
 benchbox run --platform duckdb --benchmark datavault \
   --benchmark-option hash_algorithm=sha256
 
@@ -268,7 +262,6 @@ The examples, in order:
 - NYC Taxi: load only yellow and green trips from 2022.
 - TPC-H Skew: use the heavy skew distribution.
 - TSBS Devops: set a custom host count and interval.
-- TPC-DI: enable parallel ETL with 4 workers.
 - Data Vault: use SHA-256 hashing.
 - The last command lists all benchmark options.
 
