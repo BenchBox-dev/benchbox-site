@@ -5,6 +5,7 @@
     "Record the agreed scheduling state and any separately authorized queue-only correction on next. For queue edits require Node lint:blog, lint:guard and lint:comments, valid draft and outline links, review and merged PR evidence. Verify no other queue rows changed. If held, retain the hold and record the revisit trigger.",
     "No move into blog/, date invention, publication PR, main merge, deploy or automatic release. Close only with the recorded disposition and evidence of any authorized correction. Publishing requires separate explicit authorization."
   ],
+  "blocked_reason": "Joe has not set a date or authorized scheduling. The 0.6.0 release and RC1 evidence are settled. Do not publish.",
   "context": "See drafts/PUBLICATION_SCHEDULE.md, drafts/PUBLISHING.md and drafts/benchbox-in-action/drafts/09-where-filter-simplification.md on next. Site #395, #413 and #414; guides #378 and #422. Verification item decision 1 accepts RC1 bundle 28e75fd7 as final. The released CLI was dry-run only.",
   "description": "Post 9 is verified but unscheduled. The next queue still says to set the date when 0.6.0 publishes, although that release is live. The completed evidence handoff is not permission to publish. Track the editorial decision separately from verification.",
   "sessions": [
@@ -14,6 +15,14 @@
       "client": "omp-coding-agent",
       "op": "create",
       "op_id": "1ee84c26663d46ab8830f4ede2de40eb",
+      "session_id": "0d800701301f45f5af1a17f0af037068"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:8d645a37cfbf0519064b45e8",
+      "at": "2026-12-20T19:15:56Z",
+      "client": "omp-coding-agent",
+      "op": "update",
+      "op_id": "c3295cb360ec48d2b9d27443e073deea",
       "session_id": "0d800701301f45f5af1a17f0af037068"
     }
   ]
