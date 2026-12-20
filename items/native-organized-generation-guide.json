@@ -3,6 +3,7 @@
     "Execute CLI examples from clean roots. Cover physical vs tuning keys, global order and independent parts, N targets, drift and repair, actual supported formats, datatypes and TPC-DI limits.",
     "Report reproducible performance and constraints. Pass docs contracts against certified CLI, lint, build, links and reviewed next PR."
   ],
+  "blocked_reason": "Gate site next publication on BenchBox native-organized-certified-evidence and tpcdi-native-organization plus certified bundle. Do not advertise unreleased flags as released.",
   "context": "Native organized generation only. Owner decisions 2026-12-20 on BenchBox native-organized-bounded-defaults and native-organized-certified-evidence supersede earlier migration requirements. No legacy inputs, existing-data transforms, SSB rebaseline, mandatory companions, plain contract drift or distributed global shuffle. Verify exact revision, checks and review before merging. Record evidence or exact failure; never certify omissions.",
   "description": "Gate site next publication on BenchBox native-organized-certified-evidence and tpcdi-native-organization plus certified bundle. Do not advertise unreleased flags as released.",
   "sessions": [
@@ -12,6 +13,14 @@
       "client": "omp-coding-agent",
       "op": "create",
       "op_id": "8be17d3b0f51436daeeccb0e0c18e1a8",
+      "session_id": "624698107d014768957e6887aa3e3001"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:27bd6c83b77a90850ac5b13b",
+      "at": "2026-12-20T23:14:13Z",
+      "client": "omp-coding-agent",
+      "op": "update",
+      "op_id": "cebccbce8b334854883b574cb7bdcd7c",
       "session_id": "624698107d014768957e6887aa3e3001"
     }
   ]
