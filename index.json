@@ -693,6 +693,13 @@
       "status": "blocked",
       "title": "Owner editorial check of the multi-warehouse post before publication"
     },
+    "native-organized-generation-guide": {
+      "claim": null,
+      "needs": [],
+      "priority": "high",
+      "status": "open",
+      "title": "Document native organization, Hive layout and deterministic repair"
+    },
     "next-adopt-result-schema-2-12-20261211": {
       "claim": null,
       "needs": [],
