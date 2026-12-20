@@ -6,7 +6,8 @@ tags: [reference, cli, data]
 
 # `datagen` - Data Generation
 
-Generate benchmark data files without running queries. This is a convenience wrapper for `benchbox run --phases generate`.
+Generate benchmark data files without running queries. Use the ordinary command for one machine or
+[generate selected parts](#generate-selected-parts) to divide the work among machines.
 
 ## Basic Syntax
 
@@ -43,7 +44,86 @@ benchbox datagen --benchmark tpch --scale 0.01 --output ./data --verbose
 
 The commands generate TPC-H data at scale factor 0.1, TPC-DS data with a specific seed, ClickBench data, and TPC-H data with verbose logging.
 
-## Notes
+## Generate selected parts
+
+This feature is not in BenchBox 0.6.0. Check `benchbox datagen --help` for `--datagen-part` before starting.
+Install the same BenchBox build and `benchbox-datagen` version on every worker (generator 0.4.6 or later in the 0.4 series).
+
+Use this workflow when you would otherwise assign a child number to each `dbgen` or `dsdgen` process.
+BenchBox writes only the requested parts. Your scheduler starts the workers. Use a shared filesystem
+with advisory locks across workers and atomic renames, not an object store.
+
+### Generate, verify and load
+
+Run the first two commands on separate workers with the same shared path, or try both locally.
+After both finish, run the last two commands once.
+
+```bash
+benchbox datagen --benchmark tpch --scale 0.01 --datagen-part 1/4 --output ./data/tpch_sf001
+benchbox datagen --benchmark tpch --scale 0.01 --datagen-part 2-4/4 --output ./data/tpch_sf001
+benchbox datagen --verify-parts ./data/tpch_sf001
+benchbox run --platform duckdb --benchmark tpch --scale 0.01 --output ./data/tpch_sf001 --phases load --compression none
+```
+
+`K/N` selects part K of N. `A-B/N` includes both endpoints. Start at 1 and choose at least two parts.
+For four nodes with eight cores each, try 32 parts and give each node eight: `1-8/32`, `9-16/32`,
+`17-24/32` and `25-32/32`. Use the directory printed by the generator: it adds the benchmark and scale
+suffix if needed. Keep the part stamps alongside the data.
+
+Verification checks the part assignments, generation settings, row totals, file sizes and SHA-256 digests.
+Only a complete set gets a load manifest. A normal run refuses unverified or incompatible parts instead
+of regenerating over them. Do not combine `--verify-parts` with generation flags.
+
+### Retry a worker
+
+Repeat the same command, or request just the failed part. With the same generator, benchmark, scale,
+seed, settings and N, changing the worker assignments preserves file names, sizes and bytes.
+For example, part 3 still owns `lineitem.tbl.3` whether you request `3/4` or `2-4/4`.
+Matching files retain their modification times. A retry repairs only missing or damaged files owned by the
+requested parts. Do not delete stamps or overwrite unrelated files. Verify again before loading.
+
+### Which tables split?
+
+- TPC-H splits all tables except `nation` and `region`. Part 1 writes whole tables without a part suffix.
+- TPC-DS splits tables with at least a million source rows. At scale 1 only `customer_demographics`
+  and `inventory` split. Part 1 can therefore have much more work.
+- SSB keeps `date` whole, `tpch_skew` keeps `nation` and `region` whole, `vector_search` keeps
+  `vector_queries` whole and `coffeeshop` splits only `order_lines`.
+- `amplab`, `clickbench`, `h2odb`, `joinorder_synthetic`, `tsbs_devops` and synthetic `flightdata`
+  split all tables. Only the last two accept `--seed`. FlightData requires scale below 0.1.
+
+See the [generator's split rules](https://github.com/BenchBox-dev/benchbox-datagen#splitting-into-parts).
+Use native generation, default benchmark settings and uncompressed delimited files. Part mode requires
+`--output`. It does not support the legacy generator, TPC-DI, TPC-DS OBT, downloads, dry runs or phases
+other than generation.
+
+### Spark and performance
+
+Assign a logical part number to each task, not to an executor. A retry may run elsewhere. For Spark-managed
+Parquet, use the [Arrow recipe](https://github.com/BenchBox-dev/benchbox-datagen#spark) instead.
+Spark chooses its own file names and sizes. Compare rows, not file digests, and do not run `--verify-parts`
+on Spark output.
+
+Two local Spark executors reproduced the TPC-H rows after task retries. That does not test a network mount.
+In separate TPC-DS scale 10 measurements on one 10-core Mac with four parts, one worker took 75 seconds
+to generate the files and four took 30 seconds, before verification. The ordinary local writer was faster
+on that host. Measure on your storage before choosing a worker count.
+
+### Replace a verified set offline
+
+For different settings, generate and verify a new set in a sibling directory on the same filesystem.
+Stop all readers and writers. Record the SHA-256 of the **current** `_datagen_manifest.json` and use it
+as `OLD_SHA256` below. The switch keeps the old directory as a backup.
+
+```bash
+benchbox replace-part-set ./data/tpch_sf001 --with ./data/incoming --expect-manifest-sha256 "$OLD_SHA256" --readers-stopped
+```
+
+If interrupted, keep readers stopped. Use `benchbox replace-part-set ./data/tpch_sf001 --recover complete --readers-stopped`
+to finish, or replace `complete` with `rollback` to restore the previous set. Do not remove the recovery
+journal or the backup. Verify the active directory before resuming loads.
+
+## Notes for ordinary generation
 
 - Internally invokes `benchbox run --phases generate` with a dummy platform. No database connection is needed.
 - `--timeout` is the run time limit described in [Run Time Limit](run.md#run-time-limit). `datagen` hands it to `benchbox run --phases generate`, so when the option is omitted `execution.timeout_seconds` from the config file applies, and an invalid value there is a usage error. At the limit a running `dbgen` or `dsdgen` is ended together with its process group. Generators that start no such program, such as the Python generators of the other benchmarks, are not interrupted and finish first. If the command has not stopped 30 seconds after the limit, BenchBox writes the partial result and exits with code 124. Data left by a generator that was stopped part way is not reused: BenchBox regenerates it on the next run.
