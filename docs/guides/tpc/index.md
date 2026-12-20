@@ -20,8 +20,7 @@ Comprehensive guides for running official TPC benchmarks with BenchBox.
 
 ### TPC-DI
 
-- [TPC-DI Deployment Guide](tpc-di-deployment-guide.md) - Deployment and configuration for TPC-DI
-- [TPC-DI ETL Guide](tpc-di-etl-guide.md) - Extract, Transform, Load processes for TPC-DI
+- [TPC-DI Benchmark](../../benchmarks/tpc-di.md) - The TPC-DI workload, supported platforms and how to run it
 
 ## Cross-Cutting Guides
 
@@ -30,7 +29,6 @@ Comprehensive guides for running official TPC benchmarks with BenchBox.
 ## Additional Resources
 
 - [TPC Patterns Usage](tpc-patterns-usage.md) - Common patterns and best practices for TPC benchmarks
-- [TPC Validation Guide](tpc-validation-guide.md) - Validation strategies for checking results against TPC specification requirements
 
 ## Related Documentation
 

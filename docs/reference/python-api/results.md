@@ -2435,7 +2435,6 @@ An unavailable-cost warning suppresses every rule and returns no recommendations
 ### Guides
 
 - [Performance Monitoring](../../advanced/performance.md) - Performance monitoring
-- [TPC Test Result Validation System](../../guides/tpc/tpc-validation-guide.md) - TPC compliance validation
 - [Examples](../../usage/examples.md) - Result analysis examples
 
 ### External Resources

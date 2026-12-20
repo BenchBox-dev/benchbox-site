@@ -28,7 +28,7 @@ TPC-H query variants are documented in [TPC-Havoc API](tpchavoc.md).
 | --- | --- | --- |
 | [TPC-H Benchmark API](tpch.md) | TPC-H analytical queries | 22 queries |
 | [TPC-DS Benchmark API](tpcds.md) | TPC-DS decision support queries | 99 queries |
-| TPC-DI | Data integration benchmark | ETL pipelines |
+| [TPC-DI Benchmark API](tpcdi.md) | Data integration benchmark | ETL workload, no queries |
 | SSB | Star Schema Benchmark | 13 queries |
 | ClickBench | Real-world analytics | 43 queries |
 | [CoffeeShop Benchmark API](coffeeshop.md) | Coffee-shop transaction analytics | 11 queries |

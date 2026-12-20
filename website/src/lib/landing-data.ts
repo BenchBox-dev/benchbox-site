@@ -41,8 +41,8 @@ export const benchmarkGroups: CardGroup[] = [
       {
         "href": "/docs/benchmarks/tpc-di.html",
         "title": "TPC-DI",
-        "description": "Data integration benchmark testing ETL operations and data quality.",
-        "meta": "15 tables • ETL workflow",
+        "description": "Beta data integration benchmark: loads a warehouse, applies two incremental updates and runs the official audit.",
+        "meta": "20 tables • ETL workload",
         "linkLabel": "TPC-DI Documentation →",
         "origin": {
           "href": "http://www.tpc.org/tpcdi/",

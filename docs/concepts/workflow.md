@@ -216,7 +216,6 @@ See:
 
 - [TPC-H Official Benchmark Guide](../guides/tpc/tpc-h-official-guide.md)
 - [TPC-DS Official Benchmark Guide](../guides/tpc/tpc-ds-official-guide.md)
-- [TPC Validation Guide](../guides/tpc/tpc-validation-guide.md)
 
 ## Performance Tuning Workflow
 
@@ -296,7 +295,7 @@ Validation compares query row counts against expected values:
 - `range`: Row count must fall within the expected min/max
 - `full`: Full result validation (slowest, most thorough)
 
-See: [TPC Validation Guide](../guides/tpc/tpc-validation-guide.md)
+See: [Row Count Validation](../guides/row-count-validation.md)
 
 ## Monitoring Workflow
 
