@@ -854,20 +854,20 @@ Tool failures return a structured error object:
 | `suggestion` | How to resolve the issue; present only when one applies |
 | `retry_hint` | `true` when retrying may succeed; omitted otherwise |
 
-A benchmark that cannot load because a Python package is missing returns `DEPENDENCY_MISSING`. `details` names the benchmark, the missing module and the `benchbox` extras that provide it, and `suggestion` carries the install command:
+A benchmark that cannot load because a Python package is missing returns `DEPENDENCY_MISSING`. `details` names the benchmark, the missing module and the `benchbox` extras that provide it, and `suggestion` carries the install command. No built-in benchmark currently names an extra, so `extras` is empty and the suggestion asks you to install the module itself:
 
 ```json
 {
   "error": true,
   "error_code": "DEPENDENCY_MISSING",
   "error_category": "platform",
-  "message": "Benchmark 'tpcdi' requires the Python package 'pandas', which is not installed.",
-  "details": {"benchmark": "tpcdi", "module": "pandas", "extras": ["tpcdi"]},
-  "suggestion": "Install the 'tpcdi' extra: uv pip install \"benchbox[tpcdi]\""
+  "message": "Benchmark '<benchmark>' requires the Python package '<module>', which is not installed.",
+  "details": {"benchmark": "<benchmark>", "module": "<module>", "extras": []},
+  "suggestion": "Install '<module>' in this environment. See the installation guide: https://benchbox.dev/docs/usage/installation.html"
 }
 ```
 
-When no `benchbox` extra provides the module, `extras` is empty and the suggestion asks you to install the module itself and links the installation guide. The install command in a source checkout is `uv sync --extra <extra>`. Any other failure to load a benchmark is reported as `INTERNAL_ERROR`.
+When a `benchbox` extra provides the module, `extras` lists it and the suggestion carries the install command. The install command in a source checkout is `uv sync --extra <extra>`. Any other failure to load a benchmark is reported as `INTERNAL_ERROR`.
 
 Error codes fall into these families:
 

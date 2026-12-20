@@ -518,7 +518,6 @@ query = tpch.get_query(1, seed=42)
 ### Official TPC-H Resources
 
 - **[Official TPC-H Benchmark Guide](../guides/tpc/tpc-h-official-guide.md)** - Running TPC-H with BenchBox
-- **[TPC Validation Guide](../guides/tpc/tpc-validation-guide.md)** - Result validation
 - **[TPC Patterns Usage](../guides/tpc/tpc-patterns-usage.md)** - Parameter generation and stream patterns
 
 ### External Resources

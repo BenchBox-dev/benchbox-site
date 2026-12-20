@@ -34,4 +34,4 @@ Each benchmark class takes `scale_factor` and `output_dir` and inherits from `Ba
 | Vector Search | `from benchbox import VectorSearch` | `from benchbox.vector_search import VectorSearch` | [Vector Search API](reference/python-api/benchmarks/vector-search.md) |
 | Write Primitives | `from benchbox import WritePrimitives` | `from benchbox.write_primitives import WritePrimitives` | [Write Primitives Benchmark API](reference/python-api/benchmarks/write-primitives.md) |
 
-TPC-DI needs the `tpcdi` extra (`pip install "benchbox[tpcdi]"`).
+TPC-DI generates its source data with `benchbox-datagen`, which installs with BenchBox. It needs no extra and no Java.

@@ -84,7 +84,7 @@ Comprehensive reference for benchmarking, database, and BenchBox-specific termin
 ## G
 
 **Generator**
-: Tool that creates benchmark data files. Examples: `dbgen` (TPC-H), `dsdgen` (TPC-DS), `datagen` (TPC-DI).
+: Tool that creates benchmark data files. Examples: `dbgen` (TPC-H), `dsdgen` (TPC-DS), `benchbox-datagen` (TPC-DI).
 
 ## H
 
@@ -206,7 +206,7 @@ Comprehensive reference for benchmarking, database, and BenchBox-specific termin
 : OLTP benchmark measuring transaction processing performance. Not currently supported by BenchBox.
 
 **TPC-DI (Data Integration)**
-: Benchmark simulating end-to-end data integration scenario with ETL processes, incremental updates, and data quality validation.
+: Beta ETL benchmark with no query set. A run loads a warehouse from source files (a historical load), applies two incremental updates, and then checks the warehouse with the specification's audit. It reports `TPC_DI_RPS` and runs on DuckDB, DataFusion and ClickHouse Local.
 
 **TPC-DS (Decision Support)**
 : Complex analytical benchmark with 99 queries covering advanced SQL features: multi-table joins, subqueries, window functions, rollups.
