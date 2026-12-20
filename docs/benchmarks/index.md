@@ -76,7 +76,7 @@ Planned platform and benchmark additions, including DataFrame support expansion 
 - **Purpose**: Data integration and ETL performance testing
 - **Workload**: An ETL workload with no query set: a historical load, two incremental updates and the official audit, reporting `TPC_DI_RPS`
 - **Schema**: Dimensional data warehouse with fact and dimension tables
-- **Platforms**: DuckDB, DataFusion and ClickHouse Local
+- **Platforms**: DuckDB, DataFusion and ClickHouse Local in SQL mode; Polars in DataFrame mode with a DuckDB audit
 - **Scale**: Standard scale factors 3, 5 (default), 10 and 100; 0.01, 0.1 and 1 are unofficial test scales
 - **Use Cases**: ETL performance, data pipeline testing, integration workflows
 
