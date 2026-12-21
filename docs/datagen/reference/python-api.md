@@ -80,6 +80,9 @@ Numeric values must be in `[0, 1]`, and `concentration_start` must not exceed
 
 ## Writing files
 
+See [output formats](../output-formats.md), [physical layout](../data-layout.md),
+[distributed generation](../distributed-generation.md) and [refresh sets](refresh-sets.md) for worked examples.
+
 ### `FileStat`
 
 The writers return a list of read-only `FileStat` records, not paths alone.
@@ -264,6 +267,8 @@ vectors = dg.vector_search_vectors(0.01, 768)
 
 ## Generating and ordering queries
 
+See [query generation](query-generation.md) for caller-supplied inputs and [compatibility](compatibility.md) for reference-tool differences.
+
 ### `generate_query`
 
 The two supported call forms take the query identifier as a string and the
@@ -368,6 +373,8 @@ order = dg.tpcds_query_order([1, 2, 3], standard=False, seed=None, random_seed=4
 ```
 
 ## Version and output compatibility
+
+Use [output contracts](output-contracts.md) to check required cases and [reproducibility](../reproducibility.md) to compare actual files.
 
 `__version__` is the installed Datagen package version as a string. It is not an
 output contract ID. The contract functions read recorded digests and do not run

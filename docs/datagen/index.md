@@ -16,6 +16,13 @@ Use `benchbox-datagen` to create benchmark data without a database. The Rust lib
 | Look up a function or return type | [Python API](reference/python-api.md) |
 | Prepare and reuse data for a BenchBox run | [BenchBox data generation](../usage/data-generation.md) |
 
+## Plan a larger run
+
+- Choose [file formats and compression](output-formats.md), then decide whether to [sort, cluster or partition](data-layout.md) the output.
+- [Divide the work among machines](distributed-generation.md) or stream batches into Spark.
+- [Reproduce a dataset](reproducibility.md), check [output contracts](reference/output-contracts.md) and review [reference-tool differences](reference/compatibility.md).
+- Generate [queries](reference/query-generation.md) or [refresh sets](reference/refresh-sets.md) separately from the initial data.
+
 ## Which version do I have?
 
 This manual describes [benchbox-datagen 0.4.8](https://pypi.org/project/benchbox-datagen/0.4.8/). Check the package in the environment that will create the data:

@@ -190,6 +190,8 @@ distmember
 dists
 diststyle
 djouallah
+dlat
+dlon
 docname
 docnames
 docstrings
@@ -218,6 +220,7 @@ ecdf
 ecommerce
 eeeeffff
 efgh
+ehail
 elif
 emailext
 emphasised
@@ -257,6 +260,7 @@ fontsource
 footguns
 frob
 frobnicate
+fromisoformat
 frontmatter
 frozenset
 fspath
@@ -299,6 +303,7 @@ hashjoin
 hashlib
 hdemo
 hdfs
+headerless
 healthcheck
 healthchecks
 heldeo
@@ -316,6 +321,7 @@ httpfs
 httppath
 hudi
 hugeint
+hvfhs
 hvfhv
 hyperscale
 hyperscaler
@@ -475,6 +481,7 @@ nojekyll
 nonbaseline
 nonblank
 nonpositive
+nontermination
 nopm
 normalisation
 normalise
@@ -547,6 +554,7 @@ partsupp
 partychicken
 pathlib
 pathto
+pcode
 pdgf
 perfs
 permutator
@@ -580,6 +588,7 @@ preprojection
 prepull
 prestodb
 prewhere
+prewritten
 procpid
 protocolv
 prql
@@ -598,6 +607,7 @@ pyathena
 pydantic
 pyformat
 pyiceberg
+pylist
 pymysql
 pyodbc
 pypdf
@@ -843,6 +853,7 @@ unranked
 unrecognised
 unredacted
 unrepresentativeness
+unrequested
 unreviewed
 unrk
 unscrolled
