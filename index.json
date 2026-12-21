@@ -522,17 +522,12 @@
       "title": "Publish the standalone generator tutorial and API entry point"
     },
     "datagen-manual-reference": {
-      "claim": {
-        "expires_at": "2026-12-22T16:29:37Z",
-        "generation": "279a63fb01fe40f4be70f5ec6343869b",
-        "renewals": 0,
-        "worker": "mcp:omp-coding-agent:joe@joe-mac-mini.local:37901e8189e4736ee9a4eba2"
-      },
+      "claim": null,
       "needs": [
         "datagen-manual-home"
       ],
       "priority": "medium-high",
-      "status": "active",
+      "status": "done",
       "title": "Publish generator specifications, distributed recipes and compatibility contracts"
     },
     "deploy-artifact-egress-503-20261101": {

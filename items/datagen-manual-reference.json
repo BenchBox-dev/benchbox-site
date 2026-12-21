@@ -4,6 +4,7 @@
     "Verify released examples in generator environment, including negative controls, Arrow, selected parts, formats, seed, refresh, contracts and source file paths. Preserve template ownership, parity exceptions, refresh error/overwrite rules and per-case patch guarantees. Check links and render all pages.",
     "Site: scoped docs lint, contracts, affected link inventories, rendered links and CI; reviewed PR to main for released content or next for unreleased only. No Python in site, core source imports, pin edits or manual deployment."
   ],
+  "closing_note": "Merged #456 d8d3cdfe after ci. All 28 HTML and Markdown routes checked in Chromium with sidebar links, no llms omissions. Lint, conversion, contracts, inventory, site build and llms passed. Ran all 15 generator examples incl 476 TPC-DI files, OBT, refresh, layouts, parts, hashes, seeds and compression on PyPI 0.4.8, local PySpark 4.0.1 on Java 17, plus draws and ordering. Caller-supplied TPC query assets were not executed or distributed.",
   "context": "Owner choices 2026-12-21: independent generator 0.4.8 manual, retain all README fragments, merge after review and green checks, normal deploy and next normal PyPI release only. Stop on missing evidence or conflicting release and record the exact gap. See BenchBox-dev/benchbox-datagen v0.4.8 README.md.",
   "description": "Complete docs/datagen with output-formats, data-layout, distributed-generation, reproducibility, 15 generator pages and reference/{query-generation,refresh-sets,output-contracts,compatibility}.md. Link from the home, catalogue, API and nav; preserve benchmark ownership.",
   "links": [
@@ -26,6 +27,15 @@
       "generation": "279a63fb01fe40f4be70f5ec6343869b",
       "op": "take",
       "op_id": "ab27bf8d68d44d46bea22abe1682a732",
+      "session_id": "177a497612544754893c5542d821b3e7"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:37901e8189e4736ee9a4eba2",
+      "at": "2026-12-21T17:02:32Z",
+      "client": "omp-coding-agent",
+      "generation": "279a63fb01fe40f4be70f5ec6343869b",
+      "op": "finish",
+      "op_id": "cdccb76d5e3d451497f8c641bfb45db4",
       "session_id": "177a497612544754893c5542d821b3e7"
     }
   ]
