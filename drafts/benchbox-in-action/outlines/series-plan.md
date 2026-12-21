@@ -69,7 +69,7 @@ Location is the one maintained copy: published posts link their `blog/` canonica
 | # | Title | Location | Methodology insight |
 |---|-------|----------|---------------------|
 | 1 | BenchBox in action: discovering the SQL vs DataFrame optimization gap | No draft file in `drafts/`; research notes in the Post #1 section below | Same engine, different interfaces → 9.4x gap reveals decorrelation architecture |
-| 2 | BenchBox in action: vector search across six engines (and what recall@k does to your numbers) | [Outline](02-vector-search-recall-latency.md) | Reporting ANN latency without recall@k compares apples to oranges across engines |
+| 2 | BenchBox in action: vector search across six engines (and what recall@k does to your numbers) | [Outline](02-vector-search-recall-latency.md) | An ANN latency needs recall@k and verified index use beside it; v0.6.0 verifies Q5 on DuckDB only, so a six-engine claim waits on per-engine proof |
 | 3 | BenchBox in action: scale factor effects on query rankings | Idea, no file yet | Query rankings change at different scale factors |
 | 4 | BenchBox in action: cloud vs embedded cost-per-query | Idea, no file yet | What does a TPC-H query actually cost on Snowflake vs local DuckDB? |
 | 5 | BenchBox in action: tuned vs untuned benchmarking | Idea, no file yet | How much does platform-specific tuning change results? |
