@@ -2,7 +2,7 @@
 
 > Nine commercial analytics platforms offer free trials, but each has different constraints. Here's how to run meaningful benchmarks before time or credits expire.
 
-**TL;DR**: Cloud analytics trials range from $200-$500 in credits with 14-90 day windows. BenchBox eliminates setup friction so you can go from signup to benchmark results in hours. Start small (SF0.01), validate your setup, then scale up methodically.
+**TL;DR**: Cloud analytics trials range from $200-$500 in credits with 28-90 day windows. BenchBox eliminates setup friction so you can go from signup to benchmark results in hours. Start small (SF0.01), validate your setup, then scale up methodically.
 
 ---
 
@@ -44,16 +44,16 @@ Understanding your constraint model matters for planning. Credit-limited trials 
 | ------------------- | ------------- | ----------------- | ---------- | ------ | -------------------------------------- |
 | Starburst Galaxy    | $500          | 30 days           | Credit     | $16.67 | Federated queries, Trino evaluation    |
 | Snowflake           | $400          | 30 days           | Credit     | $13.33 | General OLAP, broad feature set        |
-| Databricks          | $400          | 14 days           | Credit     | $28.57 | Spark workloads, ML integration        |
+| Databricks          | $400          | 28 days           | Credit     | $14.29 | Spark workloads, ML integration        |
 | ClickHouse Cloud    | $300          | 30 days           | Credit     | $10.00 | Real-time analytics, high insert rates |
 | BigQuery            | $300 + 1TB/mo | 90 days + ongoing | Hybrid     | $3.33  | Long-term testing, GCP integration     |
 | Redshift Serverless | $300          | 90 days           | Credit     | $3.33  | AWS integration, methodical evaluation |
-| Athena              | $300 (AWS)    | 12 months         | Per-query  | $0.82  | Serverless S3 queries, ad-hoc analysis |
+| Athena              | $200 (AWS)    | 6 months          | Per-query  | $1.10  | Serverless S3 queries, ad-hoc analysis |
 | Firebolt            | $200          | 30 days           | Credit     | $6.67  | Sub-second analytics, gaming/adtech    |
 | Microsoft Fabric    | 64 CU         | 60 days           | Capacity   | N/A    | Microsoft ecosystem, Power BI          |
-| MotherDuck          | 10 CU-hrs/mo  | Ongoing           | Capacity   | N/A    | DuckDB cloud, local+cloud hybrid       |
+| MotherDuck          | 10 Pulse hrs/mo | Ongoing         | Capacity   | N/A    | DuckDB cloud, local+cloud hybrid       |
 
-The "dollars per day" metric reveals effective urgency. Databricks gives you $400 but only 14 days, creating pressure to move fast. Redshift and BigQuery spread $300 across 90 days, allowing more methodical evaluation.
+The "dollars per day" metric reveals effective urgency. Databricks gives you $400 but only 28 days, creating pressure to move fast. Redshift and BigQuery spread $300 across 90 days, allowing more methodical evaluation.
 
 ---
 

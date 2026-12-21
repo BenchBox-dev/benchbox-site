@@ -85,7 +85,7 @@ For trial benchmarking:
 
 ### 90-day evaluation strategy
 
-Unlike rushed 14-day trials, you can pace yourself:
+Unlike shorter trials, you can pace yourself:
 
 | Week | Activity                                  | Est. RPU-hours |
 | ---- | ----------------------------------------- | -------------- |

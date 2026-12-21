@@ -2,7 +2,7 @@
 
 > Athena has no dedicated trial, but AWS Free Tier credits work. Here's how to run TPC-H benchmarks on AWS's serverless query engine with per-TB pricing.
 
-**TL;DR**: Athena doesn't have a dedicated trial, but new AWS accounts get $300 in Free Tier credits (12 months). Athena charges $5 per TB scanned, similar to BigQuery. Workgroup data scan limits prevent runaway costs. Partitioning and columnar formats (Parquet) can reduce costs 90%+.
+**TL;DR**: Athena doesn't have a dedicated trial, but new AWS accounts get up to $200 in Free Tier credits over 6 months. Athena charges $5 per TB scanned, similar to BigQuery. Workgroup data scan limits prevent runaway costs. Partitioning and columnar formats (Parquet) can reduce costs 90%+.
 
 ---
 
@@ -10,7 +10,7 @@
 
 **Trial details:**
 - **Dedicated trial**: None
-- **AWS Free Tier**: $300 credits for new accounts (12 months, shared across all AWS services)
+- **AWS Free Tier**: up to $200 in credits for new accounts, $100 at sign-up plus up to $100 more for completing activities, expiring 6 months after account creation and shared across all AWS services ([AWS Free Tier](https://aws.amazon.com/free/) and [FAQs](https://aws.amazon.com/free/free-tier-faqs/), retrieved 2026-12-20). Accounts that existed before the new sign-up experience should check the Credits page in the AWS Billing console; AWS states the Free Tier credits are for new customers only.
 - **Athena-specific free tier**: None (every query costs money)
 - **Credit card**: Required for AWS account
 
@@ -107,14 +107,14 @@ At small scale factors, costs are minimal. At SF100+, format and partitioning be
 
 ### AWS Free Tier budget
 
-With $300 in AWS Free Tier credits (shared across all services):
+With up to $200 in AWS Free Tier credits (shared across all services):
 
 | Scale Factor | Est. TB Scanned    | Est. Cost | Runs Available |
 | ------------ | ------------------ | --------- | -------------- |
-| SF0.01       | ~0.001 TB          | ~$0.01    | ~30,000        |
-| SF1          | ~0.05 TB (Parquet) | ~$0.25    | ~1,200         |
-| SF10         | ~0.5 TB (Parquet)  | ~$2.50    | ~120           |
-| SF100        | ~5 TB (Parquet)    | ~$25      | ~12            |
+| SF0.01       | ~0.001 TB          | ~$0.01    | ~20,000        |
+| SF1          | ~0.05 TB (Parquet) | ~$0.25    | ~800           |
+| SF10         | ~0.5 TB (Parquet)  | ~$2.50    | ~80            |
+| SF100        | ~5 TB (Parquet)    | ~$25      | ~8             |
 
 **Strategy**: Athena is extremely cost-effective for benchmarking. Even aggressive testing rarely exceeds $50.
 
