@@ -496,6 +496,13 @@
       "status": "dropped",
       "title": "Show a note when a plan companion omits raw EXPLAIN text"
     },
+    "datagen-manual-home": {
+      "claim": null,
+      "needs": [],
+      "priority": "medium-high",
+      "status": "open",
+      "title": "Publish the standalone generator tutorial and API entry point"
+    },
     "deploy-artifact-egress-503-20261101": {
       "claim": null,
       "needs": [],
