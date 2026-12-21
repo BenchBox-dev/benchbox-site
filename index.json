@@ -422,6 +422,15 @@
       "status": "done",
       "title": "Replace the byte SHA-256 of the deployed snapshot cited in blog draft 17 with a content digest or remove the claim"
     },
+    "blog-free-trial-terms-corrections": {
+      "claim": null,
+      "needs": [
+        "blog-queue-time-sensitive-evidence"
+      ],
+      "priority": "low",
+      "status": "open",
+      "title": "Correct the free-trial drafts whose vendor terms changed before they are scheduled"
+    },
     "blog-queue-time-sensitive-evidence": {
       "claim": null,
       "needs": [],
