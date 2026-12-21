@@ -164,19 +164,21 @@ query_14a = tpcds.get_query("14a", seed=42)
 query_14b = tpcds.get_query("14b", seed=42)
 ```
 
-### Data Generation with C Tools
+<span id="data-generation-with-c-tools"></span>
+
+### Generate the benchmark tables
 
 ```python
+from benchbox import TPCDS
+
 tpcds = TPCDS(scale_factor=1.0, output_dir="tpcds_sf1", verbose=True)
+tpcds.generate_data()
 
-data_files = tpcds.generate_data()
-
-for table_name in tpcds.get_available_tables():
-    table_path = tpcds.output_dir / f"{table_name.lower()}.dat"
-    print(f"{table_name}: {table_path} ({table_path.stat().st_size} bytes)")
+for name in tpcds.get_available_tables():
+    print(name, tpcds.tables[name])
 ```
 
-TPC-DS data generation requires the official C tools (`dsdgen` and `dsqgen`). The loop checks the generated files.
+Use the reported paths rather than constructing `.dat` filenames. The [native generator](../datagen/generators/tpc-ds.md) creates the 24 workload tables without starting `dsdgen`. [Query generation](../datagen/reference/query-generation.md) is a separate operation using BenchBox-supplied templates and distributions.
 
 ### Stream Generation and Testing
 
@@ -463,29 +465,7 @@ data_generator = tpcds.generator
 
 ### Distributed Database Testing
 
-This example generates data at a large scale factor for a distributed system and loads it with partition-aware tables for Spark. The `CASE` expression is abbreviated and stands for the full list of partitions.
-
-```python
-tpcds_large = TPCDS(scale_factor=100, output_dir="/shared/tpcds_sf100")
-data_files = tpcds_large.generate_data()
-
-for table_name in tpcds_large.get_available_tables():
-    table_path = f"/shared/tpcds_sf100/{table_name.lower()}.dat"
-
-    spark.sql(f"""
-        CREATE TABLE {table_name}
-        USING DELTA
-        PARTITIONED BY (partition_col)
-        LOCATION '/delta/{table_name}'
-        AS SELECT *,
-               CASE
-                   WHEN {table_name}_sk % 100 < 10 THEN 'p0'
-                   WHEN {table_name}_sk % 100 < 20 THEN 'p1'
-                   ELSE 'p9'
-               END as partition_col
-        FROM read_csv('{table_path}', delimiter='|', header=false)
-    """)
-```
+Use the [distributed generation guide](../datagen/distributed-generation.md) to divide work across machines or supply Arrow batches to Spark. Choose the split from source-row counts at the intended scale. A partition key that works for one fact table need not exist in another. Define the target schema for each table before loading it.
 
 ### Performance Benchmarking Framework
 
@@ -570,8 +550,8 @@ complex_results = benchmark.benchmark_query_set(complex_queries)
 
 ### Data Generation
 
-1. **Use official C tools** - TPC-DS requires dsdgen/dsqgen for compliance
-2. **Parallel generation** - Use multiple processes for large scale factors
+1. **Identify the generator** - Record its version and settings. [Reference parity](../datagen/reference/compatibility.md) is not TPC certification.
+2. **Parallel generation** - Check which tables split at your scale before assigning workers
 3. **Validate completeness** - Ensure all 24 tables are generated
 4. **Check file formats** - Verify pipe-delimited format and encoding
 
@@ -600,7 +580,7 @@ cd _sources/tpc-ds/tools
 make
 ```
 
-Ensure the TPC-DS C tools are compiled and available.
+These build steps apply only to a workflow that explicitly uses the C tools from a source checkout. They are not prerequisites for the native writer.
 
 #### Issue: Out of disk space during generation
 
@@ -640,7 +620,7 @@ Use explicit seeds and validate query IDs. The same seed gives reproducible para
 
 ## Streaming Data Generation
 
-BenchBox includes patched TPC-DS binaries that support streaming data generation via stdout. This enables efficient workflows that reduce disk I/O and memory usage.
+The commands below invoke a patched C `dsdgen` binary directly. They do not describe the native Python interface. For native compression without a shell pipeline, see [output formats](../datagen/output-formats.md).
 
 ### Using the FILTER Flag
 

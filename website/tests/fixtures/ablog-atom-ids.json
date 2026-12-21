@@ -11,6 +11,14 @@
   ],
   "entries": [
     {
+      "id": "https://benchbox.dev/blog/blog/2026-12-21-moving-generation-to-benchbox-datagen.html",
+      "links": [
+        {
+          "href": "https://benchbox.dev/blog/2026-12-21-moving-generation-to-benchbox-datagen.html"
+        }
+      ]
+    },
+    {
       "id": "https://benchbox.dev/blog/blog/2026-12-19-v0-6-0-release-overview.html",
       "links": [
         {
@@ -79,14 +87,6 @@
       "links": [
         {
           "href": "https://benchbox.dev/blog/2026-05-18-joinorder-imdb-2013-dataset.html"
-        }
-      ]
-    },
-    {
-      "id": "https://benchbox.dev/blog/blog/2026-05-18-v0-3-0-release-overview.html",
-      "links": [
-        {
-          "href": "https://benchbox.dev/blog/2026-05-18-v0-3-0-release-overview.html"
         }
       ]
     }

@@ -12,6 +12,7 @@ actuals
 adbc
 adls
 advengineid
+Æther
 affordances
 aggs
 aiml
@@ -105,6 +106,7 @@ citusdata
 cityhash
 ckey
 classmethod
+clflushopt
 clickbench
 clickhouse
 clid
@@ -128,9 +130,9 @@ conftest
 contextlib
 contextmanager
 credentialfile
+crème
 crory
 Crun
-crème
 cssb
 ctes
 cuda
@@ -180,6 +182,7 @@ describedby
 dfcurr
 dfold
 differenced
+digen
 dimcustomer
 disambiguator
 diskno
@@ -188,6 +191,8 @@ distmember
 dists
 diststyle
 djouallah
+dlat
+dlon
 docname
 docnames
 docstrings
@@ -196,6 +201,7 @@ domcontentloaded
 dont
 downcasting
 downloaders
+downsamples
 dpus
 drawille
 drilldown
@@ -215,6 +221,7 @@ ecdf
 ecommerce
 eeeeffff
 efgh
+ehail
 elif
 emailext
 emphasised
@@ -232,6 +239,7 @@ extendedprice
 extensionless
 externalbrowser
 extversion
+eyalroz
 facttrade
 falsey
 fdap
@@ -253,6 +261,7 @@ fontsource
 footguns
 frob
 frobnicate
+fromisoformat
 frontmatter
 frozenset
 fspath
@@ -297,6 +306,7 @@ hashjoin
 hashlib
 hdemo
 hdfs
+headerless
 healthcheck
 healthchecks
 heldeo
@@ -314,6 +324,7 @@ httpfs
 httppath
 hudi
 hugeint
+hvfhs
 hvfhv
 hyperscale
 hyperscaler
@@ -334,7 +345,6 @@ influxdata
 initialise
 instanttime
 interquartile
-introspector
 introspector
 introspectors
 iostat
@@ -382,6 +392,8 @@ listagg
 listdir
 literalinclude
 litwintschik
+llms
+Łódź
 logfile
 logm
 logpath
@@ -436,6 +448,7 @@ msodbcsql
 msys
 mtimes
 mudhra
+mühleisen
 multicluster
 multiprocess
 multiregion
@@ -449,7 +462,6 @@ myplatform
 mypyc
 mystage
 mystorageaccount
-mühleisen
 nationkey
 nbrw
 neighbouring
@@ -472,6 +484,7 @@ nojekyll
 nonbaseline
 nonblank
 nonpositive
+nontermination
 nopm
 normalisation
 normalise
@@ -523,6 +536,7 @@ orderstatus
 ordtotalprice
 orgname
 orsted
+Ørsted
 ossivalis
 outputdir
 outputdirectory
@@ -543,6 +557,8 @@ partsupp
 partychicken
 pathlib
 pathto
+pcode
+pdgf
 perfs
 permutator
 pgdatabase
@@ -575,6 +591,7 @@ preprojection
 prepull
 prestodb
 prewhere
+prewritten
 procpid
 protocolv
 prql
@@ -593,6 +610,7 @@ pyathena
 pydantic
 pyformat
 pyiceberg
+pylist
 pymysql
 pyodbc
 pypdf
@@ -648,6 +666,7 @@ removeprefix
 renavigate
 renderable
 renderables
+reparsing
 replayable
 repointed
 repr
@@ -720,6 +739,7 @@ sparklines
 sparkpool
 spezial
 splitlines
+splittable
 sqlbenchdag
 sqlfluff
 sqlglot
@@ -735,15 +755,17 @@ starrocks
 staticmethod
 stdev
 steelman
-strasze
 straße
+strasze
 streamable
 strptime
 subclassing
+subcolumns
 subconfigurations
 subexpression
 sublabel
 subnetworks
+subscales
 subsetting
 subtoken
 summarise
@@ -767,6 +789,7 @@ termgraph
 testdata
 textcharts
 threadripper
+throughputs
 throughs
 tigerdata
 timedelta
@@ -783,12 +806,14 @@ tpcdi
 tpcdietl
 tpcds
 tpcdsc
+tpcdsgen
 tpcdsobt
+tpcgen
 tpch
 tpcha
 tpchavoc
-tpcgen
 tpchb
+tpchgen
 tproc
 tracemalloc
 trafic
@@ -796,9 +821,9 @@ transactionally
 trendable
 trino
 trinodb
-truta
 truecolor
 truediv
+truta
 tsdbadmin
 ttype
 turbyfill
@@ -831,12 +856,15 @@ unranked
 unrecognised
 unredacted
 unrepresentativeness
+unrequested
 unreviewed
 unrk
 unscrolled
 unscrubbed
 unshredded
 unsmartened
+unskewed
+unsplittable
 unstub
 unsuffixed
 unvalidated
@@ -845,6 +873,7 @@ upserts
 upstreaming
 uservisits
 usmallint
+vadimtk
 vaex
 variegata
 velodb
@@ -877,6 +906,7 @@ xlarge
 xlplus
 xpand
 xsmall
+xuedong
 ycsb
 yearmonth
 yearmonthnum
@@ -890,14 +920,3 @@ zorder
 zscore
 zstandard
 zstd
-Æther
-Ørsted
-Łódź
-llms
-throughputs
-truta
-sqlbenchdag
-unshredded
-subcolumns
-clflushopt
-subscales
