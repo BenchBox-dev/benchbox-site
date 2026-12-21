@@ -506,17 +506,12 @@
       "title": "Reconcile released BenchBox data generation guidance with standalone behaviour"
     },
     "datagen-manual-cutover-check": {
-      "claim": {
-        "expires_at": "2026-12-22T17:27:50Z",
-        "generation": "ec27ead4ed974277a47f106499715a56",
-        "renewals": 0,
-        "worker": "mcp:omp-coding-agent:joe@joe-mac-mini.local:37901e8189e4736ee9a4eba2"
-      },
+      "claim": null,
       "needs": [
         "datagen-integration-reconcile"
       ],
       "priority": "medium-high",
-      "status": "active",
+      "status": "done",
       "title": "Sync the manual to next and verify live documentation before README removal"
     },
     "datagen-manual-home": {
