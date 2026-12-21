@@ -4,6 +4,7 @@
     "Run the example and export check outside the site in the generator environment. Check navigation, search, HTML, Markdown and llms.txt; preserve existing URLs.",
     "Site: scoped docs lint, contracts, affected link inventories, rendered links and CI; reviewed PR to main for released content or next for unreleased only. No Python in site, core source imports, pin edits or manual deployment."
   ],
+  "closing_note": "Merged #453 fdcd00c4 after successful ci. Executed tutorial and streaming snippets with hash-verified PyPI 0.4.8 wheel; checked all 23 exports and 15 generators. Scoped Markdown/spelling, docs contracts, core link inventory, full build and llms link check passed. Chromium rendered the sidebar and entry table; Pagefind returned manual and API pages.",
   "context": "Owner choices 2026-12-21: independent generator 0.4.8 manual, retain all README fragments, merge after review and green checks, normal deploy and next normal PyPI release only. Stop on missing evidence or conflicting release and record the exact gap. See BenchBox-dev/benchbox-datagen v0.4.8 README.md.",
   "description": "The public site describes BenchBox wrappers but not independent Python usage. Add docs/datagen/{index,getting-started,generating-data,generators/index,reference/python-api}.md, nav.yml after User Guide, landing, glossary, CLI and usage links. Follow guides/tpc/index.md; no new build system.",
   "links": [
@@ -26,6 +27,15 @@
       "generation": "45b2d9160e80408588c6537e39b91183",
       "op": "take",
       "op_id": "2f71118e804543eb8640364f59be506d",
+      "session_id": "177a497612544754893c5542d821b3e7"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:37901e8189e4736ee9a4eba2",
+      "at": "2026-12-21T16:29:34Z",
+      "client": "omp-coding-agent",
+      "generation": "45b2d9160e80408588c6537e39b91183",
+      "op": "finish",
+      "op_id": "58e4f48c1cde4b088782dec08f32ceed",
       "session_id": "177a497612544754893c5542d821b3e7"
     }
   ]
