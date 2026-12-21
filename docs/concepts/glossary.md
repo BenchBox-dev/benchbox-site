@@ -84,7 +84,7 @@ Comprehensive reference for benchmarking, database, and BenchBox-specific termin
 ## G
 
 **Generator**
-: Tool that creates benchmark data files. Examples: `dbgen` (TPC-H), `dsdgen` (TPC-DS), `benchbox-datagen` (TPC-DI).
+: Software that creates benchmark data. [benchbox-datagen](../datagen/index.md) generates TPC and synthetic datasets as files or, for table generators, Arrow streams. `dbgen` and `dsdgen` are the reference tools for TPC-H and TPC-DS.
 
 ## H
 

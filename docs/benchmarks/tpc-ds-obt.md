@@ -12,6 +12,8 @@ tags: [advanced, concept, tpc-ds-obt, tpc-ds, experimental]
 
 ## Overview
 
+To create the table and manifest directly in Python, see the [standalone OBT generator](../datagen/generators/tpc-ds-obt.md). The options below describe the BenchBox workload.
+
 The TPC-DS-OBT (One Big Table) benchmark adapts the standard TPC-DS benchmark to run against a single denormalized table instead of the traditional 25-table normalized schema. This experimental benchmark tests how databases handle wide tables with hundreds of columns, a pattern increasingly common in modern data warehouses and lakehouse architectures.
 
 The benchmark is ideal for evaluating column pruning efficiency, wide table scan performance, and storage format effectiveness (Parquet, Delta Lake, Iceberg) on denormalized schemas.

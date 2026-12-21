@@ -19,7 +19,7 @@ Release announcement for BenchBox v0.6.0 in the same shape as the v0.4.0 and v0.
 ## Planned v0.6.0 companion order
 
 1. **Post 24 (this post):** BenchBox v0.6.0 release overview
-2. **Post 25:** [Moving BenchBox data and query generation to Rust](../drafts/25-moving-generation-to-benchbox-datagen.md)
+2. **Post 25:** [Moving BenchBox data and query generation to Rust](../../../blog/2026-12-21-moving-generation-to-benchbox-datagen.md)
 3. **Post 26:** [Rebuilding TPC-DI in BenchBox](../drafts/26-rebuilding-tpc-di-in-benchbox.md)
 4. **Post 27:** [Reading query plans alongside benchmark results](../drafts/27-publishing-query-plans-with-benchmark-results.md)
 5. **BenchBox in Action, post 8:** [Benchmarking vector search: recall, latency, and scale](../../benchbox-in-action/drafts/08-duckdb-vector-recall-latency.md)

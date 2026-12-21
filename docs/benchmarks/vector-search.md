@@ -116,6 +116,7 @@ five widths at SF 1. The totals include both `vectors` and the 100 rows of
 
 BenchBox 0.6.0 requires native generation and limits it to 65,536 dimensions.
 Installing a newer benchbox-datagen does not raise the BenchBox limit.
+The [standalone Vector Search generator](../datagen/generators/vector-search.md) documents its own width range and row-count formula.
 `--datagen-backend legacy` is refused: BenchBox 0.5.1 was the last release
 with the legacy NumPy generator.
 Regenerate older datasets and reload DuckDB after upgrading or changing width.

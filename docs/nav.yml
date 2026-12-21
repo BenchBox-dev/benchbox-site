@@ -29,6 +29,41 @@ groups:
           - concepts/data-model.md
           - concepts/glossary.md
           - concepts/benchmarking-tools-compared.md
+  - label: Data Generator
+    items:
+      - page: datagen/index.md
+        label: Overview
+      - datagen/getting-started.md
+      - datagen/generating-data.md
+      - datagen/output-formats.md
+      - datagen/data-layout.md
+      - datagen/distributed-generation.md
+      - datagen/reproducibility.md
+      - page: datagen/generators/index.md
+        label: Generators
+        items:
+          - datagen/generators/tpc-h.md
+          - datagen/generators/tpc-ds.md
+          - datagen/generators/tpc-di.md
+          - datagen/generators/tpc-ds-obt.md
+          - datagen/generators/ssb.md
+          - datagen/generators/clickbench.md
+          - datagen/generators/tpch-skew.md
+          - datagen/generators/vector-search.md
+          - datagen/generators/coffeeshop.md
+          - datagen/generators/h2odb.md
+          - datagen/generators/joinorder-synthetic.md
+          - datagen/generators/amplab.md
+          - datagen/generators/nyctaxi.md
+          - datagen/generators/flightdata.md
+          - datagen/generators/tsbs-devops.md
+      - page: datagen/reference/python-api.md
+        label: Python API and reference
+        items:
+          - datagen/reference/query-generation.md
+          - datagen/reference/refresh-sets.md
+          - datagen/reference/output-contracts.md
+          - datagen/reference/compatibility.md
   - label: Benchmarks
     items:
       - page: benchmarks/tpc-standards.md

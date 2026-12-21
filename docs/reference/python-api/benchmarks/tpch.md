@@ -15,7 +15,7 @@ The TPC-H benchmark simulates a decision support system with 22 analytical queri
 - 22 analytical queries covering complex business scenarios
 - 8 tables with realistic relationships
 - Parametrized queries for randomization
-- Data and queries generated with the TPC-H `dbgen` and `qgen` tools
+- [Native table generation](../../../datagen/generators/tpc-h.md) and [query rendering](../../../datagen/reference/query-generation.md) with BenchBox inputs
 - Scale factors up to 100000
 
 ## Quick Start
@@ -46,7 +46,7 @@ The DuckDB adapter needs the `duckdb` package. Scale factor 1.0 writes about 1 G
 
 <span id="benchbox.tpch.TPCH"></span>
 
-Creates a TPC-H benchmark that generates the eight TPC-H tables with `dbgen` and serves the 22 TPC-H queries.
+Creates a TPC-H benchmark that generates the eight TPC-H tables and serves the 22 TPC-H queries.
 
 **Import:** `from benchbox import TPCH` · **Extras:** none
 
@@ -60,7 +60,7 @@ Creates a TPC-H benchmark that generates the eight TPC-H tables with `dbgen` and
 
 Keyword arguments that the constructor acts on:
 
-- `parallel` (`int`, default `1`): number of `dbgen` processes. With `parallel` above 1, each large table is written as numbered chunk files (`customer.tbl.1`, `customer.tbl.2`) and its entry in `generate_data()` and `tables` is a list of paths. `nation` and `region` stay a single file.
+- `parallel` (`int`, default `1`): requested generation parallelism. With `parallel` above 1, each large table is written as numbered chunk files (`customer.tbl.1`, `customer.tbl.2`) and its entry in `generate_data()` and `tables` is a list of paths. `nation` and `region` stay a single file.
 - `force_regenerate` (`bool`, default `False`): regenerate data even when a valid set exists in `output_dir`.
 - `official` (`bool`, default `False`): mark the run as an official run; it only affects `compliance_class`.
 - `tpch_refresh_functions` (`bool`, default `False`): opt in to RF1/RF2 during Power and the concurrent RF stream during Throughput. These operations permanently modify database contents.
@@ -123,9 +123,9 @@ official
 
 <span id="benchbox.tpch.TPCH.generate_data"></span>
 
-`generate_data() -> list` runs `dbgen` and returns the data file paths. The result is a list of `pathlib.Path` in alphabetical table order (`customer`, `lineitem`, `nation`, `orders`, `part`, `partsupp`, `region`, `supplier`). With `parallel` above 1, entries for chunked tables are lists of paths. `benchmark.tables` maps each table name to the same paths.
+`generate_data() -> list` returns the data file paths. The result is a list of `pathlib.Path` in alphabetical table order (`customer`, `lineitem`, `nation`, `orders`, `part`, `partsupp`, `region`, `supplier`). With `parallel` above 1, entries for chunked tables are lists of paths. `benchmark.tables` maps each table name to the same paths.
 
-The files are pipe-delimited `.tbl` files. The directory also receives `dists.dss` and `_datagen_manifest.json`. At scale factor 0.01:
+The files are pipe-delimited `.tbl` files. BenchBox records generation metadata in `_datagen_manifest.json`. The legacy `dbgen` workflow also uses `dists.dss`. At scale factor 0.01:
 
 | Table | Rows | Size |
 | --- | --- | --- |
