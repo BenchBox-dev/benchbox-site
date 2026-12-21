@@ -515,10 +515,15 @@
       "title": "Sync the manual to next and verify live documentation before README removal"
     },
     "datagen-manual-home": {
-      "claim": null,
+      "claim": {
+        "expires_at": "2026-12-22T15:45:44Z",
+        "generation": "45b2d9160e80408588c6537e39b91183",
+        "renewals": 0,
+        "worker": "mcp:omp-coding-agent:joe@joe-mac-mini.local:37901e8189e4736ee9a4eba2"
+      },
       "needs": [],
       "priority": "medium-high",
-      "status": "open",
+      "status": "active",
       "title": "Publish the standalone generator tutorial and API entry point"
     },
     "datagen-manual-reference": {
