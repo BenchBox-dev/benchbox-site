@@ -1,0 +1,23 @@
+{
+  "acceptance": [
+    "Inspect sync deletion/conflict evidence before merge. Check split and Spark links on next with CI. No direct push, no lost unreleased content.",
+    "Verify normal production deployment, 28 live pages, search/sidebar, Markdown exports, llms.txt and new README destinations. Record evidence for benchbox-datagen datagen-readme-cutover. Do not trigger a deploy or release.",
+    "Site: scoped docs lint, contracts, affected link inventories, rendered links and CI; reviewed PR to main for released content or next for unreleased only. No Python in site, core source imports, pin edits or manual deployment."
+  ],
+  "context": "Owner choices 2026-12-21: independent generator 0.4.8 manual, retain all README fragments, merge after review and green checks, normal deploy and next normal PyPI release only. Stop on missing evidence or conflicting release and record the exact gap. See BenchBox-dev/benchbox-datagen v0.4.8 README.md.",
+  "description": "Sync main into next by merge PR per repository rules, preserving unreleased differences. Replace both README fragment links in next docs/reference/cli/datagen.md with relative local links; keep CLI version gate.",
+  "links": [
+    "https://github.com/BenchBox-dev/benchbox-datagen/blob/v0.4.8/README.md",
+    "docs/nav.yml"
+  ],
+  "sessions": [
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:37901e8189e4736ee9a4eba2",
+      "at": "2026-12-21T15:45:10Z",
+      "client": "omp-coding-agent",
+      "op": "create",
+      "op_id": "d9f5cf95393f4855b47cd1b8720fd28a",
+      "session_id": "177a497612544754893c5542d821b3e7"
+    }
+  ]
+}

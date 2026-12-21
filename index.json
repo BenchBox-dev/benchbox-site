@@ -505,6 +505,15 @@
       "status": "open",
       "title": "Reconcile released BenchBox data generation guidance with standalone behaviour"
     },
+    "datagen-manual-cutover-check": {
+      "claim": null,
+      "needs": [
+        "datagen-integration-reconcile"
+      ],
+      "priority": "medium-high",
+      "status": "open",
+      "title": "Sync the manual to next and verify live documentation before README removal"
+    },
     "datagen-manual-home": {
       "claim": null,
       "needs": [],
