@@ -6,7 +6,7 @@ tags: [intermediate, guide, data-generation]
 
 # Data Generation
 
-BenchBox provides systematic data generation capabilities for all supported benchmarks. This guide covers both basic data generation concepts and the advanced smart data generation features that optimize performance and developer productivity.
+Use BenchBox to generate, validate and reuse data for benchmark runs. If you need files or Arrow batches without running a benchmark, use the [standalone data generator](../datagen/index.md).
 
 ## Overview
 

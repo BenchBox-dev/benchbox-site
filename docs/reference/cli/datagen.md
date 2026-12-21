@@ -8,6 +8,9 @@ tags: [reference, cli, data]
 
 Generate benchmark data files without running queries. This is a convenience wrapper for `benchbox run --phases generate`.
 
+For direct control over Parquet files or an Arrow stream in Python, use the
+[standalone `benchbox-datagen` library](../../datagen/index.md). Its options are not CLI flags.
+
 ## Basic Syntax
 
 ```bash
