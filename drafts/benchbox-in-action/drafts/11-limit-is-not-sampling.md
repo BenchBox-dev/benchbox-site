@@ -14,7 +14,7 @@ meta_description: "Returning fewer rows, scanning fewer bytes, cutting cloud spe
 
 > Returning fewer rows, reading fewer bytes, spending less money, and getting a representative sample are four different outcomes. `LIMIT 100` delivers the first and can miss the other three.
 
-**TL;DR**: We investigated BigQuery's `TABLESAMPLE SYSTEM` to cut query-development spend, then built a nine-query `sampling` category into BenchBox's Read Primitives benchmark to measure sample quality, timing, and scan metrics across engines. Local 3-draw runs on 60,175 TPC-H (a standard analytical SQL benchmark) `lineitem` rows across six engines show `LIMIT 100` repeating the same biased prefix every draw, DuckDB's 2,048-row vectors swinging from 2,048 to 8,192 rows while PostgreSQL's 8 KB pages stay five times tighter, and a layout reorder shifting a `LIMIT 100` mean from `1.5` to `1.0` on an unchanged population. BigQuery and Snowflake were validated offline for SQL translation; their billing behavior below comes from vendor docs.
+**TL;DR**: We investigated BigQuery's `TABLESAMPLE SYSTEM` to cut query-development spend, then built a nine-query `sampling` category into BenchBox's Read Primitives benchmark to measure sample quality, timing, and scan metrics across engines. Local 3-draw runs on 60,175 TPC-H (a standard analytical SQL benchmark) `lineitem` rows across six engines show `LIMIT 100` returning matching biased aggregates without promising random or even identical rows, DuckDB's 2,048-row execution vectors swinging from 2,048 to 8,192 rows while PostgreSQL's 8 KB pages stay five times tighter, and a layout reorder shifting a `LIMIT 100` mean from `1.5` to `1.0` on an unchanged population. BigQuery and Snowflake were validated offline for SQL translation; their billing behavior below comes from vendor docs.
 
 ---
 
@@ -28,7 +28,7 @@ In practice, returning fewer rows, scanning fewer storage blocks, lowering a clo
 
 `LIMIT 100` tells an engine to stop emitting rows after 100. Without an `ORDER BY`, SQL engines return whichever 100 rows they encounter first in scan order[^pg-select][^sf-sample]. That creates opposite failures on local engines and cloud warehouses.
 
-On local engines, `LIMIT` looks fast because execution stops early. On TPC-H `lineitem` at scale factor (SF, BenchBox's dataset-size multiplier; SF 0.01 is ~10 MB and 60,175 `lineitem` rows) on an Apple M4, SQLite 3.53.1 finished `sampling_limit` in `0.021 ms` versus `4.472 ms` for a full scan (~215x faster from unrounded timings), and PostgreSQL 16.2 finished in `0.067 ms` versus `5.042 ms` (~75x faster). Both stopped reading pages after 100 rows, yet every draw across all six local engines returned the same first 100 rows (`avg_price = 36,601.55`, flags `25 A / 59 N / 16 R`, `2.34%` price error, `0.088` flag distance, zero size variation). Repeating the same 0.17% prefix three times looks stable while hiding the rest of the table.
+On local engines, `LIMIT` can return quickly while revealing almost nothing about the rest of the table. On TPC-H `lineitem` at scale factor (SF, BenchBox's dataset-size multiplier; SF 0.01 is ~10 MB and 60,175 `lineitem` rows) on an Apple M4, every `sampling_limit` draw across all six local engines reported `100` rows with the same aggregates (`avg_price = 36,601.55`, flags `25 A / 59 N / 16 R`, `2.34%` price error, `0.088` flag distance, zero size variation). Those matching aggregates prove neither randomness nor identical row identities across runs, because SQL without `ORDER BY` makes no ordering promise, and sub-millisecond local timings at SF 0.01 reflect client and startup overhead rather than production scan savings.
 
 On cloud warehouses, `LIMIT` often leaves the bill unchanged. BigQuery's cost-control guide states that `LIMIT` on a non-clustered table leaves bytes read and on-demand charges unchanged, billing for every referenced column across the table[^bq-cost]. On a clustered BigQuery table, `LIMIT` can stop early and bill less, sharpening scan-order bias by reading only the opening cluster. Snowflake likewise documents `LIMIT` as returning rows as fast as possible rather than sampling[^sf-sample].
 
@@ -54,12 +54,12 @@ FROM (
 | --- | --- | --- | --- |
 | Unordered limit | `sampling_limit` | `LIMIT 100` | First 100 rows locally; full scan billed on unclustered BigQuery |
 | Independent row sampling | `sampling_random_filter`, `sampling_bernoulli` | `WHERE RANDOM() < 0.01` or `TABLESAMPLE BERNOULLI (1)` | Every row, kept independently with 1% probability |
-| Block sampling | `sampling_system` | `TABLESAMPLE SYSTEM (10)` | ~10% of storage blocks (vectors, pages, or blocks), all rows inside each |
+| Block / unit sampling | `sampling_system` | `TABLESAMPLE SYSTEM (10)` | ~10% of sampling units (DuckDB execution vectors, PostgreSQL pages, or BigQuery storage blocks), all rows inside each |
 | Random top-N | `sampling_random_topn` | `ORDER BY RANDOM() LIMIT 100` | Every row, plus top-100 random key selection |
-| Hybrid block + row (+ cap) | `sampling_system_random`, `sampling_system_random_topn` | `TABLESAMPLE SYSTEM (10) WHERE RANDOM() < 0.1 [ORDER BY RANDOM() LIMIT 100]` | ~10% of blocks at stage 1, thinned to ~1% of table rows, optional top-100 cap |
+| Hybrid unit + row (+ cap) | `sampling_system_random`, `sampling_system_random_topn` | `TABLESAMPLE SYSTEM (10) WHERE RANDOM() < 0.1 [ORDER BY RANDOM() LIMIT 100]` | ~10% of units at stage 1, thinned to ~1% pre-cap rate, optional `LIMIT 100` output cap |
 | Keyed sampling | `sampling_key` | `SAMPLE 1/10` (ClickHouse) | Deterministic 10% slice of the `SAMPLE BY` hash-key range |
 
-BenchBox keeps both `sampling_random_filter` and `sampling_bernoulli` even though both flip an independent 1% coin per row. Dialect support splits between them (BigQuery, SQLite, and ClickHouse lack `BERNOULLI`, while Snowflake rejects `WHERE RANDOM() < 0.01`), and `TABLESAMPLE BERNOULLI` runs inside the base-table scan before `WHERE` filters and joins[^pg-select]. In our PostgreSQL 16.2 run, that execution difference showed up directly: `sampling_bernoulli` took `0.347 ms` versus `1.263 ms` for `sampling_random_filter`.
+BenchBox keeps both `sampling_random_filter` and `sampling_bernoulli` even though both flip an independent 1% coin per row. Dialect support splits between them (BigQuery, SQLite, and ClickHouse lack `BERNOULLI`, while Snowflake rejects `WHERE RANDOM() < 0.01`), and `TABLESAMPLE BERNOULLI` runs inside the base-table scan before `WHERE` filters and joins[^pg-select].
 
 ### Combining `TABLESAMPLE`, `RAND()`, and `LIMIT`: what it fixes and what it cannot
 
@@ -73,34 +73,35 @@ ORDER BY RAND()
 LIMIT 100;
 ```
 
-Chaining the three clauses solves two practical problems: `TABLESAMPLE SYSTEM` prunes blocks before `WHERE RAND() < 0.1` and `ORDER BY RAND()` execute (avoiding a full-table scan and a full-table top-N sort), and `LIMIT 100` caps the rows returned to the client.
+Chaining the three clauses separates two controls that behave differently as tables grow: the **pre-cap rate** (`TABLESAMPLE SYSTEM (10 PERCENT)` followed by `WHERE RAND() < 0.1` targets ~1% of table rows, about 602 rows at SF 0.01) and the **output cap** (`LIMIT 100`, which truncates whatever survives to at most 100 rows, so `sampling_system_random_topn` has no nominal fraction). `TABLESAMPLE SYSTEM` prunes blocks before `WHERE RAND() < 0.1` and `ORDER BY RAND()` run (avoiding a full-table scan and a full-table top-N sort), while `LIMIT 100` bounds client payload size.
 
-Even so, the hybrid cannot guarantee representativeness. If stage 1 (`TABLESAMPLE SYSTEM`) reads only Q1 blocks from a date-partitioned or clustered table, downstream `RAND()` filtering and shuffling only reorder rows from Q1; no later clause can put unread blocks back into the sample. Worse, on a table with few blocks, stage 1 can select zero blocks on a draw, leaving `LIMIT 100` with zero rows.
+Even so, randomizing within selected blocks cannot guarantee representativeness. If stage 1 (`TABLESAMPLE SYSTEM`) reads only Q1 blocks from a date-partitioned or clustered table, downstream `RAND()` filtering and shuffling only reorder rows from Q1; no later clause can put unread blocks back into the sample. Worse, on a table with few sampling units, stage 1 can select zero units on a draw, leaving `LIMIT 100` with zero rows.
 
 ## How BenchBox measures sample quality, timing, and scan metrics
 
 BenchBox saves every measured draw under `execution.sampling` (excluding warmups) so `benchbox.core.analysis.sampling.analyze_sampling` and `examples/use_cases/sampling.py`[^example-script] can compare every method offline against `sampling_full_scan` from the same run:
 
 - **Actual sample fraction:** median of `sampled_rows / baseline_rows`, reported alongside the planned nominal fraction (`0.10` or `0.01`, omitted for `LIMIT 100` methods).
-- **Fraction variation (`fraction_cv`):** sample standard deviation divided by the mean of the sample fraction across draws. High `fraction_cv` exposes coarse block granularity.
-- **Median absolute relative price error:** median of `|avg_price - baseline_price| / baseline_price` across non-empty draws. Taking absolute values before the median prevents opposite-sign errors (`-5%`, `0%`, `+5%`) from canceling to `0%`.
-- **Return-flag distance:** median total variation distance between the sample's and population's shares of `l_returnflag` (`A`, `N`, `R`), computed as `0.5 * sum(|p_sample - p_pop|)` over non-empty draws. `0.000` means identical shares; `1.000` means zero overlap.
+- **Fraction variation (`fraction_cv`):** sample standard deviation divided by the mean of the sample fraction across draws. High `fraction_cv` exposes coarse sampling units.
+- **Median absolute relative price error:** median of `|avg_price - baseline_price| / baseline_price` across non-empty draws when `baseline_price > 0` (omitted if the baseline price is zero). Taking absolute values before the median prevents opposite-sign errors (`-5%`, `0%`, `+5%`) from canceling to `0%`.
+- **Return-flag distance:** median total variation distance between the sample's and population's shares of `l_returnflag` (`A`, `N`, `R`), computed as `0.5 * sum(|p_sample - p_pop|)` over non-empty draws. `0.000` means identical shares, `1.000` means zero overlap, and a 0.10 share transfer between two categories gives `0.100`.
 
-Three checks keep broken runs out of the summary ratios:
+Four checks keep broken or incomplete runs out of the summary ratios:
 
 1. **Empty draws are counted and withhold ratios.** `actual_fraction` and `fraction_cv` include zero-row draws, while price error and flag distance use non-empty draws only. Any empty draw withholds speedups and resource ratios (`empty_samples`, `timing_and_scan_comparison_unavailable`).
-2. **Cloud warehouses require cache-off proof.** Speedups and resource ratios (`bytes_billed`, `bytes_scanned`, `bytes_processed`, `rows_scanned`, `slot_ms`) appear only when every compared draw succeeded, returned rows, matched the full scan's iterations, and ran uncached. On BigQuery (per-job cache status) and Snowflake (validated `USE_CACHED_RESULT=FALSE` receipt), missing proof emits `cache_state_unknown` and withholds speedups and resource ratios.
-3. **Dialect translation fails closed.** BenchBox translates each query and compares the parsed abstract syntax tree (AST) signature (sampling method, percent or size, `< threshold` on random, `ORDER BY RANDOM()`, and `LIMIT`) against the canonical query. If a dialect would drop or alter sampling semantics, BenchBox skips that query.
+2. **Client timing is separate from comparison eligibility.** `median_ms` reports client elapsed time for accepted uncached draws and can appear even when comparisons are unavailable. A speedup (`full_scan_median / method_median`) or resource ratio (`method_median / full_scan_median`, the opposite direction, so a `0.4` bytes-billed ratio means 40% as many bytes billed rather than 40% of runtime) requires a stable full scan, at least three matching measured iterations (excluding warmups), and every compared draw succeeding, returning rows, and running uncached. Before quoting a speedup or resource ratio, verify the `iteration` values in `execution.sampling` against your planned measured runs: matching incomplete lists (such as iterations 1, 3, and 4 out of 4 planned) do not prove completeness.
+3. **Cloud warehouses require cache-off proof.** On BigQuery (per-job cache status) and Snowflake (validated `USE_CACHED_RESULT=FALSE` receipt), missing proof emits `cache_state_unknown` and withholds speedups and resource ratios (`bytes_billed`, `bytes_scanned`, `bytes_processed`, `rows_scanned`, `slot_ms`).
+4. **Dialect translation fails closed.** BenchBox translates each query and compares the parsed abstract syntax tree (AST) signature (sampling method, percent or size, `< threshold` on random, `ORDER BY RANDOM()`, and `LIMIT`) against the canonical query. If a dialect would drop or alter sampling semantics, BenchBox skips that query.
 
 ## What the DuckDB and PostgreSQL runs showed
 
-We ran the sampling queries across six local engines on 2026-12-20 on TPC-H `lineitem` SF 0.01 (`--seed 42`, **60,175 rows**, true `avg_price = 35,765.51`, flags `24.72% A / 50.51% N / 24.76% R`) with one warmup and three measured draws per query. Because `--seed 42` fixes only the generated data and leaves `RANDOM()` and `TABLESAMPLE` unseeded, each draw selects fresh rows.
+We ran the sampling queries across six local engines on 2026-12-20 on TPC-H `lineitem` SF 0.01 (`--seed 42`, **60,175 rows**, true `avg_price = 35,765.51`, flags `24.72% A / 50.51% N / 24.76% R`) with one warmup and three measured draws per query. Because `--seed 42` fixes only the generated data and leaves `RANDOM()` and `TABLESAMPLE` unseeded, random draws can differ across runs or repeat by chance; another run will produce different numbers.
 
 On **DuckDB 2.0.1**, comparing the seven sampling queries against `sampling_full_scan` produced these measurements (matching [Comparing sampling methods](../benchmarks/sampling.md)):
 
 | Query ID | Rows in 3 draws | Median fraction | Fraction CV | Median abs price error | Flag distance | Notes |
 | --- | --- | ---: | ---: | ---: | ---: | --- |
-| `sampling_limit` | 100, 100, 100 | 0.0017 | 0.000 | 2.34% | 0.088 | Identical 100 rows each draw |
+| `sampling_limit` | 100, 100, 100 | 0.0017 | 0.000 | 2.34% | 0.088 | Matching aggregates; row identity unchecked |
 | `sampling_random_filter` | 632, 645, 616 | 0.0105 | 0.023 | 0.70% | 0.031 | Reads full table |
 | `sampling_system` | 8,192, 6,144, 2,048 | 0.1021 | 0.573 | 1.05% | 0.010 | 4, 3, and 1 DuckDB vectors |
 | `sampling_bernoulli` | 569, 610, 641 | 0.0101 | 0.060 | 0.91% | 0.013 | Independent 1% row draw |
@@ -111,9 +112,9 @@ On **DuckDB 2.0.1**, comparing the seven sampling queries against `sampling_full
 > [!IMPORTANT]
 > Three draws on 60,175 rows show how each sampling mechanism behaves and how to read the offline report. Do not read these single-run price errors as a general accuracy ranking, and do not extrapolate sub-millisecond local timings (DuckDB's full scan took `0.700 ms`) to multi-gigabyte workloads.
 
-All three DuckDB `SYSTEM` draws landed on exact multiples of 2,048 (`8,192`, `6,144`, `2,048`), giving a `0.573` fraction CV. DuckDB's `system` sampler includes or skips whole 2,048-row execution vectors[^duckdb-sample]. A 60,175-row table holds 29 full 2,048-row vectors plus one 783-row trailing vector (30 vectors total). At a 10% inclusion rate per vector, the chance of selecting zero vectors on a draw is `0.9^30` (about `4.2%`). That exact edge case happened on draw 1 of `sampling_system_random_topn`, which returned `0, 100, 100` rows; BenchBox recorded `empty=1 nonempty=2`, scored price error and flag distance from the two non-empty draws, and withheld speedup.
+All three DuckDB `SYSTEM` draws landed on exact multiples of 2,048 (`8,192`, `6,144`, `2,048`), giving a `0.573` fraction CV. DuckDB's `system` sampler chooses whole execution vectors (usually 2,048 rows), not storage blocks[^duckdb-sample]. A 60,175-row table holds 29 full 2,048-row vectors plus one 783-row trailing vector (30 vectors total). At a 10% inclusion rate per vector, the chance of selecting zero vectors on a draw is `0.9^30` (about `4.2%`). That exact edge case happened on draw 1 of `sampling_system_random_topn`, which returned `0, 100, 100` rows; BenchBox recorded `empty=1 nonempty=2`, scored price error and flag distance from the two non-empty draws, and withheld speedup.
 
-Running the same queries on **PostgreSQL 16.2** against the identical 60,175 rows isolated the effect of block size. PostgreSQL's `SYSTEM` samples 8 KB heap pages rather than 2,048-row vectors[^pg-select], creating far more blocks per table. `sampling_system` returned **5,653, 5,758, and 6,868 rows** (`fraction_cv = 0.110`, five times tighter than DuckDB's `0.573`), `sampling_system_random` returned **507, 495, and 565 rows** (`fraction_cv = 0.072`), and `sampling_system_random_topn` returned **100, 100, and 100 rows** with zero empty draws.
+Running the same queries on **PostgreSQL 16.2** against the identical 60,175 rows isolated sampling-unit granularity. PostgreSQL's `SYSTEM` samples 8 KB heap pages rather than 2,048-row execution vectors[^pg-select], giving far more sampling units per table. `sampling_system` returned **5,653, 5,758, and 6,868 rows** (`fraction_cv = 0.110`, five times tighter than DuckDB's `0.573`), `sampling_system_random` returned **507, 495, and 565 rows** (`fraction_cv = 0.072`), and `sampling_system_random_topn` returned **100, 100, and 100 rows** with zero empty draws.
 
 ![Two-panel data chart: left panel compares 3-draw TABLESAMPLE SYSTEM 10% row counts on DuckDB 2.0.1 (8192, 6144, 2048; CV 0.573) versus PostgreSQL 16.2 (5653, 5758, 6868; CV 0.110) plus the empty DuckDB hybrid draw; right panel shows controlled LIMIT 100 mean shift from 1.5 to 1.0 and lineitem return-flag distance jumping under ORDER BY l_shipdate for LIMIT (0.088 to 0.505) and SYSTEM (0.006 to 0.199) while BERNOULLI stays at 0.018 to 0.027.](../images/sampling_duckdb_draws_and_layout.png)
 
@@ -142,16 +143,16 @@ Six local engines were exercised end-to-end on 2026-12-20; BigQuery and Snowflak
 
 | Platform | Coverage | BenchBox queries | Practical behaviors and gotchas |
 | --- | --- | --- | --- |
-| **DuckDB** (2.0.1) | Local (SF 0.01) | 8 (all except `sampling_key`) | `SYSTEM` samples 2,048-row vectors (high CV on small tables); requires `PERCENT` (`SYSTEM (10)` means 10 rows)[^duckdb-sample]. Also supports `RESERVOIR`. |
+| **DuckDB** (2.0.1) | Local (SF 0.01) | 8 (all except `sampling_key`) | `SYSTEM` samples 2,048-row execution vectors, not storage blocks (high CV on small tables); requires `PERCENT` (`SYSTEM (10)` means 10 rows)[^duckdb-sample]. Also supports `RESERVOIR`. |
 | **PostgreSQL** (16.2) | Local (SF 0.01) | 8 (all except `sampling_key`) | `SYSTEM` samples 8 KB heap pages (CV `0.110` vs DuckDB's `0.573` on 60,175 rows); `TABLESAMPLE` runs before `WHERE`[^pg-select]. |
-| **SQLite** (3.53.1) | Local (SF 0.01) | 4 (`full_scan`, `limit`, `random_filter`, `random_topn`) | No `TABLESAMPLE`. `RANDOM()` returns a signed 64-bit integer, scaled to `[0, 1)` by BenchBox. `LIMIT 100` short-circuits locally (~215x faster at SF 0.01). |
+| **SQLite** (3.53.1) | Local (SF 0.01) | 4 (`full_scan`, `limit`, `random_filter`, `random_topn`) | No `TABLESAMPLE`. `RANDOM()` returns a signed 64-bit integer, scaled to `[0, 1)` by BenchBox. `LIMIT 100` returns the first 100 rows without sampling. |
 | **ClickHouse** (Local 26.11.1.1) | Local (SF 0.01) | 4 default; 5 (`sampling_key`) with `SAMPLE BY` | No `TABLESAMPLE`; `RANDOM()` maps to `randCanonical()`. `SAMPLE 1/10` is deterministic and cuts disk reads on `MergeTree` tables with an unsigned-integer `SAMPLE BY` key in the primary key[^ch-sample]. |
 | **Polars** (2.1.0) | Local (SF 0.01) | 5 (`full_scan`, `limit`, `random_filter`, `bernoulli`, `random_topn`) | `random_filter` and `bernoulli` share one per-row NumPy filter; treat as one method. Top-N uses `bottom_k(100, by="_draw")`. |
 | **pandas** (3.0.5) | Local (SF 0.01) | 5 (same as Polars) | Shares the same per-row NumPy filter for `random_filter` and `bernoulli`; top-N uses `nsmallest(100, "_draw")`. |
 | **BigQuery** | Offline SQL translation | 7 (all except `bernoulli`, `key`) | Docs: `TABLESAMPLE SYSTEM` only; block splits typically above ~1 GB; 10 MB per-table minimum; results never cached; `LIMIT` on unclustered tables bills full scan; views unsupported[^bq-sample][^bq-cost][^bq-pricing]. |
 | **Snowflake** | Offline SQL translation | 5 (`full_scan`, `limit`, `system`, `bernoulli`, `random_topn`) | Docs: `BERNOULLI`/`ROW` (percent or `<n> ROWS`) and `SYSTEM`/`BLOCK` (micro-partitions, percent only, `REPEATABLE`/`SEED`)[^sf-sample]. Bills warehouse compute time, so micro-partition pruning cuts compute work. BenchBox skips `WHERE RANDOM() < ...` because `RANDOM()` returns a signed 64-bit integer (uniform for `ORDER BY RANDOM()`, ~50% match for `< 0.01`). |
 
-On Polars 2.1.0 at SF 0.01, `sampling_random_filter` (`0.882 ms`) and `sampling_random_topn` (`1.347 ms`) ran slower than `sampling_full_scan` (`0.636 ms`). Generating random floats over 60,175 rows via `map_batches` costs more than Polars's native full-scan aggregation when the whole table already fits in memory.
+In the DataFrame paths (Polars and pandas), `sampling_random_filter` and `sampling_bernoulli` both materialize a per-row uniform draw through NumPy over the loaded frame, adding work rather than skipping I/O when the dataset already fits in memory.
 
 ## Reproduce it locally in two commands
 
@@ -176,15 +177,23 @@ sampling_system_random_topn: n=3 empty=1 nonempty=2 failed=0 rejected=0 median_r
   notes: empty_samples, timing_and_scan_comparison_unavailable
 ```
 
-From any installed BenchBox package (without a repository clone), load the bundle with `benchbox.core.results.loader.load_result_file` and call `benchbox.core.analysis.sampling.analyze_sampling(bundle)`.
+From any installed BenchBox package (without a repository clone), unpack the second value from `load_result_file` and pass it to `analyze_sampling`:
 
-To run the same comparison on a BigQuery table large enough to split across blocks (above ~1 GB), follow the cost-capped Python setup in [Comparing sampling methods](../benchmarks/sampling.md#a-cost-capped-bigquery-run): set `maximum_bytes_billed` on `BigQueryAdapter` (a per-job cap, so 7 queries times 4 runs including warmup can bill up to 28 times that limit), check `--dry-run` first, and verify `bytes_billed` in the saved bundle before raising the scale factor.
+```python
+from benchbox.core.analysis.sampling import analyze_sampling
+from benchbox.core.results.loader import load_result_file
+
+_, bundle = load_result_file("result.json")
+report = analyze_sampling(bundle)
+```
+
+To run the same comparison on a BigQuery table large enough to split across blocks (above ~1 GB), follow the cost-capped Python setup in [Comparing sampling methods](../benchmarks/sampling.md#a-cost-capped-bigquery-run): set `query_cache=False` and `maximum_bytes_billed` on `BigQueryAdapter`. Remember that `maximum_bytes_billed` caps each individual query job, not the whole run: 7 queries with 1 warmup and 3 measured draws give 28 planned jobs (up to 56 GB at 2 GB per job), with retries, setup, loading, and validation billed separately, and if the full scan exceeds its cap, the report has no baseline. BenchBox `--dry-run` previews the workload and SQL; run a [BigQuery dry run](https://cloud.google.com/bigquery/docs/running-queries#dry-run-query)[^bq-dry-run] on the generated SQL for a byte estimate before submitting paid jobs, and verify actual `bytes_billed` in the saved bundle before raising scale.
 
 ## Matching the clause to the job
 
 | What you need | Start with | Watch out for | Verify |
 | --- | --- | --- | --- |
-| Schema, type, or SQL syntax check | `LIMIT 100` (or console preview / `bq head`) | Averages and category shares reflect scan order; unclustered BigQuery `LIMIT` bills full scan | Dry-run bytes billed before repeating |
+| Schema, type, or SQL syntax check | `LIMIT 100` (or console preview / `bq head`) | Averages and category shares reflect scan order; unclustered BigQuery `LIMIT` bills full scan | BigQuery dry-run byte estimate before repeating |
 | Lower scan bytes on a large (>1 GB), unclustered table | `TABLESAMPLE SYSTEM (p)` (add `WHERE RAND() < ... LIMIT N` only to cap output) | Small tables (<1 GB in BigQuery) scan every row; clustered tables bias blocks; `TABLESAMPLE` skips BigQuery cache | `actual_fraction`, `fraction_cv`, `empty_draws`, `bytes_billed` ratio |
 | Layout-safe aggregate or distribution estimate | `TABLESAMPLE BERNOULLI (p)` or `WHERE RANDOM() < p` | Reads every row, cutting output without cutting scan bytes | `median_abs_price_err` and `flag_distance` across draws |
 | Fixed count of unbiased rows (e.g., 100 for review) | `ORDER BY RANDOM() LIMIT N` (Snowflake `BERNOULLI (N ROWS)`, DuckDB `RESERVOIR`) | Full scan plus top-N sort; small `N` has wide variance (`lineitem` `21,844` stddev around `35,766` mean gives ~6.1% relative standard error at `N = 100`) | Whether `N` gives tight enough error |
@@ -208,6 +217,7 @@ Run the sampling queries against your own table layout before treating a quick q
 [^bq-sample]: [BigQuery Table Sampling](https://cloud.google.com/bigquery/docs/table-sampling) - Google Cloud documentation, accessed December 2026
 [^bq-cost]: [BigQuery Estimate and Control Costs](https://cloud.google.com/bigquery/docs/best-practices-costs) - Google Cloud documentation ("Avoid using LIMIT in non-clustered tables"), accessed December 2026
 [^bq-pricing]: [BigQuery Pricing](https://cloud.google.com/bigquery/pricing#on_demand_pricing) - Google Cloud documentation (10 MB minimum per referenced table), accessed December 2026
+[^bq-dry-run]: [BigQuery Dry Run Queries](https://cloud.google.com/bigquery/docs/running-queries#dry-run-query) - Google Cloud documentation, accessed December 2026
 [^sf-sample]: [Snowflake SAMPLE / TABLESAMPLE](https://docs.snowflake.com/en/sql-reference/constructs/sample) - Snowflake documentation, accessed December 2026
 [^duckdb-sample]: [DuckDB Sampling](https://duckdb.org/docs/stable/sql/query_syntax/sample) - DuckDB documentation, accessed December 2026
 [^pg-select]: [PostgreSQL SELECT / TABLESAMPLE](https://www.postgresql.org/docs/current/sql-select.html) - PostgreSQL documentation, accessed December 2026
