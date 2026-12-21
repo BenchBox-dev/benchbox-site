@@ -28,7 +28,7 @@
 <g transform="translate(48,104)">
 <rect class="box" x="0" y="0" width="566" height="450" rx="12"/>
 <text x="24" y="32" class="h" font-size="15.5">1. TABLESAMPLE SYSTEM (10%) across 3 draws</text>
-<text x="24" y="53" class="m" font-size="12.5">DuckDB 2,048-row vectors (~30 blocks) vs PostgreSQL 8 KB pages</text>
+<text x="24" y="53" class="m" font-size="12.5">DuckDB 2,048-row execution vectors (30) vs PostgreSQL 8 KB pages</text>
 
 <!-- Legend -->
 <rect class="bar-duck" x="24" y="68" width="12" height="12" rx="2"/>
