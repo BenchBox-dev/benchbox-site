@@ -1,0 +1,23 @@
+{
+  "acceptance": [
+    "Check every README section against a named destination. Cover compression, metadata, invalid layouts, seeds, byte vs row identity, part selection and Spark retry limits; every generator needs tables, scale, options, splits, reproducibility, limitations, examples and related links. Never imply CLI layout support.",
+    "Verify released examples in generator environment, including negative controls, Arrow, selected parts, formats, seed, refresh, contracts and source file paths. Preserve template ownership, parity exceptions, refresh error/overwrite rules and per-case patch guarantees. Check links and render all pages.",
+    "Site: scoped docs lint, contracts, affected link inventories, rendered links and CI; reviewed PR to main for released content or next for unreleased only. No Python in site, core source imports, pin edits or manual deployment."
+  ],
+  "context": "Owner choices 2026-12-21: independent generator 0.4.8 manual, retain all README fragments, merge after review and green checks, normal deploy and next normal PyPI release only. Stop on missing evidence or conflicting release and record the exact gap. See BenchBox-dev/benchbox-datagen v0.4.8 README.md.",
+  "description": "Complete docs/datagen with output-formats, data-layout, distributed-generation, reproducibility, 15 generator pages and reference/{query-generation,refresh-sets,output-contracts,compatibility}.md. Link from the home, catalogue, API and nav; preserve benchmark ownership.",
+  "links": [
+    "https://github.com/BenchBox-dev/benchbox-datagen/blob/v0.4.8/README.md",
+    "docs/nav.yml"
+  ],
+  "sessions": [
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:37901e8189e4736ee9a4eba2",
+      "at": "2026-12-21T15:45:06Z",
+      "client": "omp-coding-agent",
+      "op": "create",
+      "op_id": "0256e12fdfa54d16a42ff73d94712d38",
+      "session_id": "177a497612544754893c5542d821b3e7"
+    }
+  ]
+}

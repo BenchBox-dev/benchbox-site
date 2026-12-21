@@ -503,6 +503,15 @@
       "status": "open",
       "title": "Publish the standalone generator tutorial and API entry point"
     },
+    "datagen-manual-reference": {
+      "claim": null,
+      "needs": [
+        "datagen-manual-home"
+      ],
+      "priority": "medium-high",
+      "status": "open",
+      "title": "Publish generator specifications, distributed recipes and compatibility contracts"
+    },
     "deploy-artifact-egress-503-20261101": {
       "claim": null,
       "needs": [],
