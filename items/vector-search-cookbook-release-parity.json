@@ -10,6 +10,7 @@
     "Calculate odd and even fixtures independently: for 1/9 ms, arithmetic median 5 versus p50 1. Label or align statistics; exclude warmups, skips and failures. Demonstrate absent evidence and incompatible Q5; distinguish timing CLI exit codes from recall checks. No same-file claim of cross-version proof.",
     "Verify rendered pages and links, scoped lint, site checks and reviewed merge to next. Respect release pin, owner holds and normal promotion. No direct main edit, publication, deployment, cloud use or unsupported performance claims."
   ],
+  "closing_note": "Full seven-recipe replay under the host lock with the PyPI 0.6.0 wheel (sha256 87fc6f98..., matches PyPI; DuckDB 2.0.1, datagen 0.4.6) confirmed the cookbook on next 60f8f4fb as written: row counts 19,865 / 10,000 / 3,297 / 1,637 / 812, HNSW_INDEX_SCAN on every VSS Q5, missing-VSS control skips Q5, independent numpy exact top-10 matched Q1, compare exit codes 0/3/1 as documented. No repo change needed. Raw evidence: ~/Developer/benchmark_runs/vector-cookbook-0.6.0/.",
   "context": "Site #426, 353a241295. Parsed the actual admitted 0.6.0 wheel results with and without VSS: 19,865 rows, Q1 1.156 ms vs Q5 0.726 ms, recall 0.90 on one probe, no metrics without VSS. Even fixture 1/9 ms yielded 1; excluded failed and warmup rows. CLI exit controls: same file 0, lost Q5 3, rows vs arrow 4, missing file 1. Data mismatch can warn yet return 0. Both tagged helper links verified. New heavy measurements refused after the owner-bounded wait, so the multi-cell replay remains open.\n\nMerged #426 into next d2e44c3d10ae77c9f11e9405a20cd700579a46df after lint, docs, Astro, visual and browser CI. SHA256 verified against PyPI 0.6.0. Release coordinator notified. Only full recipe replay under the heavy lock is outstanding.",
   "description": "The cookbook on next still pins the pre-native-only 3a9a708747 checkout. The JSON snippet uses statistics.median while BenchBox reports nearest-rank p50. Check the release path and prevent misleading comparisons without erasing historical numbers.",
   "links": [
@@ -83,6 +84,15 @@
       "generation": "012efa2b324e4f08bc0153359330b76d",
       "op": "take",
       "op_id": "da716ca2c038479e9b66395c2290e5b0",
+      "session_id": "e51cade9d86c47a69f3a0fcdbb14ab96"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:6e762489c3ed958c86152904",
+      "at": "2026-12-21T02:46:05Z",
+      "client": "omp-coding-agent",
+      "generation": "012efa2b324e4f08bc0153359330b76d",
+      "op": "finish",
+      "op_id": "beebb553a53d49d183d910b5f39f6e43",
       "session_id": "e51cade9d86c47a69f3a0fcdbb14ab96"
     }
   ]
