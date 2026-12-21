@@ -726,6 +726,7 @@ sparklines
 sparkpool
 spezial
 splitlines
+splittable
 sqlbenchdag
 sqlfluff
 sqlglot
@@ -848,6 +849,8 @@ unscrolled
 unscrubbed
 unshredded
 unsmartened
+unskewed
+unsplittable
 unstub
 unsuffixed
 unvalidated

@@ -37,6 +37,7 @@ Current release: `v{{package_version}}`. Use `benchbox --version` for a human-re
 - [Benchmark catalog](benchmarks/index.md), supported suites and feature matrix.
 - [Platform comparison](platforms/comparison-matrix.md), latency, scale, and capability notes.
 - [Data generation and compression](usage/data-generation.md), storage guidance and tuning.
+- [Standalone data generator](datagen/index.md), create files or stream Arrow batches without running BenchBox.
 
 ## Advanced Topics
 
