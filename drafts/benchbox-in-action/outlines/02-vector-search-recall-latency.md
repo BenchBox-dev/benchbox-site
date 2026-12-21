@@ -43,7 +43,7 @@ it does not mean the engine can load the data or run the query.
 | Engine | Rendering (Q1-Q4, Q6) | Loading | Exact execution | Q5 / verified index |
 | --- | --- | --- | --- | --- |
 | DuckDB | Reference SQL (`array_cosine_similarity`, `array_distance`) | Documented end to end | Documented, Q1-Q6 | HNSW via VSS; measured only if the plan shows `HNSW_INDEX_SCAN`, else skipped |
-| PostgreSQL + pgvector | Variant (`<=>`, `<->`) | Not established by the site docs | Not established | v0.6.0 source skips Q5 off DuckDB; see open question 3 |
+| PostgreSQL + pgvector | Variant (`<=>`, `<->`) | Not established by the site docs | Not established | Verified-index Q5: core develop (#5166), not in v0.6.0; unreleased until the next release. v0.6.0 skips Q5 off DuckDB |
 | Snowflake | Variant (`VECTOR_COSINE_SIMILARITY`, `VECTOR_L2_DISTANCE`) | Refused: no `COPY INTO` a `VECTOR` column | Blocked by the benchmark gate | None |
 | ClickHouse | Variant (`cosineDistance`, `L2Distance`) | Not established | Not established | Q5 skipped; no verified index support |
 | StarRocks | Variant (`cosine_similarity`, `l2_distance`) | Not established | Not established; Q2 skipped before 3.4 | Q5 skipped; no verified index support |
@@ -136,6 +136,7 @@ An engine whose Q5 was skipped or unsupported gets "skipped (reason)" in every m
 
 - Only for an engine with a measured Q5. Speedup = Q1 latency / Q5 latency from the same run, shown beside recall@10.
 - Skipped or unsupported Q5: no recall and no speedup. Never write 0 or 1.0.
+- PostgreSQL + pgvector Q5 with a verified HNSW index exists only on core develop (#5166), not in v0.6.0, and is unreleased until the next release. A post on a released version cannot claim it; for any pgvector claim the evidence gate still applies.
 - Exact Q5 recall of 1.0 is not an assumption anywhere in this post.
 
 ### Chart recommendation
@@ -225,11 +226,10 @@ Within series target of 2,000-2,500 words.
 ## Open questions for the author
 
 1. Keep six engines, or reduce to the engines that pass the evidence gate (DuckDB alone overlaps post 8, which is out of scope here)?
-2. Is a post whose subject is "Q5 is skipped everywhere but DuckDB" the intended story, given v0.6.0?
-3. The site page says PostgreSQL reports recall when the plan uses the cosine HNSW index, but the v0.6.0 source skips Q5 off DuckDB (`get_platform_skip_queries`, `get_query`). Which holds, and at which version?
-4. Snowflake is refused at v0.6.0 (no `COPY INTO` a `VECTOR` column): drop it, or wait for a staged-load adapter?
-5. Should any non-local engine run at all? No cloud run, extension install or cost figure is planned.
-6. Publication date and hold: unchanged here; the author decides.
+2. Is a post whose subject is "Q5 is verified only on DuckDB in v0.6.0, with pgvector unreleased" the intended story?
+3. Snowflake is refused at v0.6.0 (no `COPY INTO` a `VECTOR` column): drop it, or wait for a staged-load adapter?
+4. Should any non-local engine run at all? No cloud run, extension install or cost figure is planned.
+5. Publication date and hold: unchanged here; the author decides.
 
 ## Research checklist (for RESEARCH status)
 
