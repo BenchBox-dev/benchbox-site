@@ -58,6 +58,7 @@ groups:
         items:
           - benchmarks/read-primitives.md
           - benchmarks/where-simplification.md
+          - benchmarks/sampling.md
           - benchmarks/write-primitives.md
           - benchmarks/transaction-primitives.md
           - benchmarks/metadata-primitives.md
