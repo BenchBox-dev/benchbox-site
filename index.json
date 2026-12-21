@@ -423,15 +423,10 @@
       "title": "Replace the byte SHA-256 of the deployed snapshot cited in blog draft 17 with a content digest or remove the claim"
     },
     "blog-queue-time-sensitive-evidence": {
-      "claim": {
-        "expires_at": "2026-12-22T03:32:56Z",
-        "generation": "47c0c2be5e9041f5aca2a589043ba62f",
-        "renewals": 0,
-        "worker": "mcp:omp-coding-agent:joe@joe-mac-mini.local:6e762489c3ed958c86152904"
-      },
+      "claim": null,
       "needs": [],
       "priority": "low",
-      "status": "active",
+      "status": "done",
       "title": "Verify or explicitly hold time-sensitive draft claims flagged by blog lint"
     },
     "blog-scd2-sf1-scale-row": {

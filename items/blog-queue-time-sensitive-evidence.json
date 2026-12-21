@@ -4,6 +4,7 @@
     "Before dating a row check each volatile claim against current first-party terms, including region, dates and eligibility. Record source, retrieval date and outcome per draft. Keep never or the prior date for unverified claims and name the hold, owner and next check. No signups, paid probes or inferred prices.",
     "Only record verified dates for fully checked rows. For any authorized draft or queue corrections on next, run blog, comment and boundary lint and check affected links and build. Account for every original warning with evidence or an explicit hold. No suppression, mass date changes, scheduling, publishing, deployment or main merge."
   ],
+  "closing_note": "All 17 never-verified queue rows (free-trial and cloud-cost series) accounted for; first-party sources retrieved 2026-12-20; all stay `never`. PR #446 merged into next (3e839fc2) adding 'Held 2026-12-20' notes to the 5 changed rows in drafts/PUBLICATION_SCHEDULE.md. Changed (held): Databricks credits now valid 28 days, draft says 14 (docs.databricks.com free-trial-vs-free-edition); MotherDuck now 7-day Business trial, Lite plan 10 Pulse hours, six AWS regions, draft says 10 CU-hours and 2 regions (motherduck.com/product/pricing); AWS Free Tier now up to $200 over 6 months, Athena row, Free Tier trap and series intro say $300/12 months (aws.amazon.com/free). Headline confirmed, secondary figures unverified (held): Snowflake $400/30d; BigQuery $300/90d, 1 TiB free, $6.25/TiB; Redshift Serverless $300/90d; Starburst $500/30d; ClickHouse $300/30d; Fabric 60d 64/4 CU, $0.18/CU-h; Firebolt $200/30d. Unchecked: $/credit, DBU, RPU, Galaxy credits, ClickPipes, Fabric Spark autoscale, FBU rates. Not checked beyond samples (held): AWS, GCP, Snowflake, Databricks, Azure cost-control drafts (Athena $5/TB, EMR Serverless $0.052624/vCPU-h, NAT $0.045/h confirmed). Next check: before cutting any publication branch for these rows. Draft corrections tracked in blog-free-trial-terms-corrections.",
   "context": "See drafts/PUBLICATION_SCHEDULE.md and drafts/PUBLISHING.md. Recheck before any release if facts have aged. This is an evidence inventory, not clearance to publish.",
   "description": "The post 9 site checks on next 7baf7033 reported 17 queue rows with never-verified facts in the free-trial and cloud-cost series. The warning is independent of post 9 and does not block it. Prevent unverified price, eligibility or credit claims from being treated as current.",
   "sessions": [
@@ -22,6 +23,15 @@
       "generation": "47c0c2be5e9041f5aca2a589043ba62f",
       "op": "take",
       "op_id": "8f7c865d7d0142d1924db1eaa767a7e7",
+      "session_id": "e51cade9d86c47a69f3a0fcdbb14ab96"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:6e762489c3ed958c86152904",
+      "at": "2026-12-21T03:32:59Z",
+      "client": "omp-coding-agent",
+      "generation": "47c0c2be5e9041f5aca2a589043ba62f",
+      "op": "finish",
+      "op_id": "04eadae4b3ca44fcbbbbf7f115b63308",
       "session_id": "e51cade9d86c47a69f3a0fcdbb14ab96"
     }
   ]
