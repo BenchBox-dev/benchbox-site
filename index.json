@@ -917,7 +917,7 @@
         "vector-search-scenario-cookbook"
       ],
       "priority": "medium",
-      "status": "blocked",
+      "status": "open",
       "title": "Verify the seven Vector Search recipes against the final distribution and align percentile examples"
     },
     "vector-search-measured-size-and-limit-guidance": {
