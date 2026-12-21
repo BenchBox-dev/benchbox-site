@@ -99,7 +99,7 @@ benchbox results validate ./benchmark_runs/results --json
 
 Thanks to **Albert T. Wong** for the engine upgrades, StarRocks tuned templates, Presto load fix, and ClickBench Q43 report. **Andrew Lamb**, **Kevin Liu**, `clflushopt`, and the other [`tpcgen-rs`](https://github.com/datafusion-contrib/tpcgen-rs) contributors built the Rust foundation behind `benchbox-datagen`. **Phil Eaton** and **Ramona C. Truta** inspired the `WHERE` simplification and experimental `semi_structured` workloads (Truta did not review or endorse BenchBox's benchmark). **Shannon Barrow**, **Mimoune Djouallah**, and the contributors to the shared TPC-DI audit SQL made the rebuilt TPC-DI workload possible. See the [v0.6.0 CHANGELOG](https://github.com/BenchBox-dev/BenchBox/blob/v0.6.0/CHANGELOG.md#thanks) for full acknowledgements, including SQLGlot, `datafusion-variant`, and ClickBench.
 
-Companion posts cover moving generation to Rust, rebuilding TPC-DI, reading query plans, vector search recall and latency, `WHERE` filter simplification, and validating data platforms in CI/CD. If you run into an upgrade snag or want to share feedback, [open an issue](https://github.com/BenchBox-dev/BenchBox/issues).
+Companion posts cover [moving generation to Rust](2026-12-21-moving-generation-to-benchbox-datagen.md), rebuilding TPC-DI, reading query plans, vector search recall and latency, `WHERE` filter simplification, and validating data platforms in CI/CD. If you run into an upgrade snag or want to share feedback, [open an issue](https://github.com/BenchBox-dev/BenchBox/issues).
 
 ## Sources
 

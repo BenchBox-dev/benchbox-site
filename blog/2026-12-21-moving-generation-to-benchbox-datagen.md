@@ -1,6 +1,6 @@
 ---
 blogpost: true
-date: [TODO: set on publication]
+date: December 21, 2026
 author: Joe Harris
 series: building-benchbox
 post_number: 25
@@ -18,7 +18,7 @@ meta_description: "BenchBox v0.6.0 bundles benchbox-datagen, a Rust library with
 
 ---
 
-![Grouped bar chart showing benchbox-datagen 0.3.0 vs DIGen 1.1.0 median wall times on the same 4-CPU Linux runner per scale: 3.02 s vs 11.01 s at SF 3, 7.97 s vs 18.49 s at SF 10, and 122.95 s vs 146.82 s at SF 100.](../images/v060_datagen_tpcdi_speedup.png)
+![Grouped bar chart showing benchbox-datagen 0.3.0 vs DIGen 1.1.0 median wall times on the same 4-CPU Linux runner per scale: 3.02 s vs 11.01 s at SF 3, 7.97 s vs 18.49 s at SF 10, and 122.95 s vs 146.82 s at SF 100.](./images/v060_datagen_tpcdi_speedup.png)
 
 Every benchmark starts before query 1 runs: you have to generate the data and queries. In BenchBox v0.6.0, `benchbox-datagen` makes that setup step fast and deterministic with no local Rust toolchain or separate generator installation. Installing BenchBox pulls prebuilt Rust wheels for eight platform targets across three OS families: macOS (`x86_64`, `arm64`), Linux (glibc 2.28+ and musl 1.2+ on `x86_64` and `aarch64`), and Windows (`AMD64`, `ARM64`).
 
@@ -103,7 +103,7 @@ BenchBox tracks native generation speed on hosted GitHub Linux runners against p
 
 For Vector Search at SF 1 on hosted Linux (0.4.4 wheel), the slowest median across five tested widths (1, 2, 7, 128, and 1,536 dimensions) was 6.1 s for Parquet (width 2) and 7.5 s for delimited text (width 128), both inside their 8 s and 10 s budgets. In an earlier probe on a 10-core Apple Silicon Mac, the upstream `tpcgen-rs` CLI generated SF 1 in 1.3 s for TPC-H and 0.9 s for TPC-DS across all 10 cores (do not compare those numbers directly against hosted Linux because the hardware differs). On CoffeeShop, ClickBench, Join Order (synthetic), AMPLab, and TSBS DevOps, native generation runs over 25x faster at SF 1 than the legacy Python generators.
 
-![Two-panel chart of SF 1 native generation times on hosted Linux runners vs CI budgets: TPC-H and TPC-DS (wheels 0.4.2 and 0.4.4) under 5.0 s, and Vector Search slowest medians across five widths (wheel 0.4.4) at 6.1 s Parquet and 7.5 s delimited.](../images/v060_datagen_sf1_budgets.png)
+![Two-panel chart of SF 1 native generation times on hosted Linux runners vs CI budgets: TPC-H and TPC-DS (wheels 0.4.2 and 0.4.4) under 5.0 s, and Vector Search slowest medians across five widths (wheel 0.4.4) at 6.1 s Parquet and 7.5 s delimited.](./images/v060_datagen_sf1_budgets.png)
 
 ### TPC-DI without Java 8
 
@@ -119,7 +119,7 @@ The official TPC-DI generator, DIGen, requires Java 8. `benchbox-datagen` reprod
 
 BenchBox 0.5.x's NumPy Vector Search generator wrote a fixed row count, and `benchbox-datagen` 0.4.3 wrote a fixed component budget (4.96 GB at 1 dimension vs 1.34 GB at 128 dimensions at SF 1). Starting with `benchbox-datagen` 0.4.4, Vector Search sizes the `vectors` table by modeled output bytes. At SF 1, delimited output stays consistent at 1.31 GB for 1-dimensional vectors (34,599,983 rows), 1.34 GB for 128-dimensional vectors (1,000,000 rows), and 1.34 GB for 1,536-dimensional vectors (81,270 rows), so width comparisons test matched data volume.
 
-![Before and after comparison of Vector Search SF 1 delimited size: benchbox-datagen 0.4.3 fixed-component sizing wrote 4.96 GB at 1 dim vs 1.34 GB at 128 dim, whereas width-aware sizing in 0.4.4+ holds output near 1.34 GB across 1, 128, and 1,536 dims.](../images/v060_datagen_vector_sizing.png)
+![Before and after comparison of Vector Search SF 1 delimited size: benchbox-datagen 0.4.3 fixed-component sizing wrote 4.96 GB at 1 dim vs 1.34 GB at 128 dim, whereas width-aware sizing in 0.4.4+ holds output near 1.34 GB across 1, 128, and 1,536 dims.](./images/v060_datagen_vector_sizing.png)
 
 ### Verified parity and cache-safe output contracts
 
@@ -134,7 +134,7 @@ Unifying generation into one Rust library replaces a mix of platform-specific C 
 ## Upgrade notes
 
 - **Native by default; three legacy generators removed:** `benchbox-datagen` is the default generator across most BenchBox v0.6.0 benchmarks on wheel platforms. The legacy built-in Python TPC-DI generator, NumPy Vector Search generator, and `dsdgen`+DuckDB `tpcds_obt` build are removed outright (`0.5.1` was their last release); `--datagen-backend legacy` remains available only where a previous generator is still present.
-- **Generator-affected baselines to refresh:** Rerun pre-0.6.0 baselines for SSB, non-moderate TPC-H Skew, ClickBench, Vector Search, and TPC-DS OBT before comparing them against v0.6.0 results. See the [v0.6.0 release overview](../../../blog/2026-12-19-v0-6-0-release-overview.md) for the complete release upgrade checklist.
+- **Generator-affected baselines to refresh:** Rerun pre-0.6.0 baselines for SSB, non-moderate TPC-H Skew, ClickBench, Vector Search, and TPC-DS OBT before comparing them against v0.6.0 results. See the [v0.6.0 release overview](2026-12-19-v0-6-0-release-overview.md) for the complete release upgrade checklist.
 
 Try `benchbox-datagen` in BenchBox v0.6.0 or standalone from PyPI, and [open an issue](https://github.com/BenchBox-dev/BenchBox/issues) if there is a benchmark, output option, or platform target you want prioritized next.
 
