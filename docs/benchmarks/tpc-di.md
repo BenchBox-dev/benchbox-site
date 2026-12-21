@@ -68,7 +68,9 @@ erDiagram
 
 ## Source Data Generation
 
-TPC-DI source data comes only from `benchbox-datagen` (pre-built wheels that install with BenchBox). It needs no Java and no download from the TPC. BenchBox does not run the TPC's DIGen, and no published release shipped DIGen or the `--datagen-backend` selector. `benchbox-datagen` reproduces DIGen 1.1.0: its staging data files match DIGen byte for byte at scale factors 3 and 5, and BenchBox core pins those digests in integration tests.
+The [TPC-DI generator reference](../datagen/generators/tpc-di.md) explains how to write the staging tree independently. Generating those files does not run the warehouse load or audit checks.
+
+TPC-DI source data comes only from `benchbox-datagen` (pre-built wheels that install with BenchBox). It needs no Java and no download from the TPC. BenchBox does not run the TPC's DIGen. The backend selector cannot switch TPC-DI to DIGen. `benchbox-datagen` reproduces DIGen 1.1.0: its staging data files match DIGen byte for byte at scale factors 3 and 5, and BenchBox core pins those digests in integration tests.
 
 The legacy Python generator has been removed: `--datagen-backend legacy` is refused for TPC-DI. TPC-DI staging data cannot be sorted, partitioned, or clustered; requesting data organization options fails explicitly instead of silently falling back.
 

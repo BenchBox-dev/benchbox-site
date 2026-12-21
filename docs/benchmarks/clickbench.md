@@ -25,6 +25,7 @@ The benchmark uses a single flat table with web analytics data containing approx
 - **Scalable testing** - Configurable dataset sizes for different scenarios
 
 BenchBox generates synthetic ClickBench data for testing and development.
+See the [ClickBench generator](../datagen/generators/clickbench.md) for its schema, scale and value distributions.
 
 ## Schema Description
 
