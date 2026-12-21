@@ -4,6 +4,16 @@
     "For DuckDB, pgvector, Snowflake, ClickHouse, StarRocks and Doris distinguish rendering, loading, exact execution and verified index support. Require actual versions, matching data, independent truth, comparable probe sets, k and timing boundaries for claimed results. Unsupported or skipped Q5 has no recall or speedup. No assumed direction of latency or recall differences.",
     "Check front matter, thesis, tables, chart and MCP instructions, method, queue and checklist for invented results, obsolete release claims and unverified commands. Require reproducible plan and output evidence or explicit open questions. No cross-cohort ranking, cloud runs, extension installs or invented costs. Verify internal links, lint:blog, site CI and reviewed next merge; no publication or hold changes."
   ],
+  "decisions": [
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:6e762489c3ed958c86152904",
+      "id": 1,
+      "kind": "question",
+      "recorded_at": "2026-12-21T03:35:59Z",
+      "session": "e51cade9d86c47a69f3a0fcdbb14ab96",
+      "text": "Outline 02: keep six engines or cut to engines that pass the evidence gate; is 'Q5 skipped everywhere except DuckDB' the intended story; drop Snowflake or wait for a staged-load adapter; should any non-local engine run?"
+    }
+  ],
   "description": "Post 2 is an outline, not measured evidence. drafts/benchbox-in-action/outlines/02-vector-search-recall-latency.md assumes identical Q1/Q5 SQL, automatic recall for six engines, exact Q5 recall 1.0, and Snowflake loading. These conflict with the verified-index contract and documented refusals. Keep this separate from DuckDB post 8.",
   "links": [
     "https://github.com/BenchBox-dev/benchbox-site/blob/next/drafts/benchbox-in-action/outlines/02-vector-search-recall-latency.md",
@@ -26,6 +36,14 @@
       "generation": "6652d8cc967245e789b0f8c21a7a4762",
       "op": "take",
       "op_id": "36becc63a5a84a03863318206d88d517",
+      "session_id": "e51cade9d86c47a69f3a0fcdbb14ab96"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:6e762489c3ed958c86152904",
+      "at": "2026-12-21T03:35:59Z",
+      "client": "omp-coding-agent",
+      "op": "decide",
+      "op_id": "779f8c1c0d5846058fdc2b3d2090d07c",
       "session_id": "e51cade9d86c47a69f3a0fcdbb14ab96"
     }
   ]
