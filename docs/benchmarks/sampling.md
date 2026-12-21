@@ -110,7 +110,9 @@ Block sampling has the same weakness. Google warns that block samples from parti
 
 `median_ms` describes client elapsed time for accepted draws marked uncached. It can appear even when a comparison is unavailable. At this scale, small changes in client overhead can dominate the measurement. Don't use these runs to rank engines.
 
-A speedup divides the full-scan median time by the method's median time. Both must be positive. The comparison requires a stable full scan and at least three matching measured iterations. All compared draws must succeed, return rows and be uncached. A missing baseline or incomplete records rule out a comparison, even if both methods are missing the same iteration in a four-iteration run. Warmups don't count.
+A speedup divides the full-scan median time by the method's median time. Both must be positive. The comparison requires a stable full scan and at least three matching measured iterations. All compared draws must succeed, return rows and be uncached.
+
+Before quoting a speedup or resource ratio, check the `iteration` values in `execution.sampling` for both query IDs against the planned measured runs. Exclude warmups. If you planned four draws but both lists contain only 1, 3 and 4, discard the comparison even if the report shows a speedup. Matching lists don't prove that either list is complete.
 
 For BigQuery, check the cache status of each job. Snowflake can also supply evidence through a verified `USE_CACHED_RESULT=FALSE` session setting. Unknown cache status prevents a comparison.
 
