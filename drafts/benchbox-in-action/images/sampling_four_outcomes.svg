@@ -1,0 +1,133 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1250" height="608" viewBox="0 0 1250 608">
+<defs>
+<style>
+@font-face{font-family:"Martian Mono";src:local("Martian Mono") format("woff2");font-weight:400 700;font-stretch:75% 112.5%}
+@font-face{font-family:"Instrument Sans";src:local("Instrument Sans") format("woff2");font-weight:400 700}
+.h{font-family:"Martian Mono",monospace;font-stretch:87.5%;fill:#5c1a2e}
+.h-inv{font-family:"Martian Mono",monospace;font-stretch:87.5%;fill:#f9f0e7}
+.t{font-family:"Instrument Sans",sans-serif;fill:#4b2c3a}
+.m{font-family:"Instrument Sans",sans-serif;fill:#7d4656}
+.mono{font-family:"Martian Mono",monospace;font-stretch:87.5%;fill:#4b2c3a}
+.box{fill:#f2e1d4;stroke:#d7bca8;stroke-width:1.5}
+.head{fill:#432533}
+.row-alt{fill:#f6eadf}
+.row-base{fill:#f9f0e7}
+.grid{stroke:#d7bca8;stroke-width:1}
+.b-yes{fill:#d7ead9;stroke:#6d9b72;stroke-width:1.2}
+.b-yes-t{font-family:"Martian Mono",monospace;font-stretch:87.5%;fill:#234d28}
+.b-dep{fill:#f7e2be;stroke:#b78336;stroke-width:1.2}
+.b-dep-t{font-family:"Martian Mono",monospace;font-stretch:87.5%;fill:#6b4710}
+.b-no{fill:#f0cfd6;stroke:#a14a5d;stroke-width:1.2}
+.b-no-t{font-family:"Martian Mono",monospace;font-stretch:87.5%;fill:#6c1b2f}
+</style>
+</defs>
+<rect width="1250" height="608" fill="#f9f0e7"/>
+
+<text x="48" y="54" class="h" font-size="24">Four separate outcomes: what each sampling query delivers</text>
+<text x="48" y="80" class="m" font-size="14.5">Returning fewer rows, scanning fewer blocks, cutting cloud spend, and avoiding layout bias are independent properties</text>
+
+<!-- Main Table Card -->
+<g transform="translate(48,104)">
+<rect class="box" x="0" y="0" width="1154" height="444" rx="12"/>
+
+<!-- Header bar -->
+<rect class="head" x="0" y="0" width="1154" height="54" rx="12"/>
+<rect class="head" x="0" y="34" width="1154" height="20"/>
+<text x="22" y="33" class="h-inv" font-size="13">Method / SQL pattern</text>
+<text x="358" y="25" class="h-inv" font-size="12" text-anchor="middle">1. Fewer rows</text>
+<text x="358" y="42" class="m" font-size="11" style="fill:#d7bca8" text-anchor="middle">returned</text>
+<text x="556" y="25" class="h-inv" font-size="12" text-anchor="middle">2. Fewer blocks</text>
+<text x="556" y="42" class="m" font-size="11" style="fill:#d7bca8" text-anchor="middle">scanned</text>
+<text x="766" y="25" class="h-inv" font-size="12" text-anchor="middle">3. Lower cloud bill</text>
+<text x="766" y="42" class="m" font-size="11" style="fill:#d7bca8" text-anchor="middle">documented on-demand</text>
+<text x="1008" y="25" class="h-inv" font-size="12" text-anchor="middle">4. Layout-safe</text>
+<text x="1008" y="42" class="m" font-size="11" style="fill:#d7bca8" text-anchor="middle">representative sample</text>
+
+<!-- Row 1: LIMIT 100 -->
+<rect class="row-base" x="1" y="54" width="1152" height="64"/>
+<text x="22" y="80" class="h" font-size="13.5">LIMIT 100</text>
+<text x="22" y="101" class="m" font-size="12">First N rows in scan order</text>
+<rect class="b-yes" x="304" y="68" width="108" height="32" rx="6"/>
+<text x="358" y="89" class="b-yes-t" font-size="12" text-anchor="middle">Yes (100)</text>
+<rect class="b-dep" x="478" y="68" width="156" height="32" rx="6"/>
+<text x="556" y="89" class="b-dep-t" font-size="11.5" text-anchor="middle">Local stop only</text>
+<rect class="b-no" x="676" y="68" width="180" height="32" rx="6"/>
+<text x="766" y="89" class="b-no-t" font-size="11.5" text-anchor="middle">No (unclustered BQ)</text>
+<rect class="b-no" x="900" y="68" width="216" height="32" rx="6"/>
+<text x="1008" y="89" class="b-no-t" font-size="11.5" text-anchor="middle">No (scan-order bias)</text>
+
+<!-- Row 2: WHERE RANDOM() / BERNOULLI -->
+<line class="grid" x1="1" y1="118" x2="1153" y2="118"/>
+<rect class="row-alt" x="1" y="119" width="1152" height="64"/>
+<text x="22" y="145" class="h" font-size="13.5">WHERE RANDOM() / BERNOULLI</text>
+<text x="22" y="166" class="m" font-size="12">Independent per-row coin flip</text>
+<rect class="b-yes" x="304" y="133" width="108" height="32" rx="6"/>
+<text x="358" y="154" class="b-yes-t" font-size="12" text-anchor="middle">Yes (~p%)</text>
+<rect class="b-no" x="478" y="133" width="156" height="32" rx="6"/>
+<text x="556" y="154" class="b-no-t" font-size="11.5" text-anchor="middle">No (reads all rows)</text>
+<rect class="b-no" x="676" y="133" width="180" height="32" rx="6"/>
+<text x="766" y="154" class="b-no-t" font-size="11.5" text-anchor="middle">No (full scan cost)</text>
+<rect class="b-yes" x="900" y="133" width="216" height="32" rx="6"/>
+<text x="1008" y="154" class="b-yes-t" font-size="11.5" text-anchor="middle">Yes (ignores layout)</text>
+
+<!-- Row 3: ORDER BY RANDOM() LIMIT -->
+<line class="grid" x1="1" y1="183" x2="1153" y2="183"/>
+<rect class="row-base" x="1" y="184" width="1152" height="64"/>
+<text x="22" y="210" class="h" font-size="13.5">ORDER BY RANDOM() LIMIT</text>
+<text x="22" y="231" class="m" font-size="12">Random top-N over full table</text>
+<rect class="b-yes" x="304" y="198" width="108" height="32" rx="6"/>
+<text x="358" y="219" class="b-yes-t" font-size="12" text-anchor="middle">Yes (100)</text>
+<rect class="b-no" x="478" y="198" width="156" height="32" rx="6"/>
+<text x="556" y="219" class="b-no-t" font-size="11.5" text-anchor="middle">No (scan + top-N)</text>
+<rect class="b-no" x="676" y="198" width="180" height="32" rx="6"/>
+<text x="766" y="219" class="b-no-t" font-size="11.5" text-anchor="middle">No (scan + sort)</text>
+<rect class="b-yes" x="900" y="198" width="216" height="32" rx="6"/>
+<text x="1008" y="219" class="b-yes-t" font-size="11.5" text-anchor="middle">Yes (small-N noise)</text>
+
+<!-- Row 4: TABLESAMPLE SYSTEM -->
+<line class="grid" x1="1" y1="248" x2="1153" y2="248"/>
+<rect class="row-alt" x="1" y="249" width="1152" height="64"/>
+<text x="22" y="275" class="h" font-size="13.5">TABLESAMPLE SYSTEM (10)</text>
+<text x="22" y="296" class="m" font-size="12">Whole vectors, pages, or blocks</text>
+<rect class="b-dep" x="304" y="263" width="108" height="32" rx="6"/>
+<text x="358" y="284" class="b-dep-t" font-size="11.5" text-anchor="middle">Coarse</text>
+<rect class="b-dep" x="478" y="263" width="156" height="32" rx="6"/>
+<text x="556" y="284" class="b-dep-t" font-size="11.5" text-anchor="middle">If many blocks</text>
+<rect class="b-dep" x="676" y="263" width="180" height="32" rx="6"/>
+<text x="766" y="284" class="b-dep-t" font-size="11" text-anchor="middle">If &gt;1 GB (no cache)</text>
+<rect class="b-dep" x="900" y="263" width="216" height="32" rx="6"/>
+<text x="1008" y="284" class="b-dep-t" font-size="11.5" text-anchor="middle">Biased if clustered</text>
+
+<!-- Row 5: Hybrid SYSTEM + RAND + LIMIT -->
+<line class="grid" x1="1" y1="313" x2="1153" y2="313"/>
+<rect class="row-base" x="1" y="314" width="1152" height="64"/>
+<text x="22" y="340" class="h" font-size="13.5">SYSTEM + RAND() + LIMIT</text>
+<text x="22" y="361" class="m" font-size="12">Block prune, filter, random cap</text>
+<rect class="b-dep" x="304" y="328" width="108" height="32" rx="6"/>
+<text x="358" y="349" class="b-dep-t" font-size="11.5" text-anchor="middle">&lt;= 100 (or 0)</text>
+<rect class="b-dep" x="478" y="328" width="156" height="32" rx="6"/>
+<text x="556" y="349" class="b-dep-t" font-size="11.5" text-anchor="middle">Same as SYSTEM</text>
+<rect class="b-dep" x="676" y="328" width="180" height="32" rx="6"/>
+<text x="766" y="349" class="b-dep-t" font-size="11.5" text-anchor="middle">Same as SYSTEM</text>
+<rect class="b-dep" x="900" y="328" width="216" height="32" rx="6"/>
+<text x="1008" y="349" class="b-dep-t" font-size="11.5" text-anchor="middle">Keeps stage-1 bias</text>
+
+<!-- Row 6: ClickHouse SAMPLE 1/10 -->
+<line class="grid" x1="1" y1="378" x2="1153" y2="378"/>
+<rect class="row-alt" x="1" y="379" width="1152" height="64" rx="10"/>
+<rect class="row-alt" x="1" y="379" width="1152" height="20"/>
+<text x="22" y="405" class="h" font-size="13.5">SAMPLE 1/10 (ClickHouse)</text>
+<text x="22" y="426" class="m" font-size="12">Deterministic key-range slice</text>
+<rect class="b-yes" x="304" y="393" width="108" height="32" rx="6"/>
+<text x="358" y="414" class="b-yes-t" font-size="12" text-anchor="middle">Yes (~10%)</text>
+<rect class="b-dep" x="478" y="393" width="156" height="32" rx="6"/>
+<text x="556" y="414" class="b-dep-t" font-size="11.5" text-anchor="middle">If SAMPLE BY set</text>
+<rect class="b-dep" x="676" y="393" width="180" height="32" rx="6"/>
+<text x="766" y="414" class="b-dep-t" font-size="11" text-anchor="middle">N/A (cuts disk I/O)</text>
+<rect class="b-dep" x="900" y="393" width="216" height="32" rx="6"/>
+<text x="1008" y="414" class="b-dep-t" font-size="11.5" text-anchor="middle">Depends on hash key</text>
+</g>
+
+<text x="48" y="574" class="m" font-size="12">Six local engines (DuckDB, PostgreSQL, SQLite, ClickHouse Local, Polars, pandas) were measured; BigQuery and Snowflake billing behavior is from vendor docs.</text>
+<text x="1202" y="592" class="m" font-size="11" text-anchor="end">benchbox.dev</text>
+</svg>
