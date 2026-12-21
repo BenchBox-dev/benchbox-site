@@ -22,7 +22,7 @@ The [Read Primitives](read-primitives.md) `sampling` category runs nine single-t
 | `sampling_system_random_topn` | `SYSTEM (10)`, `RANDOM() < 0.1`, then random top 100 | At most 100 rows from about 1% of rows |
 | `sampling_key` | ClickHouse `SAMPLE 1/10` | About 10% of the sampling-key range |
 
-The block size depends on the engine. DuckDB samples 2,048-row vectors, PostgreSQL samples pages and BigQuery samples storage blocks. With few blocks, the sample size changes a lot from one run to the next.
+DuckDB samples execution vectors (usually 2,048 rows), not storage blocks. PostgreSQL samples pages and BigQuery samples storage blocks. When the table contains few sampling units, a single unit can change the sample size substantially.
 
 ## Platform support
 
@@ -49,7 +49,7 @@ benchbox run --platform duckdb --benchmark read_primitives \
   --queries sampling_full_scan,sampling_limit,sampling_random_filter,sampling_system,sampling_bernoulli,sampling_system_random,sampling_random_topn,sampling_system_random_topn
 ```
 
-The seed fixes the generated data, not the samples. `RANDOM()`, `TABLESAMPLE` and the DataFrame draws are not seeded, so each run selects different rows.
+The seed fixes the generated data, not the samples. Random draws can differ across runs or repeat by chance. A key-based sample can select the same keys every time.
 
 Each query runs once to warm up, then three measured times. The saved result JSON lists every measured run under `execution.sampling`. Warmup runs are not included.
 
@@ -61,7 +61,17 @@ The sampling queries, saved draws and [example script](https://github.com/BenchB
 uv run python examples/use_cases/sampling.py result.json
 ```
 
-Use it from your own code through `analyze_sampling` in `benchbox.core.analysis.sampling`. It needs the result for one run, which `benchbox.core.results.loader.load_result_file` reads from a saved file.
+From Python, pass the second value returned by `load_result_file` to the analyzer. It contains the saved draws. This reads one result file without submitting another query.
+
+```python
+from benchbox.core.analysis.sampling import analyze_sampling
+from benchbox.core.results.loader import load_result_file
+
+_, bundle = load_result_file("result.json")
+report = analyze_sampling(bundle)
+sample = report.methods["sampling_system"]
+print(sample.median_rows, sample.median_ms, sample.speedup, sample.notes)
+```
 
 On DuckDB 2.0.1, the run above gave these values:
 
@@ -75,11 +85,11 @@ On DuckDB 2.0.1, the run above gave these values:
 | `sampling_random_topn` | 100, 100, 100 | 0.0017 | 2.41% | 0.085 |
 | `sampling_system_random_topn` | 0, 100, 100 | 0.0017 | 1.86% | 0.086 |
 
-**Median fraction** is the median of the sampled rows divided by the full-scan rows. The report also shows the planned rate. Methods ending in `LIMIT 100` have no planned rate, because their output size is fixed by the limit.
+**Median fraction** is the median of the sampled row counts divided by the full-scan count. A limit caps the output at 100 rows. It doesn't promise 100 rows or a particular fraction, even if a filter before the limit selects about 1%.
 
-**Median absolute price error** compares each sample's average price with the full-scan average and takes the median of the absolute differences. Errors of -5%, 0% and +5% give 5%, not 0%.
+**Median absolute price error** measures relative error. For each nonempty draw, calculate `abs(sample mean - full mean) / full mean`. Take the median of those values. Errors of -5%, 0% and +5% give 5%, not 0%. If the full-scan mean is zero, the report omits the error.
 
-**Flag distance** is half the sum of the differences between the sample's and the population's share of each return flag. Zero means the shares match. One means they share nothing.
+**Flag distance** is the median total variation distance across nonempty draws. For each draw, take the absolute difference between the sample and population shares of each return flag, sum the differences and divide by two. Moving 0.1 of the population share from one flag to another gives `(0.1 + 0.1) / 2 = 0.1`. Zero means the shares match.
 
 **Fraction variation** is the coefficient of variation of the fraction across runs. DuckDB's `sampling_system` gave 0.573: the table has about 30 vectors, so one run sampled one vector and another sampled four. Block sampling is coarse when the table has few blocks.
 
@@ -90,23 +100,27 @@ The combined top-N query returned no rows in one run. The report shows `empty=1 
 
 ### Layout changes LIMIT, not its size
 
-`LIMIT 100` returned the same 100 rows each time, so its fraction variation is zero. That consistency does not make it a good sample. Its price error depends on how the table is stored. The BenchBox tests store the same values in two orders. `LIMIT 100` returns 100 rows both times, but its average changes from the true 1.5 to 1.0 when similar values are stored together.
+`LIMIT 100` returned 100 rows each time. The saved counts tell us nothing about whether those were the same rows. Without `ORDER BY`, SQL doesn't promise which rows come first.
+
+In a controlled DuckDB test with one thread, BenchBox stored equal numbers of ones and twos. At both 500 and 5,000 rows, the full-scan mean was 1.5. With alternating values, the first 100 also averaged 1.5. With the ones stored together first, the first 100 averaged 1.0. The count stayed the same while the estimate changed.
 
 Block sampling has the same weakness. Google warns that block samples from partitioned or clustered BigQuery tables are more biased than samples from other tables ([table sampling](https://cloud.google.com/bigquery/docs/table-sampling)).
 
 ## Timing and cost evidence
 
-The report shows median times and a speedup against the full scan only when every compared run succeeded, returned rows, was not served from a cache and ran in the same iterations as the full scan. For BigQuery and Snowflake it also needs evidence that the cache was off. For BigQuery that comes from each job. For Snowflake it comes from a confirmed `USE_CACHED_RESULT=FALSE` session setting. When the evidence is missing, the report says `cache_state_unknown` and shows no speedup.
+`median_ms` describes client elapsed time for accepted draws marked uncached. It can appear even when a comparison is unavailable. At this scale, small changes in client overhead can dominate the measurement. Don't use these runs to rank engines.
 
-Resource ratios, such as bytes billed against the full scan, appear only when the platform reported that field for every compared run.
+A speedup divides the full-scan median time by the method's median time. Both must be positive. The comparison requires a stable full scan and at least three matching measured iterations. All compared draws must succeed, return rows and be uncached. A missing baseline or incomplete records rule out a comparison, even if both methods are missing the same iteration in a four-iteration run. Warmups don't count.
 
-Do not quote local speedups at this scale. These queries take under a millisecond on DuckDB. SQLite's `LIMIT 100` reported a 215× speedup because the query stops after 100 rows, not because it sampled the table. Speed and cost depend on the engine, the table layout and the data size.
+For BigQuery, check the cache status of each job. Snowflake can also supply evidence through a verified `USE_CACHED_RESULT=FALSE` session setting. Unknown cache status prevents a comparison.
+
+Each resource ratio divides the method's median by the full-scan median, the opposite direction from speedup. The report needs that field for every compared draw and a positive full-scan median. A bytes-billed ratio of 0.4 means the method billed 40% as many bytes. It doesn't mean the query took 40% as long.
 
 ## A cost-capped BigQuery run
 
-BigQuery bills on-demand queries for the data in the blocks it reads. `TABLESAMPLE` results are never cached, so each run is billed again. `LIMIT` and `WHERE RAND()` read every block, so they do not reduce the bytes billed.
+Under BigQuery's on-demand pricing, `LIMIT` alone generally doesn't reduce bytes billed on an unclustered table. A random row filter alone doesn't let the engine skip blocks. `TABLESAMPLE` can skip blocks, but BigQuery doesn't cache those query results. Repeated draws can incur charges each time.
 
-A small table is usually one block. A `TABLESAMPLE` query on it reads the whole table, and the report shows a fraction and byte ratios near 1.0. BigQuery also bills a minimum of 10 MB for each table a query reads ([on-demand pricing](https://cloud.google.com/bigquery/pricing#on_demand_pricing)). Use a table with many blocks before you compare bytes billed. Google says BigQuery typically splits a table into blocks only when it is larger than about 1 GB.
+A positive block sample of a single-block table reads the whole block. A subsequent filter can still return few rows. Use a table with many blocks and check the reported bytes rather than assuming a scale factor guarantees savings. [On-demand pricing](https://cloud.google.com/bigquery/pricing#on_demand_pricing) includes a 10 MB minimum per referenced table and per query.
 
 Set the per-query limit from Python. `maximum_bytes_billed` is not a `--platform-option` key. The result cache is off by default.
 
@@ -118,13 +132,15 @@ queries = [
     "sampling_full_scan", "sampling_limit", "sampling_random_filter", "sampling_system",
     "sampling_system_random", "sampling_random_topn", "sampling_system_random_topn",
 ]
-adapter = BigQueryAdapter(project_id="your-project-id", maximum_bytes_billed=2_000_000_000)
+adapter = BigQueryAdapter(
+    project_id="your-project-id", query_cache=False, maximum_bytes_billed=2_000_000_000
+)
 results = ReadPrimitives(scale_factor=1.0).run_with_platform(adapter, query_subset=queries, iterations=3)
 ```
 
-`maximum_bytes_billed` limits each query job, not the run. Each of the seven queries runs four times: one warmup and three measured runs. The most this run can bill for these queries is therefore 7 × 4 × the limit, plus any loading, validation or setup queries. A full scan larger than the limit fails, and the report then has no baseline to compare with.
+Budget for seven queries with one warmup and three measured draws each. At 2 GB per job, those 28 planned jobs have a combined ceiling of 56 GB. This isn't a cap on the entire run. Allow separately for retries, setup, loading and validation. If the full scan exceeds its limit, the report has no baseline.
 
-Estimate first with `--dry-run`, as described in [BigQuery](../platforms/bigquery.md). Check the bytes billed in the saved result before you increase the scale.
+BenchBox `--dry-run` previews the workload. For a byte estimate, use a [BigQuery dry run](https://cloud.google.com/bigquery/docs/running-queries#dry-run-query) on the generated SQL before submitting paid jobs. Check actual bytes billed before increasing the scale.
 
 ## See also
 

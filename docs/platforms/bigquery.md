@@ -268,7 +268,7 @@ shown in With Cost Controls above.
 
 ### Dry Run Estimates
 
-Preview query costs:
+Preview the workload and generate the SQL without running the benchmark. For a byte estimate, submit that SQL as a [BigQuery dry run](https://cloud.google.com/bigquery/docs/running-queries#dry-run-query).
 
 ```bash
 benchbox run --platform bigquery --benchmark tpch --dry-run ./estimate
