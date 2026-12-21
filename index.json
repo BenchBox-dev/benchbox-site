@@ -980,17 +980,12 @@
       "title": "Publish a question-led Vector Search cookbook with seven worked examples"
     },
     "vector-search-six-engine-outline-capability-audit": {
-      "claim": {
-        "expires_at": "2026-12-22T03:35:57Z",
-        "generation": "6652d8cc967245e789b0f8c21a7a4762",
-        "renewals": 0,
-        "worker": "mcp:omp-coding-agent:joe@joe-mac-mini.local:6e762489c3ed958c86152904"
-      },
+      "claim": null,
       "needs": [
         "vector-search-released-claims"
       ],
       "priority": "medium",
-      "status": "active",
+      "status": "open",
       "title": "Correct unsupported claims in the six-engine Vector Search outline before drafting"
     },
     "version-chart-capture-requires-class-labels": {
