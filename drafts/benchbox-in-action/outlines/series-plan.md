@@ -78,6 +78,7 @@ Location is the one maintained copy: published posts link their `blog/` canonica
 | 8 | Benchmarking vector search: recall, latency, and scale | [Draft](../drafts/08-duckdb-vector-recall-latency.md) ([outline](08-duckdb-vector-recall-latency.md)) | What a synthetic vector search benchmark measures, defining HNSW and recall@10 up front, verifying index scans, and testing filters, widths, and upgrades. |
 | 9 | Did the database drop the weaker WHERE filter? | [Draft](../drafts/09-where-filter-simplification.md) ([outline](09-where-filter-simplification.md)) | Matching counts, remaining predicates, and avoided scans are three distinct observations in paired `WHERE` simplification runs. |
 | 10 | Validating data platforms in CI/CD with BenchBox | [Draft](../drafts/10-ci-cd-data-platform-validation.md) ([outline](10-ci-cd-data-platform-validation.md)) | Combining `--non-interactive` spend/prompt guards, `--timeout`, pre-compare `results validate`, multi-run CPU-filtered baselines, and typed `compare` exit codes turns benchmarks into a dependable CI/CD gate. |
+| 11 | LIMIT Is Not Sampling: What You Save and What You Lose | [Draft](../drafts/11-limit-is-not-sampling.md) ([outline](11-limit-is-not-sampling.md)) | Returning fewer rows, reading fewer bytes, spending less money, and obtaining a representative sample are four different outcomes; block granularity and physical layout govern both variance and bias. |
 
 
 ## Key themes
@@ -169,5 +170,5 @@ This series serves multiple purposes:
 ---
 
 *Series created: 2026-01-18*
-*Last updated: 2026-12-19 (posts 8, 9, and 10 reviewed and aligned for the v0.6.0 publication queue)*
+*Last updated: 2026-12-21 (added post 11: LIMIT Is Not Sampling)*
 *Revised: Removed platform-vs-platform framing; aligned with Blog Style Guide v2.1*
