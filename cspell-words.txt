@@ -12,6 +12,7 @@ actuals
 adbc
 adls
 advengineid
+Æther
 affordances
 aggs
 aiml
@@ -104,6 +105,7 @@ citusdata
 cityhash
 ckey
 classmethod
+clflushopt
 clickbench
 clickhouse
 clid
@@ -127,9 +129,9 @@ conftest
 contextlib
 contextmanager
 credentialfile
+crème
 crory
 Crun
-crème
 cssb
 ctes
 cuda
@@ -179,6 +181,7 @@ describedby
 dfcurr
 dfold
 differenced
+digen
 dimcustomer
 disambiguator
 diskno
@@ -195,6 +198,7 @@ domcontentloaded
 dont
 downcasting
 downloaders
+downsamples
 dpus
 drawille
 drilldown
@@ -231,6 +235,7 @@ extendedprice
 extensionless
 externalbrowser
 extversion
+eyalroz
 facttrade
 falsey
 fdap
@@ -332,7 +337,6 @@ initialise
 instanttime
 interquartile
 introspector
-introspector
 introspectors
 iostat
 irreproducible
@@ -379,6 +383,8 @@ listagg
 listdir
 literalinclude
 litwintschik
+llms
+Łódź
 logfile
 logm
 logpath
@@ -433,6 +439,7 @@ msodbcsql
 msys
 mtimes
 mudhra
+mühleisen
 multicluster
 multiprocess
 multiregion
@@ -446,7 +453,6 @@ myplatform
 mypyc
 mystage
 mystorageaccount
-mühleisen
 nationkey
 nbrw
 neighbouring
@@ -520,6 +526,7 @@ orderstatus
 ordtotalprice
 orgname
 orsted
+Ørsted
 ossivalis
 outputdir
 outputdirectory
@@ -540,6 +547,7 @@ partsupp
 partychicken
 pathlib
 pathto
+pdgf
 perfs
 permutator
 pgdatabase
@@ -645,6 +653,7 @@ removeprefix
 renavigate
 renderable
 renderables
+reparsing
 replayable
 repointed
 repr
@@ -732,15 +741,17 @@ starrocks
 staticmethod
 stdev
 steelman
-strasze
 straße
+strasze
 streamable
 strptime
 subclassing
+subcolumns
 subconfigurations
 subexpression
 sublabel
 subnetworks
+subscales
 subsetting
 subtoken
 summarise
@@ -764,6 +775,7 @@ termgraph
 testdata
 textcharts
 threadripper
+throughputs
 throughs
 tigerdata
 timedelta
@@ -780,12 +792,14 @@ tpcdi
 tpcdietl
 tpcds
 tpcdsc
+tpcdsgen
 tpcdsobt
+tpcgen
 tpch
 tpcha
 tpchavoc
-tpcgen
 tpchb
+tpchgen
 tproc
 tracemalloc
 trafic
@@ -793,9 +807,9 @@ transactionally
 trendable
 trino
 trinodb
-truta
 truecolor
 truediv
+truta
 tsdbadmin
 ttype
 turbyfill
@@ -842,6 +856,7 @@ upserts
 upstreaming
 uservisits
 usmallint
+vadimtk
 vaex
 variegata
 velodb
@@ -874,6 +889,7 @@ xlarge
 xlplus
 xpand
 xsmall
+xuedong
 ycsb
 yearmonth
 yearmonthnum
@@ -887,14 +903,3 @@ zorder
 zscore
 zstandard
 zstd
-Æther
-Ørsted
-Łódź
-llms
-throughputs
-truta
-sqlbenchdag
-unshredded
-subcolumns
-clflushopt
-subscales
