@@ -4,6 +4,7 @@
     "Keep #run-time-limit and published paths; check examples, fragments and links. Unreleased distributed CLI changes belong on next only.",
     "Site: scoped docs lint, contracts, affected link inventories, rendered links and CI; reviewed PR to main for released content or next for unreleased only. No Python in site, core source imports, pin edits or manual deployment."
   ],
+  "closing_note": "Merged #457 ce5b5bbe after ci. Reviewed 0.6.0 release evidence and return types; clarified native vs legacy, corrected reuse and path examples, ClickBench and compression. Replaced both removed headings with explicit spans. Markdown, spelling, docs contracts, inventory and conversion passed. Wrapper examples checked against published references, not executed in site.",
   "context": "Owner choices 2026-12-21: independent generator 0.4.8 manual, retain all README fragments, merge after review and green checks, normal deploy and next normal PyPI release only. Stop on missing evidence or conflicting release and record the exact gap. See BenchBox-dev/benchbox-datagen v0.4.8 README.md.",
   "description": "Correct usage/data-generation.md, TPC-H/DS, ClickBench, compression, paths and affected benchmark/API references. Cross-link generator and workload pages without duplicating semantics.",
   "links": [
@@ -26,6 +27,15 @@
       "generation": "35447ef32ae1404c8b2fd4e3d8fc01c2",
       "op": "take",
       "op_id": "a78796fb891940ee834bcf391201955d",
+      "session_id": "177a497612544754893c5542d821b3e7"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:37901e8189e4736ee9a4eba2",
+      "at": "2026-12-21T17:27:47Z",
+      "client": "omp-coding-agent",
+      "generation": "35447ef32ae1404c8b2fd4e3d8fc01c2",
+      "op": "finish",
+      "op_id": "f4a369d5e640455aa9b47c01b26c9e76",
       "session_id": "177a497612544754893c5542d821b3e7"
     }
   ]

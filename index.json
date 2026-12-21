@@ -497,17 +497,12 @@
       "title": "Show a note when a plan companion omits raw EXPLAIN text"
     },
     "datagen-integration-reconcile": {
-      "claim": {
-        "expires_at": "2026-12-22T17:02:34Z",
-        "generation": "35447ef32ae1404c8b2fd4e3d8fc01c2",
-        "renewals": 0,
-        "worker": "mcp:omp-coding-agent:joe@joe-mac-mini.local:37901e8189e4736ee9a4eba2"
-      },
+      "claim": null,
       "needs": [
         "datagen-manual-reference"
       ],
       "priority": "medium-high",
-      "status": "active",
+      "status": "done",
       "title": "Reconcile released BenchBox data generation guidance with standalone behaviour"
     },
     "datagen-manual-cutover-check": {
