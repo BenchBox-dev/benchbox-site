@@ -496,6 +496,15 @@
       "status": "dropped",
       "title": "Show a note when a plan companion omits raw EXPLAIN text"
     },
+    "datagen-integration-reconcile": {
+      "claim": null,
+      "needs": [
+        "datagen-manual-reference"
+      ],
+      "priority": "medium-high",
+      "status": "open",
+      "title": "Reconcile released BenchBox data generation guidance with standalone behaviour"
+    },
     "datagen-manual-home": {
       "claim": null,
       "needs": [],
