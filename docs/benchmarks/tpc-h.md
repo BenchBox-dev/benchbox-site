@@ -12,6 +12,8 @@ tags: [intermediate, concept, tpc-h]
 
 TPC-H tests data warehouse performance using 22 analytical queries.
 
+For table counts, split rules and fractional-scale differences from `dbgen`, see the [TPC-H data generator](../datagen/generators/tpc-h.md). Creating files is separate from running queries or applying refresh sets.
+
 The queries simulate business intelligence workloads and test complex SQL operations on large datasets.
 
 ## Key Features

@@ -10,19 +10,19 @@ Use BenchBox to generate, validate and reuse data for benchmark runs. If you nee
 
 ## Overview
 
-Data generation in BenchBox is designed to be:
+BenchBox 0.6.0 installs `benchbox-datagen` and uses it by default for most supported workloads on platforms with wheels. Matching the output of a reference tool does not mean BenchBox started that tool. For example, native TPC-H generation does not need a local `dbgen` process.
 
-- **Scalable**: Generate data from small test datasets to production-scale benchmarks
-- **Intelligent**: Automatically validate and skip regeneration when valid data exists
-- **Fast**: Optimized generation algorithms and caching
-- **Reliable**: Comprehensive error handling and validation
-- **Flexible**: Support for different output formats and directories
+- Use [`benchbox datagen`](../reference/cli/datagen.md) to prepare files for a later run.
+- Use the benchmark's `generate_data()` method when your Python program manages the run.
+- Use the [standalone library](../datagen/getting-started.md) for direct control over Arrow, Parquet or [physical layout](../datagen/data-layout.md). These settings are not interchangeable with BenchBox tuning options.
+
+`--datagen-backend legacy` applies only where a previous generator still exists. TPC-DI, TPC-DS OBT and Vector Search require native generation. Check the [workload documentation](../benchmarks/index.md) for supported scales and options before reusing data across versions.
 
 ## Basic Data Generation
 
 ### Simple Generation
 
-All benchmarks support a consistent `generate_data()` interface:
+Call `generate_data()` on the benchmark. The return type depends on the workload. For example, TPC-H returns a list of paths or chunks. Use `tpch.tables` to select by table name.
 
 ```python
 from benchbox import TPCH, TPCDS
@@ -83,7 +83,7 @@ benchmark = TPCH(
 tables = benchmark.generate_data()
 ```
 
-The `parallel=4` setting uses 4 parallel processes.
+`parallel=4` requests parallel generation. Check the returned paths for chunks rather than assuming one file per table or one process per chunk.
 
 ## Smart Data Generation
 
@@ -198,7 +198,7 @@ tables = benchmark.generate_data()
 
 ### TPC-H Data Generation
 
-TPC-H uses the official dbgen tool for standards-compliant data:
+The [native TPC-H generator](../datagen/generators/tpc-h.md) produces eight tables. See the [reference comparison](../datagen/reference/compatibility.md) for tested `dbgen` cases and fractional-scale exceptions.
 
 ```python
 from benchbox import TPCH
@@ -224,7 +224,7 @@ The `tables_info` mapping shows the expected tables and approximate row counts a
 
 - Minimum scale factor of 0.01
 - Fixed-size dimension tables (nation, region)
-- Standards-compliant data distribution
+- A fixed table dataset for a given scale, independent of query parameter seeds
 
 ### CoffeeShop Data Generation
 
@@ -263,7 +263,7 @@ lines per order. The 0.01 and 0.1 rows are measured from generated data; the 1.0
 
 ### TPC-DS Data Generation
 
-TPC-DS uses the official dsdgen tool for complex analytical data:
+The [native TPC-DS generator](../datagen/generators/tpc-ds.md) creates 24 benchmark tables. Do not count `dbgen_version` metadata as a workload table.
 
 ```python
 from benchbox import TPCDS
@@ -282,66 +282,27 @@ TPC-DS generates 24 tables with complex relationships.
 - Complex dimension and fact table relationships
 - Time-series data with seasonal patterns
 - Advanced-level query generation integration
-- **Streaming output** via `-FILTER Y` flag (see below)
+- [Arrow streaming](../datagen/generating-data.md#stream-a-table) through the standalone library
 
 #### TPC-DS Streaming Generation
 
-BenchBox includes patched dsdgen binaries that support streaming data to stdout,
-enabling efficient compression pipelines:
-
-```bash
-dsdgen -TABLE ship_mode -SCALE 1 -FILTER Y | zstd > ship_mode.dat.zst
-
-dsdgen -TABLE date_dim -SCALE 1 -FILTER Y -RNGSEED 12345 | gzip > date_dim.dat.gz
-```
-
-The first command generates a table directly to a compressed file. The second does the same with a fixed seed (`-RNGSEED`) for reproducibility.
-
-This streaming capability reduces disk I/O and memory usage for large-scale data
-generation. See [TPC-DS Streaming Data Generation](../benchmarks/tpc-ds.md#streaming-data-generation)
-for detailed examples.
+For compressed files without staging uncompressed data, see [native output formats](../datagen/output-formats.md). If you explicitly run the patched C tool, see the separate [`dsdgen -FILTER Y` examples](../benchmarks/tpc-ds.md#streaming-data-generation).
 
 ### Primitives Benchmark - Shared TPC-H Data
 
-The Read Primitives benchmark automatically shares data with TPC-H to avoid duplication:
+[Read Primitives](../reference/python-api/benchmarks/read-primitives.md) and [TPC-H](../reference/python-api/benchmarks/tpch.md) can reuse the same files at the same scale. The default directory is `benchmark_runs/datagen/tpch_<sf token>` or the corresponding directory under `$BENCHBOX_OUTPUT_DIR/datagen`. Use compatible settings and a valid manifest. The Read Primitives instance's own `output_dir` need not be the directory holding the shared files.
 
 ```python
-from benchbox import ReadPrimitives
-
-read_primitives = ReadPrimitives(scale_factor=0.1)
-tables = read_primitives.generate_data()
-```
-
-Read Primitives automatically uses TPC-H data.
-
-**How Primitives Data Sharing Works:**
-
-1. **Automatic Path Selection**: Primitives defaults to the same data directory as TPC-H (`tpch_sf*`), not a separate `primitives_sf*` directory
-2. **Shared Data Files**: Primitives uses TPC-H tables (customer, orders, lineitem, etc.) directly
-3. **No Duplication**: One set of TPC-H data serves both benchmarks, saving disk space and generation time
-4. **Manifest Compatibility**: Primitives accepts TPC-H manifests without modification
-
-**Benefits of Data Sharing:**
-
-- **Disk Space Savings**: Eliminates duplicate TPC-H data (saves GBs for larger scale factors)
-- **Faster Setup**: If TPC-H data exists, Primitives uses it immediately without regeneration
-- **Consistency**: Both benchmarks use identical data, ensuring comparable results
-
-**Example - Shared Data Usage:**
-
-```python
+from pathlib import Path
 from benchbox import TPCH, ReadPrimitives
 
-tpch = TPCH(scale_factor=1.0)
-tpch_tables = tpch.generate_data()
-
-read_primitives = ReadPrimitives(scale_factor=1.0)
+tpch = TPCH(scale_factor=0.01)
+tpch.generate_data()
+read_primitives = ReadPrimitives(scale_factor=0.01)
 prim_tables = read_primitives.generate_data()
 
-assert tpch_tables['customer'] == prim_tables['customer']
+assert Path(tpch.tables["customer"]).resolve() == Path(prim_tables["customer"]).resolve()
 ```
-
-The TPC-H data is generated once, into `data/tpch_sf1.0/`. Read Primitives automatically uses the same directory, so it needs no regeneration. Both benchmarks share the same table files, so the `customer` entries are the same file path.
 
 **Custom Output Paths:**
 
@@ -513,17 +474,7 @@ ClickHouse handles large scale factors efficiently. DuckDB is configured for ana
 
 ### Data Format Conversion
 
-Generate data in different formats:
-
-```python
-tpch = TPCH(scale_factor=0.1)
-tables = tpch.generate_data()
-
-for table_name, file_path in tables.items():
-    parquet_path = file_path.with_suffix('.parquet')
-```
-
-The `generate_data()` call produces standard delimited files. The loop is a skeleton for converting them to Parquet, which requires `pyarrow`; add your own conversion code inside the loop.
+To load generated data in another format as part of a run, see [the CLI's format options](../reference/cli/datagen.md). To generate Parquet files directly without a BenchBox run, use the [standalone writer](../datagen/output-formats.md). Writing a new file extension alone does not convert the data.
 
 ### Custom Data Directories
 
@@ -693,8 +644,8 @@ This is the production pattern: it generates or pre-validates the data, then run
 4. **Regression Tests**: Detect data quality changes
 
 ```python
-import pytest
 import tempfile
+from benchbox import TPCH
 
 def test_data_generation():
     with tempfile.TemporaryDirectory() as temp_dir:
@@ -702,7 +653,7 @@ def test_data_generation():
         tables = benchmark.generate_data()
 
         assert len(tables) == 8
-        for table_path in tables.values():
+        for table_path in tables:
             assert table_path.exists()
             assert table_path.stat().st_size > 0
 
@@ -710,41 +661,31 @@ def test_smart_generation():
     with tempfile.TemporaryDirectory() as temp_dir:
         benchmark1 = TPCH(scale_factor=0.01, output_dir=temp_dir)
         tables1 = benchmark1.generate_data()
+        timestamps = [path.stat().st_mtime_ns for path in tables1]
 
         benchmark2 = TPCH(scale_factor=0.01, output_dir=temp_dir, verbose=True)
         tables2 = benchmark2.generate_data()
 
-        assert tables1.keys() == tables2.keys()
+        assert tables1 == tables2
+        assert timestamps == [path.stat().st_mtime_ns for path in tables2]
 ```
 
 The first test checks basic data generation and validates the results. The second tests the smart generation skip logic: the first generation creates the data, the second should skip generation and return the same tables.
 
 ## Supported Benchmarks
 
-Data generation support by benchmark:
+| Workload | Where the data comes from |
+| --- | --- |
+| [TPC-H](../benchmarks/tpc-h.md) and Read Primitives | Shared TPC-H tables, with reuse subject to validation |
+| [TPC-DS](../benchmarks/tpc-ds.md) | Retail tables; [refresh sets](../datagen/reference/refresh-sets.md) are separate |
+| [SSB](../benchmarks/ssb.md) | Synthetic line orders and four dimensions |
+| [ClickBench](../benchmarks/clickbench.md) | [Synthetic web traffic](../datagen/generators/clickbench.md), not a required external download |
+| [Join Order](../benchmarks/join-order.md) | Canonical IMDb JOB data at scale 1 is distinct from the [synthetic generator](../datagen/generators/joinorder-synthetic.md) |
+| [TPC-DI](../benchmarks/tpc-di.md) | [Source files](../datagen/generators/tpc-di.md) for ETL, not preloaded warehouse tables |
 
-| Benchmark      | Smart Generation | Row Validation | Parallel Support | Notes                     |
-| -------------- | ---------------- | -------------- | ---------------- | ------------------------- |
-| **TPC-H**      | ✅ Full           | ✅ Yes          | ✅ Yes            | Official dbgen tool       |
-| **TPC-DS**     | ✅ Full           | ✅ Yes          | ✅ Yes            | Official dsdgen tool      |
-| **Read Primitives** | ✅ Full           | ✅ Yes          | ✅ Yes            | Shares TPC-H data         |
-| **SSB**        | ⚠️️ Basic          | ❌ No           | ✅ Yes            | Will be improved          |
-| **ClickBench** | ⚠️️ Basic          | ❌ No           | ❌ No             | External data             |
-| **Join Order** | ✅ Downloaded      | ✅ Hashes/rows   | ❌ No             | Canonical IMDb JOB data, `SF=1` only |
-| **Others**     | ⚠️️ Basic          | ❌ No           | ❌ No             | Being improved            |
+<span id="future-enhancements"></span>
 
-## Future Enhancements
-
-Planned data generation improvements:
-
-- **Checksum Validation**: Verify data integrity using file checksums
-- **Schema Validation**: Check table structure and column types
-- **Compression Support**: Handle compressed data files (.gz, .bz2)
-- **Remote Data**: Support cloud-stored benchmark datasets
-- **Incremental Updates**: Update only changed tables
-- **Cross-Platform Sync**: Share data between database platforms
-- **Format Conversion**: Auto-convert between CSV, Parquet, etc.
-- **Resource Estimation**: Predict generation time and space requirements
+The [data validator](../reference/python-api/data-validation.md) already handles gzip and Zstandard. See the [generator catalogue](../datagen/generators/index.md) for the datasets you can create independently.
 
 ## Troubleshooting
 
@@ -800,4 +741,4 @@ if not result.valid:
 
 This debugs validation problems with a detailed analysis.
 
-Data generation in BenchBox is designed to be powerful, intelligent, and developer-friendly. The smart generation features ensure appropriate performance while maintaining data integrity and standards compliance.
+When comparing generated datasets across releases, check the [output contracts](../datagen/reference/output-contracts.md) as well as your local files.
