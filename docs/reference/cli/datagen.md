@@ -95,7 +95,7 @@ requested parts. Do not delete stamps or overwrite unrelated files. Verify again
 - `amplab`, `clickbench`, `h2odb`, `joinorder_synthetic`, `tsbs_devops` and synthetic `flightdata`
   split all tables. Only the last two accept `--seed`. FlightData requires scale below 0.1.
 
-See the [generator's split rules](https://github.com/BenchBox-dev/benchbox-datagen#splitting-into-parts).
+See the [generator's split rules](../../datagen/distributed-generation.md#splitting-into-parts).
 Use native generation, default benchmark settings and uncompressed delimited files. Part mode requires
 `--output`. It does not support the legacy generator, TPC-DI, TPC-DS OBT, downloads, dry runs or phases
 other than generation.
@@ -103,7 +103,7 @@ other than generation.
 ### Spark and performance
 
 Assign a logical part number to each task, not to an executor. A retry may run elsewhere. For Spark-managed
-Parquet, use the [Arrow recipe](https://github.com/BenchBox-dev/benchbox-datagen#spark) instead.
+Parquet, use the [Arrow recipe](../../datagen/distributed-generation.md#spark) instead.
 Spark chooses its own file names and sizes. Compare rows, not file digests, and do not run `--verify-parts`
 on Spark output.
 
