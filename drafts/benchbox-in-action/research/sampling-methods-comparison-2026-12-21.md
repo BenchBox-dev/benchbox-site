@@ -115,20 +115,20 @@ Note the structural contrast: on the same 60,175-row table, PostgreSQL's `sampli
 
 Table of `size` rows (`500` and `5,000`), `l_extendedprice = 1 + (i % 2)` (half `1`, half `2`, true mean `1.5`), `l_returnflag = 'A'` for even `i` and `'R'` for odd `i` (50/50 split):
 - **Interleaved (`ORDER BY i`):** `LIMIT 100` -> 100 rows, mean `1.5`, 50 A / 50 R (`0.00%` price error, `0.000` flag distance).
-- **Clumped (`ORDER BY i % 2, i`):** `LIMIT 100` -> 100 rows, mean `1.0`, 100 A / 0 R (`33.33%` price error, `0.500` flag distance). Same population, same row count, zero variation across draws.
+- **Clumped (`ORDER BY i % 2, i`):** `LIMIT 100` -> 100 rows, mean `1.0`, 100 A / 0 R (`33.33%` price error, `0.500` flag distance). Same population and row count. Each layout was queried once, so this says nothing about variation between draws.
 
-### Experiment B: TPC-H `lineitem` SF 0.01 sorted by `l_shipdate` (verified 2026-12-21)
+### Experiment B: TPC-H `lineitem` SF 0.01 sorted by `l_shipdate` (remeasured 2026-12-22)
 
-Using the exact SF 0.01 `lineitem` table (`seed=42`, 60,175 rows, true `avg_price = 35,765.51`, flags `24.72% A / 50.51% N / 24.76% R`):
+Using the exact SF 0.01 `lineitem` table (`seed=42`, 60,175 rows, true `avg_price = 35,765.51`, flags `24.72% A / 50.51% N / 24.76% R`). The draft publishes the SQL. Both copies have a full sort order (`l_orderkey, l_linenumber` and `l_shipdate, l_orderkey, l_linenumber`), seeds are 1 to 20, and one `SYSTEM` draw per layout is empty, so its medians cover 19 draws:
 - **As loaded (ordered by `l_orderkey`):**
   - `LIMIT 100` (26 distinct orders): `2.34%` price error, `0.088` flag distance (25 A, 59 N, 16 R).
-  - `TABLESAMPLE SYSTEM (10 PERCENT)` (20 seeded draws, seeds 1-20): row counts `0` to `20,480` (median `6,144`), median abs price error `0.52%`, median flag distance `0.006` (max `0.028`).
-  - `TABLESAMPLE BERNOULLI (1 PERCENT)` (20 seeded draws): row counts `552` to `652` (median `589`), median abs price error `1.93%`, median flag distance `0.018` (max `0.051`).
+  - `TABLESAMPLE SYSTEM (10 PERCENT)` (20 seeded draws, seeds 1-20): row counts `0` to `20,480` (median `6,144`), median abs price error `0.91%`, median flag distance `0.009` (max `0.050`).
+  - `TABLESAMPLE BERNOULLI (1 PERCENT)` (20 seeded draws): row counts `552` to `652` (median `589`), median abs price error `1.81%`, median flag distance `0.023` (max `0.047`).
 - **Same rows re-sorted by `l_shipdate`** (where `l_returnflag` strongly correlates with ship date, as older orders are returned/accepted and recent orders are `'N'`):
-  - `LIMIT 100`: `1.68%` price error, **`0.505` flag distance** (`65 A, 0 N, 35 R`: completely missing every `'N'` row, which is 50.5% of the table!).
-  - `TABLESAMPLE SYSTEM (10 PERCENT)` (20 seeded draws): median flag distance jumps 33x from `0.006` to **`0.199`** (max `0.505`), because entire 2,048-row vectors sit inside single date regimes.
-  - `TABLESAMPLE BERNOULLI (1 PERCENT)` (20 seeded draws): median flag distance `0.027` (max `0.052`): unaffected by physical sort order.
-  - `TABLESAMPLE BERNOULLI (10 PERCENT)` (20 seeded draws): median flag distance `0.004` (max `0.010`) as loaded vs `0.008` (max `0.015`) sorted by `l_shipdate`.
+  - `LIMIT 100`: `1.96%` price error, **`0.505` flag distance** (`64 A, 0 N, 36 R`: completely missing every `'N'` row, which is 50.5% of the table!).
+  - `TABLESAMPLE SYSTEM (10 PERCENT)` (20 seeded draws): median flag distance jumps about 22x from `0.009` to **`0.199`** (max `0.505`), because entire 2,048-row vectors sit inside single date regimes.
+  - `TABLESAMPLE BERNOULLI (1 PERCENT)` (20 seeded draws): median flag distance `0.020` (max `0.054`): unaffected by physical sort order.
+  - `TABLESAMPLE BERNOULLI (10 PERCENT)` (20 seeded draws): median flag distance `0.005` (max `0.014`) as loaded vs `0.007` (max `0.016`) sorted by `l_shipdate`.
 
 ## 5. Offline analysis metrics and guardrails (`benchbox.core.analysis.sampling`)
 
@@ -142,6 +142,8 @@ Using the exact SF 0.01 `lineitem` table (`seed=42`, 60,175 rows, true `avg_pric
 ## 6. Official vendor documentation verified (2026-12-21)
 
 - **BigQuery Table Sampling** (`https://cloud.google.com/bigquery/docs/table-sampling`):
+  - Table sampling is a Preview feature with limited support (checked 2026-12-22).
+  - A positive percentage of a non-empty table always returns some rows, unlike DuckDB `SYSTEM`, which can select no vectors.
   - `TABLESAMPLE SYSTEM` randomly selects a percentage of physical data blocks and reads all rows in selected blocks.
   - BigQuery typically splits tables or partitions into blocks once larger than ~1 GB; smaller tables may be a single block, causing `TABLESAMPLE` to read the whole table.
   - `TABLESAMPLE` results are never cached, so every execution incurs storage read billing under on-demand pricing.

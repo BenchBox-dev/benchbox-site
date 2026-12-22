@@ -43,12 +43,12 @@
      - `sampling_system_random_topn`: 0, 100, 100 (`empty=1 nonempty=2`, speedup withheld)
      - `sampling_bernoulli` (569, 610, 641) and `sampling_random_filter` (632, 645, 616) staying tight around 1%
    - Contrast DuckDB's 2,048-row vectors with PostgreSQL 16.2's 8 KB pages on the exact same 60,175 rows (`sampling_system` returned 5,653, 5,758, 6,868 rows, `fraction_cv 0.110`, zero empty draws in hybrid top-N).
-   - Visual 2 (`sampling_duckdb_draws_and_layout.{svg,png}`): Two-panel data graphic: left panel showing per-draw row counts across DuckDB 2.0.1 (block swings 8,192/6,144/2,048 + empty hybrid draw 0/100/100) vs PostgreSQL 16.2 (5,653/5,758/6,868); right panel showing how physical layout flips `LIMIT 100` mean (1.5 -> 1.0) and `lineitem` `l_shipdate` sort flips flag distance (`0.088 -> 0.505` for `LIMIT`, `0.006 -> 0.199` median for `SYSTEM`, while `BERNOULLI` stays ~`0.02`).
+   - Visual 2 (`sampling_duckdb_draws_and_layout.{svg,png}`): Two-panel data graphic: left panel showing per-draw row counts across DuckDB 2.0.1 (block swings 8,192/6,144/2,048 + empty hybrid draw 0/100/100) vs PostgreSQL 16.2 (5,653/5,758/6,868); right panel showing how physical layout flips `LIMIT 100` mean (1.5 -> 1.0) and `lineitem` `l_shipdate` sort flips flag distance (`0.088 -> 0.505` for `LIMIT`, `0.009 -> 0.199` median for `SYSTEM`, while `BERNOULLI` stays ~`0.02`).
    - Explicit caveat: 3 draws on 60,175 rows illustrate the mechanics and report interpretation, not a general accuracy or speed ranking.
 
 6. **Physical layout, clustering, and table size change the answer (~320 words)**
    - Controlled layout experiment (`test_sampling_live.py`, 500 and 5,000 rows): interleaved vs clumped layout shifts `LIMIT 100` mean from `1.5` to `1.0` (100% `'A'`, 0% `'R'`) with zero change to the population or row count.
-   - Real `lineitem` `ORDER BY l_shipdate` probe: `LIMIT 100` misses every `'N'` return flag (`65 A, 0 N, 35 R`, flag distance `0.505`), and `SYSTEM (10 PERCENT)` median flag distance jumps 33x (`0.006` -> `0.199`, max `0.505`) across 20 draws while `BERNOULLI` stays unaffected (`0.018` -> `0.027`).
+   - Real `lineitem` `ORDER BY l_shipdate` probe: `LIMIT 100` misses every `'N'` return flag (`64 A, 0 N, 36 R`, flag distance `0.505`), and `SYSTEM (10 PERCENT)` median flag distance jumps about 22x (`0.009` -> `0.199`, max `0.505`) across 19 non-empty draws of 20 while `BERNOULLI` stays unaffected (`0.023` and `0.020`).
    - Connect directly to cloud block granularity: BigQuery's ~1 GB block-split threshold, 10 MB per-table billing minimum, no caching on `TABLESAMPLE`, and Google's warning about bias on partitioned/clustered tables.
 
 7. **Platform differences: six exercised locally, two validated offline (~350 words)**
