@@ -120,9 +120,9 @@ Each resource ratio divides the method's median by the full-scan median, the opp
 
 ## A cost-capped BigQuery run
 
-Under BigQuery's on-demand pricing, `LIMIT` alone generally doesn't reduce bytes billed on an unclustered table. A random row filter alone doesn't let the engine skip blocks. `TABLESAMPLE` can skip blocks, but BigQuery doesn't cache those query results. Repeated draws can incur charges each time.
+Under BigQuery's on-demand pricing, `LIMIT` alone generally doesn't reduce bytes billed on an unclustered table. A random row filter alone doesn't let the engine skip blocks. `TABLESAMPLE` can skip blocks, but BigQuery doesn't cache those query results. Repeated draws can incur charges each time. Google labels [table sampling](https://cloud.google.com/bigquery/docs/table-sampling) a Preview feature with limited support.
 
-A positive block sample of a single-block table reads the whole block. A subsequent filter can still return few rows. Use a table with many blocks and check the reported bytes rather than assuming a scale factor guarantees savings. [On-demand pricing](https://cloud.google.com/bigquery/pricing#on_demand_pricing) includes a 10 MB minimum per referenced table and per query.
+A positive block sample of a single-block table reads the whole block. A subsequent filter can still return few rows. BigQuery typically splits a table into blocks only above about 1 GB. At scale factor 1, `lineitem` is about that size and may be a single block, so the example below uses scale factor 10. Check the reported bytes rather than assuming a scale factor guarantees savings. [On-demand pricing](https://cloud.google.com/bigquery/pricing#on_demand_pricing) includes a 10 MB minimum per referenced table and per query.
 
 Set the per-query limit from Python. `maximum_bytes_billed` is not a `--platform-option` key. The result cache is off by default.
 
@@ -137,10 +137,10 @@ queries = [
 adapter = BigQueryAdapter(
     project_id="your-project-id", query_cache=False, maximum_bytes_billed=2_000_000_000
 )
-results = ReadPrimitives(scale_factor=1.0).run_with_platform(adapter, query_subset=queries, iterations=3)
+results = ReadPrimitives(scale_factor=10.0).run_with_platform(adapter, query_subset=queries, iterations=3)
 ```
 
-Budget for seven queries with one warmup and three measured draws each. At 2 GB per job, those 28 planned jobs have a combined ceiling of 56 GB. This isn't a cap on the entire run. Allow separately for retries, setup, loading and validation. If the full scan exceeds its limit, the report has no baseline.
+At scale factor 10, a full scan of the two columns these queries read is about 1.1 GB, which fits under the 2 GB limit. Budget for seven queries with one warmup and three measured draws each. At 2 GB per job, those 28 planned jobs have a combined ceiling of 56 GB. This isn't a cap on the entire run. Allow separately for retries, setup, loading and validation. If the full scan exceeds its limit, the report has no baseline.
 
 BenchBox `--dry-run` previews the workload. For a byte estimate, use a [BigQuery dry run](https://cloud.google.com/bigquery/docs/running-queries#dry-run-query) on the generated SQL before submitting paid jobs. Check actual bytes billed before increasing the scale.
 
