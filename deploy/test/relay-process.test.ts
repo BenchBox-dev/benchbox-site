@@ -170,7 +170,7 @@ test("workflow keeps bridge permissions and scopes while wiring failure outputs 
     const app = steps.find((step: { id?: string }) => step.id === "app");
     assert.equal(app.with.owner, "BenchBox-dev");
     assert.equal(app.with.repositories, "BenchBox");
-    assert.deepEqual(Object.keys(app.with).sort(), ["app-id", "owner", "private-key", "repositories"]);
+    assert.deepEqual(Object.keys(app.with).sort(), ["client-id", "owner", "private-key", "repositories"]);
     assert.match(steps[reporter].env.EXPECTED_REJECTION, /inputs.expected_rejection.*client_payload.expected_rejection/);
   }
   assert.match(workflow.jobs["report-failure"].steps.at(-1).env.ERROR_TEXT, /needs.build.outputs.failure_class.*needs.deploy.outputs.failure_class/);
