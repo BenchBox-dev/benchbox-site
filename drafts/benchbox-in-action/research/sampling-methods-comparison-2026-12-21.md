@@ -119,7 +119,7 @@ Table of `size` rows (`500` and `5,000`), `l_extendedprice = 1 + (i % 2)` (half 
 
 ### Experiment B: TPC-H `lineitem` SF 0.01 sorted by `l_shipdate` (remeasured 2026-12-22)
 
-Using the exact SF 0.01 `lineitem` table (`seed=42`, 60,175 rows, true `avg_price = 35,765.51`, flags `24.72% A / 50.51% N / 24.76% R`). The draft publishes the SQL. Both copies have a full sort order (`l_orderkey, l_linenumber` and `l_shipdate, l_orderkey, l_linenumber`), seeds are 1 to 20, and one `SYSTEM` draw per layout is empty, so its medians cover 19 draws:
+Using the exact SF 0.01 `lineitem` table (`seed=42`, 60,175 rows, true `avg_price = 35,765.51`, flags `24.72% A / 50.51% N / 24.76% R`). The SQL is below. Both copies have a full sort order (`l_orderkey, l_linenumber` and `l_shipdate, l_orderkey, l_linenumber`), seeds are 1 to 20, and one `SYSTEM` draw per layout is empty, so its medians cover 19 draws:
 - **As loaded (ordered by `l_orderkey`):**
   - `LIMIT 100` (26 distinct orders): `2.34%` price error, `0.088` flag distance (25 A, 59 N, 16 R).
   - `TABLESAMPLE SYSTEM (10 PERCENT)` (20 seeded draws, seeds 1-20): row counts `0` to `20,480` (median `6,144`), median abs price error `0.91%`, median flag distance `0.009` (max `0.050`).
@@ -129,6 +129,36 @@ Using the exact SF 0.01 `lineitem` table (`seed=42`, 60,175 rows, true `avg_pric
   - `TABLESAMPLE SYSTEM (10 PERCENT)` (20 seeded draws): median flag distance jumps about 22x from `0.009` to **`0.199`** (max `0.505`), because entire 2,048-row vectors sit inside single date regimes.
   - `TABLESAMPLE BERNOULLI (1 PERCENT)` (20 seeded draws): median flag distance `0.020` (max `0.054`): unaffected by physical sort order.
   - `TABLESAMPLE BERNOULLI (10 PERCENT)` (20 seeded draws): median flag distance `0.005` (max `0.014`) as loaded vs `0.007` (max `0.016`) sorted by `l_shipdate`.
+
+- **Share of `N` rows (whole table 50.5%), used in the post, its hero chart and the guide:**
+  - `LIMIT 100`: 59% as loaded, 0% sorted.
+  - `SYSTEM (10 PERCENT)`, 19 non-empty draws: 48.0% to 55.5% as loaded; 0% to 100% sorted, with five draws at 0% and three at 100%.
+  - `BERNOULLI (1 PERCENT)`, 20 draws: 45.8% to 55.1% as loaded; 45.1% to 54.3% sorted.
+
+SQL for one flag-distance value (change the seed, sampling clause or table name for the others):
+
+```sql
+SET threads = 1;
+CREATE TABLE by_orderkey AS
+  SELECT * FROM lineitem ORDER BY l_orderkey, l_linenumber;
+CREATE TABLE by_shipdate AS
+  SELECT * FROM lineitem ORDER BY l_shipdate, l_orderkey, l_linenumber;
+
+WITH population AS (
+  SELECT l_returnflag, COUNT(*) / SUM(COUNT(*)) OVER () AS share
+  FROM by_shipdate
+  GROUP BY l_returnflag
+), drawn AS (
+  SELECT l_returnflag, COUNT(*) / SUM(COUNT(*)) OVER () AS share
+  FROM by_shipdate TABLESAMPLE SYSTEM (10 PERCENT) REPEATABLE (1)
+  GROUP BY l_returnflag
+)
+SELECT
+  0.5 * SUM(ABS(COALESCE(drawn.share, 0) - population.share)) AS flag_distance,
+  COUNT(drawn.share) AS flags_drawn
+FROM population
+LEFT JOIN drawn USING (l_returnflag);
+```
 
 ## 5. Offline analysis metrics and guardrails (`benchbox.core.analysis.sampling`)
 
