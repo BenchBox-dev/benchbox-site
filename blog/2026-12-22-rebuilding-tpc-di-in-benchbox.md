@@ -80,7 +80,7 @@ Three safeguards protect TPC-DI results as engines and SQL evolve:
 
 - **Cross-engine CI:** Relevant changes run TPC-DI at scale `0.01` on DuckDB, DataFusion (55.0.0), and ClickHouse Local (`chdb` 4.5.0) and compare warehouse exports table for table against DuckDB. Any mismatch fails CI before merge.
 - **Executed-audit digest history:** BenchBox records SHA-256 digests of the ETL SQL and executed audit SQL (required in result schema 2.14) against an append-only accepted list per engine, so older valid results remain verifiable when SQL evolves while engine-specific precision fixes stay tracked accurately.
-- **Explicit errors instead of silent fallbacks:** If `benchbox-datagen` cannot honor an option, BenchBox stops and names it rather than switching backends silently. Requesting sorted, partitioned, or clustered TPC-DI data prints:
+- **Explicit errors instead of silent fallbacks:** If `benchbox-datagen` cannot honor an option, BenchBox stops and names it rather than switching backends silently. TPC-DI data cannot yet be sorted, partitioned, or clustered; this is a temporary limitation that will be lifted in v0.6.1. Until then, requesting any of these options prints:
 
 ```text
 benchbox-datagen does not support data organization for tpcdi (sorting,
