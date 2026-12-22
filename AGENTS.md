@@ -214,7 +214,7 @@ versioned core bundle; it reads nothing else from core.
   content differs between `main` and `next` and the documentation commits on
   `next` since the previous pin; releases squash into `main`, so a plain
   `main..next` log would list every commit ever made on `next`. It uses the
-  `SITE_BRIDGE_APP_ID` GitHub App, whose pushes and pull requests start `ci`
+  `SITE_BRIDGE_CLIENT_ID` GitHub App, whose pushes and pull requests start `ci`
   where the default token's would not; the app needs contents and pull-requests
   write on this repository.
 - Hold back what is not true at the release before merging the release pull
