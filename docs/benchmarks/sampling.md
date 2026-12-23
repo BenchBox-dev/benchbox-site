@@ -123,7 +123,7 @@ For BigQuery, check the cache status of each job. Snowflake can also supply evid
 
 Each resource ratio divides the method's median by the full-scan median, the opposite direction from speedup. The report needs that field for every compared draw and a positive full-scan median. A bytes-billed ratio of 0.4 means the method billed 40% as many bytes. It doesn't mean the query took 40% as long.
 
-The report also shows the median rows or bytes each method read, when the platform provides them. Redshift, Databricks, ClickHouse and Spark supply these for every run. For DuckDB and PostgreSQL, add `--capture-plans --analyze-plans` to the run, and the report shows rows read and the limit or top-N operator from the saved plan. PostgreSQL doesn't report rows read for `TABLESAMPLE` scans. A missing figure means unknown, not zero.
+The report also shows the median rows or bytes each method read, when the platform provides them. Redshift, Databricks, ClickHouse and Spark supply these for every run. For DuckDB and PostgreSQL, add `--capture-plans --analyze-plans` to the run, and the report shows rows read and the limit or top-N operator from the saved plan. PostgreSQL doesn't report rows read for `TABLESAMPLE` scans, and before version 18 it rounds the counts for parallel scans. The report shows `n/a` for both. A missing figure means unknown, not zero.
 
 ## A cost-capped BigQuery run
 
