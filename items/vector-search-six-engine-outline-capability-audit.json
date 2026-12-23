@@ -5,6 +5,7 @@
     "Check front matter, thesis, tables, chart and MCP instructions, method, queue and checklist for invented results, obsolete release claims and unverified commands. Require reproducible plan and output evidence or explicit open questions. No cross-cohort ranking, cloud runs, extension installs or invented costs. Verify internal links, lint:blog, site CI and reviewed next merge; no publication or hold changes.",
     "Guardrails and close: change only the outline and its series-plan and queue entries. Publish nothing, invent no result, rank no engines against each other. Close when the reviewed PR is merged to next and the capability table matches the merged site support page."
   ],
+  "closing_note": "Merged site PR #476 into next as b9309e6f. The outline now compares recall on DuckDB and PostgreSQL with pgvector only; ClickHouse, StarRocks and Doris may appear as exact search only, and Snowflake is not covered because it is still refused on develop. The capability table separates rendering, loading, exact execution, independent answer checks and verified index support, and labels behavior newer than 0.6.0 as unreleased. UAT run 51256066145 is cited as execution evidence, not as proof of correct neighbors. lint:blog and site CI passed, and an independent review was addressed. No drafting, scheduling or publication.",
   "context": "2026-12-23: criteria 0 and 1 updated to match owner decision 2 and the merged core behavior (#5166, #5225, #5228). The criteria no longer wait for core vector-search-verified-engine-comparisons, which is closed.",
   "decisions": [
     {
@@ -98,6 +99,15 @@
       "generation": "aa927dc3f3f94056b06593be6f7eb420",
       "op": "take",
       "op_id": "753c3c03d5b44daaa1bb59b53ccfff0e",
+      "session_id": "7b8f82205f5644afb932fef9c39e58c7"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:22121ec193ecdc88ca1b01f8",
+      "at": "2026-12-23T14:09:49Z",
+      "client": "omp-coding-agent",
+      "generation": "aa927dc3f3f94056b06593be6f7eb420",
+      "op": "finish",
+      "op_id": "ae7ab795f82c45fe96997a0b3feecdb4",
       "session_id": "7b8f82205f5644afb932fef9c39e58c7"
     }
   ]
