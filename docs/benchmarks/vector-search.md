@@ -408,6 +408,25 @@ between runs. The timing gate exited 3 for all three pairs and the recall check
 exited 0. These differences are fractions of a millisecond on one small dataset
 and one machine. They do not show that one version is slower in general.
 
+At 1,000,000 vectors the result reversed. DuckDB 2.0.1 was faster on all five
+exact queries:
+
+| Query | 1.5.5 (ms) | 2.0.1 (ms) | Change on 2.0.1 |
+| --- | ---: | ---: | ---: |
+| Q1 | 46.95 (46.88–47.09) | 37.47 (37.20–38.62) | 20% faster |
+| Q2 | 37.35 (37.03–38.28) | 31.33 (31.14–31.56) | 16% faster |
+| Q3 | 31.52 (30.51–33.06) | 22.78 (22.54–23.33) | 28% faster |
+| Q4 | 47.01 (46.85–47.15) | 35.18 (33.95–36.53) | 25% faster |
+| Q6 | 35.37 (34.50–36.14) | 29.40 (28.56–30.13) | 17% faster |
+
+Each cell is again the median of three runs, with the range in brackets and 20
+timed measurements per query in each run. Q5 was not run, so this says nothing
+about indexed search. The runs used BenchBox commit `88620e0ecc`, 128 dimensions,
+ten threads and an Apple M4 with 16 GB of memory. The commit and thread count
+differ from the smaller test, so compare versions within one table, not times
+between the two. Each version loaded its own database file, so storage
+differences are part of the result.
+
 Choose a separate recall tolerance before running. With a maximum loss of
 0.05, a drop from 0.80 to 0.75 is at the limit; 0.70 fails even if latency
 improves. Repeat suspected changes with more measurements and inspect the plan.

@@ -67,6 +67,10 @@ If you looked only at latency, the index would seem to get better as the table g
 
 Do not read this as DuckDB's recall on your data. The synthetic vectors point in random directions, and the index settings stay at their defaults as the table grows. Real embeddings usually have more structure. The result shows why you must measure recall at the size you plan to run, not what that recall will be.
 
+The default settings are also only one point on a trade-off. DuckDB's `ef_search` setting controls how many candidates each search considers, and changing it needs no index rebuild. In a separate development test on the same kind of synthetic data, raising it from the default of 64 to 1,024 at 100,000 vectors lifted mean recall@10 from 0.21 to 0.89, while median latency rose from 0.55 to 1.75 ms. At 1,000,000 vectors, 4,096 reached only 0.76 and took about 18 ms, against about 33 ms for exact search. More search effort bought recall and cost latency.
+
+Those figures come from a temporary script, not from `benchbox run`, so you cannot reproduce them with a BenchBox command, and their latencies do not belong beside the table above. They are not recommended settings.
+
 ## Run it and confirm the index was used
 
 This post needs the first BenchBox release after 0.6.0. In 0.6.0, recall covers one probe, index setup time is not recorded, `Q5` is skipped on PostgreSQL, and the recall comparison in section 4 is not available.
@@ -149,11 +153,12 @@ The recall check refuses runs whose data or settings differ. The timing check ca
 
 As an example, we compared DuckDB 1.5.5 with 2.0.1 on the same 10,000 vectors, in three alternating pairs of runs. The timing check exited 3 for all three pairs. `Q5` had a median of 0.68 ms on 1.5.5 and 0.82 ms on 2.0.1. The recall check exited 0: mean recall was 0.59 and 0.60, which is within the variation between runs.
 
-That tells us to look further, not that DuckDB 2.0.1 is slower in general. The differences are fractions of a millisecond on one small dataset and one machine. Repeat a suspected regression at the size you care about before you act on it.
+That told us to look further, not that DuckDB 2.0.1 is slower in general. The differences were fractions of a millisecond on one small dataset and one machine. So we repeated the exact queries at 1,000,000 vectors, again in three pairs of runs. This time 2.0.1 was 16% to 28% faster on all five. We did not run `Q5` in that test, so it says nothing about the index. Repeat a suspected regression at the size you care about before you act on it.
 
 ## What this does not show
 
-- Results on real embeddings, other engines, other widths or other index settings.
+- Results on real embeddings, other engines or other widths.
+- Which index settings to use. The `ef_search` figures are a development test, not a tuning guide.
 - Concurrent serving throughput, or the memory that the index uses.
 - Whether the retrieved documents are relevant to a user's question.
 
