@@ -2,7 +2,7 @@
 
 > The BenchBox blog publication queue: one row per unpublished
 > actionable article.
-> **Last updated:** 2026-12-22
+> **Last updated:** 2026-12-23
 
 ## How this queue works
 
@@ -38,7 +38,7 @@
 | Article | Source | Priority | Owner | Next action | Facts verified | Blockers / notes |
 | ------- | ------ | -------- | ----- | ----------- | ------------- | ---------------- |
 | Reading query plans alongside benchmark results | [Draft](building-benchbox/drafts/27-publishing-query-plans-with-benchmark-results.md) | High | Joe / author | Verify capture/compare/history workflow on published v0.6.0 wheel, then set publication date | 2026-12-19 | `building-benchbox` post 27. Requires BenchBox 0.6.0; continuous `Q5` workflow using real published DuckDB plan tree, `BENCHBOX_PLAN_HISTORY_DIR` setup, logical vs physical fingerprint bounds |
-| Benchmarking vector search: recall, latency, and scale | [Draft](benchbox-in-action/drafts/08-duckdb-vector-recall-latency.md) | Medium | Joe / author | Optional: refresh the documented 0.4.2 trace on published v0.6.0 wheel; set publication date | 2026-12-19 | `benchbox-in-action` post 8. Requires BenchBox 0.6.0; HNSW defined up front, 0.4.2 historical trace warning adjacent to command, absent `benchmark.vector_search` disclosure |
+| Benchmarking vector search: recall, latency, and scale | [Draft](benchbox-in-action/drafts/08-duckdb-vector-recall-latency.md) | Medium | Joe / author | Wait for the first BenchBox release after 0.6.0; confirm `requires_release` (`0.6.1` vs `0.7.0`), run the post's commands on the released wheel, then set publication date | 2026-12-23 | `benchbox-in-action` post 8. Carries `requires_release: 0.6.1`; needs 100-probe recall and setup time from core PR #5225. Numbers come from `docs/benchmarks/vector-search.md` on `next` (synthetic data, default index settings, one machine). See the [outline](benchbox-in-action/outlines/08-duckdb-vector-recall-latency.md). |
 | Did the database drop the weaker WHERE filter? | [Draft](benchbox-in-action/drafts/09-where-filter-simplification.md) | Medium | Joe / author | Set publication date when v0.6.0 publishes | 2026-12-19 | `benchbox-in-action` post 9. Requires BenchBox 0.6.0; non-causal separate-profile interpretation, two ABBA rounds (4 samples per form). See the [outline](benchbox-in-action/outlines/09-where-filter-simplification.md). |
 | Validating data platforms in CI/CD with BenchBox | [Draft](benchbox-in-action/drafts/10-ci-cd-data-platform-validation.md) | High | Joe / author | Exercise workflow against published v0.6.0 wheel, then set publication date | 2026-12-19 | `benchbox-in-action` post 10. Requires BenchBox 0.6.0; companion-safe result selection, exit 3 missing/failed baseline queries, baseline bootstrap guide, calibrated `7ms`/`82ms` floors. See the [outline](benchbox-in-action/outlines/10-ci-cd-data-platform-validation.md). |
 | LIMIT Is Not Sampling: What You Save and What You Lose | [Draft](benchbox-in-action/drafts/11-limit-is-not-sampling.md) | Medium | Joe / author | Set publication date when the release containing PR #5152 ships; confirm `requires_release` (`0.6.1` vs `0.7.0`) | 2026-12-21 | `benchbox-in-action` post 11. Carries `requires_release: 0.6.1`; aligned with `benchbox-site#454` (`3f1a42de`), core PR #5152 (`c4f185a9`), and site PR #444 (`60f8f4fb`). Six local engines measured (2026-12-20); BigQuery and Snowflake validated offline only (vendor docs checked 2026-12-21). See [outline](benchbox-in-action/outlines/11-limit-is-not-sampling.md) and [research](benchbox-in-action/research/sampling-methods-comparison-2026-12-21.md). |
@@ -84,7 +84,7 @@ planning value, not queued for publication.
 | Apache Iceberg with BenchBox | [Outline](table-formats/outlines/03-iceberg.md) | Local SF1 measured via pyiceberg SQLite catalog; cross-engine comparisons need a shared catalog |
 | Vortex with BenchBox | [Outline](table-formats/outlines/04-vortex.md) | Local SF1 measured (274 MB) via DuckDB vortex extension |
 | DuckLake: DuckDB-native ACID | Table formats idea, no file | Local SF1 storage measured (309 MB); DuckDB-native ACID benchmark planning |
-| Vector search across six engines | [Outline](benchbox-in-action/outlines/02-vector-search-recall-latency.md) | Outlined; claims corrected to v0.6.0; waits on per-engine proof before drafting |
+| Vector search on DuckDB and PostgreSQL | [Outline](benchbox-in-action/outlines/02-vector-search-recall-latency.md) | Outlined; recall comparison covers DuckDB and pgvector, other engines as exact search only; waits on the first release after 0.6.0 and new runs before drafting |
 | Discovering the SQL vs DataFrame optimization gap | BenchBox in action idea, no draft | Research notes in series plan; 9.4x gap reveals decorrelation architecture |
 | Rewriting TPC-DS Q10 and Q35 for ClickHouse | [Outline](platform-deep-dives/outlines/clickhouse-tpcds-q10-q35-semijoin-rewrites.md) | Plan only; do not draft until the listed experiments run |
 | Spark Adaptive Query Execution | [Outline](platform-deep-dives/outlines/spark-adaptive-query-execution.md) | Outlined; BenchBox measurements are future work |

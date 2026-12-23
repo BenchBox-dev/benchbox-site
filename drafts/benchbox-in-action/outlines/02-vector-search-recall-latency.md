@@ -1,56 +1,76 @@
 ---
-title: "BenchBox in action: vector search across six engines (and what recall@k does to your numbers)"
+title: "BenchBox in action: vector search on DuckDB and PostgreSQL (and what recall@k does to your numbers)"
 series: benchbox-in-action
 post_number: 2
 status: OUTLINED
 date: TBD
 tags: [benchmarking, benchbox, mcp, vector-search, ann, recall, methodology]
 slug: benchbox-in-action-vector-search-recall-latency
-meta_description: "What BenchBox's vector search benchmark can and cannot compare across DuckDB, pgvector, Snowflake, ClickHouse, StarRocks and Doris, and why an approximate-search latency needs recall@10 and a verified index scan beside it."
+meta_description: "How to compare approximate vector search on DuckDB and PostgreSQL with pgvector: verify the index scan, score recall@10 on the same data, then read latency."
 ---
 
-# Outline: Vector search across six engines (and what recall@k does to your numbers)
+# Outline: Vector search on DuckDB and PostgreSQL (and what recall@k does to your numbers)
 
-> **Evidence gate.** This outline contains no measured result and no claim that six engines are verified.
-> Release v0.6.0 documents verified approximate search (Q5) on DuckDB only. Before any sentence says an engine
-> was loaded, ran exactly, or was compared, core item `vector-search-verified-engine-comparisons` must supply
-> per-engine proof (see "Evidence gate" below). Adding engines to the list does not certify the rest.
+> **Scope.** The recall comparison covers DuckDB with VSS and PostgreSQL with pgvector, the two platforms
+> where BenchBox verifies index use. Other engines may appear as exact search only.
+>
+> **Release.** The post needs the first BenchBox release after 0.6.0. In 0.6.0, Q5 runs on DuckDB only,
+> recall covers one probe and index setup time is not recorded.
+>
+> **Evidence gate.** This outline contains no result that is ready to publish. The post needs new runs on
+> the released version that meet the "Evidence gate" below.
 
 ## Thesis
 
 Vector search is the first BenchBox benchmark where correctness is a continuous metric, not a pass/fail gate.
-An approximate-nearest-neighbour (ANN) latency means something only beside its recall@10 and proof that the
-query really used the index. In v0.6.0 BenchBox measures Q5 only when DuckDB's plan shows an `HNSW_INDEX_SCAN`,
-scores it against an exact Q1 reference, and skips it otherwise; a skipped Q5 has no recall and no speedup.
-The post argues how to read such numbers and where each engine's support ends. It does not rank engines.
+An approximate-nearest-neighbor (ANN) latency means something only beside its recall@10 and proof that the
+query really used the index. BenchBox measures Q5 only when the plan shows the HNSW index, scores it against
+exact answers, and skips it otherwise. A skipped Q5 has no recall and no speedup.
+The post explains how to read such numbers on two databases. It does not rank them.
 
 ## Why this fits the series
 
 - Workflow arc matches post #1 (MCP discovery, CLI execution, MCP analysis, methodology insight)
 - The methodology insight is the reading rule: approximate latency without recall and plan evidence says nothing
-- No platform advocacy and no cross-engine winner: the finding is about how to read the numbers
-- Open question for the author: whether a six-engine post is still the right frame (see "Open questions")
+- No platform advocacy and no cross-engine winner
+- Post 8 covers DuckDB alone and how recall changes with table size. This post covers what must match before
+  results from two databases can sit side by side
 
 ---
 
-## What v0.6.0 supports, per engine
+## What each engine supports
 
-Source: BenchBox v0.6.0 (`benchbox/sql_compat/rules/benchmark_gate/vector_search_gate.py`,
-`query_source/vector_search_variants.py`, `core/vector_search/{ann,benchmark,queries}.py`) and the site's
-[Vector Search page](../../../docs/benchmarks/vector-search.md). "Rendering" means BenchBox has dialect SQL;
-it does not mean the engine can load the data or run the query.
+Sources: BenchBox v0.6.0, BenchBox `develop` at `e4ae4710ed` (2026-12-23), release acceptance (UAT)
+[run 51256066145](https://github.com/BenchBox-dev/BenchBox/actions/runs/51256066145) on commit `01f512e2ca`,
+and the site's [Vector Search page](../../../docs/benchmarks/vector-search.md).
 
-| Engine | Rendering (Q1-Q4, Q6) | Loading | Exact execution | Q5 / verified index |
+A UAT pass means that data loaded, queries ran and result checks passed. It does not show that the
+neighbors are correct. "Independent check" means that the returned neighbors matched answers calculated
+outside the database.
+
+| Engine | Role in the post | Loading and exact search (Q1-Q4, Q6) | Independent check of exact answers | Q5 / verified index |
 | --- | --- | --- | --- | --- |
-| DuckDB | Reference SQL (`array_cosine_similarity`, `array_distance`) | Documented end to end | Documented, Q1-Q6 | HNSW via VSS; measured only if the plan shows `HNSW_INDEX_SCAN`, else skipped |
-| PostgreSQL + pgvector | Variant (`<=>`, `<->`) | Not established by the site docs | Not established | Verified-index Q5: core develop (#5166), not in v0.6.0; unreleased until the next release. v0.6.0 skips Q5 off DuckDB |
-| Snowflake | Variant (`VECTOR_COSINE_SIMILARITY`, `VECTOR_L2_DISTANCE`) | Refused: no `COPY INTO` a `VECTOR` column | Blocked by the benchmark gate | None |
-| ClickHouse | Variant (`cosineDistance`, `L2Distance`) | Not established | Not established | Q5 skipped; no verified index support |
-| StarRocks | Variant (`cosine_similarity`, `l2_distance`) | Not established | Not established; Q2 skipped before 3.4 | Q5 skipped; no verified index support |
-| Doris | Variant (`cosine_distance`, `l2_distance`) | Not established | Not established | Q5 skipped; no verified index support |
+| DuckDB | Recall comparison | UAT passed at SF 0.01, 0.1 and 1 | Yes, in the study below | HNSW through VSS. Released in 0.6.0 for one probe; 100-probe recall and setup time are unreleased |
+| PostgreSQL + pgvector | Recall comparison | UAT passed at SF 0.01 | Yes: 1,986 vectors, PostgreSQL 18.6, pgvector 0.8.7 | HNSW through pgvector. Unreleased; 0.6.0 skips Q5 here |
+| ClickHouse Server | Exact search only | UAT passed at SF 0.01, 0.1 and 1 | Yes: 1,986 vectors, version 26.8.46.6 | None; Q5 is skipped |
+| ClickHouse Local | Exact search only | UAT passed at SF 0.01, 0.1 and 1 | Not established | None; Q5 is skipped |
+| StarRocks | Exact search only | UAT passed at SF 0.01, 0.1 and 1. Versions before 3.4 skip Q2 | Not established | None; Q5 is skipped |
+| Doris | Exact search only | UAT passed at SF 0.01 | Not established | None; Q5 is skipped |
+| Snowflake | Not covered | Refused in 0.6.0 and on `develop`: Snowflake cannot `COPY INTO` a `VECTOR` column, and the adapter needs a staged load | Not run | None |
 
-"Not established" means neither the v0.6.0 source nor the site docs show it working; it is not a claim that it fails.
-Each cell must be replaced by recorded evidence (version, command, output) before the post states it.
+The UAT results describe unreleased code. They also passed on Presto, SingleStore, Spark, Trino and Velox at
+one or more scales. Do not add those engines to the post without a reason to.
+
+### Earlier study of the two indexed engines
+
+[BenchBox #5166](https://github.com/BenchBox-dev/BenchBox/pull/5166) ran DuckDB 2.0.1 and PostgreSQL 18.6 with
+pgvector 0.8.7 on the same 1,986 vectors at 64 dimensions, with the index scan verified for each probe. Mean
+recall over 100 probes was 0.976 on DuckDB and 0.952 on PostgreSQL.
+
+Use this to plan the runs, not as a result to publish. The table is very small, the difference is not evidence
+that one engine is more accurate, and the study scripts have since been removed
+([#5244](https://github.com/BenchBox-dev/BenchBox/pull/5244)). Post 8 shows that recall falls sharply as this
+synthetic data grows, so 1,986 vectors say little about larger tables.
 
 ---
 
@@ -60,62 +80,61 @@ Each cell must be replaced by recorded evidence (version, command, output) befor
 - TPC-H, TPC-DS, ClickBench: correctness is binary. Vector search with an index is different: ANN accepts a
   controlled loss of correctness for lower latency, measured by recall@k, the fraction of the true top-k found.
 - Define HNSW, recall@10 and "exact search" before using them.
-- BenchBox renders vector SQL in several dialects, but the SQL is not identical across engines: Q1-Q4 and Q6 have
-  per-dialect variants, and Q5 exists only as the DuckDB HNSW query.
-- The question: what does a vector-search latency tell you, and what must sit beside it?
+- BenchBox renders vector SQL in several dialects, so the SQL is not identical across engines. Q5 exists only as
+  a DuckDB HNSW query and a pgvector HNSW query.
+- The question: what must sit beside a vector-search latency before two databases can be compared?
 
-**Hook sentence (blockquote, keep only if the evidence gate passes):**
-> "The result carries an extra object, `vector_search`, with a recall@10 and a probe id. That object is the difference between a measurement and a rumour."
+**Hook sentence (blockquote):**
+> "The result carries an extra object, `vector_search`, with a recall@10. That object is the difference between a measurement and a rumor."
 
-**TL;DR (frontmatter draft, 280 chars target, no engine count until the gate passes):**
-> An approximate vector-search latency means little without recall@10 and proof the index was used. BenchBox v0.6.0 measures Q5 only when DuckDB's plan shows an HNSW index scan, and otherwise skips it with no recall and no speedup.
+**TL;DR (frontmatter draft, 280 chars target):**
+> An approximate vector-search latency means little without recall@10 and proof that the index was used. BenchBox checks both on DuckDB and on PostgreSQL with pgvector. Here is how to read the two results side by side without ranking them.
 
 ---
 
 ## Section 2: MCP exploration (~300 words)
 
-**Narrative:** Use the MCP discovery tools to find the benchmark and read Q5, then dry-run only where the platform is supported.
+**Narrative:** Use the MCP discovery tools to find the benchmark and read Q5, then dry-run it on both databases.
 
 **Key points to hit (each verified against the actual MCP output at research time):**
 - `list_available` and `get_benchmark_info(benchmark="vector_search")`: capture the real output; do not assume
   the platform list or a per-platform index step.
-- `get_query_details` for Q5 with `platform="duckdb"` and with another platform: record whether it returns the DuckDB
-  HNSW query or a skip. Do not describe Q5 as identical to Q1: v0.6.0 describes Q5 as DuckDB HNSW cosine top-10
-  requiring VSS and a verified index scan.
-- `run_benchmark` with `dry_run=True`: show only what the output states. It is not known that a dry run reports index creation.
+- `get_query_details` for Q5 with DuckDB, PostgreSQL and one exact-only engine: record the SQL or the skip.
+  Do not describe Q5 as identical to Q1, or the two Q5 queries as identical to each other.
+- `run_benchmark` with `dry_run=True`: show only what the output states. A dry run does not build the index,
+  verify the plan or measure recall.
 
 **What to show:** Captured tool output, not a reconstruction.
-
-**Transition (only if the captured output supports it):** where Q5 is available and where it is skipped.
 
 ---
 
 ## Section 3: CLI execution (~300 words)
 
-**Narrative:** Show the commands that were actually run, for the engines that actually ran.
+**Narrative:** Show the commands that were actually run.
 
-**Commands:** none are fixed until verified. Use the site's runnable DuckDB form as the base:
+**Commands:** fix these when the runs are made. Use the site's DuckDB form as the base:
 
 ```bash
 benchbox run --platform duckdb --benchmark vector_search --scale 0.1
 ```
 
-Run it from a BenchBox 0.6.0 install with VSS installed on the author's machine. Other engines get a command
-only after the evidence gate shows that engine loads and runs; a refused or skipped run is reported as such.
-Do not use `--benchmark vector-search`, a cloud platform name or an extension install that has not been run.
+- DuckDB needs the VSS extension installed for the version and user that run BenchBox.
+- PostgreSQL needs `CREATE EXTENSION vector` in the target database first. BenchBox does not enable it.
+- Use the same scale, width, seed and iteration count on both, with at least 20 iterations so that p95 is reported.
 
-**What was held constant vs varied (to be filled from the real run):** BenchBox and engine versions, vector
-count and width (state the actual count from the result; do not assume 100k, 128 dimensions or a probe count),
-datagen hash, probe set, k, iteration count, cache state, timing boundary.
+**What was held constant vs varied (from the real run):** BenchBox, engine and extension versions, vector
+count and width, data hash, probe count, k, iteration count, cache state, hardware and timing boundary.
 
-**Key output to highlight:** a Q5 table filled from results, with one row per engine that produced a Q5 measurement.
-An engine whose Q5 was skipped or unsupported gets "skipped (reason)" in every metric column.
+**Key output to highlight:** one row per database that produced a Q5 measurement. If Q5 was skipped, write
+"skipped (reason)" in every metric column.
 
-| Platform | Q5 status | Q5 latency (ms) | recall@10 | Index evidence |
-| --- | --- | --- | --- | --- |
-| [engine] | [measured or skipped, with reason] | [from result, else n/a] | [from result, else n/a] | [plan operator and probe id, else n/a] |
+| Platform | Q5 status | Q1 latency (ms) | Q5 latency (ms) | Mean recall@10 | Lowest recall@10 | Setup (s) | Index evidence |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| DuckDB | [measured or skipped, with reason] | [result] | [result] | [result] | [result] | [result] | [plan operator] |
+| PostgreSQL + pgvector | [measured or skipped, with reason] | [result] | [result] | [result] | [result] | [result] | [plan operator and index] |
 
-**Transition:** state only what the table shows.
+**Optional exact-search table:** ClickHouse Server, StarRocks or Doris, with Q1-Q4 and Q6 only and no recall or
+Q5 column. State which engines had their answers checked independently.
 
 ---
 
@@ -125,48 +144,53 @@ An engine whose Q5 was skipped or unsupported gets "skipped (reason)" in every m
 
 ### What a latency comparison can and cannot say
 
-- `analyze_results` compares by `geometric_mean` by default and has no recall-aware option in v0.6.0; do not
-  describe a recall-ranked view it does not produce.
-- A latency from a measured Q5 and a latency from an exact query are different operations. Compare Q5 only within
-  the same index backend (site docs); no ranking across engines or cohorts.
-- No direction is assumed in advance: whether an indexed Q5 was faster or slower than Q1, or what its recall was,
-  comes from the run, including the small-scale DuckDB case where the site docs show a Q5 recall below 1.0.
+- `analyze_results` compares by `geometric_mean` by default and has no recall-aware option in v0.6.0. Check the
+  released version; do not describe a recall-ranked view it does not produce.
+- A measured Q5 and an exact query are different operations. Compare Q5 latency only within the same index
+  backend, as the site docs say.
+- No direction is assumed in advance: whether Q5 was faster than Q1, and what its recall was, comes from the run.
 
-### Q1 vs Q5 (speedup table)
+### Q1 vs Q5 within each database
 
-- Only for an engine with a measured Q5. Speedup = Q1 latency / Q5 latency from the same run, shown beside recall@10.
-- Skipped or unsupported Q5: no recall and no speedup. Never write 0 or 1.0.
-- PostgreSQL + pgvector Q5 with a verified HNSW index exists only on core develop (#5166), not in v0.6.0, and is unreleased until the next release. A post on a released version cannot claim it; for any pgvector claim the evidence gate still applies.
-- Exact Q5 recall of 1.0 is not an assumption anywhere in this post.
+- Speedup = Q1 latency / Q5 latency from the same run, always shown beside recall@10.
+- Setup cost = `table_copy_ms` + `index_build_ms`. Give break-even only if recall meets the stated target.
+- Skipped Q5: no recall and no speedup. Never write 0 or 1.0.
+
+### Recall side by side
+
+- Recall can be shown for both databases because the data, probes, k and exact answers match. Say that each
+  index ran at its own default settings, so the numbers describe those settings and not the limits of either engine.
+- Show the lowest probe beside the mean.
+- Do not turn the two (latency, recall) pairs into a ranking. The databases also differ in transport and process model.
 
 ### Chart recommendation
 
-- Run `suggest_charts` on the real result files and report what it recommends. v0.6.0's visualization tool has no
-  recall-versus-latency scatter, so a scatter is either produced by the author from the result JSON (say so) or dropped.
-- If drawn: X axis Q5 latency, Y axis recall@10, one marker per measured engine and cohort, with the index backend
-  and versions in the caption. With one measured engine it is a single point and is not a frontier.
+- Run `suggest_charts` on the real result files and report what it recommends. v0.6.0 has no recall-versus-latency
+  scatter; check the released version.
+- If the author draws one from the result JSON, say so. Two points are not a frontier.
 
 ### What aggregate means hide
 
-- A mean over Q1-Q6 mixes exact queries with the ANN query (when it ran). Say why the mean cannot be read without
-  the per-query status, not that one engine is rewarded.
+- A mean over Q1-Q6 mixes exact queries with the ANN query. Say why it cannot be read without the per-query
+  status, and do not claim that it rewards one engine.
 
 ---
 
 ## Section 5: Methodology insight (~500 words)
 
-**The core argument:** ANN latencies are comparable only at matched recall, on the same data and probes, with the
-index use verified. BenchBox v0.6.0 records recall@10 and the probe id for the DuckDB HNSW Q5.
+**The core argument:** ANN latencies are comparable only at matched recall, on the same data and probes, with
+index use verified.
 
 **Sub-points:**
 
-1. **The comparison unit is an operating point:** a (latency, recall) pair at fixed index parameters. State the
-   parameters BenchBox actually uses (DuckDB HNSW, cosine metric); do not invent efSearch or nprobe knobs.
-2. **How BenchBox scores Q5 on DuckDB:** it runs the exact Q1 search as the reference, builds an HNSW index on a
-   temporary copy of the vectors, checks the plan for `HNSW_INDEX_SCAN`, and records recall@10 and latency
-   percentiles for probe 1. Q4 is not the recall ground truth in v0.6.0; do not repeat the old claim.
-3. **Skips are results:** if VSS is missing or the plan does not use the index, Q5 is skipped and the bundle has no ANN metrics.
-4. **Independent truth:** any claim about another engine needs its own exact reference computed on matching data.
+1. **The comparison unit is an operating point:** a (latency, recall) pair at fixed index settings. State the
+   settings BenchBox actually uses (HNSW, cosine, defaults). Do not invent `ef_search` or `nprobe` options.
+2. **How BenchBox scores Q5:** it builds an HNSW index on a temporary copy of the vectors, checks the plan, times
+   one probe, then scores all 100 probes against exact answers from the original table. If any probe cannot be
+   scored through the index, Q5 fails. Q4 is not the reference. (0.6.0 scored probe 1 only.)
+3. **Skips are results:** if the extension is missing or the plan does not use the index, there are no ANN metrics.
+4. **Passing is not the same as correct:** a run can pass its result checks without anyone having checked the
+   neighbors independently. Say which engines have had that check.
 5. **Exact search is a valid choice.** BenchBox presents the data; it does not recommend a recall target.
 
 **Closing thought:** the same rule applies to any benchmark with a quality metric beside a speed metric.
@@ -178,34 +202,36 @@ index use verified. BenchBox v0.6.0 records recall@10 and the probe id for the D
 **Template to fill from recorded runs only:**
 
 ```
-Hardware: [machine spec for each engine, from the run]
-BenchBox: [version]; datagen: [version and hash]
-Engines (each with actual version, and extension version where relevant):
+Hardware: [machine spec, the same for both databases]
+BenchBox: [released version]; datagen: [version and data hash]
+Engines:
   - DuckDB [version] + VSS [version]
-  - [any other engine that passed the evidence gate]
-Benchmark: vector_search at [scale], [vector count] vectors, [width] dimensions, [probe count] probes
+  - PostgreSQL [version] + pgvector [version]
+  - [any exact-only engine, with version]
+Benchmark: vector_search at [scale], [vector count] vectors, [width] dimensions, 100 recall probes
 Methodology: [iterations, cache state, timing boundary, k, query order, from the run]
 Raw results: [result bundle path or id]
-Limitations: [from the run; at least synthetic data, one index configuration, small scale]
+Limitations: [from the run; at least synthetic data, default index settings, one machine]
 ```
 
-No cost figures, cloud runs or extension installs unless the author runs and records them.
+No cost figures or cloud runs.
 
 ---
 
 ## Evidence gate
 
-No six-engine statement ships until core item `vector-search-verified-engine-comparisons` provides, for each engine
-named in the post:
+Before the post is drafted, record for DuckDB and PostgreSQL, on one released BenchBox version:
 
-- the engine and extension versions and the BenchBox version
-- the exact command and the result bundle or output
-- load evidence (schema created, row count matches) on identical generated data
-- exact execution evidence for Q1-Q4 and Q6, with an independent truth where a recall is claimed
-- for any Q5 claim: a plan showing the index scan, a probe set and k comparable to the others, and recall@10 against the exact reference
-- the timing boundary used
+- the engine and extension versions
+- the exact command and the result bundle
+- matching row counts and data hash
+- a plan showing the index scan, the same 100 probes and k, and mean and lowest recall@10
+- setup time and the timing boundary
 
-Anything less is reported as "not established" or "skipped", per engine. Two extra verified engines do not certify the rest.
+For each engine shown as exact search only, record its version, command, result bundle and Q1-Q4 and Q6
+status. Say "result checks passed" unless its neighbors were checked independently.
+
+Anything less is reported as "not established" or "skipped".
 
 ## Word count targets by section
 
@@ -225,27 +251,24 @@ Within series target of 2,000-2,500 words.
 
 ## Open questions for the author
 
-1. Keep six engines, or reduce to the engines that pass the evidence gate (DuckDB alone overlaps post 8, which is out of scope here)?
-2. Is a post whose subject is "Q5 is verified only on DuckDB in v0.6.0, with pgvector unreleased" the intended story?
-3. Snowflake is refused at v0.6.0 (no `COPY INTO` a `VECTOR` column): drop it, or wait for a staged-load adapter?
-4. Should any non-local engine run at all? No cloud run, extension install or cost figure is planned.
-5. Publication date and hold: unchanged here; the author decides.
+1. Should the post include an exact-search table at all, or stay with the two indexed databases?
+2. Publication date and hold: unchanged here; the author decides.
 
 ## Research checklist (for RESEARCH status)
 
-- [ ] Wait for core `vector-search-verified-engine-comparisons`; list which engines it proves
-- [ ] Record BenchBox, engine and extension versions per engine
-- [ ] Per engine: record rendering, load, exact execution and Q5 status separately, with output
-- [ ] DuckDB: run the verified Q5 and capture recall@10, probe id, operator and latency percentiles
+- [ ] Wait for the first BenchBox release after 0.6.0 and confirm it contains 100-probe recall and pgvector Q5
+- [ ] Run both databases on the same machine at two or more sizes, and record everything the evidence gate asks for
 - [ ] Capture real `list_available`, `get_benchmark_info`, `get_query_details` and `dry_run` MCP output
 - [ ] Run `analyze_results` and `suggest_charts` on real result files and report what they return
 - [ ] Decide on the chart (author-built from result JSON, or none)
-- [ ] Record skips and refusals (Snowflake load, StarRocks before 3.4 Q2, Q5 off DuckDB) with reasons
+- [ ] Record skips and refusals with reasons, and recheck Snowflake's status in the released version
 - [ ] Fill the test environment from recorded values only
 
 ## References to check at research stage
 
 - [Vector Search benchmark page](../../../docs/benchmarks/vector-search.md)
-- BenchBox v0.6.0 source for the files named above
+- [BenchBox #5225](https://github.com/BenchBox-dev/BenchBox/pull/5225) (100-probe recall and setup time),
+  [#5228](https://github.com/BenchBox-dev/BenchBox/pull/5228) (platform support) and
+  [#5166](https://github.com/BenchBox-dev/BenchBox/pull/5166) (pgvector Q5 and independent checks)
 - DuckDB VSS extension documentation (HNSW index, `HNSW_INDEX_SCAN`)
-- pgvector, ClickHouse, StarRocks, Doris and Snowflake vector documentation for the versions actually used
+- pgvector documentation, and vector documentation for any exact-only engine, for the versions actually used

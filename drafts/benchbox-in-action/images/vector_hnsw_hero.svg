@@ -22,7 +22,7 @@
 <rect width="1250" height="608" fill="#f9f0e7"/>
 
 <text x="48" y="56" class="h" font-size="24">Exact kNN vs HNSW vector search, and why recall@10 matters</text>
-<text x="48" y="82" class="m" font-size="15">BenchBox v0.6.0 verifies HNSW_INDEX_SCAN on DuckDB and measures recall@10 alongside latency</text>
+<text x="48" y="82" class="m" font-size="15">BenchBox verifies HNSW_INDEX_SCAN on DuckDB and scores mean recall@10 over 100 probes</text>
 
 <!-- Left panel: Exact kNN (Q1) -->
 <g transform="translate(48,112)">
@@ -118,7 +118,7 @@
 <g transform="translate(48,448)">
 <rect class="box" x="0" y="0" width="1154" height="114" rx="12"/>
 <text x="24" y="32" class="h" font-size="15">How recall@10 measures accuracy beside speed</text>
-<text x="24" y="56" class="t" font-size="13.5">Exact Q1 returns the true top 10 IDs. Approximate Q5 returns 10 candidate IDs. Overlap fraction = recall@10:</text>
+<text x="24" y="56" class="t" font-size="13.5">Example for one probe: exact search returns the true top 10 IDs, and the index returns 10 candidates. The overlap is recall@10:</text>
 
 <!-- 10 visual ID tiles: 8 matched burgundy, 2 missed light -->
 <g transform="translate(24,70)">
