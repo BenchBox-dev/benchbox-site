@@ -123,7 +123,8 @@ successfully-executed queries on the measurement connection and merges the resul
   to a plain, non-`ANALYZE` `EXPLAIN`.
 - **Capture once per query.** Each distinct executed query is captured exactly once — a plan is a
   property of `(query, schema, engine)`, not of an execution. `--plan-config queries:<ids>`
-  restricts *which* queries are captured.
+  restricts *which* queries are captured. On SQL platforms this needs v0.6.1 or later; v0.6.0
+  ignores it and captures every query.
 
 The single genuine exception is **BigQuery**: it has no `EXPLAIN` statement (the real plan and
 stage timing are only available from the executed `QueryJob`), so it sets
@@ -574,8 +575,8 @@ benchbox platforms
 **If `--analyze-plans` overhead is too high**:
 
 1. Drop `--analyze-plans` (or pass `--no-analyze-plans`) to capture estimated plans (~1-5 ms, no re-execution)
-2. Use `--plan-config queries:<ids>` to capture plans for a subset of queries during development
-3. Consider capturing a subset with `--queries` when you need ANALYZE detail
+2. Use `--plan-config queries:<ids>` to capture plans for a subset of queries during development (on SQL platforms, v0.6.1 or later)
+3. Consider capturing a subset with `--queries` when you need ANALYZE detail; this also limits which queries the benchmark runs
 
 **If overhead exceeds 10ms per query on Redshift/DataFusion/SQLite**:
 

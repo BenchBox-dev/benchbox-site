@@ -1,6 +1,6 @@
 ---
 blogpost: true
-date: [TODO: set on publication]
+date: December 23, 2026
 author: Joe Harris
 series: building-benchbox
 post_number: 27
@@ -18,9 +18,9 @@ meta_description: "Capture query plans alongside BenchBox timings without skewin
 
 ---
 
-![Live Results Explorer Execution plans panel for a published DuckDB TPC-H SF 1 run, showing Q1's operator tree, physical operators, and SHA-256 plan fingerprint.](../images/v060_query_plans_explorer_hero.png)
+![Live Results Explorer Execution plans panel for a published DuckDB TPC-H SF 1 run, showing Q1's operator tree, physical operators, and SHA-256 plan fingerprint.](./images/v060_query_plans_explorer_hero.png)
 
-*(Open the [full-resolution Explorer capture](../images/v060_query_plans_explorer_hero.png) or inspect the live [DuckDB TPC-H SF 1 result](https://benchbox.dev/results/r/tpch-duckdb-sf1.0-20261217-948e6362) directly.)*
+*(Open the [full-resolution Explorer capture](https://benchbox.dev/_images/v060_query_plans_explorer_hero.png) or inspect the live [DuckDB TPC-H SF 1 result](https://benchbox.dev/results/r/tpch-duckdb-sf1.0-20261217-948e6362) directly.)*
 
 Suppose an illustrative timing table shows query 5 slowing down by 35% after an engine upgrade, or DuckDB beating DataFusion by 2x on a multi-table join. Without the execution plan, every slowdown looks the same: it could be a changed join order, a dropped filter pushdown, a missing index, or background contention on the test host.
 
@@ -44,7 +44,7 @@ Choose between two capture depths when you pass `--capture-plans`:
 
 Recorded benchmark timings stay untouched in both modes because plan capture runs outside the query timer. Write queries (`INSERT`, `UPDATE`, `DELETE`, `MERGE`, `COPY`) automatically stay on static `EXPLAIN` even with `--analyze-plans`, so BenchBox never executes a data mutation twice.
 
-![Lifecycle diagram of BenchBox query plan capture: timed queries run with zero inline EXPLAIN calls, read plans checkpoint before maintenance writes, and deferred capture runs outside the query timer to feed CLI commands, Results Explorer, and MCP.](../images/v060_query_plans_lifecycle.png)
+![Lifecycle diagram of BenchBox query plan capture: timed queries run with zero inline EXPLAIN calls, read plans checkpoint before maintenance writes, and deferred capture runs outside the query timer to feed CLI commands, Results Explorer, and MCP.](./images/v060_query_plans_lifecycle.png)
 
 ## One reproducible terminal workflow
 
@@ -90,8 +90,10 @@ Use the benchmark's query identifier (`Q5` or `5` for TPC-H; do not zero-pad to 
 ```bash
 benchbox show-plan --run "$BASELINE" --query-id Q5
 benchbox show-plan --run "$BASELINE" --query-id Q5 --format summary
-benchbox show-plan --run "$BASELINE" --query-id Q5 --format json > q5_plan.json
+COLUMNS=100000 benchbox show-plan --run "$BASELINE" --query-id Q5 --format json > q5_plan.json
 ```
+
+The `COLUMNS=100000` prefix works around a v0.6.0 bug that wraps long lines at the terminal width, which makes the saved JSON invalid. The fix ships in v0.6.1.
 
 In the published DuckDB TPC-H SF 1 bundle (`tpch-duckdb-sf1.0-20261217-948e6362`, captured in 3.3 ms, fingerprint `b02f89a7...`), the full captured plan has 18 logical nodes (5 Projections, 5 Joins, and 6 Scans, with filters pushed into the scans). Here is an abridged view of Q5's join and scan backbone with its physical operators noted in brackets:
 
@@ -158,8 +160,8 @@ Knowing what plan capture rules in and what it cannot rule out prevents misreadi
 
 - **Recorded logical structure only.** A matching fingerprint means BenchBox found the same recorded logical structure. It does not establish that every predicate (for example, filters pushed into a DuckDB scan node rather than emitted as a standalone `Filter`), physical operator (`SEQ_SCAN` vs `INDEX_SCAN`), or engine-specific property was identical. Because `compare --include-plans` short-circuits to identical when trusted fingerprints match, inspect `show-plan --format json` (for full analyzed properties and timings) or the Explorer's physical operator labels whenever you are verifying index usage, pushed filters, or join algorithms.
 - **SQL and DataFrame engine maturity varies.** On SQL workloads, DuckDB, MotherDuck, PostgreSQL, GizmoSQL, and SQLite have stable structured parsers, DataFusion and Redshift structured parsers are Beta, and BenchBox supports `EXPLAIN` capture hooks across major cloud warehouses as well (Snowflake, Spark/Databricks, ClickHouse, Trino, Athena). On DataFrame workloads, DataFusion, PySpark, LakeSail, and Databricks produce comparable plan trees; Polars records readable raw plan text for `show-plan` (not structurally compared); Pandas and cuDF have no query planner, and Dask plan capture is not supported.
-- **Scoping capture cost without changing the benchmark.** If you want `--analyze-plans` detail for a single slow query without changing which queries the benchmark runs, pass `--plan-config queries:5` (whereas `--queries 5` restricts the timed benchmark itself).
-- **Published Explorer coverage is growing incrementally.** Published bundles with plans start with DuckDB and Polars TPC-H runs (capturing power runs rather than every concurrent throughput stream to keep browser downloads compact) and expand as additional official runs refresh.
+- **Limiting capture to one query.** If you want `--analyze-plans` detail for a single slow query, add `--queries 5`, which also limits the timed benchmark to that query. To keep the full benchmark and capture only one plan, use `--plan-config queries:5` from v0.6.1 onwards; on SQL platforms, v0.6.0 ignores that setting and captures every query.
+- **Published Explorer coverage is growing incrementally.** Published bundles with plans cover selected TPC-H and Star Schema Benchmark (SSB) runs on DuckDB, DataFusion, Polars, and Trino (capturing power runs rather than every concurrent throughput stream to keep browser downloads compact) and expand as additional official runs refresh.
 
 ## Sources
 

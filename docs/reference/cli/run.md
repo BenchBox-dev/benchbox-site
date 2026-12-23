@@ -503,7 +503,7 @@ These flags control monitoring, progress display, memory handling, and caching b
 - `--plan-config TEXT`: Fine-grained control over query plan capture
   - Format: comma-separated key:value pairs
   - Keys:
-    - `queries:ID1,ID2,...` - capture plans for specific query IDs only
+    - `queries:ID1,ID2,...` - capture plans for specific query IDs only. On SQL platforms this needs v0.6.1 or later; v0.6.0 ignores it and captures every query. Use `--queries` instead to limit both the benchmark and capture
     - `strict:true|false` - fail if plan capture encounters errors; without it, failures are recorded as plan capture errors
   - Requires `--capture-plans` to also be set
   - Example: `--capture-plans --plan-config "queries:Q1,Q6,strict:true"`
