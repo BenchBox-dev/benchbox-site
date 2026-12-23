@@ -497,15 +497,10 @@
       "title": "Show a note when a plan companion omits raw EXPLAIN text"
     },
     "core-bundle-lookup-past-skipped-runs-20261223": {
-      "claim": {
-        "expires_at": "2026-12-24T13:27:21Z",
-        "generation": "eeac738cf2724ead84d7fbd4f4355adf",
-        "renewals": 0,
-        "worker": "mcp:omp-coding-agent:joe@joe-mac-mini.local:22121ec193ecdc88ca1b01f8"
-      },
+      "claim": null,
       "needs": [],
       "priority": "high",
-      "status": "active",
+      "status": "done",
       "title": "Find the core bundle behind a long run of skipped core builds"
     },
     "datagen-integration-reconcile": {
