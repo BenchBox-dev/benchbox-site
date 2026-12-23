@@ -1,6 +1,6 @@
 ---
 blogpost: true
-date: [TODO: set on publication]
+date: December 22, 2026
 author: Joe Harris
 series: building-benchbox
 post_number: 26
@@ -18,7 +18,7 @@ meta_description: "BenchBox v0.6.0 ships a beta TPC-DI workload with Rust data g
 
 ---
 
-![End-to-end TPC-DI pipeline in BenchBox v0.6.0: benchbox-datagen generates source files without Java, DuckDB, DataFusion, and ClickHouse Local run historical and incremental ETL through benchbox-sqlglot, and the 258-test audit gates PASSED and TPC_DI_RPS.](../images/v060_tpcdi_pipeline_hero.png)
+![End-to-end TPC-DI pipeline in BenchBox v0.6.0: benchbox-datagen generates source files without Java, DuckDB, DataFusion, and ClickHouse Local run historical and incremental ETL through benchbox-sqlglot, and the 258-test audit gates PASSED and TPC_DI_RPS.](./images/v060_tpcdi_pipeline_hero.png)
 
 Most analytical benchmarks test how fast a database answers `SELECT` queries over tables that are already clean and loaded. Real data platforms spend at least as much effort on extract-transform-load (ETL) pipelines: parsing CSV, XML, and fixed-width files, enforcing financial business rules, tracking Slowly Changing Dimensions (SCD Type 1 and Type 2) with effective dates, and applying incremental updates without corrupting history.
 
@@ -60,7 +60,7 @@ Scale factor 3 loads about 4.5 million historical rows, which is heavy when iter
 
 Repeated runs with the same seed produce byte-identical staging files and run the full 258-test audit. Subscales are built for fast local iteration and CI checks without materializing a full SF 3 warehouse (BenchBox labels every subscale run as an unofficial subscale check rather than a standard-scale measurement).
 
-![Chart comparing TPC-DI historical load row counts across deterministic subscales (SF 0.01 at 143,234 rows, SF 0.1 at 300,543 rows, SF 1 at 1,628,608 rows) against standard SF 3 (~4.5M rows), running the same 258-test audit.](../images/v060_tpcdi_subscales.png)
+![Chart comparing TPC-DI historical load row counts across deterministic subscales (SF 0.01 at 143,234 rows, SF 0.1 at 300,543 rows, SF 1 at 1,628,608 rows) against standard SF 3 (~4.5M rows), running the same 258-test audit.](./images/v060_tpcdi_subscales.png)
 
 ## Three admitted engines, one SQL translator
 
@@ -80,7 +80,7 @@ Three safeguards protect TPC-DI results as engines and SQL evolve:
 
 - **Cross-engine CI:** Relevant changes run TPC-DI at scale `0.01` on DuckDB, DataFusion (55.0.0), and ClickHouse Local (`chdb` 4.5.0) and compare warehouse exports table for table against DuckDB. Any mismatch fails CI before merge.
 - **Executed-audit digest history:** BenchBox records SHA-256 digests of the ETL SQL and executed audit SQL (required in result schema 2.14) against an append-only accepted list per engine, so older valid results remain verifiable when SQL evolves while engine-specific precision fixes stay tracked accurately.
-- **Explicit errors instead of silent fallbacks:** If `benchbox-datagen` cannot honor an option, BenchBox stops and names it rather than switching backends silently. Requesting sorted, partitioned, or clustered TPC-DI data prints:
+- **Explicit errors instead of silent fallbacks:** If `benchbox-datagen` cannot honor an option, BenchBox stops and names it rather than switching backends silently. TPC-DI data cannot yet be sorted, partitioned, or clustered; this is a temporary limitation that will be lifted in v0.6.1. Until then, requesting any of these options prints:
 
 ```text
 benchbox-datagen does not support data organization for tpcdi (sorting,

@@ -11,8 +11,9 @@ Python API reference for the Vector Search benchmark.
 ## Overview
 
 Vector Search generates `vectors` (the synthetic corpus) and `vector_queries`
-(100 query vectors). Q1–Q5 use probe 1 and Q6 uses probe 2. Only an indexed
-DuckDB run of Q5 reports recall. See [measuring approximate search](../../../benchmarks/vector-search.md#measuring-approximate-search-on-duckdb).
+(100 query vectors). The timed queries use probe 1 for Q1–Q5 and probe 2 for Q6.
+Only an indexed run of Q5 on DuckDB or PostgreSQL reports recall, scored over all
+100 probes. See [measuring approximate search](../../../benchmarks/vector-search.md#measuring-approximate-search-on-duckdb).
 For runnable scenarios (exact vs ANN, filters, width and scale sweeps, result analysis), see the [scenario cookbook](../../../benchmarks/vector-search.md#scenario-cookbook).
 
 | Query | What it returns |
@@ -170,8 +171,8 @@ subclass, with a reason.
 <span id="benchbox.vector_search.VectorSearch.get_queries"></span>
 
 `get_queries(dialect=None, platform_version=None) -> dict[str, str]` returns a
-mapping keyed by query ID, omitting unsupported queries. DuckDB has six templates.
-Other dialects omit Q5. `get_queries(dialect="starrocks", platform_version="3.3.15")`
+mapping keyed by query ID, omitting unsupported queries. DuckDB and PostgreSQL
+have six templates. Other dialects omit Q5. `get_queries(dialect="starrocks", platform_version="3.3.15")`
 also omits Q2. Without a version the StarRocks preview includes Q2.
 
 These are SQL renderings, not a list of platforms that can load the data and
