@@ -6,7 +6,13 @@
     "Verify: every number matches the source page, links and rendered page are checked, lint:blog and site CI pass, and the reviewed PR is merged to next. Before publication, rerun the commands on the released wheel and correct any difference.",
     "Guardrails: no invented measurements, automatic VSS install, raw bundles, direct main edit, publication, deployment or cloud use."
   ],
-  "context": "2026-12-23: criteria rewritten to match owner decision 1; the previous text still asked whether to keep the old trace. Core evidence: BenchBox #5225, #5228 and #5244, and site #473.",
+  "acceptance_met": [
+    "Decision gate: decision 1 is settled, so do not ask again whether to refresh the old trace. Ask the owner only about a publication date, a change to the thesis, or a result the site page does not contain. Do not set a date or remove a hold.",
+    "Content: use the measurements and limits in docs/benchmarks/vector-search.md on next as the only source for numbers. Show that mean recall@10 fell from 0.60 at 10,000 vectors to 0.05 at 1,000,000 while Q5 stayed faster than Q1, and say that break-even means little when recall misses the target. Correct the statements that setup time is not recorded and that Q5 is DuckDB-only. State synthetic data, default index settings and one machine. Present the DuckDB 1.5.5 and 2.0.1 comparison as an example upgrade check, not a general ranking.",
+    "Guardrails: no invented measurements, automatic VSS install, raw bundles, direct main edit, publication, deployment or cloud use."
+  ],
+  "blocked_reason": "Waits for the first BenchBox release after 0.6.0 that contains #5225 and #5228. Then set requires_release to that version, rerun the post commands on the released wheel and correct any difference.",
+  "context": "2026-12-23: criteria rewritten to match owner decision 1; the previous text still asked whether to keep the old trace. Core evidence: BenchBox #5225, #5228 and #5244, and site #473.\n\n2026-12-23: site PR #476 merged into next as b9309e6f. The draft, outline, images, alt text, series plan and queue now use the measurements in docs/benchmarks/vector-search.md. The run, recall-check and compare commands exited 0 on BenchBox develop with DuckDB 2.0.1; mean recall@10 at 10,000 vectors was 0.58 and 0.60. requires_release is provisionally 0.6.1. An independent review was addressed and site CI passed. Not published, no date set.",
   "decisions": [
     {
       "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:22121ec193ecdc88ca1b01f8",
@@ -48,6 +54,14 @@
       "op": "update",
       "op_id": "c2b82380d09a4b1dbad6b518c6f63887",
       "session_id": "a5983ba8704e4f40822f7aec71e117c1"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:22121ec193ecdc88ca1b01f8",
+      "at": "2026-12-23T14:09:52Z",
+      "client": "omp-coding-agent",
+      "op": "update",
+      "op_id": "a6ec463d7c4f42c2ac8c0e18dbf18ecf",
+      "session_id": "7b8f82205f5644afb932fef9c39e58c7"
     }
   ]
 }

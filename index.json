@@ -994,7 +994,7 @@
         "vector-search-cookbook-release-parity"
       ],
       "priority": "medium",
-      "status": "open",
+      "status": "blocked",
       "title": "Check Vector Search post 8 against released examples before publication"
     },
     "vector-search-released-claims": {
