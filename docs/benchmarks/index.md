@@ -220,7 +220,7 @@ Planned platform and benchmark additions, including DataFrame support expansion 
 
 - **CLI name**: `read_primitives`
 - **Purpose**: Individual database operation testing
-- **Queries**: 222 primitive operation queries across 32 categories
+- **Queries**: 223 primitive operation queries across 32 categories
 - **Schema**: TPC-H schema for familiar data patterns
 - **Scale**: Lightweight focused testing
 - **Use Cases**: Unit testing, regression detection, optimizer sniff tests, development validation
@@ -497,7 +497,7 @@ for query_id in regression_queries:
 | TPC-DS     | Q1, Q6, Q11        | Q14, Q67, Q78          | 99            |
 | SSB        | Q1.1-Q1.3          | Q4.1-Q4.3              | 13            |
 | Join Order | 2-3 table joins    | 6+ table joins         | 113           |
-| Primitives | Single-table scans | Complex aggregations | 222           |
+| Primitives | Single-table scans | Complex aggregations | 223           |
 | ClickBench | Simple scans       | Multi-column analytics | 43            |
 
 **Note:** Execution times vary significantly based on platform, hardware, and configuration. Run benchmarks to establish baselines for your environment.

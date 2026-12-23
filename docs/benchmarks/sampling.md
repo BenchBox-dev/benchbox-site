@@ -6,7 +6,7 @@ tags: [intermediate, guide, read-primitives, performance]
 
 A sample can return fewer rows, read less data, cost less and still give a good estimate. These are four different outcomes. A query can achieve one without the others. `LIMIT 100` returns 100 rows, but they are the first rows the engine finds, not a random selection. A 10% block sample can read a tenth of the data, but every row in a block shares that block's layout.
 
-The [Read Primitives](read-primitives.md) `sampling` category runs nine single-table queries on `lineitem`. Each query returns one summary row: the number of rows sampled, the average `l_extendedprice` and the count of each `l_returnflag` value. A full scan gives the true population values. BenchBox saves the summary from every measured run, so you can compare methods later without running more queries.
+The [Read Primitives](read-primitives.md) `sampling` category runs ten single-table queries on `lineitem`. Each query returns one summary row: the number of rows sampled, the average `l_extendedprice` and the count of each `l_returnflag` value. A full scan gives the true population values. This guide covers how to run the queries and judge the samples. For how engines execute them, why some read far less than others and what each platform charges for, see [How databases optimize LIMIT, top-K and sampling queries](../advanced/limit-topk-sampling.md). BenchBox saves the summary from every measured run, so you can compare methods later without running more queries.
 
 ## The methods
 
@@ -20,6 +20,7 @@ The [Read Primitives](read-primitives.md) `sampling` category runs nine single-t
 | `sampling_system_random` | `SYSTEM (10)`, then `RANDOM() < 0.1` | About 1% of rows from 10% of blocks |
 | `sampling_random_topn` | `ORDER BY RANDOM() LIMIT 100` | 100 rows chosen at random from the whole table |
 | `sampling_system_random_topn` | `SYSTEM (10)`, `RANDOM() < 0.1`, then random top 100 | At most 100 rows from about 1% of rows |
+| `sampling_topn` | `ORDER BY l_orderkey, l_linenumber LIMIT 100` | The same 100 rows every time. Not a sample: it shows whether an engine can skip data that `sampling_random_topn` has to read |
 | `sampling_key` | ClickHouse `SAMPLE 1/10` | About 10% of the sampling-key range |
 
 DuckDB samples execution vectors (usually 2,048 rows), not storage blocks. PostgreSQL samples pages and BigQuery samples storage blocks. When the table contains few sampling units, a single unit can change the sample size substantially.
@@ -32,16 +33,20 @@ BenchBox checks each translation. If a target dialect would drop or change the s
 |---|---|
 | DuckDB, PostgreSQL | All except `sampling_key` |
 | BigQuery | All except `sampling_bernoulli` and `sampling_key` |
-| Snowflake | `sampling_full_scan`, `sampling_limit`, `sampling_system`, `sampling_bernoulli`, `sampling_random_topn` |
-| SQLite | `sampling_full_scan`, `sampling_limit`, `sampling_random_filter`, `sampling_random_topn` |
-| ClickHouse | SQLite's four, plus `sampling_key` when `lineitem` has a sampling key |
-| Polars, pandas | SQLite's four, plus `sampling_bernoulli` |
+| Snowflake | `sampling_full_scan`, `sampling_limit`, `sampling_system`, `sampling_bernoulli`, `sampling_random_topn`, `sampling_topn` |
+| SQLite, Redshift | `sampling_full_scan`, `sampling_limit`, `sampling_random_filter`, `sampling_random_topn`, `sampling_topn` |
+| ClickHouse | SQLite's five, plus `sampling_key` when `lineitem` has a sampling key |
+| Databricks, Spark SQL | SQLite's five, plus `sampling_bernoulli`, written as `TABLESAMPLE (1 PERCENT)` |
+| Polars, pandas | SQLite's five, plus `sampling_bernoulli` |
+| PySpark DataFrames | `sampling_full_scan`, `sampling_limit`, `sampling_topn` |
+
+We ran these queries on DuckDB, SQLite, PostgreSQL, ClickHouse, Spark, Polars and pandas. For BigQuery, Snowflake, Redshift and Databricks, we checked the generated SQL but didn't run it on a live warehouse.
 
 BenchBox does not add a ClickHouse sampling key to the tables it loads, so `sampling_key` runs only on a table you created with `SAMPLE BY`. The Polars and pandas implementations of `sampling_random_filter` and `sampling_bernoulli` use the same row filter, so compare them as one method on those platforms.
 
 ## Run the comparison
 
-[Install BenchBox](../usage/installation.md) with the `duckdb` extra. Run the eight DuckDB queries three times on a small local dataset:
+[Install BenchBox](../usage/installation.md) with the `duckdb` extra. Run eight of the queries three times on a small local dataset:
 
 ```bash
 benchbox run --platform duckdb --benchmark read_primitives \
@@ -118,9 +123,11 @@ For BigQuery, check the cache status of each job. Snowflake can also supply evid
 
 Each resource ratio divides the method's median by the full-scan median, the opposite direction from speedup. The report needs that field for every compared draw and a positive full-scan median. A bytes-billed ratio of 0.4 means the method billed 40% as many bytes. It doesn't mean the query took 40% as long.
 
+The report also shows the median rows or bytes each method read, when the platform provides them. Redshift, Databricks, ClickHouse and Spark supply these for every run. For DuckDB and PostgreSQL, add `--capture-plans --analyze-plans` to the run, and the report shows rows read and the limit or top-N operator from the saved plan. PostgreSQL doesn't report rows read for `TABLESAMPLE` scans. A missing figure means unknown, not zero.
+
 ## A cost-capped BigQuery run
 
-Under BigQuery's on-demand pricing, `LIMIT` alone generally doesn't reduce bytes billed on an unclustered table. A random row filter alone doesn't let the engine skip blocks. `TABLESAMPLE` can skip blocks, but BigQuery doesn't cache those query results. Repeated draws can incur charges each time. Google labels [table sampling](https://cloud.google.com/bigquery/docs/table-sampling) a Preview feature with limited support.
+Under BigQuery's on-demand pricing, `LIMIT` alone generally doesn't reduce bytes billed on an unclustered table ([details and exceptions](../advanced/limit-topk-sampling.md#does-limit-cost-a-full-scan-on-bigquery)). A random row filter alone doesn't let the engine skip blocks. `TABLESAMPLE` can skip blocks, but BigQuery doesn't cache those query results. Repeated draws can incur charges each time. Google labels [table sampling](https://cloud.google.com/bigquery/docs/table-sampling) a Preview feature with limited support.
 
 A positive block sample of a single-block table reads the whole block. A subsequent filter can still return few rows. BigQuery typically splits a table into blocks only above about 1 GB. At scale factor 1, `lineitem` is about that size and may be a single block, so the example below uses scale factor 10. Check the reported bytes rather than assuming a scale factor guarantees savings. [On-demand pricing](https://cloud.google.com/bigquery/pricing#on_demand_pricing) includes a 10 MB minimum per referenced table and per query.
 
@@ -146,6 +153,7 @@ BenchBox `--dry-run` previews the workload. For a byte estimate, use a [BigQuery
 
 ## See also
 
+- [How databases optimize LIMIT, top-K and sampling queries](../advanced/limit-topk-sampling.md) - What each engine does, and what you pay for
 - [Read Primitives](read-primitives.md) - All query categories
 - [Investigating WHERE clause simplification](where-simplification.md) - Another worked Read Primitives comparison
 - [BigQuery](../platforms/bigquery.md) - Authentication, cost controls and dry runs
