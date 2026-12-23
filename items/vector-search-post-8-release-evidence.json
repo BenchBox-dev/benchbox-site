@@ -1,9 +1,12 @@
 {
   "acceptance": [
-    "Decision gate: check distribution availability, current editorial queue and release guards. Author decides whether to retain the labelled historical trace or refresh it. Do not infer approval to set a date, remove a hold, restore the removed hook or replace the separate six-engine outline.",
-    "Confirm CLI and JSON paths from the release cookbook, executable invocation of the neighbor helper, distinct untimed index builds, exact reference, skip vs zero, serial QPS and CLI regression scope. Recompute 0.700/0.672 and hypothetical 200/0.5. Avoid broad performance claims from three hot-probe samples. Verify chart and alt text reflect modeled, not equal, bytes and the actual count ratio.",
-    "If refreshed record host, threads, versions, seed, row count, artifact identity, samples, independent recall and plan. Otherwise keep 10,000 at 0.4.2 separate from 19,865 at width 64 SF0.01 today. No invented measurements, automatic VSS install or raw bundles. Verify outline, draft, images, series index, publication queue, lint:blog and author handoff. Verify rendered pages and links, scoped lint, site checks and reviewed merge to next. Respect release pin, owner holds and normal promotion. No direct main edit, publication, deployment, cloud use or unsupported performance claims."
+    "Decision gate: decision 1 is settled, so do not ask again whether to refresh the old trace. Ask the owner only about a publication date, a change to the thesis, or a result the site page does not contain. Do not set a date or remove a hold.",
+    "Content: use the measurements and limits in docs/benchmarks/vector-search.md on next as the only source for numbers. Show that mean recall@10 fell from 0.60 at 10,000 vectors to 0.05 at 1,000,000 while Q5 stayed faster than Q1, and say that break-even means little when recall misses the target. Correct the statements that setup time is not recorded and that Q5 is DuckDB-only. State synthetic data, default index settings and one machine. Present the DuckDB 1.5.5 and 2.0.1 comparison as an example upgrade check, not a general ranking.",
+    "Consistency: requires_release names the release that contains core #5225 and #5228, once its version is known. Draft, outline, images and alt text, series plan and publication queue agree. Every command is run or quoted from the merged guide.",
+    "Verify: every number matches the source page, links and rendered page are checked, lint:blog and site CI pass, and the reviewed PR is merged to next. Before publication, rerun the commands on the released wheel and correct any difference.",
+    "Guardrails: no invented measurements, automatic VSS install, raw bundles, direct main edit, publication, deployment or cloud use."
   ],
+  "context": "2026-12-23: criteria rewritten to match owner decision 1; the previous text still asked whether to keep the old trace. Core evidence: BenchBox #5225, #5228 and #5244, and site #473.",
   "decisions": [
     {
       "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:22121ec193ecdc88ca1b01f8",
@@ -15,7 +18,7 @@
       "text": "Post 8 waits for the next BenchBox release, because 0.6.0 reports recall for probe 1 only and no index setup time. Rebuild it around the measurements in docs/benchmarks/vector-search.md on next. No publication date is approved."
     }
   ],
-  "description": "Draft 08-duckdb-vector-recall-latency, outline, chart and queue evolved after #399 (#416, #420). Preserve the newer practical framing. The existing 0.4.2 trace lacks hardware detail and is not 0.6.0 release evidence. This is an editorial evidence task, not approval to publish.",
+  "description": "Rebuild the unpublished draft drafts/benchbox-in-action/drafts/08-duckdb-vector-recall-latency.md for the next BenchBox release. The owner decided on 2026-12-23 that it waits for that release, because 0.6.0 reports recall for probe 1 only and no index setup time. The current main example is an old single-probe trace with no hardware detail. Keep the practical framing from #416 and #420. This is an editorial task, not approval to publish.",
   "links": [
     "https://github.com/BenchBox-dev/benchbox-site/pull/399",
     "https://github.com/BenchBox-dev/benchbox-site/pull/416",
@@ -37,6 +40,14 @@
       "op": "decide",
       "op_id": "33ef242c88a4415db32840920665ce9a",
       "session_id": "7b8f82205f5644afb932fef9c39e58c7"
+    },
+    {
+      "actor": "vector-search-site-followup",
+      "at": "2026-12-23T13:26:40Z",
+      "client": "omp-coding-agent",
+      "op": "update",
+      "op_id": "c2b82380d09a4b1dbad6b518c6f63887",
+      "session_id": "a5983ba8704e4f40822f7aec71e117c1"
     }
   ]
 }
