@@ -974,7 +974,7 @@
       "claim": null,
       "needs": [],
       "priority": "medium",
-      "status": "open",
+      "status": "blocked",
       "title": "Add a Vector Search index tuning guide to the docs"
     },
     "vector-search-measured-size-and-limit-guidance": {
