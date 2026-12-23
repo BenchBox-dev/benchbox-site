@@ -1021,12 +1021,17 @@
       "title": "Publish a question-led Vector Search cookbook with seven worked examples"
     },
     "vector-search-six-engine-outline-capability-audit": {
-      "claim": null,
+      "claim": {
+        "expires_at": "2026-12-24T14:09:46Z",
+        "generation": "aa927dc3f3f94056b06593be6f7eb420",
+        "renewals": 0,
+        "worker": "mcp:omp-coding-agent:joe@joe-mac-mini.local:22121ec193ecdc88ca1b01f8"
+      },
       "needs": [
         "vector-search-released-claims"
       ],
       "priority": "medium",
-      "status": "open",
+      "status": "active",
       "title": "Limit the Vector Search engine outline to DuckDB and pgvector recall, and correct its capability claims"
     },
     "version-chart-capture-requires-class-labels": {
