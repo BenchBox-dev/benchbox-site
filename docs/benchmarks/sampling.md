@@ -39,6 +39,17 @@ BenchBox checks each translation. If a target dialect would drop or change the s
 
 BenchBox does not add a ClickHouse sampling key to the tables it loads, so `sampling_key` runs only on a table you created with `SAMPLE BY`. The Polars and pandas implementations of `sampling_random_filter` and `sampling_bernoulli` use the same row filter, so compare them as one method on those platforms.
 
+### Syntax differences
+
+BenchBox handles these differences for you. They matter when you write your own sampling queries:
+
+- **DuckDB** needs the word `PERCENT`. `TABLESAMPLE SYSTEM (10 PERCENT)` samples about 10% of the table, but `SYSTEM (10)` returns 10 rows.
+- **BigQuery** supports `TABLESAMPLE SYSTEM` only. For a random row filter, use `WHERE RAND() < 0.01`. You can't sample a view.
+- **Snowflake and SQLite** return a 64-bit integer from `RANDOM()`, not a number between 0 and 1. A filter such as `RANDOM() < 0.01` therefore keeps about half the rows. BenchBox skips the filter queries on Snowflake and scales the value on SQLite.
+- **ClickHouse** uses `SAMPLE 1/10` instead of `TABLESAMPLE`. It works on `MergeTree` tables created with `SAMPLE BY`, and it selects the same rows every time.
+
+`TABLESAMPLE` runs before `WHERE`. A later filter, sort or limit can shrink a block sample, but it can't bring back rows from blocks that weren't selected.
+
 ## Run the comparison
 
 [Install BenchBox](../usage/installation.md) with the `duckdb` extra. Run the eight DuckDB queries three times on a small local dataset:
@@ -91,18 +102,45 @@ On DuckDB 2.0.1, the run above gave these values:
 
 **Flag distance** is the median total variation distance across nonempty draws. For each draw, take the absolute difference between the sample and population shares of each return flag, sum the differences and divide by two. Moving 0.1 of the population share from one flag to another gives `(0.1 + 0.1) / 2 = 0.1`. Zero means the shares match.
 
-**Fraction variation** is the coefficient of variation of the fraction across runs. DuckDB's `sampling_system` gave 0.573: the table has about 30 vectors, so one run sampled one vector and another sampled four. Block sampling is coarse when the table has few blocks.
+**Fraction variation** is the coefficient of variation of the fraction across runs. DuckDB's `sampling_system` gave 0.573: the table has about 30 vectors, so one run sampled one vector and another sampled four. Block sampling is coarse when the table has few blocks. PostgreSQL samples smaller 8 KB pages, and its three runs were closer together: 5,653, 5,758 and 6,868 rows, a variation of 0.110.
+
+A sample can also be empty. With 30 vectors and a 10% chance for each, DuckDB selects none about 4% of the time. BigQuery behaves differently: a positive percentage of a non-empty table [always returns some rows](https://cloud.google.com/bigquery/docs/table-sampling).
 
 The combined top-N query returned no rows in one run. The report shows `empty=1 nonempty=2` and computes price error and flag distance from the two non-empty runs only. An empty run gives no estimate, so the report leaves out timing and resource comparisons for that method.
 
 > [!IMPORTANT]
 > These values come from three runs on 60,175 rows. They show how to read the report. They do not show which method is more accurate in general.
 
+A random sample of 100 rows is small. Prices in this table have a standard deviation of 21,844 around a mean of 35,766, so the average of 100 random rows has a standard error of about 6%. To halve that error, take four times as many rows.
+
 ### Layout changes LIMIT, not its size
 
 `LIMIT 100` returned 100 rows each time. The saved counts tell us nothing about whether those were the same rows. Without `ORDER BY`, SQL doesn't promise which rows come first.
 
 In a controlled DuckDB test with one thread, BenchBox stored equal numbers of ones and twos. At both 500 and 5,000 rows, the full-scan mean was 1.5. With alternating values, the first 100 also averaged 1.5. With the ones stored together first, the first 100 averaged 1.0. The count stayed the same while the estimate changed.
+
+The same thing happens with realistic data. We made two copies of the 60,175-row `lineitem` table, one in order-number order and one sorted by ship date. Recent shipments mostly have return flag `N`, which makes up 50.5% of the table. A good sample should be about half `N`:
+
+| Method | `N` rows, order-number order | `N` rows, ship-date order |
+|---|---:|---:|
+| `LIMIT 100` | 59% | 0% |
+| `SYSTEM (10 PERCENT)`, 20 draws | 48% to 56% | 0% to 100% |
+| `BERNOULLI (1 PERCENT)`, 20 draws | 46% to 55% | 45% to 54% |
+
+To repeat this test, run the following in a DuckDB database that contains `lineitem` at scale factor 0.01. We used seeds 1 to 20. Change the seed, sampling clause or table name for the other values, and skip a draw if `sampled_rows` is 0. One `SYSTEM` draw from each copy was empty.
+
+```sql
+SET threads = 1;
+CREATE TABLE by_orderkey AS
+  SELECT * FROM lineitem ORDER BY l_orderkey, l_linenumber;
+CREATE TABLE by_shipdate AS
+  SELECT * FROM lineitem ORDER BY l_shipdate, l_orderkey, l_linenumber;
+
+SELECT
+  COUNT(*) AS sampled_rows,
+  ROUND(100.0 * COUNT(*) FILTER (WHERE l_returnflag = 'N') / COUNT(*), 1) AS n_percent
+FROM by_shipdate TABLESAMPLE SYSTEM (10 PERCENT) REPEATABLE (1);
+```
 
 Block sampling has the same weakness. Google warns that block samples from partitioned or clustered BigQuery tables are more biased than samples from other tables ([table sampling](https://cloud.google.com/bigquery/docs/table-sampling)).
 
