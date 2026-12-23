@@ -15,6 +15,7 @@ export const MAX_PRODUCING_RUN_WAIT_MS = 10 * 60 * 1000;
 const BUNDLE_JOB_NAME = "build bundle";
 export const PRODUCING_RUN_POLL_INTERVALS_MS = [5000, 10000, 15000, 30000];
 export const RECENT_RUNS = 10;
+export const MAX_SEARCHED_RUNS = 100;
 
 const coreShaOf = (artifact) => artifact.name.slice(ARTIFACT_PREFIX.length);
 
@@ -39,11 +40,12 @@ export async function newestByCommitOrder(candidates, compare) {
 
 async function recentBundles(env) {
   const { workflow_runs: runs } = await githubJson(
-    `repos/${CORE_REPO}/actions/workflows/site-inputs.yml/runs?branch=develop&status=success&per_page=${RECENT_RUNS}`,
+    `repos/${CORE_REPO}/actions/workflows/site-inputs.yml/runs?branch=develop&status=success&per_page=${MAX_SEARCHED_RUNS}`,
     env,
   );
   const bundles = [];
-  for (const run of runs) {
+  for (const [index, run] of runs.entries()) {
+    if (index >= RECENT_RUNS && bundles.length > 0) break;
     const { artifacts } = await githubJson(`repos/${CORE_REPO}/actions/runs/${run.id}/artifacts`, env);
     const artifact = artifacts.find((item) => item.name.startsWith(ARTIFACT_PREFIX) && !item.expired);
     if (!artifact) continue;

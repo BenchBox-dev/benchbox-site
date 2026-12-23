@@ -6,6 +6,8 @@ import {
   producingRunErrors,
   producingRun,
   MAX_PRODUCING_RUN_WAIT_MS,
+  MAX_SEARCHED_RUNS,
+  RECENT_RUNS,
 } from "./bundle-fetch.mjs";
 import { readFileSync } from "node:fs";
 import { withRetry as downloadArtifactWithRetry, isRetryableDownloadError, RETRY_INTERVALS_MS } from "./github-download.mjs";
@@ -310,8 +312,8 @@ function stubRecentRuns(shas) {
     }
     const artifacts = route.match(/\/actions\/runs\/(\d+)\/artifacts$/);
     if (artifacts) {
-      const index = Number(artifacts[1]) - 1000;
-      return { ok: true, json: async () => ({ artifacts: [{ name: `site-inputs-${shas[index]}`, expired: false }] }) };
+      const coreSha = shas[Number(artifacts[1]) - 1000];
+      return { ok: true, json: async () => ({ artifacts: coreSha ? [{ name: `site-inputs-${coreSha}`, expired: false }] : [] }) };
     }
     if (route.includes("/jobs?")) return { ok: true, json: async () => ({ jobs: [BUNDLE_JOB] }) };
     if (route.includes("/actions/runs/")) return { ok: true, json: async () => RUN };
@@ -370,6 +372,54 @@ test("selection makes a bounded number of API calls", async () => {
   const calls = stubRecentRuns([...order].reverse());
   await newestBundle({}, { compare: orderCompare(order) });
   assert.equal(calls.length, 11);
+});
+
+const skippedRuns = (count) => Array(count).fill(null);
+const artifactRequests = (calls) => calls.filter((route) => route.endsWith("/artifacts"));
+
+test("the first older bundle is chosen when the newest runs have none", async () => {
+  const order = [sha("1"), sha("2")];
+  const calls = stubRecentRuns([...skippedRuns(RECENT_RUNS + 6), order[1], order[0]]);
+  const found = await newestBundle({}, { compare: orderCompare(order) });
+  assert.equal(found.runId, String(1000 + RECENT_RUNS + 6));
+  assert.equal(found.artifact.name, `site-inputs-${order[1]}`);
+  assert.equal(artifactRequests(calls).length, RECENT_RUNS + 7);
+  assert.ok(calls[0].includes(`per_page=${MAX_SEARCHED_RUNS}`));
+});
+
+test("older runs are not requested when only the last of the newest runs has a bundle", async () => {
+  const order = [sha("1"), sha("2")];
+  const calls = stubRecentRuns([...skippedRuns(RECENT_RUNS - 1), order[0], order[1]]);
+  const found = await newestBundle({}, { compare: orderCompare(order) });
+  assert.equal(found.runId, String(1000 + RECENT_RUNS - 1));
+  assert.equal(artifactRequests(calls).length, RECENT_RUNS);
+});
+
+test("the lookup fails when no searched run has an unexpired bundle", async () => {
+  const calls = stubRecentRuns(skippedRuns(MAX_SEARCHED_RUNS));
+  const withoutBundles = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    const response = await withoutBundles(url);
+    return String(url).endsWith("/runs/1050/artifacts")
+      ? { ok: true, json: async () => ({ artifacts: [{ ...ARTIFACT, expired: true }] }) }
+      : response;
+  };
+  await assert.rejects(newestBundle({}), /no successful site-inputs run on develop has an unexpired bundle/);
+  assert.equal(artifactRequests(calls).length, MAX_SEARCHED_RUNS);
+});
+
+test("a dispatched bundle is replaced only by a descendant when the newest runs have no bundle", async () => {
+  const order = [sha("1"), sha("2"), sha("3")];
+  const runs = [...skippedRuns(RECENT_RUNS), order[1], order[0], order[2]];
+  const options = { compare: orderCompare(order), maxWaitMs: 1000 };
+  stubRecentRuns(runs);
+  const replaced = await newestBundle({ SITE_INPUTS_RUN_ID: String(1000 + RECENT_RUNS + 1) }, options);
+  assert.equal(replaced.runId, String(1000 + RECENT_RUNS));
+  assert.equal(replaced.replaced, order[0]);
+  stubRecentRuns(runs);
+  const kept = await newestBundle({ SITE_INPUTS_RUN_ID: String(1000 + RECENT_RUNS + 2) }, options);
+  assert.equal(kept.runId, String(1000 + RECENT_RUNS + 2));
+  assert.equal(kept.replaced, undefined);
 });
 
 test("a dispatched bundle with a newer descendant is replaced by the newest descendant", async () => {
