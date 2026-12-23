@@ -2,7 +2,7 @@
 
 > The BenchBox blog publication queue: one row per unpublished
 > actionable article.
-> **Last updated:** 2026-12-22
+> **Last updated:** 2026-12-23
 
 ## How this queue works
 
@@ -37,7 +37,6 @@
 
 | Article | Source | Priority | Owner | Next action | Facts verified | Blockers / notes |
 | ------- | ------ | -------- | ----- | ----------- | ------------- | ---------------- |
-| Reading query plans alongside benchmark results | [Draft](building-benchbox/drafts/27-publishing-query-plans-with-benchmark-results.md) | High | Joe / author | Verify capture/compare/history workflow on published v0.6.0 wheel, then set publication date | 2026-12-19 | `building-benchbox` post 27. Requires BenchBox 0.6.0; continuous `Q5` workflow using real published DuckDB plan tree, `BENCHBOX_PLAN_HISTORY_DIR` setup, logical vs physical fingerprint bounds |
 | Benchmarking vector search: recall, latency, and scale | [Draft](benchbox-in-action/drafts/08-duckdb-vector-recall-latency.md) | Medium | Joe / author | Optional: refresh the documented 0.4.2 trace on published v0.6.0 wheel; set publication date | 2026-12-19 | `benchbox-in-action` post 8. Requires BenchBox 0.6.0; HNSW defined up front, 0.4.2 historical trace warning adjacent to command, absent `benchmark.vector_search` disclosure |
 | Did the database drop the weaker WHERE filter? | [Draft](benchbox-in-action/drafts/09-where-filter-simplification.md) | Medium | Joe / author | Set publication date when v0.6.0 publishes | 2026-12-19 | `benchbox-in-action` post 9. Requires BenchBox 0.6.0; non-causal separate-profile interpretation, two ABBA rounds (4 samples per form). See the [outline](benchbox-in-action/outlines/09-where-filter-simplification.md). |
 | Validating data platforms in CI/CD with BenchBox | [Draft](benchbox-in-action/drafts/10-ci-cd-data-platform-validation.md) | High | Joe / author | Exercise workflow against published v0.6.0 wheel, then set publication date | 2026-12-19 | `benchbox-in-action` post 10. Requires BenchBox 0.6.0; companion-safe result selection, exit 3 missing/failed baseline queries, baseline bootstrap guide, calibrated `7ms`/`82ms` floors. See the [outline](benchbox-in-action/outlines/10-ci-cd-data-platform-validation.md). |
