@@ -14,7 +14,7 @@ meta_description: "LIMIT 100 returns fewer rows, but it may not read less data, 
 
 > `LIMIT 100` returns fewer rows. It may not read less data, cost less or show you a typical slice of the table.
 
-**TL;DR**: `LIMIT 100` gives you whichever rows the database reaches first. When we sorted a 60,175-row table by date, those 100 rows missed a category that makes up half the table. Picking rows at random fixed that but reads the whole table; picking blocks of rows can read less, but it can also mislead you when similar rows are stored together.
+**TL;DR**: `LIMIT 100` gives you whichever rows the database reaches first. When we sorted a 60,175-row table by date, those 100 rows missed a category that makes up half the table. Picking rows at random fixed that but usually reads the whole table; picking blocks of rows can read less, but it can also mislead you when similar rows are stored together.
 
 ---
 
@@ -35,11 +35,13 @@ Those are four separate outcomes:
 
 `LIMIT 100` tells the database to stop after 100 rows. Unless you also sort the rows, the database can return any 100 it likes[^pg-select]. In practice, you usually get the first ones it reads. If the table is stored by date, you may see only the oldest dates.
 
+How much it reads before it stops depends on the database and the rest of the query. We compare ten platforms in [How databases optimize LIMIT, top-K and sampling queries](../advanced/limit-topk-sampling.md).
+
 It may not save money either. BigQuery's on-demand pricing charges for the data a query reads. Google says that `LIMIT` doesn't reduce that amount unless the table is clustered, meaning that rows with similar values are stored together[^bq-cost]. On a clustered table, `LIMIT` can stop early and cost less, but you still get whichever rows came first.
 
 ## Three ways to sample
 
-**Row sampling** gives every row the same small chance of being picked. `TABLESAMPLE BERNOULLI (1)` keeps about 1% of rows. The order of the table can't skew the result, but the database still reads every row.
+**Row sampling** gives every row the same small chance of being picked. `TABLESAMPLE BERNOULLI (1)` keeps about 1% of rows. The order of the table can't skew the result, but the database usually still reads every row.
 
 **Block sampling** picks whole blocks, the groups of rows that a database stores or processes together. `TABLESAMPLE SYSTEM (10)` keeps about 10% of blocks. The database can skip the rest, so it can read less. The risk is that neighboring rows are often alike, so a few blocks may not look like the whole table.
 
@@ -48,7 +50,7 @@ It may not save money either. BigQuery's on-demand pricing charges for the data 
 | Method | Fewer rows returned | Less data read | Lower BigQuery bill | Typical rows |
 | --- | --- | --- | --- | --- |
 | `LIMIT 100` | Yes | Sometimes | Only on clustered tables | No guarantee |
-| Row sampling | Yes | No | No | Yes, with enough rows |
+| Row sampling | Yes | Usually not | No | Yes, with enough rows |
 | Random ordering | Yes | No | No | Yes, but 100 rows is a small sample |
 | Block sampling | Yes | Yes, if there are many blocks | Yes, usually above about 1 GB[^bq-sample] | Not if similar rows are stored together |
 
@@ -96,7 +98,7 @@ Row sampling barely changed. It ignores where rows are stored.
 ## Which one to use
 
 - **To check that a query runs,** use `LIMIT 100`, but don't trust its averages. On BigQuery, do a dry run first to see how much data the query will read[^bq-dry-run].
-- **To estimate an average or a share,** use row sampling. It reads the whole table.
+- **To estimate an average or a share,** use row sampling. It usually reads the whole table.
 - **To look at 100 random rows,** use random ordering. It also reads the whole table, and an average from 100 rows can easily be 5% off.
 - **To read less of a very large table,** use block sampling. Check first whether similar rows are stored together. On BigQuery, this is a Preview feature, and repeated queries are charged each time[^bq-sample].
 
@@ -128,6 +130,7 @@ If you try this on a large cloud table, [open an issue](https://github.com/Bench
 ## Sources
 
 - [Comparing sampling methods](../benchmarks/sampling.md)
+- [How databases optimize LIMIT, top-K and sampling queries](../advanced/limit-topk-sampling.md)
 - [Read Primitives benchmark guide](../benchmarks/read-primitives.md)
 - [BenchBox PR #5152: benchmark sampling and compare saved draws](https://github.com/BenchBox-dev/BenchBox/pull/5152)
 

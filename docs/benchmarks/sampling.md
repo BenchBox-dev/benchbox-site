@@ -71,7 +71,7 @@ Each query runs once to warm up, then three measured times. The saved result JSO
 
 ## Read the report
 
-The sampling queries, saved draws and [example script](https://github.com/BenchBox-dev/benchbox/blob/c4f185a9fd32237029ffdb6386dd9349d588acf9/examples/use_cases/sampling.py) were added **after 0.6.0**. Run the script from a checkout that includes it. It reads one saved result and compares each method with the full scan from the same run:
+The sampling queries, saved draws and [example script](https://github.com/BenchBox-dev/benchbox/blob/c3155348250804e9978abda0e81d34cd2f28f136/examples/use_cases/sampling.py) were added **after 0.6.0**. Run the script from a checkout that includes it. It reads one saved result and compares each method with the full scan from the same run:
 
 ```bash
 uv run python examples/use_cases/sampling.py result.json
@@ -155,7 +155,7 @@ Block sampling has the same weakness. Google warns that block samples from parti
 
 A speedup divides the full-scan median time by the method's median time. Both must be positive. The comparison requires a stable full scan and at least three matching measured iterations. All compared draws must succeed, return rows and be uncached.
 
-Before quoting a speedup or resource ratio, check the `iteration` values in `execution.sampling` for both query IDs against the planned measured runs. Exclude warmups. If you planned four draws but both lists contain only 1, 3 and 4, discard the comparison even if the report shows a speedup. Matching lists don't prove that either list is complete.
+The report checks for missing runs. If a method's saved draws don't match the planned number of runs or the result's query records, the report notes `incomplete_measurement_evidence` and leaves out that method's speedup and resource ratios. If full-scan runs are missing, it notes `baseline_incomplete` and leaves them out for every method. The other figures still appear, based on the runs that remain.
 
 For BigQuery, check the cache status of each job. Snowflake can also supply evidence through a verified `USE_CACHED_RESULT=FALSE` session setting. Unknown cache status prevents a comparison.
 
