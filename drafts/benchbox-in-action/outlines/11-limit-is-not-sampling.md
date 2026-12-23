@@ -4,7 +4,7 @@
 - **Audience:** analysts and data engineers who write SQL against large tables. Assume they know `LIMIT`, not sampling theory.
 - **Type:** `technical-challenge`
 - **Target length:** about 1,000 words of prose. Reference material belongs in `docs/benchmarks/sampling.md`.
-- **Release gate:** `requires_release: 0.6.1`. The post stays on `next` until a release contains core PR #5152 and Joe sets the publication date.
+- **Release gate:** `requires_release: 0.7.0`. The post stays on `next` until a release contains core PR #5152 and Joe sets the publication date.
 - **Thesis:** Returning fewer rows, reading less data, paying less and getting typical rows are four different outcomes. `LIMIT` promises only the first.
 
 ## Section plan
