@@ -18,8 +18,8 @@ can compare that retrieval work without an external embedding service.
 | --- | --- | --- |
 | **Vector Search** | Exact and filtered kNN over synthetic embeddings | DuckDB |
 
-With DuckDB VSS installed, Q5 compares an indexed search against the exact
-top 10 and reports recall alongside latency. See the benchmark page for the
+On DuckDB with VSS or PostgreSQL with `pgvector`, Q5 compares an indexed search
+against the exact top 10 and reports recall alongside latency. See the benchmark page for the
 [measurement limits](vector-search.md#measuring-approximate-search-on-duckdb).
 
 Synthetic embeddings are generated locally with a fixed seed, so there is no per-query API cost regardless of scale.
