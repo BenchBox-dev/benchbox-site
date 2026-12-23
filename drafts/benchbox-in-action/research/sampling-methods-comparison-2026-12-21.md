@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-21
 **Series:** `benchbox-in-action` (post #11)
-**Target release gate:** `requires_release: 0.7.0` (sampling queries and analysis API merged to `develop` after v0.6.0, and 0.6.1 will not be cut from `develop`)
+**Target release gate:** `requires_release: 0.6.1` (sampling queries and analysis API merged after v0.6.0)
 
 ## 1. Implementation provenance
 

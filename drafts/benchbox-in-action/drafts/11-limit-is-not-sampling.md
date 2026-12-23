@@ -4,7 +4,7 @@ date: [TODO: set on publication]
 author: Joe Harris
 series: benchbox-in-action
 post_number: 11
-requires_release: 0.7.0
+requires_release: 0.6.1
 type: technical-challenge
 tags: [benchmarking, benchbox, sampling, read-primitives, sql, duckdb, bigquery, methodology]
 meta_description: "LIMIT 100 returns fewer rows, but it may not read less data, cost less or show a typical slice of your table. We measured the alternatives."
@@ -104,7 +104,7 @@ Before you rely on a sample, draw it several times and compare it with one full 
 
 ## Try it on your own data
 
-With BenchBox 0.7.0 or later, this runs the same comparison on DuckDB:
+With BenchBox 0.6.1 or later, this runs the same comparison on DuckDB:
 
 ```bash
 benchbox run --platform duckdb --benchmark read_primitives \
