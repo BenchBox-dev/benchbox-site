@@ -1,9 +1,10 @@
 {
   "acceptance": [
-    "Decision gate: correct the outline now against the target version and site capability matrix. Ask the author before changing the six-engine scope, drafting or scheduling. Until core vector-search-verified-engine-comparisons supplies per-engine proof, retain an explicit evidence gate, not a claim of six verified engines. Two extra engines would not certify all six.",
-    "For DuckDB, pgvector, Snowflake, ClickHouse, StarRocks and Doris distinguish rendering, loading, exact execution and verified index support. Require actual versions, matching data, independent truth, comparable probe sets, k and timing boundaries for claimed results. Unsupported or skipped Q5 has no recall or speedup. No assumed direction of latency or recall differences.",
+    "Decision gate: decision 2 is settled. Compare recall only on DuckDB and PostgreSQL with pgvector; other engines may appear as exact search only. Check the outline against that scope and correct what differs rather than rewriting it. Ask the owner before drafting, scheduling, or adding another engine to the recall comparison.",
+    "Capability table: for DuckDB, PostgreSQL with pgvector, Snowflake, ClickHouse, StarRocks and Doris, separate rendering, loading, exact execution and verified index support, and label behavior newer than 0.6.0 as unreleased. Trunk UAT run 51256066145 shows execution on ClickHouse, StarRocks and Doris, not correct neighbors; claim correctness only once core vector-search-cross-engine-answer-check-20261223 records it. Snowflake is refused. A skipped Q5 has no recall or speedup. Claimed results need engine versions, matching data, independent truth, the same probes and k, and stated timing boundaries.",
     "Check front matter, thesis, tables, chart and MCP instructions, method, queue and checklist for invented results, obsolete release claims and unverified commands. Require reproducible plan and output evidence or explicit open questions. No cross-cohort ranking, cloud runs, extension installs or invented costs. Verify internal links, lint:blog, site CI and reviewed next merge; no publication or hold changes."
   ],
+  "context": "2026-12-23: criteria 0 and 1 updated to match owner decision 2 and the merged core behavior (#5166, #5225, #5228). The criteria no longer wait for core vector-search-verified-engine-comparisons, which is closed.",
   "decisions": [
     {
       "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:6e762489c3ed958c86152904",
@@ -72,6 +73,14 @@
       "op": "decide",
       "op_id": "6c7ff983c7a64469ba26fc7913a416ff",
       "session_id": "7b8f82205f5644afb932fef9c39e58c7"
+    },
+    {
+      "actor": "vector-search-site-followup",
+      "at": "2026-12-23T13:26:43Z",
+      "client": "omp-coding-agent",
+      "op": "update",
+      "op_id": "a6b395da803c4596a83c5401b0b57ba6",
+      "session_id": "a5983ba8704e4f40822f7aec71e117c1"
     }
   ]
 }

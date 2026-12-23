@@ -1027,7 +1027,7 @@
       ],
       "priority": "medium",
       "status": "open",
-      "title": "Correct unsupported claims in the six-engine Vector Search outline before drafting"
+      "title": "Limit the Vector Search engine outline to DuckDB and pgvector recall, and correct its capability claims"
     },
     "version-chart-capture-requires-class-labels": {
       "claim": null,
