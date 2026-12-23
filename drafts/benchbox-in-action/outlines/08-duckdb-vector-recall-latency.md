@@ -12,12 +12,11 @@
 
 1. **What the benchmark can answer:** Four engineering questions, and clear bounds (not embedding relevance, authorization or concurrent throughput).
 2. **Three terms defined up front:** Exact kNN search, HNSW and `recall@10`.
-3. **What the benchmark runs:** Six-query table. `Q5` runs on DuckDB with VSS and PostgreSQL with pgvector; the post measures DuckDB only.
+3. **What the benchmark runs:** Six-query table. `Q5` runs on DuckDB with VSS and PostgreSQL with pgvector; the post measures DuckDB only. A short note covers metadata filtering (`Q1` vs `Q3`), exact search only.
 4. **Main finding:** Latency and recall at four sizes, the chart, the run conditions, and why the result does not predict recall on real embeddings. One short passage says that more search effort buys recall and costs latency. It recommends no setting and shows no tuning-file syntax, because BenchBox cannot set `ef_search` yet.
 5. **Run it and confirm the index was used:** The command for the smallest size, then `operator`, mean and lowest recall, setup time and latency. A skipped `Q5` means unknown recall, not zero.
-6. **Four ways to use the numbers:**
+6. **Three ways to use the numbers:**
    - Recall floor, then break-even from measured setup cost. Break-even means little when recall misses the floor.
-   - Metadata filtering (`Q1` vs `Q3`), exact search only.
    - Row counts across widths (`tables.vectors.rows`; modeled, not equal, byte volumes).
    - Upgrade check with separate recall and timing commands. DuckDB 1.5.5 against 2.0.1 is an example of the method: 2.0.1 was slower on several queries at 10,000 vectors and 16% to 28% faster on the exact queries at 1,000,000. `Q5` was not part of the larger test.
 7. **Limits and sources.**

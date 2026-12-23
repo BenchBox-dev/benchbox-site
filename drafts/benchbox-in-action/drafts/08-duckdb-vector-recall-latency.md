@@ -48,6 +48,8 @@ A synthetic benchmark can help with all four without a production corpus or an A
 
 `Q5` runs on DuckDB with the VSS extension, and on PostgreSQL with `pgvector` already enabled. This post measures DuckDB only. The two databases use different indexes, so do not rank their `Q5` results together.
 
+Compare `Q1` with `Q3` to see whether a filter reduces work on your engine. Both are exact searches, so they say nothing about how an HNSW index behaves with a filter.
+
 ## Speed held up, recall did not
 
 We used 128-dimensional vectors, DuckDB 2.0.1 and default index settings:
@@ -63,7 +65,7 @@ We used 128-dimensional vectors, DuckDB 2.0.1 and default index settings:
 
 Each value is the median of three runs, with 20 timed measurements per query in each run. The runs used BenchBox commit `01f512e2ca`, eight threads and an Apple M4 with 16 GB of memory.
 
-If you looked only at latency, the index would seem to get better as the table grew. Recall shows the opposite: even the smallest table missed four in ten of the true neighbors on average. At one million vectors, some probes found none.
+If you looked only at latency, the index would seem to get better as the table grew. Recall shows the opposite: on average, the index missed four in ten of the true neighbors at the smallest size and about nineteen in twenty at the largest. At one million vectors, some probes found none.
 
 Do not read this as DuckDB's recall on your data. The synthetic vectors point in random directions, and the index settings stay at their defaults as the table grows. Real embeddings usually have more structure. The result shows why you must measure recall at the size you plan to run, not what that recall will be.
 
@@ -73,7 +75,7 @@ Those figures come from a temporary script, not from `benchbox run`, so you cann
 
 ## Run it and confirm the index was used
 
-This post needs the first BenchBox release after 0.6.0. In 0.6.0, recall covers one probe, index setup time is not recorded, `Q5` is skipped on PostgreSQL, and the recall comparison in section 4 is not available.
+This post needs the first BenchBox release after 0.6.0. In 0.6.0, recall covers one probe, index setup time is not recorded, `Q5` is skipped on PostgreSQL, and the recall check under "Check upgrades for speed and recall separately" is not available.
 
 Install the VSS extension once for the DuckDB version and user that run BenchBox. BenchBox never installs it. Then run the smallest size from the table:
 
@@ -98,7 +100,7 @@ Open the main result JSON and read `benchmark.vector_search`:
 
 BenchBox scores recall after the timed queries, so scoring does not change the timings.
 
-## Four ways to use the numbers
+## Three ways to use the numbers
 
 ### 1. Set a recall floor, then work out break-even
 
@@ -117,11 +119,7 @@ These are medians of three runs, so dividing the rounded columns gives slightly 
 
 Taken alone, 3,451 lookups to repay a two-minute build looks like a good deal. It is not, because those lookups return mostly wrong neighbors. Break-even means little until recall meets your floor.
 
-### 2. Test whether filters help
-
-Compare `Q1` (all rows) with `Q3` (one category, same probe and top 10) to see whether the filter reduces work on your engine. `Q3` and `Q6` are exact searches. They say nothing about how an HNSW index behaves with a filter.
-
-### 3. Check row counts when you change the width
+### 2. Check row counts when you change the width
 
 A 1,536-dimensional embedding holds 24 times as many values as a 64-dimensional one. BenchBox scales by modeled data volume, so wider embeddings produce fewer rows at the same scale factor:
 
@@ -137,7 +135,7 @@ Check `tables.vectors.rows` before you compare widths. A faster `Q1` at 1,536 di
 
 ![Horizontal bar chart and reference table showing vector row counts at SF 1: from 1,986,566 vectors at 64 dimensions down to 81,270 vectors at 1,536 dimensions (24.4x fewer rows from modeled data volume, not equal file sizes). A longer bar means more rows to search, not a better result.](../images/v060_vector_width_rows.png)
 
-### 4. Check upgrades for speed and recall separately
+### 3. Check upgrades for speed and recall separately
 
 Run the same command before and after an upgrade. Keep the hardware, threads, scale, width and seed the same, and install the matching VSS build. Then run both checks from a BenchBox checkout at your release's tag:
 
