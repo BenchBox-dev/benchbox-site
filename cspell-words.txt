@@ -309,6 +309,7 @@ hdfs
 headerless
 healthcheck
 healthchecks
+heapsort
 heldeo
 hexdigest
 highmem

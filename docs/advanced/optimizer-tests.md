@@ -137,11 +137,10 @@ ORDER BY l_quantity * l_extendedprice * (1 - l_discount) * (1 + l_tax) DESC
 
 **What it tests**:
 
-- Limit pushdown optimization
-- Top-N optimization
-- Early termination strategies
+- Bounded top-N sorting above a join
+- Use of the top-N bound to skip rows or blocks while reading `orders`
 
-**Expected behavior**: The LIMIT 100 should influence the join execution to avoid processing unnecessary rows.
+**Expected behavior**: The query sorts by `o_totalprice`, so the engine can't stop at the first 100 matches. It should keep only the best 100 rows instead of sorting every match. Some engines also skip `orders` rows or blocks that can't reach the top 100. For a query that can stop early, use `sampling_limit`. See [How databases optimize LIMIT, top-K and sampling queries](limit-topk-sampling.md).
 
 ### 7. Aggregate Pushdown Through Joins Test
 
@@ -334,7 +333,7 @@ The following are theoretical benefits from query optimizations. Actual improvem
 - **Common Subexpression**: Performance improvement by reducing redundant calculations
 - **Predicate Pushdown**: Performance improvement by reducing join input sizes
 - **Join Reordering**: Performance improvement based on cardinality differences
-- **Limit Pushdown**: Performance improvement by early termination
+- **Limit Pushdown**: Performance improvement by sorting less and, on some engines, reading less
 - **Aggregate Pushdown**: Performance improvement by reducing data movement
 - **Scalar Subquery Flattening**: Performance improvement by eliminating nested loops
 - **Constant Folding**: Performance improvement by eliminating runtime calculations

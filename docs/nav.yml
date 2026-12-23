@@ -213,6 +213,7 @@ groups:
             items:
               - advanced/custom-benchmarks.md
               - advanced/optimizer-tests.md
+              - advanced/limit-topk-sampling.md
       - page: visualization/overview.md
         items:
           - visualization/chart-generation-guide.md
