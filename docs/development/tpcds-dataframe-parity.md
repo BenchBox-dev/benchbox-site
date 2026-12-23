@@ -213,6 +213,11 @@ tolerance or answer file was changed to produce a label.
 | `null_order_variant` | 66, 77, 93 | The NULLS_FIRST file orders NULL first; the reference sorts NULL last. Informational: it never classifies a statement. |
 | `malformed_official_answer` | 17 | Permanent exception (below). |
 
+Some records limit the rounding to the cells the official file shortens. For 47, 57 and 89 only the average monthly
+sales column is rounded; the sales totals print in full. For 67 and 86 the file prints totals in a ten-character column,
+so only a total too wide to print in full is rounded, and for 86 the half-boundary rule has the same limit and applies
+only to `total_sum`. The other `display_precision` statements round any numeric column.
+
 ### Q85 and Q93: reason table size
 
 The official TPC-DS v4.0.0 kit generates the `reason` table with 75 rows at
