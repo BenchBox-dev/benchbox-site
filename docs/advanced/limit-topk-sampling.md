@@ -49,7 +49,7 @@ Plans often name this step: `TOP_N` in DuckDB, `top-N heapsort` in PostgreSQL, `
 
 ### Block skipping
 
-Column stores record the smallest and largest value in each block. Once the engine holds *n* candidates, it knows the worst value that still qualifies. It can skip any block whose range can't beat that value. Some engines also read the most promising blocks first, so the bar rises sooner.
+Column stores record the smallest and largest value in each block. Once the engine holds *n* candidates, it knows the worst value that still qualifies. It can skip any block whose range can't beat that value. Some engines also read the most promising blocks first, so the bar rises sooner, or use the stored ranges to rule out blocks before reading any.
 
 - **Saves:** reading.
 - **Helps most when:** the table is stored in, or close to, the order you sort by.
@@ -131,7 +131,7 @@ On DuckDB 2.0.1 with 8 threads, the captured plans showed:
 
 The saved plans explain each number:
 
-- DuckDB stores tables in row groups of 122,880 rows. This table has 53. `sampling_topn` read two of them and `sampling_random_topn` read all 53. The scan under `sampling_topn` lists `Dynamic Filter (l_orderkey)`, which is block skipping at work.
+- DuckDB stores tables in row groups of 122,880 rows. This table has 53. `sampling_topn` read two of them and `sampling_random_topn` read all 53. Two steps did this. The scan's `Dynamic Filter (l_orderkey)` skips row groups that can't beat the best rows so far. DuckDB also rules out row groups before reading, from their stored smallest and largest values. With that second step turned off, 8 threads read 8 row groups instead of 2, most likely because each thread had started one before the filter was ready.
 - `sampling_limit` scanned twice. It found 100 row positions in the first 2,048 rows, then fetched the other columns from one row group. That is late fetch.
 
 ### When the order doesn't match the table
@@ -139,10 +139,11 @@ The saved plans explain each number:
 `lineitem` is generated in order-key order, which is the best case for `sampling_topn`. To see a harder case, we sorted the same table by a column that has nothing to do with storage order:
 
 ```sql
-EXPLAIN ANALYZE SELECT l_extendedprice FROM lineitem ORDER BY l_extendedprice DESC LIMIT 100;
+EXPLAIN (ANALYZE, FORMAT json)
+SELECT l_extendedprice FROM lineitem ORDER BY l_extendedprice DESC LIMIT 100;
 ```
 
-With one thread, DuckDB read 4,825,261 rows, or 80% of the table. With 4, 8 or 10 threads it read all of it. Every row group holds a wide range of prices, so few can be ruled out.
+The `total_rows_scanned` field shows the rows read. With one thread, DuckDB read 4,825,261 rows, or 80% of the table. With 4, 8 or 10 threads it read all of it. Every row group holds a wide range of prices, so few can be ruled out.
 
 > [!IMPORTANT]
 > These numbers describe one table on one DuckDB version. `sampling_topn` read one row group with one thread, and one or two with ten. Don't use them to rank engines.
@@ -232,7 +233,8 @@ Reading fewer rows lowers your bill only if the platform charges for reading.
 **Engines you run yourself** cost only the machines they run on:
 
 - **Spark:** use `EXPLAIN FORMATTED` and the [SQL tab](https://spark.apache.org/docs/latest/web-ui.html#sql-metrics).
-- **DuckDB and PostgreSQL:** use `EXPLAIN ANALYZE`.
+- **DuckDB:** use `EXPLAIN (ANALYZE, FORMAT json)` and look for `total_rows_scanned`. The normal text output shows the rows a scan passed on, not the rows it read.
+- **PostgreSQL:** use `EXPLAIN ANALYZE`.
 - **ClickHouse:** see `read_rows` in `system.query_log`. ClickHouse Cloud [charges for compute](https://clickhouse.com/docs/products/cloud/reference/billing/billing-overview).
 - **SQLite:** use `EXPLAIN QUERY PLAN`.
 - **Polars:** use `explain()`.

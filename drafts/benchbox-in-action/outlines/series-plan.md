@@ -79,6 +79,7 @@ Location is the one maintained copy: published posts link their `blog/` canonica
 | 9 | Did the database drop the weaker WHERE filter? | [Draft](../drafts/09-where-filter-simplification.md) ([outline](09-where-filter-simplification.md)) | Matching counts, remaining predicates, and avoided scans are three distinct observations in paired `WHERE` simplification runs. |
 | 10 | Validating data platforms in CI/CD with BenchBox | [Draft](../drafts/10-ci-cd-data-platform-validation.md) ([outline](10-ci-cd-data-platform-validation.md)) | Combining `--non-interactive` spend/prompt guards, `--timeout`, pre-compare `results validate`, multi-run CPU-filtered baselines, and typed `compare` exit codes turns benchmarks into a dependable CI/CD gate. |
 | 11 | LIMIT Is Not Sampling: What You Save and What You Lose | [Draft](../drafts/11-limit-is-not-sampling.md) ([outline](11-limit-is-not-sampling.md)) | Returning fewer rows, reading less data, paying less and getting typical rows are four different outcomes; the order in which rows are stored decides how misleading a sample can be. |
+| 12 | Two Top 100 Queries, One Operator, 24 Times the Reading | [Draft](../drafts/12-two-top-100-queries.md) ([outline](12-two-top-100-queries.md)) | The same operator can read all of a table or 4% of it; the match between sort order and storage order decides which. |
 
 
 ## Key themes
@@ -170,5 +171,5 @@ This series serves multiple purposes:
 ---
 
 *Series created: 2026-01-18*
-*Last updated: 2026-12-21 (added post 11: LIMIT Is Not Sampling)*
+*Last updated: 2026-12-23 (added post 12: Two Top 100 Queries)*
 *Revised: Removed platform-vs-platform framing; aligned with Blog Style Guide v2.1*
