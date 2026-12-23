@@ -20,7 +20,7 @@ meta_description: "LIMIT 100 returns fewer rows, but it may not read less data, 
 
 ![Dot chart of samples from one table sorted by date. In the whole table, 50.5% of rows are in the largest category. LIMIT 100 returned 0%. Nineteen block samples ranged from 0% to 100%. Twenty row samples stayed between 45% and 54%.](../images/sampling_share_by_method.png)
 
-You want to try a query on a very large table, so you add `LIMIT 100`. A small result comes back quickly. It is tempting to assume the query was also cheap and that those rows look like the rest of the table.
+You want to try a query on a very large table, so you add `LIMIT 100`. A small result comes back quickly. It is tempting to assume the query was cheap and those rows are typical.
 
 Those are four separate outcomes:
 
@@ -29,7 +29,7 @@ Those are four separate outcomes:
 3. You pay less.
 4. The rows are typical: their averages and proportions are close to the whole table's.
 
-`LIMIT` promises only the first. We added a set of sampling queries to BenchBox to measure the others, then ran them on local databases.
+`LIMIT` promises only the first. We added a set of sampling queries to BenchBox to measure the others, then ran them on local databases and checked billing on BigQuery.
 
 ## What `LIMIT` does
 
@@ -37,7 +37,7 @@ Those are four separate outcomes:
 
 How much it reads before it stops depends on the database and the rest of the query. We compare ten platforms in [How databases optimize LIMIT, top-K and sampling queries](../advanced/limit-topk-sampling.md).
 
-It may not save money either. BigQuery's on-demand pricing charges for the data a query reads. Google says that `LIMIT` doesn't reduce that amount unless the table is clustered, meaning that rows with similar values are stored together[^bq-cost]. On a clustered table, `LIMIT` can stop early and cost less, but you still get whichever rows came first.
+It may not save money either. BigQuery's on-demand pricing charges for the data a query reads. Google says that `LIMIT` doesn't reduce that amount unless the table is clustered, meaning that rows with similar values are stored together[^bq-cost]. On December 23, 2026, we checked this on an unclustered table of 6 million rows: `LIMIT 100` on two columns was billed 114,294,784 bytes, exactly the same as reading those columns in full. On a clustered table, `LIMIT` can stop early and cost less, but you still get whichever rows came first.
 
 ## Three ways to sample
 
@@ -45,7 +45,7 @@ It may not save money either. BigQuery's on-demand pricing charges for the data 
 
 **Block sampling** picks whole blocks, the groups of rows that a database stores or processes together. `TABLESAMPLE SYSTEM (10)` keeps about 10% of blocks. The database can skip the rest, so it can read less. The risk is that neighboring rows are often alike, so a few blocks may not look like the whole table.
 
-**Random ordering** shuffles the table and keeps the top rows: `ORDER BY RANDOM() LIMIT 100`. You get 100 random rows, but the database reads the whole table to find them.
+**Random ordering** shuffles the table and keeps the top rows: `ORDER BY RANDOM() LIMIT 100`. You get 100 random rows, but the database reads the whole table to find them. [Two Top 100 Queries](12-two-top-100-queries.md) explains why sorting by a stored column can read far less.
 
 | Method | Fewer rows returned | Less data read | Lower BigQuery bill | Typical rows |
 | --- | --- | --- | --- | --- |
@@ -53,8 +53,6 @@ It may not save money either. BigQuery's on-demand pricing charges for the data 
 | Row sampling | Yes | Usually not | No | Yes, with enough rows |
 | Random ordering | Yes | No | No | Yes, but 100 rows is a small sample |
 | Block sampling | Yes | Yes, if there are many blocks | Yes, usually above about 1 GB[^bq-sample] | Not if similar rows are stored together |
-
-You can combine these methods, for example by picking blocks and then picking rows at random within them. That shrinks the result, but it can't bring back rows from the blocks you skipped.
 
 The syntax varies by database. The [sampling guide](../benchmarks/sampling.md) lists what BenchBox runs on each one.
 
@@ -73,9 +71,7 @@ The typical error is the median, or middle value, of the three runs. Three runs 
 
 **`LIMIT` looked as good as random.** That was luck. This table is stored by order number, which has little to do with price, so its first 100 rows were a fair mix.
 
-**Block samples varied widely in size.** DuckDB samples groups of 2,048 rows, and this table has only 30 of them. One run picked four groups and another picked one. PostgreSQL samples much smaller groups, so its three runs were closer: 5,653, 5,758 and 6,868 rows.
-
-With so few groups, DuckDB can also pick none. At a 10% chance for each of 30 groups, that happens about 4% of the time, and the sample is empty.
+**Block samples varied widely in size.** DuckDB samples groups of 2,048 rows, and this table has only 30 of them. One run picked four groups and another picked one. A sample can even be empty. PostgreSQL samples much smaller groups, so its three runs were closer: 5,653, 5,758 and 6,868 rows.
 
 ## The same rows in a different order
 
@@ -125,7 +121,8 @@ If you try this on a large cloud table, [open an issue](https://github.com/Bench
 - **Data:** TPC-H `lineitem` at scale factor 0.01 (about 10 MB for the full dataset), generated with seed 42.
 - **First table:** one warm-up and three measured runs of each query, on December 20, 2026.
 - **Sorted-table test:** DuckDB on one thread, on December 22, 2026. We drew 20 repeatable samples per method and ran `LIMIT` once. One block sample from each table was empty, so those ranges cover 19.
-- **Not tested:** we didn't run BigQuery. What we say about it comes from Google's documentation. We also leave out run times, because a table this small says little about a large one.
+- **BigQuery:** scale factor 1, US region, on-demand pricing, result cache off. Each query had one warm-up and three measured runs, and its billed bytes never changed. What we say about clustered tables and block sampling there comes from Google's documentation.
+- **Not compared:** we leave out run times, because a table this small says little about a large one.
 
 ## Sources
 
