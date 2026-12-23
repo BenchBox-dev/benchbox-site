@@ -12,6 +12,16 @@
       "recorded_at": "2026-12-21T03:35:59Z",
       "session": "e51cade9d86c47a69f3a0fcdbb14ab96",
       "text": "Outline 02: keep six engines or cut to engines that pass the evidence gate; is 'Q5 skipped everywhere except DuckDB' the intended story; drop Snowflake or wait for a staged-load adapter; should any non-local engine run?"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:22121ec193ecdc88ca1b01f8",
+      "answers": 1,
+      "id": 2,
+      "kind": "decision",
+      "recorded_at": "2026-12-23T13:20:47Z",
+      "session": "7b8f82205f5644afb932fef9c39e58c7",
+      "source": "Owner's answers to the decision form in the Vector Search closeout session, 2026-12-23",
+      "text": "Compare recall on DuckDB and PostgreSQL with pgvector only, because both have verified index search. Other engines may appear as exact search only. No drafting, scheduling or publication is approved."
     }
   ],
   "description": "Post 2 is an outline, not measured evidence. drafts/benchbox-in-action/outlines/02-vector-search-recall-latency.md assumes identical Q1/Q5 SQL, automatic recall for six engines, exact Q5 recall 1.0, and Snowflake loading. These conflict with the verified-index contract and documented refusals. Keep this separate from DuckDB post 8.",
@@ -54,6 +64,14 @@
       "op": "release",
       "op_id": "1b27da9172814cebb22d70e4d2a567e7",
       "session_id": "e51cade9d86c47a69f3a0fcdbb14ab96"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:22121ec193ecdc88ca1b01f8",
+      "at": "2026-12-23T13:20:47Z",
+      "client": "omp-coding-agent",
+      "op": "decide",
+      "op_id": "6c7ff983c7a64469ba26fc7913a416ff",
+      "session_id": "7b8f82205f5644afb932fef9c39e58c7"
     }
   ]
 }
