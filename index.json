@@ -970,6 +970,13 @@
       "status": "done",
       "title": "Verify the seven Vector Search recipes against the final distribution and align percentile examples"
     },
+    "vector-search-hnsw-tuning-guide": {
+      "claim": null,
+      "needs": [],
+      "priority": "medium",
+      "status": "open",
+      "title": "Add a Vector Search index tuning guide to the docs"
+    },
     "vector-search-measured-size-and-limit-guidance": {
       "claim": null,
       "needs": [
