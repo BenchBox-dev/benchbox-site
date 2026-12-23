@@ -5,6 +5,12 @@
     "Guardrails: inspect all of the newest ten, because run order can differ from commit order. Do not change core skip logic, ignore expiry, or let CI pass without a bundle.",
     "Close when #475 is merged to next after required CI and review, and `bundle:fetch` has succeeded against live core runs. Record the merge commit."
   ],
+  "acceptance_met": [
+    "Decision gate: PR #475 is the implementation. Continue it; do not start a second one. If review shows that using an older bundle is unsafe for deployment, stop and record the question for the owner.",
+    "Tests in scripts/bundle-fetch.test.mjs prove: an older bundle is found when the newest ten runs have none; no older run is inspected when the newest ten include one; the current error remains when no listed run has a bundle; and a dispatch that names a run still ignores bundles not ahead of its commit.",
+    "Guardrails: inspect all of the newest ten, because run order can differ from commit order. Do not change core skip logic, ignore expiry, or let CI pass without a bundle.",
+    "Close when #475 is merged to next after required CI and review, and `bundle:fetch` has succeeded against live core runs. Record the merge commit."
+  ],
   "context": "2026-12-23: a session in benchbox-site opened #475 and is working on it. This item was filed afterwards so the work is tracked.",
   "description": "Problem: site CI `core bundle` jobs can fail with \"no successful site-inputs run on develop has an unexpired bundle\" while an older usable bundle exists. recentBundles() in scripts/bundle-fetch.mjs reads the ten newest successful runs, but a run succeeds without a bundle when core skips a build because a newer develop commit is queued. On 22-23 December 2026, 17 successful runs in a row had no bundle; site #473 failed this way and passed on a rerun. Outcome: the lookup finds the older bundle.",
   "links": [
@@ -27,6 +33,14 @@
       "generation": "eeac738cf2724ead84d7fbd4f4355adf",
       "op": "take",
       "op_id": "a1f46372eeda4779b6f92a8dc17ed23d",
+      "session_id": "7b8f82205f5644afb932fef9c39e58c7"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:22121ec193ecdc88ca1b01f8",
+      "at": "2026-12-23T13:34:01Z",
+      "client": "omp-coding-agent",
+      "op": "update",
+      "op_id": "1366c9141eff4734953d49a694260cbd",
       "session_id": "7b8f82205f5644afb932fef9c39e58c7"
     }
   ]
