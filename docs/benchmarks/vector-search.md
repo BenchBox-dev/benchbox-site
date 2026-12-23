@@ -67,18 +67,34 @@ BenchBox checks the plan for `HNSW_INDEX_SCAN`. Without VSS or that operator,
 Q5 is skipped, not timed as a scan. A dry run shows the candidate SQL, but
 does not prepare its temporary table or probe, verify the plan or measure recall.
 
-In result bundles from schema 2.13, `benchmark.vector_search` reports:
+In result bundles from schema 2.15, `benchmark.vector_search` reports:
 
-- `recall_at_10`: the fraction of the ten exact IDs that Q5 returned, averaged
-  over successful measurements. Seven matching IDs means 0.7, regardless of order.
-- `latency_ms`: p50, p95 and p99 for those measurements.
+- `recall_at_10`: the mean fraction of the ten exact IDs that the index returned,
+  over all 100 generated probes. Seven matching IDs for a probe means 0.7,
+  regardless of order.
+- `min_recall_at_10`: the lowest recall of any probe. A good mean can hide
+  probes that the index serves badly.
+- `recall_probes`: the number of probes scored, always 100.
+- `table_copy_ms` and `index_build_ms`: the setup cost, which Q5 latency excludes.
+- `latency_ms`: p50, plus p95 with at least 20 measurements and p99 with at
+  least 100.
 - `queries_per_second`: measured calls divided by their total execution time in seconds.
 - `measurements`, `probe_id`, `query_id` and `operator`: the sample count and
-  the search these numbers describe.
+  the timed search.
 
-This is a serial rate for repeated searches with **one probe**, not concurrent
-serving throughput. A single measurement cannot characterize tail latency.
-Earlier versions repeated Q1 for Q5, so their Q5 timings are not comparable.
+BenchBox scores recall after the timed queries, so scoring does not change the
+timings. If any probe cannot be scored through the index, Q5 fails. Results
+from schemas 2.13 and 2.14 hold recall for probe 1 only. Do not compare that
+recall with the 100-probe mean.
+
+Latency is still a serial rate for repeated searches with **one probe**, not
+concurrent serving throughput. Results from before schema 2.13 repeated Q1 for
+Q5, so their Q5 timings are not comparable.
+
+A fast Q5 with low recall is not a win. Recall on this synthetic data falls as
+the data grows, because the vectors point in random directions and the index
+settings stay at their defaults. Real embeddings usually have more structure,
+so measure recall on your own data.
 
 ## Scale Factors
 
@@ -151,15 +167,21 @@ does not establish that a platform can create the schema, load the embeddings,
 and run all six queries. For known restrictions, see the
 [compatibility matrix](../compat/capability-matrix.md).
 
-BenchBox refuses Vector Search runs on BigQuery, DataFusion SQL, QuestDB,
-Redshift, SQLite and Snowflake. BigQuery cannot load repeated vector fields
-from CSV, and Snowflake cannot `COPY INTO` a `VECTOR` column directly.
+BenchBox refuses a platform only when it has a known Vector Search failure, and
+the message gives the reason. BigQuery, CedarDB, DataFusion SQL, QuestDB,
+Redshift, SQLite and Snowflake are refused. BigQuery cannot load repeated vector
+fields from CSV, CedarDB cannot create a vector extension, and Snowflake cannot
+`COPY INTO` a `VECTOR` column directly. Other SQL platforms can start a run, but
+that is not a claim that BenchBox has tested them.
 StarRocks versions before 3.4 skip Q2 because they lack `l2_distance`.
 
 In DataFrame mode, pandas, Polars and PySpark run the five exact queries
 (Q1–Q4 and Q6). They do not provide an indexed Q5 measurement.
 
 For Q5, use DuckDB with VSS or PostgreSQL with `pgvector` already enabled.
+BenchBox does not enable `pgvector`. Run `CREATE EXTENSION vector` in an empty
+target database first. If BenchBox creates the database, or replaces it with
+`--force-recreate`, run it in `template1` instead.
 PostgreSQL reports recall only when the plan uses the cosine HNSW index.
 Schema 2.15 distinguishes PostgreSQL evidence from DuckDB VSS evidence.
 Compare Q5 results only within the same index backend.
@@ -276,11 +298,12 @@ done
 ```
 
 For each size, compare Q1 and Q4 to see what returning 100 rather than ten
-costs. For indexing, require acceptable Q5 recall first. Divide independently
-measured setup cost by the mean time saved per lookup, using the same units,
-and round up. A hypothetical 200 ms setup and 0.5 ms saving require 400
-lookups. If Q5 is no faster, there is no crossover. The bundle does not
-isolate index setup, so it cannot give a measured break-even count on its own.
+costs. For indexing, require acceptable Q5 recall first. Add `table_copy_ms` and
+`index_build_ms` from `benchmark.vector_search` to get the setup cost. Divide it
+by the median time Q5 saves over Q1, and round up. For example, a 200 ms setup
+and a 0.5 ms saving break even after 400 lookups. If Q5 is no faster, the index
+never pays for itself. That is common on small data, where an exact scan can
+beat the index. Results before schema 2.15 do not record setup cost.
 
 ### How do I inspect the JSON in Python?
 
@@ -312,6 +335,8 @@ revisions = benchmark.get("query_revisions") or {}
 if ann and revisions.get("Q5") == "duckdb-hnsw" and ann["operator"] == "HNSW_INDEX_SCAN":
     print(ann["operator"], ann["probe_id"], ann["measurements"])
     print(ann["recall_at_10"], ann["queries_per_second"], ann["latency_ms"])
+    print(ann.get("recall_probes", 1), "probes scored; lowest recall", ann.get("min_recall_at_10"))
+    print("setup ms:", ann.get("table_copy_ms"), ann.get("index_build_ms"))
 else:
     print("No revision-stamped HNSW measurement")
 ```

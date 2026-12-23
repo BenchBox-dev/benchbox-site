@@ -133,7 +133,7 @@ When `host_load` is present, `start` and `end` are both required and each carrie
 
 | Version | Change |
 | --- | --- |
-| 2.15 | Vector Search Q5 distinguishes PostgreSQL `pgvector` HNSW evidence from DuckDB VSS evidence. |
+| 2.15 | Vector Search Q5 reports mean and lowest recall over 100 probes, table copy time and index build time, and omits p95 below 20 measurements and p99 below 100. It distinguishes PostgreSQL `pgvector` HNSW evidence from DuckDB VSS evidence. |
 | 2.14 | Executed TPC-DI audit SQL SHA-256 receipt (`benchmark.tpcdi.audit.executed_sql_sha256`). |
 | 2.13 | Optional `benchmark.vector_search` recall and HNSW index evidence. |
 | 2.12 | TPC-DI ETL platform identity in `benchmark.tpcdi.etl`. |

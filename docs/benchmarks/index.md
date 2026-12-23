@@ -283,7 +283,7 @@ Planned platform and benchmark additions, including DataFrame support expansion 
 
 - **CLI name**: `vector_search`
 - **Purpose**: Exact and filtered similarity search as a SQL retrieval baseline
-- **Queries**: Five exact queries over two probe vectors and an optional DuckDB HNSW search with recall@10
+- **Queries**: Five exact queries over two probe vectors and an optional HNSW search with recall@10 on DuckDB or PostgreSQL
 - **Schema**: Synthetic embeddings, 128-dim default (configurable)
 - **Reference platform**: DuckDB; see the benchmark page for dialect and execution limits
 
