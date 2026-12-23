@@ -11,10 +11,10 @@ meta_description: "How to compare approximate vector search on DuckDB and Postgr
 
 # Outline: Vector search on DuckDB and PostgreSQL (and what recall@k does to your numbers)
 
-> **Scope.** The recall comparison covers DuckDB with VSS and PostgreSQL with pgvector, the two platforms
-> where BenchBox verifies index use. Other engines may appear as exact search only.
+> **Scope.** The recall comparison covers DuckDB with VSS and PostgreSQL with pgvector. BenchBox verifies
+> index use on both. Other engines may appear as exact search only.
 >
-> **Release.** The post needs the first BenchBox release after 0.6.0. In 0.6.0, Q5 runs on DuckDB only,
+> **Release.** The post needs the first BenchBox release after 0.6.0. In 0.6.0, Q5 is skipped on PostgreSQL,
 > recall covers one probe and index setup time is not recorded.
 >
 > **Evidence gate.** This outline contains no result that is ready to publish. The post needs new runs on
@@ -44,22 +44,29 @@ Sources: BenchBox v0.6.0, BenchBox `develop` at `e4ae4710ed` (2026-12-23), relea
 [run 51256066145](https://github.com/BenchBox-dev/BenchBox/actions/runs/51256066145) on commit `01f512e2ca`,
 and the site's [Vector Search page](../../../docs/benchmarks/vector-search.md).
 
-A UAT pass means that data loaded, queries ran and result checks passed. It does not show that the
-neighbors are correct. "Independent check" means that the returned neighbors matched answers calculated
-outside the database.
+"Rendering" means that BenchBox has SQL for the dialect. A UAT pass means that data loaded, queries ran and
+result checks passed. It does not show that the neighbors are correct. "Independent check" means that the
+returned neighbors matched answers calculated outside the database.
 
-| Engine | Role in the post | Loading and exact search (Q1-Q4, Q6) | Independent check of exact answers | Q5 / verified index |
-| --- | --- | --- | --- | --- |
-| DuckDB | Recall comparison | UAT passed at SF 0.01, 0.1 and 1 | Yes, in the study below | HNSW through VSS. Released in 0.6.0 for one probe; 100-probe recall and setup time are unreleased |
-| PostgreSQL + pgvector | Recall comparison | UAT passed at SF 0.01 | Yes: 1,986 vectors, PostgreSQL 18.6, pgvector 0.8.7 | HNSW through pgvector. Unreleased; 0.6.0 skips Q5 here |
-| ClickHouse Server | Exact search only | UAT passed at SF 0.01, 0.1 and 1 | Yes: 1,986 vectors, version 26.8.46.6 | None; Q5 is skipped |
-| ClickHouse Local | Exact search only | UAT passed at SF 0.01, 0.1 and 1 | Not established | None; Q5 is skipped |
-| StarRocks | Exact search only | UAT passed at SF 0.01, 0.1 and 1. Versions before 3.4 skip Q2 | Not established | None; Q5 is skipped |
-| Doris | Exact search only | UAT passed at SF 0.01 | Not established | None; Q5 is skipped |
-| Snowflake | Not covered | Refused in 0.6.0 and on `develop`: Snowflake cannot `COPY INTO` a `VECTOR` column, and the adapter needs a staged load | Not run | None |
+DuckDB and PostgreSQL are in the recall comparison. ClickHouse, StarRocks and Doris may appear as exact
+search only. Snowflake is not covered.
 
-The UAT results describe unreleased code. They also passed on Presto, SingleStore, Spark, Trino and Velox at
-one or more scales. Do not add those engines to the post without a reason to.
+| Engine | Rendering (Q1-Q4, Q6) | Loading | Exact execution | Independent check of exact answers | Q5 / verified index |
+| --- | --- | --- | --- | --- | --- |
+| DuckDB | Reference SQL | UAT passed, SF 0.01, 0.1 and 1 | UAT passed, same scales | Yes, in the study below | HNSW through VSS. Released in 0.6.0 for one probe; 100-probe recall and setup time are unreleased |
+| PostgreSQL + pgvector | Variant (`<=>`, `<->`) | UAT passed, SF 0.01 | UAT passed, same scale | Yes: 1,986 vectors, PostgreSQL 18.6, pgvector 0.8.7 | HNSW through pgvector. Unreleased; 0.6.0 skips Q5 here |
+| ClickHouse Server | Variant (`cosineDistance`, `L2Distance`) | UAT passed, SF 0.01, 0.1 and 1 | UAT passed, same scales | One small check: 1,986 vectors, version 26.8.46.6 | None; Q5 is skipped |
+| ClickHouse Local | Same as ClickHouse Server | UAT passed, SF 0.01, 0.1 and 1 | UAT passed, same scales | Not established | None; Q5 is skipped |
+| StarRocks | Variant (`cosine_similarity`, `l2_distance`) | UAT passed, SF 0.01, 0.1 and 1 | UAT passed, same scales. Versions before 3.4 skip Q2 | Not established | None; Q5 is skipped |
+| Doris | Variant (`cosine_distance`, `l2_distance`) | UAT passed, SF 0.01 | UAT passed, same scale | Not established | None; Q5 is skipped |
+| Snowflake | Variant (`VECTOR_COSINE_SIMILARITY`, `VECTOR_L2_DISTANCE`) | Refused in 0.6.0 and on `develop`: Snowflake cannot `COPY INTO` a `VECTOR` column, and the adapter needs a staged load | Refused | Not run | None |
+
+The UAT run tested unreleased code, so repeat any engine used in the post on the released version. The run also
+passed on Presto, SingleStore, Spark, Trino and Velox at one or more scales. Do not add those engines to the
+post without a reason to.
+
+For an engine marked "Not established", do not say that its neighbors are correct until an independent
+check is recorded. For ClickHouse Server, state the size and version that were checked.
 
 ### Earlier study of the two indexed engines
 

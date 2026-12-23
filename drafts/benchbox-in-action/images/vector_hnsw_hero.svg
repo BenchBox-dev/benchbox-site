@@ -51,7 +51,7 @@
 <path class="edge" d="M132,95 L176,212"/>
 
 <text x="22" y="266" class="t" font-size="13" font-weight="600">Guaranteed true top 10 (ground truth for Q5)</text>
-<text x="22" y="286" class="m" font-size="12.5">Scales linearly with row count and embedding width.</text>
+<text x="22" y="286" class="m" font-size="12.5">Compares every row, so work grows with table size and width.</text>
 <text x="22" y="303" class="m" font-size="12.5">Often fast enough on small tables with zero index build cost.</text>
 </g>
 
@@ -111,7 +111,7 @@
 
 <text x="22" y="266" class="t" font-size="13" font-weight="600">Hierarchical Navigable Small World (approximate lookup)</text>
 <text x="22" y="286" class="m" font-size="12.5">Walks coarse-to-fine proximity edges instead of scanning every row.</text>
-<text x="22" y="303" class="m" font-size="12.5">BenchBox skips Q5 if the plan falls back to a full scan (never misreports).</text>
+<text x="22" y="303" class="m" font-size="12.5">BenchBox skips Q5 if the plan does not use the index.</text>
 </g>
 
 <!-- Bottom strip: Recall@10 explainer -->

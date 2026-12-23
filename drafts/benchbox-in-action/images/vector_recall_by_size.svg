@@ -10,6 +10,7 @@
 .exact{fill:#5c1a2e}
 .index{fill:#4876a8}
 .grid{stroke:#dfc6b4;stroke-width:1}
+.pill{fill:#a7c6ed}
 </style>
 </defs>
 <rect width="1250" height="608" fill="#f9f0e7"/>
@@ -21,6 +22,8 @@
 <g transform="translate(48,112)">
 <rect class="box" x="0" y="0" width="560" height="440" rx="12"/>
 <text x="24" y="34" class="h" font-size="15">Mean recall@10 of Q5</text>
+<rect class="pill" x="358" y="10" width="178" height="28" rx="14"/>
+<text x="447" y="29" class="mono" font-size="12.5" text-anchor="middle">Longer is better</text>
 <text x="24" y="54" class="m" font-size="13">Share of the true top 10 found, over 100 probes. 1.0 is exact.</text>
 <g transform="translate(0,84)">
 <line class="grid" x1="130" y1="0" x2="130" y2="304"/>
@@ -52,6 +55,8 @@
 <g transform="translate(632,112)">
 <rect class="box" x="0" y="0" width="570" height="440" rx="12"/>
 <text x="24" y="34" class="h" font-size="15">Median latency (ms)</text>
+<rect class="pill" x="368" y="10" width="178" height="28" rx="14"/>
+<text x="457" y="29" class="mono" font-size="12.5" text-anchor="middle">Shorter is better</text>
 <rect class="exact" x="24" y="44" width="12" height="12" rx="3"/>
 <text x="42" y="54" class="m" font-size="13">Q1 exact scan</text>
 <rect class="index" x="146" y="44" width="12" height="12" rx="3"/>

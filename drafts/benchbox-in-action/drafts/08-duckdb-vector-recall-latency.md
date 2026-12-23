@@ -59,7 +59,7 @@ We used 128-dimensional vectors, DuckDB 2.0.1 and default index settings:
 | 100,000 | 8.54 | 1.16 | 0.21 |
 | 1,000,000 | 37.34 | 1.61 | 0.05 |
 
-![Paired bar charts for 10,000, 50,000, 100,000 and 1,000,000 vectors. Mean recall@10 falls from 0.60 to 0.31, 0.21 and 0.05. Exact Q1 latency rises from 1.12 to 37.34 ms while indexed Q5 latency rises from 0.73 to 1.61 ms.](../images/vector_recall_by_size.png)
+![Paired bar charts for 10,000, 50,000, 100,000 and 1,000,000 vectors. Mean recall@10, where a longer bar is better, falls from 0.60 to 0.31, 0.21 and 0.05. In the latency chart, where a shorter bar is better, exact Q1 rises from 1.12 to 37.34 ms while indexed Q5 rises from 0.73 to 1.61 ms.](../images/vector_recall_by_size.png)
 
 Each value is the median of three runs, with 20 timed measurements per query in each run. The runs used BenchBox commit `01f512e2ca`, eight threads and an Apple M4 with 16 GB of memory.
 
@@ -69,7 +69,7 @@ Do not read this as DuckDB's recall on your data. The synthetic vectors point in
 
 ## Run it and confirm the index was used
 
-This post needs the first BenchBox release after 0.6.0. In 0.6.0, recall covers one probe and index setup time is not recorded.
+This post needs the first BenchBox release after 0.6.0. In 0.6.0, recall covers one probe, index setup time is not recorded, `Q5` is skipped on PostgreSQL, and the recall comparison in section 4 is not available.
 
 Install the VSS extension once for the DuckDB version and user that run BenchBox. BenchBox never installs it. Then run the smallest size from the table:
 
@@ -86,7 +86,7 @@ At 128 dimensions, scales `0.05`, `0.1` and `1` give the other three sizes. Use 
 
 Open the main result JSON and read `benchmark.vector_search`:
 
-- **`operator`** must be `HNSW_INDEX_SCAN`. BenchBox checks the query plan and skips `Q5` if the index was not used. A skipped `Q5` means that recall is unknown, not zero.
+- **`operator`** must be `HNSW_INDEX_SCAN`. BenchBox checks the query plan and skips `Q5` if the index was not used. A skipped `Q5` means that recall is unknown, not zero. If any of the 100 probes cannot be scored through the index, `Q5` fails.
 - **`recall_at_10`** is the mean over all 100 generated probes.
 - **`min_recall_at_10`** is the lowest recall of any probe. A good mean can hide probes that the index serves badly.
 - **`table_copy_ms`** and **`index_build_ms`** are the setup cost, which `Q5` latency excludes.
@@ -131,7 +131,7 @@ A 1,536-dimensional embedding holds 24 times as many values as a 64-dimensional 
 
 Check `tables.vectors.rows` before you compare widths. A faster `Q1` at 1,536 dimensions may simply scan fewer rows. Recall changes with row count too, so a width sweep at a fixed scale does not isolate the effect of width.
 
-![Horizontal bar chart and reference table showing vector row counts at SF 1: from 1,986,566 vectors at 64 dimensions down to 81,270 vectors at 1,536 dimensions (24.4x fewer rows from modeled data volume, not equal file sizes).](../images/v060_vector_width_rows.png)
+![Horizontal bar chart and reference table showing vector row counts at SF 1: from 1,986,566 vectors at 64 dimensions down to 81,270 vectors at 1,536 dimensions (24.4x fewer rows from modeled data volume, not equal file sizes). A longer bar means more rows to search, not a better result.](../images/v060_vector_width_rows.png)
 
 ### 4. Check upgrades for speed and recall separately
 
@@ -143,7 +143,9 @@ uv run -- python examples/use_cases/vector_results.py candidate.json \
 uv run -- benchbox compare baseline.json candidate.json --fail-on-regression 10%
 ```
 
-The first command checks recall, and the second checks timing. Neither covers the other. For both, exit 0 means within the limit, 1 an error, 3 a regression, and 4 that the runs cannot be compared.
+The first command checks recall, and the second checks timing. Neither covers the other. For both, exit 0 means that no regression over the limit was found, 1 an error, 3 a regression, and 4 a refused comparison.
+
+The recall check refuses runs whose data or settings differ. The timing check can print a warning about different data and still exit 0. Do not use its result if it prints that warning or if the recall check exits 4.
 
 As an example, we compared DuckDB 1.5.5 with 2.0.1 on the same 10,000 vectors, in three alternating pairs of runs. The timing check exited 3 for all three pairs. `Q5` had a median of 0.68 ms on 1.5.5 and 0.82 ms on 2.0.1. The recall check exited 0: mean recall was 0.59 and 0.60, which is within the variation between runs.
 
