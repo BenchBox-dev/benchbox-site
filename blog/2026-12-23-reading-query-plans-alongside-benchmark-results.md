@@ -104,6 +104,6 @@ AI assistants can read plans from your own runs through BenchBox's [MCP server](
 
 BenchBox compares the main steps and their order. Two plans can match even if the database filtered rows differently while reading a table, or used an index in one run and read the whole table in the other. If the plans match but the timings still puzzle you, use `--analyze-plans` to compare the steps in detail.
 
-Support also varies by database. Plans from Polars can be read but not compared, and pandas, cuDF, and Dask plans are not available. The [query plan guide](../features/query-plan-analysis.md) lists what each database supports, and the [command reference](../reference/cli/query-plans.md) shows how to track a plan across many runs.
+Plan support depends on the engine. For Polars, BenchBox saves the plan as text: you can read it with `show-plan`, but `compare` cannot use it and reports that no plans were found. pandas and cuDF run each step as written, so there is no plan to save, and BenchBox does not capture plans from Dask. The [query plan guide](../features/query-plan-analysis.md) lists what each engine supports, and the [command reference](../reference/cli/query-plans.md) shows how to track a plan across many runs.
 
 Try it on a query that has slowed down for you, and [open an issue](https://github.com/BenchBox-dev/BenchBox/issues) if the plan leaves you stuck.
