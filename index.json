@@ -977,6 +977,13 @@
       "status": "blocked",
       "title": "Add a Vector Search index tuning guide to the docs"
     },
+    "vector-search-limit-ducklake-and-version-docs-20261223": {
+      "claim": null,
+      "needs": [],
+      "priority": "medium",
+      "status": "open",
+      "title": "Update Vector Search docs for the width limit, DuckLake refusal and larger DuckDB comparison"
+    },
     "vector-search-measured-size-and-limit-guidance": {
       "claim": null,
       "needs": [

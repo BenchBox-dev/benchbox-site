@@ -1,0 +1,24 @@
+{
+  "acceptance": [
+    "Confirm that BenchBox PRs #5268 and #5270 have merged before stating their behavior; #5279 merged on 2026-12-23.",
+    "The four statements match BenchBox develop and are marked as next-release behavior where 0.6.0 differs.",
+    "The DuckDB comparison shows both sizes and still says it covers one machine and synthetic data."
+  ],
+  "context": "1. docs/reference/python-api/benchmarks/vector-search.md, `dimensions` row: says 1 to 1,048,576 and that larger widths fail at generation. BenchBox PR #5268 makes the limit 1 to 65,536 everywhere and refuses other widths in the constructor on every backend. The width row in docs/benchmarks/vector-search.md has the same \"fails when data is generated\" wording.\n2. docs/benchmarks/vector-search.md, refused platforms: PR #5270 adds DuckLake, which has no fixed-size array type and cannot store the vectors.\n3. Same page, DuckDB 1.5.5 and 2.0.1 comparison at 10,000 vectors: at 1,000,000 vectors 2.0.1 was 16% to 28% faster on all five exact queries (three alternating pairs, no overlap in ranges; Q5 not run). Figures: BenchBox item vector-search-duckdb-2-latency-recheck-20261223.\n4. StarRocks Q2 reported squared distances up to BenchBox 0.6.0; PR #5279 fixes it. Neighbors and order were always correct.\nOptional: seven other engines (ClickHouse Local, Doris, Presto, SingleStore, Spark, Trino, Velox) matched an independent answer check on the exact queries at 10,000 and 100,000 vectors. Versions: BenchBox item vector-search-cross-engine-answer-check-20261223.\nDo not touch docs/datagen/generators/vector-search.md: that library's limit really is 1,048,576.",
+  "description": "BenchBox changes and measurements from 2026-12-23 make four statements on `next` out of date. Outcome: the guide and API reference match the next BenchBox release.",
+  "links": [
+    "https://github.com/BenchBox-dev/BenchBox/pull/5268",
+    "https://github.com/BenchBox-dev/BenchBox/pull/5270",
+    "https://github.com/BenchBox-dev/BenchBox/pull/5279"
+  ],
+  "sessions": [
+    {
+      "actor": "vector-search-site-followup",
+      "at": "2026-12-23T19:41:29Z",
+      "client": "omp-coding-agent",
+      "op": "create",
+      "op_id": "c693014dc91c46778272e0698e3e852e",
+      "session_id": "a5983ba8704e4f40822f7aec71e117c1"
+    }
+  ]
+}
