@@ -20,7 +20,7 @@ jobs:
     env:
       SITE_INPUTS: ${{ github.workspace }}/.site-inputs
       CORE_REPO: ${{ vars.CORE_REPO || 'BenchBox-dev/BenchBox' }}
-      HAS_BRIDGE_APP: ${{ secrets.SITE_BRIDGE_APP_ID != '' }}
+      HAS_BRIDGE_APP: ${{ secrets.SITE_BRIDGE_CLIENT_ID != '' || secrets.SITE_BRIDGE_PRIVATE_KEY != '' }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
@@ -36,7 +36,7 @@ jobs:
         if: env.HAS_BRIDGE_APP == 'true'
         uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1
         with:
-          app-id: ${{ secrets.SITE_BRIDGE_APP_ID }}
+          client-id: ${{ secrets.SITE_BRIDGE_CLIENT_ID }}
           private-key: ${{ secrets.SITE_BRIDGE_PRIVATE_KEY }}
           owner: BenchBox-dev
           repositories: BenchBox
