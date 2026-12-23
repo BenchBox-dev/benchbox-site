@@ -4,9 +4,9 @@
     "Compare the two scale reference pages, CLI help and actual default, explicit native and explicit legacy behavior at 65536, 65537, 131072, 1048576 and above the limit. Verify both allowed and rejected cases, precise alternatives, and distinguish uncertified performance from unsupported input.",
     "Render changed pages and examples, check links and required site CI, and record the reviewed next merge. Leave main to the normal release sync. No manual deployment, live cloud, accepted-result changes or new performance claims without measurements."
   ],
-  "blocked_reason": "Wait for merged core native-vector-byte-cap-adoption and verified format/width evidence, not a datagen release or #5116.",
   "context": "19 Dec: #5094, #5116 and #5133 are in core v0.6.0. Upstream tests wider vectors but BenchBox still refuses generation above 65,536. For now correct attribution under vector-search-measured-size-and-limit-guidance. After adoption also verify Python reference, invalid constructor width vs generation refusal, and no legacy fallback.",
   "description": "Keep the interim native limit separate from the later width lift. Cross-store gate: BenchBox native-vector-byte-cap-adoption must merge and publish evidence for each newly supported width. A wheel release, scale PR or a single successful run is insufficient.",
+  "drop_reason": "Owner decided on 2026-12-23 to drop this. It waited for a wider dimension limit, but on 2026-12-22 the owner chose to keep the 65,536 limit and the BenchBox item native-vector-byte-cap-adoption was dropped. No successor.",
   "links": [
     "https://github.com/BenchBox-dev/BenchBox/pull/5021",
     "https://github.com/BenchBox-dev/benchbox-datagen/blob/v0.4.5/tests/test_vector_search.py",
@@ -36,6 +36,14 @@
       "op": "update",
       "op_id": "9ffeaf3c50c04fa4b6f3d207156fd27a",
       "session_id": "21a5b5f460fb4ecf863c7ca23de6230b"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:22121ec193ecdc88ca1b01f8",
+      "at": "2026-12-23T13:20:42Z",
+      "client": "omp-coding-agent",
+      "op": "drop",
+      "op_id": "7dc1c5f2156c4214a17fed9bf47359c2",
+      "session_id": "7b8f82205f5644afb932fef9c39e58c7"
     }
   ]
 }
