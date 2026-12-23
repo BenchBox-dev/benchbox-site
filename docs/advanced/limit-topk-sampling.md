@@ -83,8 +83,8 @@ The [Read Primitives](../benchmarks/read-primitives.md) `sampling` queries retur
 
 | Query ID | What it asks for | What it shows |
 |---|---|---|
-| `sampling_full_scan` | Every row | The baseline |
-| `sampling_limit` | Any 100 rows | Early stop |
+| `sampling_full_scan` | All | The baseline |
+| `sampling_limit` | Any 100 | Early stop |
 | `sampling_random_topn` | 100 random rows | Bounded top-K without skipping |
 | `sampling_topn` | The first 100 rows by order key and line number | Bounded top-K, plus skipping or reading in order if the engine supports it |
 | `sampling_system` | About 10% of blocks | Block sampling |
@@ -245,6 +245,30 @@ Often, yes. Under on-demand pricing:
 - **On a clustered table, `LIMIT` can reduce the bytes**, because BigQuery stops once it has read enough blocks.
 - **The columns you name matter.** BigQuery charges for the columns a query uses, so replacing `SELECT *` with the columns you need lowers the cost on any table.
 - **Looking at a few rows can be free.** [Preview the table](https://docs.cloud.google.com/bigquery/docs/best-practices-costs#preview-data) instead of querying it.
+
+We checked the first point on 23 December 2026. At scale 1, `lineitem` has 6,001,215 rows, and our copy wasn't clustered or partitioned:
+
+<div class="whole-word-table" role="region" aria-label="BigQuery bytes billed" tabindex="0">
+
+| Query ID | Rows summarized | Bytes billed | Ratio to full scan |
+|---|---|---:|---:|
+| `sampling_full_scan` | Every row | 114,294,784 | 1.00 |
+| `sampling_limit` | Any 100 rows | 114,294,784 | 1.00 |
+| `sampling_random_topn` | Random 100 | 114,294,784 | 1.00 |
+| `sampling_topn` | First 100 in key order | 210,763,776 | 1.84 |
+
+</div>
+
+**`LIMIT 100` was billed the same as reading every row.** The ordered top 100 was billed more than the full scan because it also reads the two columns it sorts by. The other three queries read only the price and return flag.
+
+To repeat this, use a BenchBox checkout that includes `sampling_topn` and a project with on-demand pricing. We used the US region with the result cache off. Each query had one warmup and three measured runs, and every run was billed the same. This generates and loads the data, then runs the four queries, for less than $0.02 at $6.25 per TiB:
+
+```bash
+benchbox run --platform bigquery --benchmark read_primitives \
+  --scale 1 --seed 42 --iterations 3 --phases generate,load,power --non-interactive \
+  --acknowledge-billable-platform \
+  --queries sampling_full_scan,sampling_limit,sampling_random_topn,sampling_topn
+```
 
 Google's documentation isn't consistent here. The [cost guide](https://docs.cloud.google.com/bigquery/docs/best-practices-costs#avoid-limit-non-clustered-table) describes the clustered-table exception, but the [pricing page](https://cloud.google.com/bigquery/pricing) says you are charged for the columns you select even with a `LIMIT`. Set [maximum bytes billed](https://docs.cloud.google.com/bigquery/docs/best-practices-costs#restrict-bytes-billed) and check `total_bytes_billed` rather than assuming either way. The sampling guide has a [cost-capped example](../benchmarks/sampling.md#a-cost-capped-bigquery-run).
 

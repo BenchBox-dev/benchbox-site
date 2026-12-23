@@ -40,7 +40,7 @@ BenchBox checks each translation. If a target dialect would drop or change the s
 | Polars, pandas | SQLite's five, plus `sampling_bernoulli` |
 | PySpark DataFrames | `sampling_full_scan`, `sampling_limit`, `sampling_topn` |
 
-We ran these queries on DuckDB, SQLite, PostgreSQL, ClickHouse, Spark, Polars and pandas. For BigQuery, Snowflake, Redshift and Databricks, we checked the generated SQL but didn't run it on a live warehouse.
+We ran these queries on DuckDB, SQLite, PostgreSQL, ClickHouse, Spark, Polars, pandas and BigQuery. For Snowflake, Redshift and Databricks, we checked the generated SQL but didn't run it on a live warehouse.
 
 BenchBox does not add a ClickHouse sampling key to the tables it loads, so `sampling_key` runs only on a table you created with `SAMPLE BY`. The Polars and pandas implementations of `sampling_random_filter` and `sampling_bernoulli` use the same row filter, so compare them as one method on those platforms.
 
@@ -165,7 +165,7 @@ The report also shows the median rows or bytes each method read, when the platfo
 
 ## A cost-capped BigQuery run
 
-Under BigQuery's on-demand pricing, `LIMIT` alone generally doesn't reduce bytes billed on an unclustered table ([details and exceptions](../advanced/limit-topk-sampling.md#does-limit-cost-a-full-scan-on-bigquery)). A random row filter alone doesn't let the engine skip blocks. `TABLESAMPLE` can skip blocks, but BigQuery doesn't cache those query results. Repeated draws can incur charges each time. Google labels [table sampling](https://cloud.google.com/bigquery/docs/table-sampling) a Preview feature with limited support.
+Under BigQuery's on-demand pricing, `LIMIT` alone generally doesn't reduce bytes billed on an unclustered table ([our measurement and the exceptions](../advanced/limit-topk-sampling.md#does-limit-cost-a-full-scan-on-bigquery)). A random row filter alone doesn't let the engine skip blocks. `TABLESAMPLE` can skip blocks, but BigQuery doesn't cache those query results. Repeated draws can incur charges each time. Google labels [table sampling](https://cloud.google.com/bigquery/docs/table-sampling) a Preview feature with limited support.
 
 A positive block sample of a single-block table reads the whole block. A subsequent filter can still return few rows. BigQuery typically splits a table into blocks only above about 1 GB. At scale factor 1, `lineitem` is about that size and may be a single block, so the example below uses scale factor 10. Check the reported bytes rather than assuming a scale factor guarantees savings. [On-demand pricing](https://cloud.google.com/bigquery/pricing#on_demand_pricing) includes a 10 MB minimum per referenced table and per query.
 
