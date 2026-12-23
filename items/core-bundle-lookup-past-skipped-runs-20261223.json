@@ -1,0 +1,24 @@
+{
+  "acceptance": [
+    "Decision gate: PR #475 is the implementation. Continue it; do not start a second one. If review shows that using an older bundle is unsafe for deployment, stop and record the question for the owner.",
+    "Tests in scripts/bundle-fetch.test.mjs prove: an older bundle is found when the newest ten runs have none; no older run is inspected when the newest ten include one; the current error remains when no listed run has a bundle; and a dispatch that names a run still ignores bundles not ahead of its commit.",
+    "Guardrails: inspect all of the newest ten, because run order can differ from commit order. Do not change core skip logic, ignore expiry, or let CI pass without a bundle.",
+    "Close when #475 is merged to next after required CI and review, and `bundle:fetch` has succeeded against live core runs. Record the merge commit."
+  ],
+  "context": "2026-12-23: a session in benchbox-site opened #475 and is working on it. This item was filed afterwards so the work is tracked.",
+  "description": "Problem: site CI `core bundle` jobs can fail with \"no successful site-inputs run on develop has an unexpired bundle\" while an older usable bundle exists. recentBundles() in scripts/bundle-fetch.mjs reads the ten newest successful runs, but a run succeeds without a bundle when core skips a build because a newer develop commit is queued. On 22-23 December 2026, 17 successful runs in a row had no bundle; site #473 failed this way and passed on a rerun. Outcome: the lookup finds the older bundle.",
+  "links": [
+    "https://github.com/BenchBox-dev/benchbox-site/pull/475",
+    "https://github.com/BenchBox-dev/benchbox-site/pull/473"
+  ],
+  "sessions": [
+    {
+      "actor": "vector-search-site-followup",
+      "at": "2026-12-23T13:26:13Z",
+      "client": "omp-coding-agent",
+      "op": "create",
+      "op_id": "67839c45dae74ddfa69223b7683e6fd7",
+      "session_id": "a5983ba8704e4f40822f7aec71e117c1"
+    }
+  ]
+}

@@ -496,6 +496,13 @@
       "status": "dropped",
       "title": "Show a note when a plan companion omits raw EXPLAIN text"
     },
+    "core-bundle-lookup-past-skipped-runs-20261223": {
+      "claim": null,
+      "needs": [],
+      "priority": "high",
+      "status": "open",
+      "title": "Find the core bundle behind a long run of skipped core builds"
+    },
     "datagen-integration-reconcile": {
       "claim": null,
       "needs": [
