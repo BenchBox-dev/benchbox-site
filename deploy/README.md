@@ -147,10 +147,14 @@ current one.
 
 Core's site-inputs runs are created in the order Trunk finishes, not in commit
 order, so run creation time does not say which bundle is newest. `bundle:fetch`
-looks at the ten most recent successful `develop` site-inputs runs that still
-have an unexpired bundle and takes the bundle whose `core_sha` is newest by
-commit order, found with the core compare API (at most nine compares, 20 API
-calls in all). If two candidates have diverged, or a compare fails or returns an
+looks at the ten most recent successful `develop` site-inputs runs and takes the
+unexpired bundle whose `core_sha` is newest by commit order, found with the core
+compare API (at most nine compares, 20 API calls in all). A run also succeeds
+without a bundle when core skips the build because a newer commit is queued. If
+none of the ten has an unexpired bundle, the lookup continues through the 100
+most recent runs (one API page) and takes the first one it finds. If there is
+none, the run fails, unless a dispatch named a run, whose own bundle is then
+kept. If two candidates have diverged, or a compare fails or returns an
 unknown status, the run fails; divergence is class `diverged-bundle`.
 
 A `core-bundle` dispatch names a run. If a recent bundle is a descendant of the
