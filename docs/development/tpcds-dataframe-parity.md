@@ -204,8 +204,8 @@ tolerance or answer file was changed to produce a label.
 
 | Class | Statements | Predicate |
 | --- | --- | --- |
-| `display_precision` | 7, 8, 9, 12, 13, 20, 22, 26, 27, 28, 31, 36, 49, 58, 59, 61, 63, 70, 83, 86, 90, 98 | Each differing numeric cell rounds, half up or half to even, to its printed text. |
-| `half_boundary_rounding` | 66, 77, 78 | A cell sits within 1e-12 relative of the rounding half point (an exact decimal half held as a binary value just below it); for Q78 the ratio equals the exact quotient of its own row rounded half up. |
+| `display_precision` | 7, 8, 9, 12, 13, 20, 22, 26, 27, 28, 31, 36, 47, 49, 57, 58, 59, 61, 63, 67, 70, 83, 86, 89, 90, 98 | Each differing numeric cell rounds, half up or half to even, to its printed text. |
+| `half_boundary_rounding` | 66, 77, 78, 86 | A cell sits within 1e-12 relative of the rounding half point (an exact decimal half held as a binary value just below it); for Q78 the ratio equals the exact quotient of its own row rounded half up. |
 | `tied_order` | 77 | Rows tied on (channel, id) between a NULL id and the ROLLUP subtotal have no defined order; the tied rows are aligned to the official order before the cell rules apply. |
 | `float_detail` | 39a, 39b | The coefficient-of-variation columns differ from the printed value by less than 1e-8 relative; the validator tolerance is 1e-10. |
 | `char_padding` | 84 | The official value is the last name padded to CHAR(30) before the comma. |
