@@ -305,6 +305,25 @@ and a 0.5 ms saving break even after 400 lookups. If Q5 is no faster, the index
 never pays for itself. That is common on small data, where an exact scan can
 beat the index. Results before schema 2.15 do not record setup cost.
 
+We measured this on DuckDB 2.0.1 with 128 dimensions and default index settings:
+
+| Vectors | Q1 exact (ms) | Q5 indexed (ms) | Setup (s) | Break-even lookups | Mean recall@10 |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 10,000 | 1.12 | 0.73 | 0.34 | 866 | 0.60 |
+| 50,000 | 4.42 | 1.01 | 2.50 | 734 | 0.31 |
+| 100,000 | 8.54 | 1.16 | 6.74 | 909 | 0.21 |
+| 1,000,000 | 37.34 | 1.61 | 122.07 | 3,451 | 0.05 |
+
+Each value is the median of three runs, with 20 timed measurements per query in
+each run. At 10,000 vectors the break-even point ranged from 745 to 1,270 lookups.
+
+**These break-even points are not a reason to use the index as configured.** At
+one million vectors it returned about one in twenty of the true neighbors, and
+some probes found none. Speed is worth paying for only once recall meets your
+target. The runs used BenchBox commit `01f512e2ca`, eight threads and an Apple
+M4 with 16 GB of memory. Do not extend them to other sizes, engines or real
+embeddings.
+
 ### How do I inspect the JSON in Python?
 
 Save this as `inspect_vectors.py` and run it with the **main** JSON file,
@@ -370,6 +389,24 @@ numeric query ID `5` across the switch from exact to indexed search.
 Discard that comparison. Require `duckdb-hnsw`
 for Q5 in both `benchmark.query_revisions` mappings and verified measurements
 on both sides before comparing ANN. A skipped search gives no quality delta.
+
+For example, we compared DuckDB 1.5.5 and 2.0.1 on the same 10,000 vectors with
+128 dimensions, using the setup described above:
+
+| Query | 1.5.5 (ms) | 2.0.1 (ms) | Result |
+| --- | ---: | ---: | --- |
+| Q1 | 1.11 (1.07–1.14) | 1.15 (1.14–1.17) | Inconclusive |
+| Q2 | 0.69 (0.66–0.71) | 0.96 (0.95–0.97) | Slower on 2.0.1 |
+| Q3 | 0.47 (0.42–0.47) | 0.67 (0.66–0.69) | Slower on 2.0.1 |
+| Q4 | 1.11 (1.07–1.13) | 1.17 (1.17–1.18) | About 5% slower on 2.0.1 |
+| Q5 | 0.68 (0.51–0.69) | 0.82 (0.80–0.85) | Slower on 2.0.1 |
+| Q6 | 0.68 (0.65–0.70) | 0.98 (0.94–0.99) | Slower on 2.0.1 |
+
+Each cell is the median of three alternating runs, with the range in brackets.
+Mean recall was 0.59 on 1.5.5 and 0.60 on 2.0.1, which is within the variation
+between runs. The timing gate exited 3 for all three pairs and the recall check
+exited 0. These differences are fractions of a millisecond on one small dataset
+and one machine. They do not show that one version is slower in general.
 
 Choose a separate recall tolerance before running. With a maximum loss of
 0.05, a drop from 0.80 to 0.75 is at the limit; 0.70 fails even if latency
