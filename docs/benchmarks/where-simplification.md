@@ -4,7 +4,7 @@ tags: [intermediate, guide, read-primitives, tpc-havoc, performance]
 
 # Investigating WHERE clause simplification
 
-A dashboard asks for quantities above 25. A second control adds a minimum of 10. Does the database discard the weaker condition, or check both on every row? A count tells you whether the answers agree. To find out what the engine did, compare the filters left in the plans and the work recorded by the scans.
+A data model keeps only quantities above 10. A report built on it asks for quantities above 25, and the reporting tool puts both conditions in the query it generates. Does the database discard the weaker condition, or check both on every row? A count tells you whether the answers agree. To find out what the engine did, compare the filters left in the plans and the work recorded by the scans.
 
 [Read Primitives](read-primitives.md) runs 46 challenges and 10 shared references by default. Add `--benchmark-option paired=true` to run each selected challenge alongside its reference in the same session. These extra executions do not change the benchmark score.
 
@@ -145,7 +145,7 @@ benchbox run --platform duckdb --benchmark tpchavoc \
 
 [TPC-Havoc](tpc-havoc.md) tests whether the same pattern matters to an aggregate. Compare **revenue**, not row counts:
 
-- **Q6:** With seed 42, the query kept 1997 shipments with discounts from 0.05 through 0.07 and quantities below 25. The dashboard added a wider date range and a quantity limit of 50. Neither condition should change revenue.
+- **Q6:** With seed 42, the query kept 1997 shipments with discounts from 0.05 through 0.07 and quantities below 25. The reporting tool added a wider date range and a quantity limit of 50. Neither condition should change revenue.
 - **Q19:** Compare three branches that repeat join and shipping conditions with one join and a shared shipping filter. DataFrames use `Q6v1,Q19v1` and join explicitly in both forms, so only the placement of the shipping conditions varies.
 
 DuckDB returned `1272913.9338` for both Q6 forms and `60053.7630` for both Q19 forms. Repeat with `--seed 43`: Q6 used 1993 and a quantity limit of 24, returning `550624.6896`. Both Q19 forms returned `NULL`, not zero. A matching empty result is weak evidence; keep a nonempty case too. Neither command requested plans, so the values alone do not show which conditions DuckDB removed.
