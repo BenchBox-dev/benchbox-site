@@ -598,10 +598,7 @@ The table format is set with the `benchbox run --table-format` option.
 
 ### Verifying Velox Is Active
 
-After a run, use the platform info probe and query plan inspection to confirm Velox handled the queries rather than silently falling back to JVM execution:
-
-- `get_platform_info()` runs `EXPLAIN SELECT count(*) FROM range(10)` and returns `velox_active: true/false`.
-- `get_query_plan()` labels each plan with `Velox native execution: YES/NOT DETECTED` and flags real JVM fallbacks (without false-positives on `VeloxColumnarToRow`).
+After a run, read `platform.execution_engine.observed` in the exported result. It records `velox`, `mixed` or `standard` from the plans of the timed queries, and a run in which every observed plan ran on vanilla Spark fails validation. See [ANSI mode](velox.md#ansi-mode) for the session setting Velox needs.
 
 See [Velox Platform Guide](velox.md) and [Velox Jar Setup](velox_jar_setup.md) for release tarball URLs, verification steps, and Docker build instructions.
 
