@@ -7,7 +7,7 @@
     "Verification: the documented commands ran on the BenchBox commit or release described, docs:check and lint:docs pass, and the pull request is merged into next."
   ],
   "blocked_reason": "Waits for BenchBox item vector-search-hnsw-tuning-settings-20261223 to merge into develop. Until then there is no tuning-file syntax to document or run.",
-  "context": "Requested by the owner on 2026-12-23. Depends on BenchBox tracker item vector-search-hnsw-tuning-settings-20261223, which is not implemented and has no release assigned. Its proposed map is platform_optimizations.hnsw_settings with keys ef_search, m and ef_construction; names may change, so check the merged code. Design and development measurements: BenchBox item vector-search-hnsw-settings-option-20261223. Those figures came from a temporary script and are background only. Site PR #486 adds a short labelled mention to unpublished blog post 8, which does not wait for this guide.",
+  "context": "Requested by the owner on 2026-12-23. Depends on BenchBox tracker item vector-search-hnsw-tuning-settings-20261223, which is not implemented and has no release assigned. Its proposed map is platform_optimizations.hnsw_settings with keys ef_search, m and ef_construction; names may change, so check the merged code. Design and development measurements: BenchBox item vector-search-hnsw-settings-option-20261223. Those figures came from a temporary script and are background only. Site PR #486 adds a short labelled mention to unpublished blog post 8, which does not wait for this guide.\n\n2026-12-23: a follow-up measurement of build settings at 1,000,000 vectors is BenchBox item vector-search-hnsw-build-settings-1m-20261223. The guide need not wait for it, but must say that no tested setting reached recall 0.9 at that size (best 0.76 at ef_search 4096).",
   "description": "Explain how to set the HNSW index settings for Q5 (search effort, M and ef_construction) with a BenchBox tuning file on DuckDB and PostgreSQL with pgvector, and how to choose between recall, latency and build time. Add it to docs/benchmarks/vector-search.md, or to a page linked from there and listed in docs/nav.yml, and link it from the tuning reference (docs/reference/cli/tuning.md). Publish unreleased behavior through next.",
   "links": [
     "https://github.com/BenchBox-dev/benchbox-site/pull/486"
@@ -28,6 +28,14 @@
       "op": "update",
       "op_id": "051937fce27f4bdda9e8d18de25266d6",
       "session_id": "7b8f82205f5644afb932fef9c39e58c7"
+    },
+    {
+      "actor": "vector-search-site-followup",
+      "at": "2026-12-24T00:47:05Z",
+      "client": "omp-coding-agent",
+      "op": "update",
+      "op_id": "fb142793bfa64ab3a2d90194635c43cf",
+      "session_id": "a5983ba8704e4f40822f7aec71e117c1"
     }
   ]
 }
