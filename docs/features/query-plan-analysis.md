@@ -226,7 +226,7 @@ not set or when the query was excluded by `--plan-config`.
 | Engine | Capture result | `plan_format` | Fingerprint |
 |--------|----------------|---------------|-------------|
 | DataFusion, PySpark, LakeSail, Databricks | Structured plan DAG, comparable with `compare --include-plans` | `dag` | `plan_fingerprint`, plus `plan_fingerprint_normalized` with `--normalize-plan-literals` |
-| Polars | Raw plan text only | `text` | None; the plan is not comparable |
+| Polars | Raw plan text only | `text` | `plan_fingerprint` from the plan text (`fingerprint_kind: "text"`); not used by `compare --include-plans` |
 | Pandas, Dask, cuDF | Unsupported | — | None |
 
 Every captured DataFrame plan carries `plan_capture_time_ms`. For Polars, DataFusion, PySpark and LakeSail,
