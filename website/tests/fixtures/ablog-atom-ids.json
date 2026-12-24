@@ -11,6 +11,14 @@
   ],
   "entries": [
     {
+      "id": "https://benchbox.dev/blog/blog/2026-12-24-did-the-database-drop-the-weaker-where-filter.html",
+      "links": [
+        {
+          "href": "https://benchbox.dev/blog/2026-12-24-did-the-database-drop-the-weaker-where-filter.html"
+        }
+      ]
+    },
+    {
       "id": "https://benchbox.dev/blog/blog/2026-12-23-reading-query-plans-alongside-benchmark-results.html",
       "links": [
         {
@@ -79,14 +87,6 @@
       "links": [
         {
           "href": "https://benchbox.dev/blog/2026-09-15-results-explorer-introduction.html"
-        }
-      ]
-    },
-    {
-      "id": "https://benchbox.dev/blog/blog/2026-08-31-v0-4-0-release-overview.html",
-      "links": [
-        {
-          "href": "https://benchbox.dev/blog/2026-08-31-v0-4-0-release-overview.html"
         }
       ]
     }
