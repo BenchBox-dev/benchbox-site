@@ -190,6 +190,7 @@ groups:
           - guides/table-formats/delta-lake-guide.md
           - guides/table-formats/iceberg-guide.md
           - guides/table-formats/vortex-guide.md
+      - guides/data-organization-strategies.md
       - guides/platform-comparison.md
       - guides/ci-performance-regression.md
       - guides/cloud-storage.md

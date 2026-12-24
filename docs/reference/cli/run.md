@@ -312,6 +312,7 @@ The examples, in order:
 - `--presort [parquet-sorted|delta-sorted|iceberg-sorted]`: Pre-sort data into open table formats
   - Only valid for TPC-H and TPC-DS benchmarks
   - TPC-H sorts on `lineitem.l_shipdate`; TPC-DS sorts on `store_sales.ss_sold_date_sk`
+- `--file-layout TEXT`: Partition directories and file count for generated data (added **after 0.6.0**). See [Organized data generation](../../guides/data-organization-strategies.md).
 
 ## Cloud Sorted Ingestion Options
 
