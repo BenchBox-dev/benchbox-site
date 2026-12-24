@@ -46,6 +46,8 @@ benchbox run --platform duckdb --benchmark tpch --scale 0.01 --phases generate \
   --table-format iceberg --presort iceberg-sorted --output ./data/sorted-iceberg --non-interactive
 ```
 
+Organized Delta Lake and Iceberg tables are written under `organized/<format>/<random folder>/<table>`, so take the path from the dataset manifest, `_datagen_manifest.json`, instead of building it yourself.
+
 Only the tables that you organize are written by the organized path. Other tables are written as usual. For Delta Lake and Iceberg, BenchBox still converts those other tables from delimited files, so keep the `deltalake` or `pyiceberg` package installed.
 
 To choose other columns or a descending order, list them under `sorting` for each table in a tuning file and pass it with `--tuning`.
@@ -170,7 +172,7 @@ Parquet, Delta Lake and Iceberg can be organized. Delta Lake output cannot hold 
 - TPC-H, TPC-DS, SSB, TPC-H Skew, H2O.ai, AMPLab, ClickBench, CoffeeShop, TSBS DevOps, vector search and the synthetic Join Order benchmark support organized output.
 - `--presort` has default columns only for TPC-H and TPC-DS. For the others, use `partition=` or a tuning file.
 - Benchmarks built on TPC-H data, such as the primitives benchmarks and TPC-Havoc, organize the TPC-H tables.
-- Data Vault accepts TPC-H table names. The layout applies to the TPC-H source files, not to the hub, link and satellite tables.
+- Data Vault layouts apply only to its TPC-H source files, not to the hub, link and satellite tables, so name TPC-H tables.
 - Downloaded source data, such as NYC Taxi or larger FlightData scales, is not organized. BenchBox warns that the layout applies only to synthetic data.
 - TPC-DS OBT and TPC-DI are refused.
 
