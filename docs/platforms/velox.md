@@ -228,7 +228,7 @@ To confirm native execution, read `platform.execution_engine.observed` in the ex
 
 BenchBox sets `spark.sql.ansi.enabled=false` for Velox sessions, in both deployment modes and in the Docker image's Spark Connect server. Gluten 1.6.0 does not support ANSI mode, which Spark 4 enables by default: with it on, every query plan falls back to vanilla Spark.
 
-With ANSI mode off, casts of invalid values and division by zero return `NULL`, and integer overflow wraps around, instead of failing the query. Spark runs without this setting behave differently on such data. The setting is recorded with the run's effective session configuration.
+With ANSI mode off, casts of invalid values and division by zero return `NULL`, and integer overflow wraps around, instead of failing the query. Spark runs without this setting behave differently on such data. The setting is recorded with the run's effective session configuration. BenchBox turns ANSI mode back on while it loads data, so a value that does not fit its column type still fails the load.
 
 Data loading (reading CSV and writing Parquet) still runs on vanilla Spark.
 
