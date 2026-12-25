@@ -243,9 +243,9 @@ Common causes: insufficient memory (JVM crash), missing SPARK_VERSION file (buil
 
 The client sent a path that doesn't exist inside the container. The bind-mount must cover the data directory at the same absolute path. See the [Data Path Contract](#data-path-contract) section above.
 
-### `velox_active: false` after connection
+### "Velox executed no query natively"
 
-The Gluten plugin didn't activate. In connect mode this usually means the pre-started server wasn't configured with Gluten - confirm the server was started via this compose file, not a plain Spark server. In local mode, check that `--platform-option gluten_jar_path=…` points to a valid jar file on Linux.
+In connect mode this usually means the pre-started server was not configured with Gluten - confirm the server was started via this compose file, not a plain Spark server. In local mode, check that `--platform-option gluten_jar_path=…` points to a valid jar file on Linux. See [ANSI mode](velox.md#ansi-mode).
 
 ### Off-heap OOM / excessive JVM fallback
 
