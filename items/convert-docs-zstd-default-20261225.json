@@ -1,0 +1,21 @@
+{
+  "acceptance": [
+    "Both pages name Zstandard as the default and show how to ask for Snappy.",
+    "A search of docs/ finds no other page that calls Snappy the BenchBox default, or each remaining one is explained here.",
+    "Pull request merged with required checks; live page checked after the release."
+  ],
+  "description": "Problem: docs/reference/cli/convert.md (lines 39-40) and docs/advanced/format-conversion.md (line 405) call Snappy the default codec. BenchBox #5352 changed it to Zstandard on develop. Outcome: the pages match the released behaviour.\nDecision gate: 0.6.0 still defaults to Snappy. Publish to main only with the first BenchBox release that contains #5352; prepare it on next.\nGuardrails: check each statement against benchbox convert --help of that release. The standalone library's own pages describe a different default: check them, do not assume.",
+  "links": [
+    "https://github.com/BenchBox-dev/BenchBox/pull/5352"
+  ],
+  "sessions": [
+    {
+      "actor": "native-organized-guide-20261225",
+      "at": "2026-12-25T21:57:19Z",
+      "client": "omp-coding-agent",
+      "op": "create",
+      "op_id": "b372a33a68e54de190d8bf60192fd085",
+      "session_id": "76063e8b28054c61ab6aaf0a690fb7ef"
+    }
+  ]
+}

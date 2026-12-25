@@ -496,6 +496,13 @@
       "status": "dropped",
       "title": "Show a note when a plan companion omits raw EXPLAIN text"
     },
+    "convert-docs-zstd-default-20261225": {
+      "claim": null,
+      "needs": [],
+      "priority": "medium",
+      "status": "open",
+      "title": "Say that BenchBox converts to Zstandard by default"
+    },
     "core-bundle-lookup-past-skipped-runs-20261223": {
       "claim": null,
       "needs": [],
