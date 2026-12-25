@@ -1,0 +1,25 @@
+{
+  "acceptance": [
+    "Decision gate: compare the page with BenchBox develop (tests/uat/container_cleanup.py, tests/uat/mocker_launch.py, docker/velox/README.md) before editing. If BenchBox item mocker-upgrade-retire-local-workarounds-20261225 has removed a workaround by then, describe the new behavior instead.",
+    "Pass: the page says which stores are swept, what a failed sweep does, and that a stack can restart under the same project name.",
+    "Pass: the page gives the Velox command and platform name velox:remote, says that it runs under amd64 emulation, and says that timings from it must not be published.",
+    "Fail: the page suggests a global prune, or says that starting Velox locally proves that Velox ran a query.",
+    "Guardrails: publish through a pull request into next, not main. Check benchbox-site#492 first, because it edits Velox pages. Add no timing figures. docs:check and lint:docs pass."
+  ],
+  "description": "Problem: docs/operations/uat-framework.md on `next` (about lines 223 to 242 and 293) says that mocker 0.5.4 leaks named volumes and that the sweep uses `mocker volume ls`. It says that the sweep handles mocker's store only. Since BenchBox PR #5312 the sweep lists and removes from both the mocker store and the Apple container store, and teardown fails, naming what is left, if a volume survives or a listing cannot be read. Since PR #5333, `make uat-bring-up PLATFORM=velox` starts the amd64 image on Apple silicon.\n\nOutcome: the page describes teardown and local Velox as develop behaves.",
+  "links": [
+    "https://github.com/BenchBox-dev/BenchBox/pull/5312",
+    "https://github.com/BenchBox-dev/BenchBox/pull/5333",
+    "https://github.com/BenchBox-dev/benchbox-site/pull/492"
+  ],
+  "sessions": [
+    {
+      "actor": "vector-search-site-followup",
+      "at": "2026-12-25T18:44:29Z",
+      "client": "omp-coding-agent",
+      "op": "create",
+      "op_id": "a3e378a1622da68b78cfcae4607950a5",
+      "session_id": "a5983ba8704e4f40822f7aec71e117c1"
+    }
+  ]
+}
