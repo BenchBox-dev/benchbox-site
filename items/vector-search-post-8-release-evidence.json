@@ -12,7 +12,7 @@
     "Guardrails: no invented measurements, automatic VSS install, raw bundles, direct main edit, publication, deployment or cloud use."
   ],
   "blocked_reason": "Waits for the first BenchBox release after 0.6.0 that contains #5225 and #5228. Then set requires_release to that version, rerun the post commands on the released wheel and correct any difference.",
-  "context": "2026-12-23: criteria rewritten to match owner decision 1; the previous text still asked whether to keep the old trace. Core evidence: BenchBox #5225, #5228 and #5244, and site #473.\n\n2026-12-23: site PR #476 merged into next as b9309e6f. The draft, outline, images, alt text, series plan and queue now use the measurements in docs/benchmarks/vector-search.md. The run, recall-check and compare commands exited 0 on BenchBox develop with DuckDB 2.0.1; mean recall@10 at 10,000 vectors was 0.58 and 0.60. requires_release is provisionally 0.6.1. An independent review was addressed and site CI passed. Not published, no date set.\n\n2026-12-23: site PR #486 merged into next as 6e284685. The owner reviewed the draft and chose the final wording edits. It adds the 1,000,000-vector DuckDB 1.5.5 and 2.0.1 comparison, also on the docs page, and a short ef_search passage. The ef_search figures are the one exception to the docs-page-only rule for numbers: they are labelled development measurements from a temporary script. Still waiting for the release: set requires_release, rerun the commands on the released build, and get a publication date from the owner.",
+  "context": "2026-12-23: criteria rewritten to match owner decision 1; the previous text still asked whether to keep the old trace. Core evidence: BenchBox #5225, #5228 and #5244, and site #473.\n\n2026-12-23: site PR #476 merged into next as b9309e6f. The draft, outline, images, alt text, series plan and queue now use the measurements in docs/benchmarks/vector-search.md. The run, recall-check and compare commands exited 0 on BenchBox develop with DuckDB 2.0.1; mean recall@10 at 10,000 vectors was 0.58 and 0.60. requires_release is provisionally 0.6.1. An independent review was addressed and site CI passed. Not published, no date set.\n\n2026-12-23: site PR #486 merged into next as 6e284685. The owner reviewed the draft and chose the final wording edits. It adds the 1,000,000-vector DuckDB 1.5.5 and 2.0.1 comparison, also on the docs page, and a short ef_search passage. The ef_search figures are the one exception to the docs-page-only rule for numbers: they are labelled development measurements from a temporary script. Still waiting for the release: set requires_release, rerun the commands on the released build, and get a publication date from the owner.\n\n2026-12-25: release gate checked and still closed. GitHub and PyPI both list 0.6.0 (2026-12-19) as the latest release. #5225 and #5228 merged into develop on 2026-12-23, after that release. requires_release stays at the provisional 0.6.1.",
   "decisions": [
     {
       "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:22121ec193ecdc88ca1b01f8",
@@ -69,6 +69,14 @@
       "client": "omp-coding-agent",
       "op": "update",
       "op_id": "eb32eaa2ce8844fdb8d463ed0b259e94",
+      "session_id": "7b8f82205f5644afb932fef9c39e58c7"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:22121ec193ecdc88ca1b01f8",
+      "at": "2026-12-25T14:09:48Z",
+      "client": "omp-coding-agent",
+      "op": "update",
+      "op_id": "d1c266661be9476cbbde253afa6f2905",
       "session_id": "7b8f82205f5644afb932fef9c39e58c7"
     }
   ]
