@@ -232,6 +232,8 @@ With ANSI mode off, casts of invalid values and division by zero return `NULL`, 
 
 Data loading (reading CSV and writing Parquet) still runs on vanilla Spark.
 
+Velox timings taken with BenchBox 0.6.0 or earlier on Spark 4 measured plain Spark. No Velox result was ever published.
+
 ### Tuning Support
 
 | Tuning Type | Supported | Notes |
