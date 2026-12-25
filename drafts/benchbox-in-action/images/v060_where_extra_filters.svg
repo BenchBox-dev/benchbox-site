@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1250" height="608" viewBox="0 0 1250 608">
+<defs><style>
+@font-face{font-family:"Martian Mono";src:local("Martian Mono") format("woff2");font-weight:400 700;font-stretch:75% 112.5%}
+@font-face{font-family:"Instrument Sans";src:local("Instrument Sans") format("woff2");font-weight:400 700}
+.h{font-family:"Martian Mono",monospace;font-stretch:87.5%;fill:#5c1a2e}
+.t{font-family:"Instrument Sans",sans-serif;fill:#4b2c3a}
+.m{font-family:"Instrument Sans",sans-serif;fill:#7d4656}
+.grid{stroke:#dfc6b4;stroke-width:1}
+.bar{fill:#5c1a2e}
+</style></defs>
+<rect width="1250" height="608" fill="#f9f0e7"/>
+<text x="48" y="56" class="h" font-size="24">More filters, slower query. Same rows read.</text>
+<text x="48" y="84" class="m" font-size="16">Extra time DuckDB took compared with the same query using only the strictest filter</text>
+<line class="grid" x1="100" x2="1190" y1="442" y2="442" style="stroke:#7d4656"/><text x="88" y="447" class="m" font-size="14" text-anchor="end">0%</text>
+<line class="grid" x1="100" x2="1190" y1="362" y2="362"/><text x="88" y="367" class="m" font-size="14" text-anchor="end">+50%</text>
+<line class="grid" x1="100" x2="1190" y1="282" y2="282"/><text x="88" y="287" class="m" font-size="14" text-anchor="end">+100%</text>
+<line class="grid" x1="100" x2="1190" y1="202" y2="202"/><text x="88" y="207" class="m" font-size="14" text-anchor="end">+150%</text>
+<line class="grid" x1="100" x2="1190" y1="122" y2="122"/><text x="88" y="127" class="m" font-size="14" text-anchor="end">+200%</text>
+<rect class="bar" x="169" y="430.8" width="120" height="11.2"/>
+<rect class="bar" x="377" y="411.6" width="120" height="30.4" rx="3"/>
+<rect class="bar" x="585" y="373.2" width="120" height="68.8" rx="3"/>
+<rect class="bar" x="793" y="298" width="120" height="144" rx="3"/>
+<rect class="bar" x="1001" y="154" width="120" height="288" rx="3"/>
+<g class="t" font-size="18" font-weight="600" text-anchor="middle" stroke="#f9f0e7" stroke-width="8" stroke-linejoin="round" paint-order="stroke">
+<text x="229" y="421">+7%</text>
+<text x="437" y="402">+19%</text>
+<text x="645" y="363">+43%</text>
+<text x="853" y="288">+90%</text>
+<text x="1061" y="144">+180%</text>
+</g>
+<g class="h" font-size="15" text-anchor="middle">
+<text x="229" y="472">2 filters</text>
+<text x="437" y="472">4 filters</text>
+<text x="645" y="472">8 filters</text>
+<text x="853" y="472">16 filters</text>
+<text x="1061" y="472">32 filters</text>
+</g>
+<text x="48" y="510" class="t" font-size="14" font-weight="600">Rows read</text>
+<g class="t" font-size="15" text-anchor="middle">
+<text x="229" y="510">60,175</text>
+<text x="437" y="510">60,175</text>
+<text x="645" y="510">60,175</text>
+<text x="853" y="510">60,175</text>
+<text x="1061" y="510">60,175</text>
+</g>
+<text x="48" y="538" class="t" font-size="14" font-weight="600">Filters kept</text>
+<g class="t" font-size="15" text-anchor="middle">
+<text x="229" y="538">1</text>
+<text x="437" y="538">1</text>
+<text x="645" y="538">1</text>
+<text x="853" y="538">1</text>
+<text x="1061" y="538">1</text>
+</g>
+<text x="48" y="588" class="m" font-size="12.5">DuckDB 2.0.1 on an Apple M4. Four timed samples per query; every median was under 0.5 milliseconds.</text><text x="1202" y="588" class="m" font-size="12.5" text-anchor="end">benchbox.dev</text>
+</svg>

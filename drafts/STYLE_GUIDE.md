@@ -2,8 +2,8 @@
 
 > A guide for writing technical blog posts that educate, inform, and engage the data engineering community with a friendly, OSS-community voice.
 
-**Version**: 2.1
-**Last Updated**: 2026-08-29
+**Version**: 2.2
+**Last Updated**: 2026-12-23
 
 ---
 
@@ -346,6 +346,15 @@ BenchBox measures how vectorized execution (processing data in batches of
 Prefer active voice for clarity:
 - ❌ "The benchmark was run five times"
 - ✅ "We ran the benchmark five times"
+
+Open sentences with the subject: the reader, BenchBox, the database, or the result. Avoid two weak openings:
+
+- **Invented scenarios** ("Suppose", "Imagine", "Let's say"). Use a real result instead.
+  - ❌ "Suppose a query gets slower after an upgrade"
+  - ✅ "21 of 22 queries were slower in the second run"
+- **"-ing" phrases** ("Capturing", "Using", "Running"). Name who or what acts.
+  - ❌ "Capturing plans adds little time to a run"
+  - ✅ "BenchBox collects plans after the timed queries finish"
 
 ### 4. Headings
 
@@ -708,6 +717,7 @@ This style guide is informed by analysis of OSS blog best practices from:
 
 | Version | Date       | Changes                                                                                                        |
 | ------- | ---------- | -------------------------------------------------------------------------------------------------------------- |
+| 2.2     | 2026-12-23 | Added a rule on sentence openings: no invented scenarios or "-ing" phrases.                                    |
 | 2.1     | 2026-08-29 | Voice examples lead with what to write. Sentence craft lives in VOICE_REFERENCE. Hedge rewrites removed. Punctuation glyphs described by codepoint. Publishing steps no longer call a missing validator. |
 | 2.0     | 2026-01-22 | Complete rewrite for OSS community voice. Removed analyst/commentator tone. Added neutral comparison guidance. |
 | 1.2     | 2025-12-15 | Voice characteristics (removed from this guide)                                                                |
@@ -716,4 +726,4 @@ This style guide is informed by analysis of OSS blog best practices from:
 
 ---
 
-*Last updated: 2026-08-29*
+*Last updated: 2026-12-23*
