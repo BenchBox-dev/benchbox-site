@@ -974,7 +974,7 @@
       "claim": null,
       "needs": [],
       "priority": "medium",
-      "status": "blocked",
+      "status": "open",
       "title": "Add a Vector Search index tuning guide to the docs"
     },
     "vector-search-limit-ducklake-and-version-docs-20261223": {
