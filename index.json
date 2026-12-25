@@ -982,7 +982,7 @@
       "needs": [],
       "priority": "medium",
       "status": "open",
-      "title": "Update Vector Search docs for the width limit, DuckLake refusal and larger DuckDB comparison"
+      "title": "Update Vector Search docs for the width limit, DuckLake refusal, DuckDB comparison, HNSW settings and tuning warning"
     },
     "vector-search-measured-size-and-limit-guidance": {
       "claim": null,
