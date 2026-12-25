@@ -49,7 +49,7 @@ benchbox run --platform datafusion --benchmark tpch --scale 1 --output ./data/tp
 
 ### 3. Convert to Parquet or compress on `benchbox run`
 
-In BenchBox, `benchbox run --table-format parquet` uses the native library to write Parquet without reparsing delimited text (while retaining the delimited source files for cache compatibility), and `--compression zstd` compresses delimited output as parts write.
+In BenchBox, `benchbox run --table-format parquet` uses the native library to write Parquet without reparsing delimited text, and `--compression zstd` compresses delimited output as parts write.
 
 ### 4. Write Parquet or Arrow streams directly in standalone Python
 
