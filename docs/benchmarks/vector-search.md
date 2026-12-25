@@ -94,7 +94,8 @@ Q5, so their Q5 timings are not comparable.
 A fast Q5 with low recall is not a win. Recall on this synthetic data falls as
 the data grows, because the vectors point in random directions and the index
 settings stay at their defaults. Real embeddings usually have more structure,
-so measure recall on your own data.
+so measure recall on your own data. To change the index settings, see
+[Tune the Vector Search Index](vector-search-tuning.md).
 
 ## Scale Factors
 
@@ -181,7 +182,7 @@ In DataFrame mode, pandas, Polars and PySpark run the five exact queries
 For Q5, use DuckDB with VSS or PostgreSQL with `pgvector` already enabled.
 BenchBox does not enable `pgvector`. Run `CREATE EXTENSION vector` in an empty
 target database first. If BenchBox creates the database, or replaces it with
-`--force-recreate`, run it in `template1` instead.
+`--force datagen`, run it in `template1` instead.
 PostgreSQL reports recall only when the plan uses the cosine HNSW index.
 Schema 2.15 distinguishes PostgreSQL evidence from DuckDB VSS evidence.
 Compare Q5 results only within the same index backend.
@@ -351,8 +352,9 @@ for number in range(1, 7):
         print(f"Q{number}: {len(times)} samples, p50 {p50:.3f} ms")
 ann = benchmark.get("vector_search")
 revisions = benchmark.get("query_revisions") or {}
-if ann and revisions.get("Q5") == "duckdb-hnsw" and ann["operator"] == "HNSW_INDEX_SCAN":
-    print(ann["operator"], ann["probe_id"], ann["measurements"])
+revision = revisions.get("Q5", "")
+if ann and revision.startswith("duckdb-hnsw") and ann["operator"] == "HNSW_INDEX_SCAN":
+    print(revision, ann["operator"], ann["probe_id"], ann["measurements"])
     print(ann["recall_at_10"], ann["queries_per_second"], ann["latency_ms"])
     print(ann.get("recall_probes", 1), "probes scored; lowest recall", ann.get("min_recall_at_10"))
     print("setup ms:", ann.get("table_copy_ms"), ann.get("index_build_ms"))
@@ -386,7 +388,7 @@ can produce a warning with exit 0. Do not use those deltas. Exit 0 does
 not certify recall either. Check revisions **before**
 running the comparison: BenchBox 0.6.0 can report a timing change for
 numeric query ID `5` across the switch from exact to indexed search.
-Discard that comparison. Require `duckdb-hnsw`
+Discard that comparison. Require `duckdb-hnsw`, or the same tuned revision,
 for Q5 in both `benchmark.query_revisions` mappings and verified measurements
 on both sides before comparing ANN. A skipped search gives no quality delta.
 
@@ -434,5 +436,6 @@ Save the bundles you need, then remove only your new experiment directory.
 
 ## See Also
 
+- [Tune the Vector Search Index](vector-search-tuning.md) - HNSW settings for Q5 on DuckDB and PostgreSQL
 - [AI Primitives](ai-primitives.md) - SQL-based AI functions on cloud platforms
 - [Read Primitives](read-primitives.md) - companion SQL operation coverage
