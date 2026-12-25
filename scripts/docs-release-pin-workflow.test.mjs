@@ -123,7 +123,7 @@ test("on next the checks job also assembles the docs against the pin", () => {
   const [step] = matching;
   assert.equal(step.if, "env.DOCS_INPUTS != ''");
   assert.equal(step.env, undefined);
-  assert.equal(step.run, `DOCS_INPUTS= ${command}`);
+  assert.equal(step.run, `DOCS_INPUTS='' ${command}`);
   assert.ok(!steps.some((candidate) => /docs:check/.test(candidate.run ?? "") && /DOCS_INPUTS=/.test(candidate.run ?? "")));
   assert.ok(steps.indexOf(step) < steps.findIndex((candidate) => candidate.run === "npm run build"));
 });
@@ -132,6 +132,16 @@ test("the checks job verifies the pin", () => {
   const step = ci.jobs.checks.steps.find((candidate) => candidate.run === "npm run docs:pin -- --check");
   assert.ok(step);
   assert.equal(step.env.GH_TOKEN, "${{ github.token }}");
+});
+
+test("only the pull request verdict can satisfy or block the required ci check on a shared commit", () => {
+  const check = (event) => evaluate(ci.jobs.ci.name, { "github.event_name": event });
+  const events = Object.keys(ci.on);
+  assert.equal(check("pull_request"), "ci");
+  assert.equal(new Set(events.map(check)).size, events.length);
+  for (const event of ["push", "workflow_dispatch"]) {
+    assert.notEqual(check(event), "ci");
+  }
 });
 
 test("the aggregate ci job needs every other job", () => {

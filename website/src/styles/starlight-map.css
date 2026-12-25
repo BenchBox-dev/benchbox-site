@@ -176,6 +176,15 @@ h1#_top {
   overflow-wrap: anywhere;
 }
 
+.sl-markdown-content .whole-word-table {
+  overflow-x: auto;
+}
+
+.sl-markdown-content .whole-word-table table,
+.sl-markdown-content .whole-word-table table * {
+  overflow-wrap: break-word;
+}
+
 .sl-markdown-content .site-footer,
 main > .site-footer {
   margin-top: 2rem;

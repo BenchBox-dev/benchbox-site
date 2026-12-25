@@ -11,6 +11,8 @@ tags: [intermediate, concept, tpc-di]
 > [!IMPORTANT]
 > TPC-DI in BenchBox is a beta benchmark with three supported SQL platforms: DuckDB, DataFusion, and ClickHouse Local (`chdb`). Standard runs use scale factor 3, 5 (default), 10, or 100 and report `TPC_DI_RPS` when the 258-test audit passes, with the audit evidence recorded in the result bundle. The Results Explorer ranks qualifying TPC-DI results by `TPC_DI_RPS` at scale factors 3, 5, 10, and 100; the local `benchbox report rankings` command does not rank TPC-DI results. Deterministic sub-scales (`0.01`, `0.1`, and `1`) are supported for local testing and CI and are labeled as unofficial sub-scale runs. Earlier pre-v0.6.0 results were withdrawn because they did not run the TPC-DI ETL workload. Every TPC-DI result carries the label "Derived from TPC-DI. Not an audited TPC result; not comparable to TPC Benchmark Results."
 
+In DataFrame mode, Polars runs the ETL and writes the warehouse to Delta Lake at each commit point. DuckDB then audits the Delta tables using the same SQL audit as a SQL run. The result records `duckdb-export` as the audit engine.
+
 > **CLI name:** `tpcdi` - use `benchbox run --benchmark tpcdi`
 
 ## Overview

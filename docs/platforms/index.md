@@ -74,6 +74,7 @@ These platforms are included in the base BenchBox installation with no additiona
 - [PostgreSQL](postgresql.md) - Open-source relational database with TimescaleDB support
 - [CedarDB](cedardb.md) - High-performance HTAP engine over PostgreSQL wire protocol (formerly Umbra)
 - [GizmoSQL](gizmosql.md) - DuckDB over Arrow Flight SQL through the official ADBC driver (experimental)
+- [Hardcharger](hardcharger.md) - GizmoData's distributed DuckDB-SQL server over the Chargewire protocol (beta)
 
 ### PostgreSQL Extensions
 
@@ -230,6 +231,7 @@ benchbox run --platform bigquery --benchmark tpch --scale 1.0
 - [Databend Platform](databend.md)
 - [CedarDB Platform](cedardb.md)
 - [GizmoSQL Platform](gizmosql.md)
+- [Hardcharger Platform](hardcharger.md)
 - [ClickHouse Local Mode](clickhouse-local-mode.md)
 - [ClickHouse Server Platform](clickhouse-server.md)
 - [ClickHouse Cloud Platform](clickhouse-cloud.md)

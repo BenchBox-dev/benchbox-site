@@ -2,17 +2,18 @@
 
 > MotherDuck brings DuckDB to the cloud with a generous free tier. Here's how to use DuckDB compatibility for local development and cloud benchmarking.
 
-**TL;DR**: MotherDuck gives you 21 days of full features plus an ongoing free tier (10 CU-hours/month, 10 GB storage). The DuckDB compatibility means you can develop locally and benchmark identically in the cloud. Storage overages block queries, so monitor your usage.
+**TL;DR**: MotherDuck gives you a 7-day Business plan trial plus an ongoing Lite plan at $0 (10 Pulse compute hours per month, 10 GB storage). No credit card is required for either. The DuckDB compatibility means you can develop locally and benchmark identically in the cloud. Storage overages block queries, so monitor your usage.
 
 ---
 
 ## What you get
 
 **Trial details:**
-- **Trial period**: 21 days with full features
-- **Free tier** (ongoing): 10 CU-hours/month, 10 GB storage
-- **Credit card**: Not required
-- **Regions**: AWS us-east-1, eu-central-1
+- **Trial period**: 7-day free trial of the Business plan
+- **Lite plan** (ongoing, $0): 10 hours of Pulse compute per month, 10 GB storage
+- **Credit card**: Not required for the trial or the Lite plan
+- **Regions**: six AWS regions (us-east-1, us-west-2, eu-central-1, eu-west-1, ap-northeast-1, ap-southeast-2) and two Azure regions (eastus, uksouth); each organization is scoped to one region chosen at sign-up
+- **Source**: [MotherDuck pricing](https://motherduck.com/product/pricing/), retrieved 2026-12-20
 
 **The unique MotherDuck advantage:**
 
@@ -24,16 +25,15 @@ MotherDuck runs DuckDB in the cloud, meaning:
 
 **Pricing model (after trial):**
 
-| Plan     | Base Fee   | CU-hours | Storage |
-| -------- | ---------- | -------- | ------- |
-| Free     | $0         | 10/month | 10 GB   |
-| Lite     | $25/month  | Included | 100 GB  |
-| Business | $100/month | Included | 500 GB  |
+| Plan     | Base Fee                  | Included compute            | Storage                    |
+| -------- | ------------------------- | --------------------------- | -------------------------- |
+| Lite     | $0 per org per month      | 10 hours Pulse compute/month | 10 GB free storage         |
+| Business | $250 per org per month + usage | Usage-based                 | Storage billed at $0.04 per GB per month |
 
-CU (Compute Unit) = CPU and memory usage over time. The free tier's 10 CU-hours/month is generous for small-scale benchmarking.
+Pulse compute is metered per query at $0.60 per CU-hour, with a minimum of 1 CU-second per query. Standard instances are billed per second at $2.40 per hour. The Lite plan includes Pulse instances only. The pricing page states the monthly allowance as 10 hours of Pulse compute; the CU-hour estimates later in this post are the author's own and have not been reconciled with that allowance.
 
 **What happens when trial ends:**
-Account downgrades to Free tier. If you exceed storage limits, queries are blocked until you reduce usage or upgrade.
+Verify against the [MotherDuck pricing page](https://motherduck.com/product/pricing/) before publishing: the pricing page does not say what happens to a Business trial account that does not upgrade, and the earlier claim that it downgrades to the free plan and blocks queries over the storage limit has not been re-verified.
 
 ---
 
@@ -341,7 +341,7 @@ benchbox run --platform motherduck --benchmark tpch --scale 0.01
 
 ### 5. Forgetting the platform fee
 
-**The trap**: Planning based on CU-hour costs alone, then discovering Lite ($25/mo) or Business ($100/mo) base fees.
+**The trap**: Planning based on CU-hour costs alone, then discovering the Business plan's $250 per organization per month base fee.
 
 **The fix**: For trial evaluation, the free tier is sufficient. If you need more, factor in the platform fee when comparing to pay-per-query alternatives.
 

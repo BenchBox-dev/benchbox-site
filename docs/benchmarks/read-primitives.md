@@ -12,7 +12,7 @@ tags: [intermediate, concept, read-primitives, custom-benchmark, performance]
 
 ## Overview
 
-The Read Primitives benchmark provides focused testing of fundamental database operations without the complexity of business logic. It offers systematic testing of specific database capabilities through 213 primitive SQL queries organized into 31 operation categories.
+The Read Primitives benchmark provides focused testing of fundamental database operations without the complexity of business logic. It offers systematic testing of specific database capabilities through 223 primitive SQL queries organized into 32 operation categories.
 
 The benchmark uses the familiar TPC-H schema for data generation while focusing on isolated testing of individual database features. This approach enables developers to identify performance regressions, validate database engine optimizations, and perform focused hardware and configuration comparisons.
 
@@ -68,6 +68,8 @@ A default run does not tell you whether a database removed a predicate. To compa
 
 See [Optimizer Tests Documentation](../advanced/optimizer-tests.md) for detailed information.
 
+The `sampling` category compares a full scan with `LIMIT`, random filters, `TABLESAMPLE`, random top-N and ordered top-N. See [Comparing sampling methods](sampling.md) for supported platforms and how to read the saved draws. See [How databases optimize LIMIT, top-K and sampling queries](../advanced/limit-topk-sampling.md) for why some of them read much less data than others.
+
 ### BenchBox Extensions
 
 BenchBox extends these foundations with modern SQL capabilities:
@@ -91,8 +93,8 @@ These extensions reflect modern SQL:2016+ features and real-world analytical wor
 
 ## Key Features
 
-- **213 comprehensive primitive queries** covering fundamental database operations
-- **31 operation categories** for systematic testing (aggregation, joins, filters, window functions, etc.)
+- **223 comprehensive primitive queries** covering fundamental database operations
+- **32 operation categories** for systematic testing (aggregation, joins, filters, window functions, etc.)
 - **Query categorization system** with metadata-driven organization
 - **Optimized data generation** leveraging existing TPC-H infrastructure
 - **Smart performance testing** with resource-aware optimization capabilities
@@ -113,7 +115,7 @@ The Read Primitives benchmark provides:
 
 ## Query Categories
 
-The 213 primitive queries are organized into 31 categories, each targeting specific database operations:
+The 223 primitive queries are organized into 32 categories, each targeting specific database operations:
 
 ### Core Operation Categories
 
@@ -124,7 +126,9 @@ The 213 primitive queries are organized into 31 categories, each targeting speci
 | **filter** | Predicate evaluation | WHERE clauses with various selectivity |
 | **group_by** | Grouping operations | Single and multi-column grouping |
 | **join** | General join operations | Inner, outer, cross joins |
-| **limit** | Result set limiting | TOP-N queries |
+| **limit** | First 100 rows in key order | ORDER BY with LIMIT, all columns |
+| **topn** | Highest or lowest rows, and most frequent values | ORDER BY with LIMIT, GROUP BY with LIMIT, approximate top-K |
+| **sampling** | Sample cost and quality | LIMIT, ordered and random top-N, random filters, TABLESAMPLE |
 | **order_by** | Sorting operations | Single and multi-column sorting |
 | **subquery** | Nested queries | Correlated and uncorrelated subqueries |
 | **union** | Set operations | UNION, UNION ALL |
@@ -401,7 +405,7 @@ The categories are sorted by total time to identify bottlenecks.
 
 - Simple filters: Single-column predicates
 - Basic aggregations: COUNT, SUM without grouping
-- Limit queries: TOP-N without sorting
+- Limit queries: the first 100 rows by order key and line number. They need little time when the engine reads in order or skips blocks, and a full scan when it can't
 
 **Medium Primitives (10-100ms on SF 0.01):**
 
@@ -534,7 +538,7 @@ The Read Primitives benchmark provides **full DataFrame support** for both expre
 
 ### Platform Support Matrix
 
-The DataFrame catalog has 208 queries, including all 56 WHERE queries. It omits three correlated subqueries and two approximate aggregates (`approx_quantiles_array` and `approx_top_k_lineitem`) from the 213 SQL queries. An adapter can skip additional queries, so use the run's query IDs to check coverage.
+The DataFrame catalog has 214 queries, including all 56 WHERE queries and six sampling queries. It omits three correlated subqueries, two approximate aggregates (`approx_quantiles_array` and `approx_top_k_lineitem`) and four block or key sampling queries from the 223 SQL queries. An adapter can skip additional queries, so use the run's query IDs to check coverage.
 
 | Family | Example platforms |
 |---|---|

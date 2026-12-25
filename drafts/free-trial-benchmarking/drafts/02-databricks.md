@@ -1,8 +1,8 @@
 # Free trial benchmarking: Databricks
 
-> Databricks offers $400 in credits, but only 14 days to use them. Here's how to run meaningful benchmarks on the shortest trial window of any major platform.
+> Databricks offers up to $400 in credits, valid for 28 days from the start of the trial. Here's how to run meaningful benchmarks inside that window.
 
-**TL;DR**: Databricks gives you $400 over just 14 days, the shortest window of any major platform. Use a business email for full capabilities (personal emails limit you to 50 DBU/hr). Jobs compute is 3-4x cheaper than All-Purpose. BenchBox supports both SQL and DataFrame modes.
+**TL;DR**: Databricks gives you up to $400 in credits valid for 28 days from the start of your trial. Use a business email for full capabilities (personal emails limit you to 50 DBU/hr). Jobs compute is 3-4x cheaper than All-Purpose. BenchBox supports both SQL and DataFrame modes.
 
 ---
 
@@ -10,7 +10,7 @@
 
 **Trial details:**
 - **Credits**: $400 DBU credits
-- **Duration**: 14 days (shortest of major platforms)
+- **Duration**: Credits valid for 28 days from the start of the trial ([Databricks docs](https://docs.databricks.com/aws/en/getting-started/free-trial), retrieved 2026-12-20)
 - **Credit card**: Not required for signup
 - **Cloud**: Choose AWS, Azure, or GCP at signup
 
@@ -30,13 +30,13 @@ If you're evaluating Databricks for production use, sign up with a business emai
 | Aspect         | Free Trial          | Free Edition        |
 | -------------- | ------------------- | ------------------- |
 | Target         | Business evaluation | Students, hobbyists |
-| Duration       | 14 days             | Ongoing             |
+| Duration       | 28 days (credits)   | Ongoing             |
 | Credits        | $400                | None (fair usage)   |
 | Commercial use | Yes                 | No                  |
 | Support/SLA    | Covered             | Not covered         |
 
 **What happens when trial ends:**
-Trial converts to pay-as-you-go if cloud billing is configured. Otherwise, compute access suspends but data and notebooks are preserved.
+What happens depends on how you signed up. If you signed up from databricks.com and have not added a payment method, you must add one to keep using Databricks, and assets such as notebooks, jobs and dashboards are deleted 60 days after the trial ends if you do not upgrade. If you signed up through AWS Marketplace, the account switches to pay-as-you-go billed through AWS ([Databricks docs](https://docs.databricks.com/aws/en/getting-started/free-trial), retrieved 2026-12-20).
 
 ---
 
@@ -82,9 +82,9 @@ BenchBox supports both:
 
 ## The game plan
 
-### The 14-day constraint
+### The 28-day constraint
 
-With only 14 days, you need to be efficient. Here's a suggested schedule:
+With credits valid for 28 days, you still need to be efficient. Here's a suggested schedule:
 
 | Day   | Activity                     | DBUs (est.) |
 | ----- | ---------------------------- | ----------- |
@@ -93,7 +93,7 @@ With only 14 days, you need to be efficient. Here's a suggested schedule:
 | 4-5   | Warehouse sizing experiments | 20-40       |
 | 6-7   | SF10 runs                    | 40-80       |
 | 8-10  | Specific query analysis      | 20-40       |
-| 11-14 | Buffer, exploration          | Remaining   |
+| 11-28 | Buffer, exploration          | Remaining   |
 
 This leaves substantial credits for experimentation while ensuring you capture meaningful benchmark data.
 
@@ -296,11 +296,11 @@ Notes:
 
 **The fix**: Monitor both Databricks usage (in the workspace) and cloud provider billing. For trial evaluation, cloud costs are typically small, but be aware they exist.
 
-### 4. Rushing the 14-day window
+### 4. Rushing the 28-day window
 
 **The trap**: Trying to do everything in the first few days, burning credits on mistakes, then having nothing left for follow-up experiments.
 
-**The fix**: Pace yourself. Days 1-3 for setup and validation, days 4-10 for systematic benchmarking, days 11-14 for buffer and exploration.
+**The fix**: Pace yourself. Days 1-3 for setup and validation, days 4-10 for systematic benchmarking, days 11-28 for buffer and exploration.
 
 ### 5. Not using Delta Lake optimizations
 
@@ -337,11 +337,11 @@ DBU consumption varies by warehouse size and cluster configuration. These estima
 
 ## Summary
 
-Databricks' 14-day window is the shortest of any major platform, requiring efficient use of time. The keys to success:
+Databricks' credits are valid for 28 days, so use the time deliberately. The keys to success:
 
 1. **Use a business email** for full trial capabilities
 2. **Use SQL Warehouses** (not All-Purpose) for cost-effective benchmarking
-3. **Pace your evaluation** across the full 14 days
+3. **Pace your evaluation** across the full 28 days
 4. **Try both SQL and DataFrame modes** if comparing execution paths
 
 BenchBox handles Delta Lake optimization, Unity Catalog setup, and query validation. You focus on understanding how Databricks performs at different scales.

@@ -69,15 +69,17 @@ Location is the one maintained copy: published posts link their `blog/` canonica
 | # | Title | Location | Methodology insight |
 |---|-------|----------|---------------------|
 | 1 | BenchBox in action: discovering the SQL vs DataFrame optimization gap | No draft file in `drafts/`; research notes in the Post #1 section below | Same engine, different interfaces → 9.4x gap reveals decorrelation architecture |
-| 2 | BenchBox in action: vector search across six engines (and what recall@k does to your numbers) | [Outline](02-vector-search-recall-latency.md) | Reporting ANN latency without recall@k compares apples to oranges across engines |
+| 2 | BenchBox in action: vector search on DuckDB and PostgreSQL (and what recall@k does to your numbers) | [Outline](02-vector-search-recall-latency.md) | An ANN latency needs recall@k and verified index use beside it; compares recall on DuckDB and pgvector only, and needs the first release after 0.6.0 |
 | 3 | BenchBox in action: scale factor effects on query rankings | Idea, no file yet | Query rankings change at different scale factors |
 | 4 | BenchBox in action: cloud vs embedded cost-per-query | Idea, no file yet | What does a TPC-H query actually cost on Snowflake vs local DuckDB? |
 | 5 | BenchBox in action: tuned vs untuned benchmarking | Idea, no file yet | How much does platform-specific tuning change results? |
 | 6 | BenchBox in action: DataFrame translation challenges | Idea, no file yet | Where do DataFrame implementations diverge from SQL semantics? |
 | 7 | BenchBox in action: when the same query needs different code | [Draft](../drafts/06-platform-specific-optimization-patterns.md) ([outline](06-platform-specific-optimization-patterns.md)) | A platform-specific code path holds for the versions and data it was measured on; remeasured nine months later, one pattern is fastest on all four engines |
-| 8 | Benchmarking vector search: recall, latency, and scale | [Draft](../drafts/08-duckdb-vector-recall-latency.md) ([outline](08-duckdb-vector-recall-latency.md)) | What a synthetic vector search benchmark measures, defining HNSW and recall@10 up front, verifying index scans, and testing filters, widths, and upgrades. |
-| 9 | Did the database drop the weaker WHERE filter? | [Article](../../../blog/2026-12-24-did-the-database-drop-the-weaker-where-filter.md) ([outline](09-where-filter-simplification.md)) | Matching counts, remaining predicates, and avoided scans are three distinct observations in paired `WHERE` simplification runs. |
+| 8 | Benchmarking vector search: recall, latency, and scale | [Draft](../drafts/08-duckdb-vector-recall-latency.md) ([outline](08-duckdb-vector-recall-latency.md)) | An index can stay fast while its answers get worse: mean recall@10 fell from 0.60 to 0.05 between 10,000 and 1,000,000 synthetic vectors, so check recall before latency and break-even. |
+| 9 | Did the database drop the weaker WHERE filter? | [Draft](../drafts/09-where-filter-simplification.md) ([outline](09-where-filter-simplification.md)) | Matching counts, remaining predicates, and avoided scans are three distinct observations in paired `WHERE` simplification runs. |
 | 10 | Validating data platforms in CI/CD with BenchBox | [Draft](../drafts/10-ci-cd-data-platform-validation.md) ([outline](10-ci-cd-data-platform-validation.md)) | Combining `--non-interactive` spend/prompt guards, `--timeout`, pre-compare `results validate`, multi-run CPU-filtered baselines, and typed `compare` exit codes turns benchmarks into a dependable CI/CD gate. |
+| 11 | LIMIT Is Not Sampling: What You Save and What You Lose | [Draft](../drafts/11-limit-is-not-sampling.md) ([outline](11-limit-is-not-sampling.md)) | Returning fewer rows, reading less data, paying less and getting typical rows are four different outcomes; the order in which rows are stored decides how misleading a sample can be. |
+| 12 | Two Top 100 Queries, One Operator, 24 Times the Reading | [Draft](../drafts/12-two-top-100-queries.md) ([outline](12-two-top-100-queries.md)) | The same operator can read all of a table or 4% of it; the match between sort order and storage order decides which. |
 
 
 ## Key themes
@@ -169,5 +171,5 @@ This series serves multiple purposes:
 ---
 
 *Series created: 2026-01-18*
-*Last updated: 2026-12-19 (posts 8, 9, and 10 reviewed and aligned for the v0.6.0 publication queue)*
+*Last updated: 2026-12-23 (added post 12: Two Top 100 Queries)*
 *Revised: Removed platform-vs-platform framing; aligned with Blog Style Guide v2.1*

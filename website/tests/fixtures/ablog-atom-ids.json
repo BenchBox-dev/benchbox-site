@@ -11,22 +11,6 @@
   ],
   "entries": [
     {
-      "id": "https://benchbox.dev/blog/blog/2026-12-24-did-the-database-drop-the-weaker-where-filter.html",
-      "links": [
-        {
-          "href": "https://benchbox.dev/blog/2026-12-24-did-the-database-drop-the-weaker-where-filter.html"
-        }
-      ]
-    },
-    {
-      "id": "https://benchbox.dev/blog/blog/2026-12-23-reading-query-plans-alongside-benchmark-results.html",
-      "links": [
-        {
-          "href": "https://benchbox.dev/blog/2026-12-23-reading-query-plans-alongside-benchmark-results.html"
-        }
-      ]
-    },
-    {
       "id": "https://benchbox.dev/blog/blog/2026-12-22-rebuilding-tpc-di-in-benchbox.html",
       "links": [
         {
@@ -87,6 +71,22 @@
       "links": [
         {
           "href": "https://benchbox.dev/blog/2026-09-15-results-explorer-introduction.html"
+        }
+      ]
+    },
+    {
+      "id": "https://benchbox.dev/blog/blog/2026-08-31-v0-4-0-release-overview.html",
+      "links": [
+        {
+          "href": "https://benchbox.dev/blog/2026-08-31-v0-4-0-release-overview.html"
+        }
+      ]
+    },
+    {
+      "id": "https://benchbox.dev/blog/blog/2026-05-18-sketch-functions-databricks-response.html",
+      "links": [
+        {
+          "href": "https://benchbox.dev/blog/2026-05-18-sketch-functions-databricks-response.html"
         }
       ]
     }

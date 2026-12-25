@@ -39,7 +39,7 @@ project's datasets or claim conformance with either benchmark.
 | Q2 | Top 10 by Euclidean (L2) distance |
 | Q3 | Top 10 by cosine similarity within one category |
 | Q4 | Top 100 by cosine similarity (large-k query) |
-| Q5 | Approximate cosine top 10 with DuckDB's HNSW index |
+| Q5 | Approximate cosine top 10 with an HNSW index on DuckDB or PostgreSQL |
 | Q6 | Top 20 by cosine similarity within three categories |
 
 <span id="notes"></span>
@@ -67,18 +67,34 @@ BenchBox checks the plan for `HNSW_INDEX_SCAN`. Without VSS or that operator,
 Q5 is skipped, not timed as a scan. A dry run shows the candidate SQL, but
 does not prepare its temporary table or probe, verify the plan or measure recall.
 
-In result bundles from schema 2.13, `benchmark.vector_search` reports:
+In result bundles from schema 2.15, `benchmark.vector_search` reports:
 
-- `recall_at_10`: the fraction of the ten exact IDs that Q5 returned, averaged
-  over successful measurements. Seven matching IDs means 0.7, regardless of order.
-- `latency_ms`: p50, p95 and p99 for those measurements.
+- `recall_at_10`: the mean fraction of the ten exact IDs that the index returned,
+  over all 100 generated probes. Seven matching IDs for a probe means 0.7,
+  regardless of order.
+- `min_recall_at_10`: the lowest recall of any probe. A good mean can hide
+  probes that the index serves badly.
+- `recall_probes`: the number of probes scored, always 100.
+- `table_copy_ms` and `index_build_ms`: the setup cost, which Q5 latency excludes.
+- `latency_ms`: p50, plus p95 with at least 20 measurements and p99 with at
+  least 100.
 - `queries_per_second`: measured calls divided by their total execution time in seconds.
 - `measurements`, `probe_id`, `query_id` and `operator`: the sample count and
-  the search these numbers describe.
+  the timed search.
 
-This is a serial rate for repeated searches with **one probe**, not concurrent
-serving throughput. A single measurement cannot characterize tail latency.
-Earlier versions repeated Q1 for Q5, so their Q5 timings are not comparable.
+BenchBox scores recall after the timed queries, so scoring does not change the
+timings. If any probe cannot be scored through the index, Q5 fails. Results
+from schemas 2.13 and 2.14 hold recall for probe 1 only. Do not compare that
+recall with the 100-probe mean.
+
+Latency is still a serial rate for repeated searches with **one probe**, not
+concurrent serving throughput. Results from before schema 2.13 repeated Q1 for
+Q5, so their Q5 timings are not comparable.
+
+A fast Q5 with low recall is not a win. Recall on this synthetic data falls as
+the data grows, because the vectors point in random directions and the index
+settings stay at their defaults. Real embeddings usually have more structure,
+so measure recall on your own data.
 
 ## Scale Factors
 
@@ -151,11 +167,24 @@ does not establish that a platform can create the schema, load the embeddings,
 and run all six queries. For known restrictions, see the
 [compatibility matrix](../compat/capability-matrix.md).
 
-BenchBox refuses Vector Search runs on BigQuery, DataFusion SQL, QuestDB,
-Redshift, SQLite and Snowflake. BigQuery cannot load repeated vector fields
-from CSV, and Snowflake cannot `COPY INTO` a `VECTOR` column directly.
+BenchBox refuses a platform only when it has a known Vector Search failure, and
+the message gives the reason. BigQuery, CedarDB, DataFusion SQL, QuestDB,
+Redshift, SQLite and Snowflake are refused. BigQuery cannot load repeated vector
+fields from CSV, CedarDB cannot create a vector extension, and Snowflake cannot
+`COPY INTO` a `VECTOR` column directly. Other SQL platforms can start a run, but
+that is not a claim that BenchBox has tested them.
 StarRocks versions before 3.4 skip Q2 because they lack `l2_distance`.
-Only DuckDB with VSS can provide the indexed Q5 measurement.
+
+In DataFrame mode, pandas, Polars and PySpark run the five exact queries
+(Q1–Q4 and Q6). They do not provide an indexed Q5 measurement.
+
+For Q5, use DuckDB with VSS or PostgreSQL with `pgvector` already enabled.
+BenchBox does not enable `pgvector`. Run `CREATE EXTENSION vector` in an empty
+target database first. If BenchBox creates the database, or replaces it with
+`--force-recreate`, run it in `template1` instead.
+PostgreSQL reports recall only when the plan uses the cosine HNSW index.
+Schema 2.15 distinguishes PostgreSQL evidence from DuckDB VSS evidence.
+Compare Q5 results only within the same index backend.
 
 ## Scenario cookbook
 
@@ -269,11 +298,31 @@ done
 ```
 
 For each size, compare Q1 and Q4 to see what returning 100 rather than ten
-costs. For indexing, require acceptable Q5 recall first. Divide independently
-measured setup cost by the mean time saved per lookup, using the same units,
-and round up. A hypothetical 200 ms setup and 0.5 ms saving require 400
-lookups. If Q5 is no faster, there is no crossover. The bundle does not
-isolate index setup, so it cannot give a measured break-even count on its own.
+costs. For indexing, require acceptable Q5 recall first. Add `table_copy_ms` and
+`index_build_ms` from `benchmark.vector_search` to get the setup cost. Divide it
+by the median time Q5 saves over Q1, and round up. For example, a 200 ms setup
+and a 0.5 ms saving break even after 400 lookups. If Q5 is no faster, the index
+never pays for itself. That is common on small data, where an exact scan can
+beat the index. Results before schema 2.15 do not record setup cost.
+
+We measured this on DuckDB 2.0.1 with 128 dimensions and default index settings:
+
+| Vectors | Q1 exact (ms) | Q5 indexed (ms) | Setup (s) | Break-even lookups | Mean recall@10 |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 10,000 | 1.12 | 0.73 | 0.34 | 866 | 0.60 |
+| 50,000 | 4.42 | 1.01 | 2.50 | 734 | 0.31 |
+| 100,000 | 8.54 | 1.16 | 6.74 | 909 | 0.21 |
+| 1,000,000 | 37.34 | 1.61 | 122.07 | 3,451 | 0.05 |
+
+Each value is the median of three runs, with 20 timed measurements per query in
+each run. At 10,000 vectors the break-even point ranged from 745 to 1,270 lookups.
+
+**These break-even points are not a reason to use the index as configured.** At
+one million vectors it returned about one in twenty of the true neighbors, and
+some probes found none. Speed is worth paying for only once recall meets your
+target. The runs used BenchBox commit `01f512e2ca`, eight threads and an Apple
+M4 with 16 GB of memory. Do not extend them to other sizes, engines or real
+embeddings.
 
 ### How do I inspect the JSON in Python?
 
@@ -305,6 +354,8 @@ revisions = benchmark.get("query_revisions") or {}
 if ann and revisions.get("Q5") == "duckdb-hnsw" and ann["operator"] == "HNSW_INDEX_SCAN":
     print(ann["operator"], ann["probe_id"], ann["measurements"])
     print(ann["recall_at_10"], ann["queries_per_second"], ann["latency_ms"])
+    print(ann.get("recall_probes", 1), "probes scored; lowest recall", ann.get("min_recall_at_10"))
+    print("setup ms:", ann.get("table_copy_ms"), ann.get("index_build_ms"))
 else:
     print("No revision-stamped HNSW measurement")
 ```
@@ -338,6 +389,43 @@ numeric query ID `5` across the switch from exact to indexed search.
 Discard that comparison. Require `duckdb-hnsw`
 for Q5 in both `benchmark.query_revisions` mappings and verified measurements
 on both sides before comparing ANN. A skipped search gives no quality delta.
+
+For example, we compared DuckDB 1.5.5 and 2.0.1 on the same 10,000 vectors with
+128 dimensions, using the setup described above:
+
+| Query | 1.5.5 (ms) | 2.0.1 (ms) | Result |
+| --- | ---: | ---: | --- |
+| Q1 | 1.11 (1.07–1.14) | 1.15 (1.14–1.17) | Inconclusive |
+| Q2 | 0.69 (0.66–0.71) | 0.96 (0.95–0.97) | Slower on 2.0.1 |
+| Q3 | 0.47 (0.42–0.47) | 0.67 (0.66–0.69) | Slower on 2.0.1 |
+| Q4 | 1.11 (1.07–1.13) | 1.17 (1.17–1.18) | About 5% slower on 2.0.1 |
+| Q5 | 0.68 (0.51–0.69) | 0.82 (0.80–0.85) | Slower on 2.0.1 |
+| Q6 | 0.68 (0.65–0.70) | 0.98 (0.94–0.99) | Slower on 2.0.1 |
+
+Each cell is the median of three alternating runs, with the range in brackets.
+Mean recall was 0.59 on 1.5.5 and 0.60 on 2.0.1, which is within the variation
+between runs. The timing gate exited 3 for all three pairs and the recall check
+exited 0. These differences are fractions of a millisecond on one small dataset
+and one machine. They do not show that one version is slower in general.
+
+At 1,000,000 vectors the result reversed. DuckDB 2.0.1 was faster on all five
+exact queries:
+
+| Query | 1.5.5 (ms) | 2.0.1 (ms) | Change on 2.0.1 |
+| --- | ---: | ---: | ---: |
+| Q1 | 46.95 (46.88–47.09) | 37.47 (37.20–38.62) | 20% faster |
+| Q2 | 37.35 (37.03–38.28) | 31.33 (31.14–31.56) | 16% faster |
+| Q3 | 31.52 (30.51–33.06) | 22.78 (22.54–23.33) | 28% faster |
+| Q4 | 47.01 (46.85–47.15) | 35.18 (33.95–36.53) | 25% faster |
+| Q6 | 35.37 (34.50–36.14) | 29.40 (28.56–30.13) | 17% faster |
+
+Each cell is again the median of three runs, with the range in brackets and 20
+timed measurements per query in each run. Q5 was not run, so this says nothing
+about indexed search. The runs used BenchBox commit `88620e0ecc`, 128 dimensions,
+ten threads and an Apple M4 with 16 GB of memory. The commit and thread count
+differ from the smaller test, so compare versions within one table, not times
+between the two. Each version loaded its own database file, so storage
+differences are part of the result.
 
 Choose a separate recall tolerance before running. With a maximum loss of
 0.05, a drop from 0.80 to 0.75 is at the limit; 0.70 fails even if latency

@@ -1,5 +1,7 @@
 # The AWS Free Tier trap
 
+> **Author note (2026-12-20), remove before publishing:** The opening scenario and the first table assume a new standalone account gets 12 months of Free Tier. AWS now describes the Free Tier for new customers as up to $200 in credits ($100 at sign-up plus up to $100 for completing activities) over 6 months, with a Free plan that closes after six months or when credits run out, and a Free plan that upgrades to Paid on joining AWS Organizations ([AWS Free Tier](https://aws.amazon.com/free/), [FAQs](https://aws.amazon.com/free/free-tier-faqs/), [Choosing a plan](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier-plans.html), retrieved 2026-12-20). For accounts opened before the new sign-up experience, AWS's FAQ points to the Credits page in the Billing console; the July 15, 2025 cutoff below was not found on those pages. The argument has not been reworked: decide whether the post still stands, and re-check every figure below, before it is scheduled.
+
 *Part 6 of the Cloud Cost Controls for Benchmarking series*
 
 > When "free" isn't free: AWS Organizations, analytics services with no Free Tier, and the hidden costs that surprise benchmark runners.

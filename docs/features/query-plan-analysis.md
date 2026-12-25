@@ -123,8 +123,7 @@ successfully-executed queries on the measurement connection and merges the resul
   to a plain, non-`ANALYZE` `EXPLAIN`.
 - **Capture once per query.** Each distinct executed query is captured exactly once — a plan is a
   property of `(query, schema, engine)`, not of an execution. `--plan-config queries:<ids>`
-  restricts *which* queries are captured. On SQL platforms this needs v0.6.1 or later; v0.6.0
-  ignores it and captures every query.
+  restricts *which* queries are captured.
 
 The single genuine exception is **BigQuery**: it has no `EXPLAIN` statement (the real plan and
 stage timing are only available from the executed `QueryJob`), so it sets
@@ -226,7 +225,7 @@ not set or when the query was excluded by `--plan-config`.
 | Engine | Capture result | `plan_format` | Fingerprint |
 |--------|----------------|---------------|-------------|
 | DataFusion, PySpark, LakeSail, Databricks | Structured plan DAG, comparable with `compare --include-plans` | `dag` | `plan_fingerprint`, plus `plan_fingerprint_normalized` with `--normalize-plan-literals` |
-| Polars | Raw plan text only | `text` | `plan_fingerprint` from the plan text (`fingerprint_kind: "text"`); not used by `compare --include-plans` |
+| Polars | Raw plan text only | `text` | None; the plan is not comparable |
 | Pandas, Dask, cuDF | Unsupported | — | None |
 
 Every captured DataFrame plan carries `plan_capture_time_ms`. For Polars, DataFusion, PySpark and LakeSail,
@@ -575,8 +574,8 @@ benchbox platforms
 **If `--analyze-plans` overhead is too high**:
 
 1. Drop `--analyze-plans` (or pass `--no-analyze-plans`) to capture estimated plans (~1-5 ms, no re-execution)
-2. Use `--plan-config queries:<ids>` to capture plans for a subset of queries during development (on SQL platforms, v0.6.1 or later)
-3. Consider capturing a subset with `--queries` when you need ANALYZE detail; this also limits which queries the benchmark runs
+2. Use `--plan-config queries:<ids>` to capture plans for a subset of queries during development
+3. Consider capturing a subset with `--queries` when you need ANALYZE detail
 
 **If overhead exceeds 10ms per query on Redshift/DataFusion/SQLite**:
 
