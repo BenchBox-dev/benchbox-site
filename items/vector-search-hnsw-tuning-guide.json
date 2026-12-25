@@ -13,6 +13,7 @@
     "Limits: it recommends no universal value, says that synthetic vectors do not predict recall on real embeddings, and tells readers to measure recall on their own data and size.",
     "Verification: the documented commands ran on the BenchBox commit or release described, docs:check and lint:docs pass, and the pull request is merged into next."
   ],
+  "closing_note": "Site PR #497 merged into next as c2006da2. The guide is docs/benchmarks/vector-search-tuning.md. Every figure comes from benchbox run at BenchBox 54537664f8 with 100,000 synthetic vectors, DuckDB 2.0.1 and PostgreSQL 16.15 with pgvector 0.8.7. Raw results: ~/Developer/benchmark_runs/vector-evidence/54537664f8-hnsw. Timings for the build-settings-only configuration are omitted because other work on the machine disturbed both sets. lint:docs, docs:check and site CI passed.",
   "context": "Requested by the owner on 2026-12-23. Depends on BenchBox tracker item vector-search-hnsw-tuning-settings-20261223, which is not implemented and has no release assigned. Its proposed map is platform_optimizations.hnsw_settings with keys ef_search, m and ef_construction; names may change, so check the merged code. Design and development measurements: BenchBox item vector-search-hnsw-settings-option-20261223. Those figures came from a temporary script and are background only. Site PR #486 adds a short labelled mention to unpublished blog post 8, which does not wait for this guide.\n\n2026-12-23: a follow-up measurement of build settings at 1,000,000 vectors is BenchBox item vector-search-hnsw-build-settings-1m-20261223. The guide need not wait for it, but must say that no tested setting reached recall 0.9 at that size (best 0.76 at ef_search 4096).\n\n2026-12-25: gate opened. BenchBox #5317 merged into develop as 3c71af6848; the shipped map is platform_optimizations.hnsw_settings with ef_search, m and ef_construction.",
   "description": "Explain how to set the HNSW index settings for Q5 (search effort, M and ef_construction) with a BenchBox tuning file on DuckDB and PostgreSQL with pgvector, and how to choose between recall, latency and build time. Add it to docs/benchmarks/vector-search.md, or to a page linked from there and listed in docs/nav.yml, and link it from the tuning reference (docs/reference/cli/tuning.md). Publish unreleased behavior through next.",
   "links": [
@@ -66,6 +67,15 @@
       "client": "omp-coding-agent",
       "op": "update",
       "op_id": "15d5e53d965948d5980bcf906bd29f73",
+      "session_id": "7b8f82205f5644afb932fef9c39e58c7"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:22121ec193ecdc88ca1b01f8",
+      "at": "2026-12-25T16:09:30Z",
+      "client": "omp-coding-agent",
+      "generation": "9bb648eb6ed14f89b4a5d0d506978158",
+      "op": "finish",
+      "op_id": "db838820ee5d4768968675fe1eca9263",
       "session_id": "7b8f82205f5644afb932fef9c39e58c7"
     }
   ]
