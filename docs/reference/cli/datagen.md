@@ -28,7 +28,11 @@ benchbox datagen --benchmark <name> --scale <sf> [OPTIONS]
 **Optional:**
 
 - `--output PATH`: Output directory for generated data
-- `--format [parquet|csv|json]`: **Not yet implemented.** This option is accepted but has no effect. Data is generated as pipe-delimited `.tbl` flat files (compressed to `.tbl.zst` when compression is enabled, which is the default). To convert generated data to parquet or other formats, use `benchbox run` with `--table-format`.
+- `--format [parquet|csv|json|delta|iceberg]`: Data format. Omit it for the generator's delimited output. In BenchBox 0.6.0 this option has no effect.
+  - `parquet`: Writes Parquet. TPC-H, TPC-DS, SSB, TPC-H Skew, H2ODB, Vector Search, CoffeeShop, ClickBench, synthetic Join Order, AMPLab, TSBS DevOps, synthetic NYC Taxi and FlightData, Read Primitives, TPC-H Havoc and AI Primitives write it directly, without delimited files.
+  - `delta`, `iceberg`: Require `--datagen-part`. See [Generate selected parts](#generate-selected-parts).
+  - `csv`, `json`: No effect. BenchBox prints a note and writes the default delimited output.
+- `--compression CODEC`: Parquet codec with `--format parquet`, `delta` or `iceberg` (`zstd`, `snappy`, `gzip`, `none`; default `zstd`). Otherwise it sets the compression of delimited files.
 - `--seed INT`: Random seed for reproducible data generation
 - `--verbose, -v`: Enable verbose logging
 - `--timeout SECONDS`: Stop data generation after this many seconds (exit code 124). Unset means no limit and `0` also means no limit; a negative or fractional value is a usage error

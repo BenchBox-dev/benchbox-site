@@ -90,6 +90,7 @@ benchbox run [OPTIONS]
   - Format: `TYPE` or `TYPE:LEVEL`
   - Types: `zstd` (default), `gzip`, `none`
   - Levels: 1-9 for gzip, 1-22 for zstd
+  - For organized, Delta Lake and Iceberg output it names the codec of those files (`zstd` by default, `snappy`, `gzip` or `none`) and takes no level
 
 **Validation (Advanced):**
 
@@ -312,7 +313,17 @@ The examples, in order:
 - `--presort [parquet-sorted|delta-sorted|iceberg-sorted]`: Pre-sort data into open table formats
   - Only valid for TPC-H and TPC-DS benchmarks
   - TPC-H sorts on `lineitem.l_shipdate`; TPC-DS sorts on `store_sales.ss_sold_date_sk`
-- `--file-layout TEXT`: Partition directories and file count for generated data (added **after 0.6.0**). See [Organized data generation](../../guides/data-organization-strategies.md).
+- `--file-layout TEXT`: Partition directories and file count for generated data (added **after 0.6.0**). Separate settings with commas.
+  - `partition=TABLE.COLUMN`: One directory per value of the column. Repeatable.
+  - `parts=N`: Files of at most rows/N. Needs `--presort`, a tuning file with file ordering, or `partition=`.
+  - `max-partitions=N`: Partition limit (default 1024). Needs `partition=`.
+
+```bash
+benchbox run --platform duckdb --benchmark tpch --scale 0.01 --non-interactive --phases generate \
+  --file-layout partition=orders.o_orderstatus,parts=4 --output ./data-layout
+```
+
+See [Organized data generation](../../guides/data-organization-strategies.md) for supported benchmarks, platforms and formats.
 
 ## Cloud Sorted Ingestion Options
 

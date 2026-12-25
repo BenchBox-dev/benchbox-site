@@ -6,7 +6,7 @@ tags: [intermediate, guide, data-generation]
 
 # Data Generation
 
-Use BenchBox to generate, validate and reuse data for benchmark runs. If you need files or Arrow batches without running a benchmark, use the [standalone data generator](../datagen/index.md).
+Use BenchBox to generate, validate and reuse data for benchmark runs. If you need files or Arrow batches without running a benchmark, use the [standalone data generator](../datagen/index.md). To sort, cluster, partition or split the files of a run, see [Organized data generation](../guides/data-organization-strategies.md).
 
 ## Overview
 
