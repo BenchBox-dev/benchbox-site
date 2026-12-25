@@ -971,10 +971,15 @@
       "title": "Verify the seven Vector Search recipes against the final distribution and align percentile examples"
     },
     "vector-search-hnsw-tuning-guide": {
-      "claim": null,
+      "claim": {
+        "expires_at": "2026-12-26T14:09:46Z",
+        "generation": "9bb648eb6ed14f89b4a5d0d506978158",
+        "renewals": 0,
+        "worker": "mcp:omp-coding-agent:joe@joe-mac-mini.local:22121ec193ecdc88ca1b01f8"
+      },
       "needs": [],
       "priority": "medium",
-      "status": "open",
+      "status": "active",
       "title": "Add a Vector Search index tuning guide to the docs"
     },
     "vector-search-limit-ducklake-and-version-docs-20261223": {
