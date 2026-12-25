@@ -101,6 +101,7 @@ groups:
       - page: benchmarks/ai-ml-benchmarks.md
         items:
           - benchmarks/vector-search.md
+          - benchmarks/vector-search-tuning.md
       - page: benchmarks/benchbox-experimental.md
         items:
           - benchmarks/tpc-havoc.md
