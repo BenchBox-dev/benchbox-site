@@ -8,6 +8,8 @@ tags: [intermediate, guide, hardcharger, sql-platform]
 
 > **CLI name:** `hardcharger` - use `benchbox run --platform hardcharger`
 >
+> **Available from:** BenchBox 0.6.1.
+>
 > **Support status:** `beta`. SQL mode only. Requires Hardcharger server 2.15.0 or newer.
 
 [Hardcharger](https://github.com/gizmodata/hardcharger) is GizmoData's distributed SQL analytics server. It
@@ -28,7 +30,8 @@ credentials and TLS setup, and keep it running.
 uv add 'benchbox[hardcharger]'
 ```
 
-The extra installs the `adbc-driver-hardcharger` client driver. Check the installation:
+The extra installs the `adbc-driver-hardcharger` client driver only. The Hardcharger server is a separate
+package. Check the installation:
 
 ```bash
 benchbox check-deps --platform hardcharger
@@ -151,25 +154,35 @@ with its DuckDB base version, whether the endpoint is a cluster, and its distrib
 
 ## Running a local server
 
-For a single-machine run you can start a server from Python with the `hardcharger` package and connect the
-adapter to it:
+For a single-machine run, install the server, version 2.15.0 or newer, which the BenchBox extra does not include:
+
+```bash
+uv add hardcharger
+```
+
+Then start it from Python and connect the adapter to it. The server listens on a free port and generates a
+random password, so read the connection values from the server object. It runs until the `with` block ends:
 
 ```python
 import hardcharger
 
 from benchbox.platforms.hardcharger import HardchargerAdapter
 
-server = hardcharger.Server()
-
-adapter = HardchargerAdapter(
-    host="localhost",
-    port=31337,
-    username="benchbox",
-    password="change-me",
-    schema="bench_tpch",
-    tls=False,
-    allow_insecure_connection=True,
-)
+with hardcharger.Server() as server:
+    adapter = HardchargerAdapter(
+        host=server.host,
+        port=server.port,
+        username=server.username,
+        password=server.password,
+        schema="bench_tpch",
+        tls=False,
+        allow_insecure_connection=True,
+    )
+    connection = adapter.create_connection()
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT 1")
+        print(cursor.fetchone())
+    connection.close()
 ```
 
 The unencrypted connection is acceptable only because the server is local.

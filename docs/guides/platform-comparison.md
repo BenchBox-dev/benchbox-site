@@ -53,7 +53,11 @@ Key rules:
 
 - `native` remains the default.
 - `external` is incompatible with `--tuning tuned`.
-- Cloud platforms still upload/stage data in object storage during load; they skip COPY/CTAS materialization in external mode.
+- Most cloud platforms still upload or stage data in object storage during load, and skip COPY/CTAS materialization in
+  external mode. Snowflake reads files that are already staged and does not upload them.
+- Redshift reads tables that already exist in an external schema, checks them and uploads nothing, unless you set
+  `--platform-option external_table_action=create`. This has not been verified on a live Redshift endpoint. See
+  [External tables](external-tables.md).
 
 Current external-mode mechanisms:
 
@@ -64,7 +68,7 @@ Current external-mode mechanisms:
 | Athena | External table registration over S3 Parquet (CTAS bypass) |
 | Snowflake | External stage + `CREATE EXTERNAL TABLE` |
 | BigQuery | `CREATE EXTERNAL TABLE ... OPTIONS(uris=[...])` over GCS |
-| Redshift | Spectrum external schema + external table over S3 |
+| Redshift | Existing tables in a Spectrum external schema; with `external_table_action=create`, upload to S3 and external table registration |
 | Databricks | `CREATE TABLE ... USING PARQUET LOCATION ...` |
 | ClickHouse Cloud | `CREATE VIEW ... AS SELECT * FROM s3()/gcs()` |
 | Trino / Presto | `CREATE TABLE ... WITH (external_location, format='PARQUET')` |

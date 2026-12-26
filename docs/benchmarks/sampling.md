@@ -71,7 +71,7 @@ Each query runs once to warm up, then three measured times. The saved result JSO
 
 ## Read the report
 
-The sampling queries, saved draws and [example script](https://github.com/BenchBox-dev/benchbox/blob/c3155348250804e9978abda0e81d34cd2f28f136/examples/use_cases/sampling.py) were added **after 0.6.0**. Run the script from a checkout that includes it. It reads one saved result and compares each method with the full scan from the same run:
+The sampling queries, saved draws and [example script](https://github.com/BenchBox-dev/benchbox/blob/c3155348250804e9978abda0e81d34cd2f28f136/examples/use_cases/sampling.py) need BenchBox **0.6.1 or later**. Run the script from a checkout of 0.6.1 or later. It reads one saved result and compares each method with the full scan from the same run:
 
 ```bash
 uv run python examples/use_cases/sampling.py result.json
