@@ -12,8 +12,8 @@ Apache Gluten is a plugin to Apache Spark that offloads physical operators to [V
 
 - **Native C++ execution** - Gluten routes Spark physical operators through Velox; unsupported operators transparently fall back to JVM execution.
 - **Columnar shuffle** - `ColumnarShuffleManager` is mandatory for meaningful acceleration (the adapter enforces this).
-- **Velox activity probe** - `get_platform_info()` runs `EXPLAIN SELECT count(*) FROM range(10)` and returns `velox_active: true/false` so you can confirm the plugin is live.
-- **Engine observation** - `platform.execution_engine.observed` records `velox` or `standard` from the existing probe with `observed_source="explain"`. These observed values cannot be selected; `execution_engine=default` preserves platform behavior.
+- **ANSI mode off** - Velox sessions run with `spark.sql.ansi.enabled=false`. See [ANSI mode](#ansi-mode).
+- **Engine observation** - `platform.execution_engine.observed` records `velox`, `mixed` or `standard` from the plan of every timed query, with `observed_source="explain"`. A run in which every observed plan ran on vanilla Spark fails validation. These observed values cannot be selected; `execution_engine=default` preserves platform behavior.
 - **Plan annotation** - `get_query_plan()` labels every plan with `Velox native execution: YES/NOT DETECTED` and flags real JVM fallbacks (without false-positives on `VeloxColumnarToRow`).
 - **Two deployment modes** - `local` (in-process SparkSession) and `remote` (connect to a pre-started Gluten-enabled Spark-Connect server).
 - **Docker-first** on macOS / Windows - the provided image tracks the official Apache release tarball and defaults to `linux/amd64`.
@@ -193,12 +193,9 @@ benchmark = TPCH(scale_factor=1.0)
 benchmark.generate_data()
 adapter.load_benchmark(benchmark)
 results = adapter.run_benchmark(benchmark)
-
-info = adapter.get_platform_info(connection=adapter._spark_session)
-print("Velox active:", info["velox_active"])
 ```
 
-The last two lines confirm that native execution happened.
+To confirm native execution, read `platform.execution_engine.observed` in the exported result.
 
 ## Architecture
 
@@ -226,6 +223,16 @@ The last two lines confirm that native execution happened.
 - **Shuffle:** `ColumnarShuffleManager` exchanges Arrow-format columnar batches, avoiding per-row serialization.
 - **Off-heap memory:** Velox allocates from a separate native pool (`spark.memory.offHeap.size`), independent of the JVM heap.
 - **Fallback:** Operators that Gluten can't translate run in the JVM, with `ColumnarToRow` / `RowToColumnar` nodes bridging format boundaries. Fallback is functional but forfeits acceleration.
+
+## ANSI mode
+
+BenchBox sets `spark.sql.ansi.enabled=false` for Velox sessions, in both deployment modes and in the Docker image's Spark Connect server. Gluten 1.6.0 does not support ANSI mode, which Spark 4 enables by default: with it on, every query plan falls back to vanilla Spark.
+
+With ANSI mode off, casts of invalid values and division by zero return `NULL`, and integer overflow wraps around, instead of failing the query. Spark runs without this setting behave differently on such data. The setting is recorded with the run's effective session configuration. BenchBox turns ANSI mode back on while it loads data, so a value that does not fit its column type still fails the load.
+
+Data loading (reading CSV and writing Parquet) still runs on vanilla Spark.
+
+Velox timings taken with BenchBox 0.6.0 or earlier on Spark 4 measured plain Spark. No Velox result was ever published.
 
 ### Tuning Support
 
@@ -289,14 +296,14 @@ fallback configuration.
 
 ## Troubleshooting
 
-### `velox_active` is `false`
+### The run fails with "Velox executed no query natively"
 
-The probe `EXPLAIN SELECT count(*) FROM range(10)` did not produce `VeloxColumnar*` nodes. Most likely causes:
+Every observed query plan ran on vanilla Spark. Most likely causes:
 
-1. The Gluten jar is not on the classpath - check `platform_info.gluten_jar` points to the right filename and the file exists.
-2. `spark.plugins` was overridden via `spark_config`. Remove the override.
-3. `spark.shuffle.manager` was overridden - the adapter rejects this in local mode but a pre-started remote server may have it mis-configured.
-4. You are running on macOS/Windows natively rather than Linux/Docker. The jar will load but Velox will crash or silently fall back.
+1. ANSI mode was turned back on with `spark_config`. Remove the override.
+2. The Gluten jar is not on the classpath - check `platform_info.gluten_jar` points to the right filename and the file exists.
+3. `spark.plugins` was overridden via `spark_config`. Remove the override.
+4. A pre-started remote server was not configured with Gluten.
 
 ### `JVM fallback: DETECTED` in query plan
 
