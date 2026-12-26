@@ -2,7 +2,7 @@
 
 > The BenchBox blog publication queue: one row per unpublished
 > actionable article.
-> **Last updated:** 2026-12-25
+> **Last updated:** 2026-12-26
 
 ## How this queue works
 
