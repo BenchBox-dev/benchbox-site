@@ -59,7 +59,7 @@ side-effect engine that harvests its plan from the executed job rather than via 
 | DuckDB      | ✓ Stable      | JSON (`EXPLAIN (FORMAT JSON)`)               | `EXPLAIN (ANALYZE, FORMAT JSON)`; ~1× query cost  | Actual per-operator timing with ANALYZE |
 | MotherDuck  | DuckDB parser | JSON (`EXPLAIN (FORMAT JSON)`)               | `EXPLAIN (ANALYZE, FORMAT JSON)`; ~1× query cost  | Same plan format as DuckDB           |
 | SQLite      | ✓ Stable      | Text (`EXPLAIN QUERY PLAN`, `id\|parent\|detail` rows) | Not supported (no ANALYZE mode)         | Branching topology preserved         |
-| PostgreSQL  | ✓ Stable      | JSON (`EXPLAIN (FORMAT JSON)`)               | SELECT only: `EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON)` | DML stays on plain `EXPLAIN`    |
+| PostgreSQL  | ✓ Stable      | JSON (`EXPLAIN (FORMAT JSON, VERBOSE)`)      | SELECT only: `EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON, VERBOSE)` | DML stays on plain `EXPLAIN` |
 | GizmoSQL    | DuckDB parser | JSON (`EXPLAIN (FORMAT JSON)`)               | `EXPLAIN (ANALYZE, FORMAT JSON)`; ~1× query cost  | Same plan format as DuckDB           |
 | Redshift    | ✓ Beta        | Text                                         | Not supported                                     | Supports XN prefixed operators       |
 | DataFusion  | ✓ Beta        | Text (indent)                                | Not supported                                     | Physical plan operators              |
@@ -77,7 +77,7 @@ MotherDuck, PostgreSQL, GizmoSQL). Each captured SELECT is re-run once, so the o
 **1× query cost** per captured plan, outside the measured window: a 2-second query costs about 2 extra
 seconds of capture time. `--no-analyze-plans` forces the estimated default explicitly.
 
-- **PostgreSQL** (DML — INSERT/UPDATE/DELETE/MERGE): always uses `EXPLAIN (FORMAT JSON)` without ANALYZE, even
+- **PostgreSQL** (DML — INSERT/UPDATE/DELETE/MERGE): always uses `EXPLAIN (FORMAT JSON, VERBOSE)` without ANALYZE, even
   with `--analyze-plans`, so writes are never executed twice. Overhead is low (~1-5 ms, estimated plan only).
   Note: PostgreSQL `EXPLAIN` does not accept `COPY`, so COPY statements are not plan-captured.
 - **SQLite, Redshift, DataFusion**: always estimated plans (no ANALYZE mode), ~1-5 ms per query.
@@ -225,9 +225,13 @@ not set or when the query was excluded by `--plan-config`.
 
 | Engine | Capture result | `plan_format` | Fingerprint |
 |--------|----------------|---------------|-------------|
-| DataFusion, PySpark, LakeSail, Databricks | Structured plan DAG, comparable with `compare --include-plans` | `dag` | `plan_fingerprint`, plus `plan_fingerprint_normalized` with `--normalize-plan-literals` |
-| Polars | Raw plan text only | `text` | `plan_fingerprint` from the plan text (`fingerprint_kind: "text"`); not used by `compare --include-plans` |
+| Polars, DataFusion, PySpark, LakeSail, Databricks | Structured plan DAG, comparable with `compare --include-plans` | `dag` | `plan_fingerprint`, plus `plan_fingerprint_normalized` with `--normalize-plan-literals` |
 | Pandas, Dask, cuDF | Unsupported | — | None |
+
+If BenchBox cannot parse a captured plan, it keeps the raw text with `plan_format` `text`. The
+`plan_fingerprint` is then a hash of that text (`fingerprint_kind: "text"`), and `compare --include-plans`
+cannot compare the plan. Polars plans that earlier releases saved as text are parsed when the result is
+loaded, so they can be drawn and compared too.
 
 Every captured DataFrame plan carries `plan_capture_time_ms`. For Polars, DataFusion, PySpark and LakeSail,
 capture runs after collection, and its time is excluded from the measured execution time. Databricks
@@ -236,7 +240,7 @@ cuDF have no plan to capture, so each query records a plan capture error with re
 in `capture_failures`; strict plan capture raises instead.
 
 `plan_capture_failures` (`capture_failures` in the companion) counts distinct query IDs with at least one
-uncaptured execution, the same unit as `plans_captured`, not individual executions. `show-plan` prints the raw text for Polars and the rendered tree for DAG engines.
+uncaptured execution, the same unit as `plans_captured`, not individual executions. `show-plan` draws structured plans as a tree and prints the raw text of any plan kept as text.
 
 ## Viewing Plans
 
@@ -569,7 +573,7 @@ benchbox platforms
 
 - Default (all engines): ~1-5 ms per query (static `EXPLAIN`, no re-execution)
 - `--analyze-plans` on DuckDB, MotherDuck, GizmoSQL: ~1× query cost per plan (re-executes via `EXPLAIN (ANALYZE, FORMAT JSON)`)
-- `--analyze-plans` on PostgreSQL SELECT queries: ~1× query cost per plan (re-executes via `EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON)`)
+- `--analyze-plans` on PostgreSQL SELECT queries: ~1× query cost per plan (re-executes via `EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON, VERBOSE)`)
 - DML queries: ~1-5 ms (never re-executed; plain `EXPLAIN`)
 
 **If `--analyze-plans` overhead is too high**:
@@ -672,8 +676,9 @@ Matching fingerprints mean matching logical structure, not an identical physical
 | Same query, same schema, same engine version | **Same fingerprint** |
 | Stats refresh / `VACUUM ANALYZE` (no plan change) | **Same fingerprint** |
 | Adding an index that is not used by the query | **Same fingerprint** |
-| Adding an index the planner starts using | **May differ** — only when it changes the *logical* structure (e.g. an index join replacing a hash join). A pure scan-method switch (Seq Scan → Index Scan on the same table) keeps the **same fingerprint**, because scan variants normalize to a logical `Scan` and physical operator details are excluded from the hash. Use `compare --include-plans` or the physical-plan details to detect scan-method changes. |
+| Adding an index the planner starts using | **May differ** — only when it changes the *logical* structure (e.g. an index join replacing a hash join). A pure scan-method switch (Seq Scan → Index Scan on the same table) keeps the **same fingerprint** when the filter conditions stay the same, because scan variants normalize to a logical `Scan` and physical operator details are excluded from the hash. Use `compare --include-plans` or the physical-plan details to detect scan-method changes. |
 | Engine minor version upgrade with no plan change | **Usually same** — not guaranteed across major versions |
+| Plan saved by BenchBox v0.6.0 or earlier, compared with one from v0.6.1 or later | **Not comparable** — v0.6.1 keeps more plan detail and uses a new fingerprint version, so `compare --include-plans` reports the pair as not comparable. Polars plans saved as text are the exception. |
 | `analyze_plans=true` vs `analyze_plans=false` (DuckDB) | **Same fingerprint** — timing/cardinality excluded from hash |
 | Same query, **different benchmark seed** (data-driven filter literal) | **Differs by default** — filter/join/projection *literals* are part of the hash, so a seed-varied threshold (`l_quantity < 1234.56` vs `< 2345.67`) changes the fingerprint even though the plan shape is identical. Use literal normalization (below) for seed-independent comparison. |
 
@@ -782,18 +787,18 @@ The comparison engine uses:
 
 **PostgreSQL**:
 
-- Default capture is `EXPLAIN (FORMAT JSON)`, which does not execute the query. With `--analyze-plans`,
-  SELECT queries use `EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON)` — re-executes the query to collect
+- Default capture is `EXPLAIN (FORMAT JSON, VERBOSE)`, which does not execute the query. With `--analyze-plans`,
+  SELECT queries use `EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON, VERBOSE)` — re-executes the query to collect
   actual timing and I/O statistics (~1× query cost overhead)
-- DML queries (INSERT, UPDATE, DELETE, MERGE) always use `EXPLAIN (FORMAT JSON)` without ANALYZE
+- DML queries (INSERT, UPDATE, DELETE, MERGE) always use `EXPLAIN (FORMAT JSON, VERBOSE)` without ANALYZE
   to prevent writing data twice (~1-5 ms overhead, estimated plan only). `COPY` is not
   plan-captured: PostgreSQL `EXPLAIN` does not accept `COPY` statements.
 - Provides detailed cost estimates, row counts, and operator properties (estimates are excluded from the fingerprint)
 - Supports all PostgreSQL node types (Seq Scan, Index Scan, Hash Join, etc.)
 - Requires PostgreSQL 12+ for full JSON format support
-- Note: adding an index can change the fingerprint for PostgreSQL plans (Seq Scan uses
-  `Filter` nodes captured in the signature; Index Scan uses `Index Cond` which is not
-  captured). Do not compare fingerprints across index additions on PostgreSQL.
+- Note: adding an index can change the fingerprint for PostgreSQL plans. Both the `Filter` of a Seq Scan
+  and the `Index Cond` of an Index Scan are captured, but an Index Scan can split one filter into an
+  index condition and a remaining filter. Do not compare fingerprints across index additions on PostgreSQL.
 
 **Redshift**:
 

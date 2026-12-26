@@ -156,7 +156,7 @@ Polars SQL mode is not support
 #### Capabilities
 
 <span id="benchbox.platforms.polars_platform.PolarsAdapter.plan_capture_phase_eligible"></span>
-**`plan_capture_phase_eligible`** (class attribute): `True`. This selects the deferred post-measurement capture phase; it does not by itself produce a comparable plan. In DataFrame mode Polars records the plan as raw text (`plan_format` `text`) with a `plan_fingerprint` hashed from that text (`fingerprint_kind` `text`), and no plan comparison in `compare --include-plans`.
+**`plan_capture_phase_eligible`** (class attribute): `True`. This selects the deferred post-measurement capture phase; it does not by itself produce a comparable plan. In DataFrame mode Polars plans are parsed into a structured plan (`plan_format` `dag`) that `show-plan` draws as a tree and `compare --include-plans` compares. A plan that BenchBox cannot parse is kept as raw text (`plan_format` `text`) and is not compared.
 
 <span id="benchbox.platforms.polars_platform.PolarsAdapter.driver_isolation_capability"></span>
 **`driver_isolation_capability`** (class attribute): `DriverIsolationCapability.NOT_APPLICABLE` (from `benchbox.platforms.base`).
