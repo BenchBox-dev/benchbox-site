@@ -751,10 +751,15 @@
       "title": "Owner editorial check of the multi-warehouse post before publication"
     },
     "native-organized-generation-guide": {
-      "claim": null,
+      "claim": {
+        "expires_at": "2026-12-27T14:51:54Z",
+        "generation": "50f19af255a04a78abe2a8634613f1b7",
+        "renewals": 0,
+        "worker": "native-organized-guide-20261225"
+      },
       "needs": [],
       "priority": "high",
-      "status": "blocked",
+      "status": "active",
       "title": "Document native organization, Hive layout and deterministic repair"
     },
     "next-adopt-result-schema-2-12-20261211": {
