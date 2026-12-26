@@ -23,6 +23,7 @@ Organized output changes the physical layout that you measure. Do not compare a 
 
 ## Before you start
 
+- This page describes BenchBox releases after 0.6.0. BenchBox 0.6.0 does not have `--file-layout`.
 - Organized output needs the native data generator, which is the default.
 - Use `benchbox run`. The `benchbox datagen` command has no sorting or layout options.
 - `--phases generate` creates data without running queries. Remove it, or name more phases, to load and query the data.
@@ -174,16 +175,24 @@ Parquet, Delta Lake and Iceberg can be organized. Delta Lake output cannot hold 
 - Benchmarks built on TPC-H data, such as the primitives benchmarks and TPC-Havoc, organize the TPC-H tables.
 - Data Vault layouts apply only to its TPC-H source files, not to the hub, link and satellite tables, so name TPC-H tables.
 - Downloaded source data, such as NYC Taxi or larger FlightData scales, is not organized. BenchBox warns that the layout applies only to synthetic data.
-- TPC-DS OBT and TPC-DI are refused.
+- TPC-DS OBT is refused.
+- TPC-DI takes layouts for its input files only. See [TPC-DI input files](#tpc-di-input-files).
+
+### TPC-DI input files
+
+For TPC-DI, a layout changes a copy of the source files that the load reads. It does not organize the warehouse tables. Use it for evaluation.
+
+- `--file-layout` takes `sort=TABLE.COLUMN`, `cluster=TABLE.COLUMN` (two or more columns, Z-order) and `parts=N`. The tables are `Trade`, `TradeHistory`, `CashTransaction`, `HoldingHistory`, `WatchHistory` and `DailyMarket`. `parts=N` also splits `CustomerMgmt.xml` and the FINWIRE records.
+- `--table-format parquet` or `--compression zstd` loads those six files as Parquet or Zstandard text.
+- DuckDB, DataFusion, ClickHouse Local, Polars and pandas offer these options. Other platforms refuse them.
+- Give the options to the command that runs the `load` or `power` phase.
+- A run with any of these options is a tuned, non-standard result. It has no `TPC_DI_RPS` and is never published or ranked.
 
 ### Platforms
 
 Hive-partitioned Parquet keeps the partition values only in folder names. BenchBox accepts it for `duckdb`, `polars`, `polars-df`, `pandas` and `pandas-df`. Delta Lake and Iceberg partitions are recorded in table metadata, so that limit does not apply to them. The platform must still support the format. See [table format guides](../guides/table-formats/index.md). Managed Spark staging also refuses Hive-partitioned Parquet.
 
-On Polars and pandas, leave out `--table-format parquet`. These platforms refuse the option, and `--file-layout` or `--presort` already writes Parquet.
-
-> [!WARNING]
-> Some TPC-H queries fail with decimal type errors on organized Parquet data with `polars-df` (Q15) and `pandas-df` (Q1, Q8 and Q14). Plain output does not show these failures.
+DataFrame runs on Polars, pandas and PySpark refuse sorted or organized data that has decimal columns, such as TPC-H data, so use a SQL platform or remove the layout option to run queries.
 
 ### Refused combinations
 
@@ -196,8 +205,10 @@ BenchBox refuses a request that it cannot carry out. It does not silently drop t
 | A method without a mode | `--sorted-ingestion-method requires --sorted-ingestion-mode auto or force` |
 | `--presort parquet-sorted` with another format | `--presort parquet-sorted writes parquet files but --table-format asks for delta; name the same format in both` |
 | A layout with Vortex | `Vortex files cannot be sorted, clustered or partitioned during generation; use --table-format parquet, delta or iceberg, or remove the file layout` |
-| `--presort` for another benchmark, including TPC-DI | `--presort sorted modes are currently supported for tpcds, tpch benchmarks` |
-| A layout or tuning organization for TPC-DI | `benchbox-datagen does not support data organization for tpcdi (sorting, partitioning, clustering); remove the organization options to generate plain tpcdi data.` |
+| `--presort` for another benchmark | `--presort sorted modes are currently supported for tpcds, tpch benchmarks` |
+| `--presort` for TPC-DI | `TPC-DI does not take --presort.` followed by the input layouts that TPC-DI offers |
+| `partition=` for TPC-DI | `TPC-DI input layouts do not offer partition=.` followed by the input layouts that TPC-DI offers |
+| `sort=` or `cluster=` for another benchmark | `--file-layout sort= and cluster= apply to the tpcdi source files only; other benchmarks sort through --presort or a tuning file` |
 | Hive Parquet on an unsupported platform | `datafusion cannot load Hive-partitioned Parquet; use one of duckdb, pandas, pandas-df, polars, polars-df, or add --presort delta-sorted or iceberg-sorted` |
 | Organization with `--datagen-backend legacy` | `Data organization requires the native datagen backend (--datagen-backend native); legacy generators do not support organized output.` |
 
@@ -218,7 +229,7 @@ Run the same command with the same `--output` to reuse the data. BenchBox checks
 BenchBox does not overwrite a data file that its dataset manifest does not list. For example:
 
 ```text
-Refusing to replace ./data/mine/tpch_sf001/lineitem.parquet: this dataset's manifest does not list it. Move it away or generate into a fresh directory.
+Refusing to replace data/mine/tpch_sf001/lineitem.parquet: this dataset's manifest does not list it. Move it away or generate into a fresh directory.
 ```
 
 `--force` does not override this. Move the file away or choose a new `--output` folder. An extra file that does not collide with generated output is left in place, and reuse ignores it.
@@ -238,4 +249,55 @@ You can also reuse the old folder. BenchBox then writes plain data. After Delta 
 
 ## Measured limits
 
-**PLACEHOLDER: certified results for organized generation will be added here.**
+All 44 test cases pass. They were measured with `benchbox-datagen` 0.4.10. The times cover data generation only, not loading or queries.
+
+For each benchmark, the test wrote plain Parquet and then the same data with one table sorted or clustered into files of limited size. Delta Lake and Iceberg output were not timed. Each time is the median of three runs. "Peak memory" is the highest memory use of the organized runs. A case passes when the data and file layout are correct and the organized runs stay within the time and memory limits.
+
+Organized time divided by plain time ranges from about 0.5 to 2.6. Version 0.4.11 writes wide plain tables faster, so these ratios differ with that version. Times also depend on the machine.
+
+| Benchmark | Scale | Machine | Plain | Organized | Peak memory | Time limit | Memory limit | Result |
+| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | --- |
+| `tpch` | 1 | Linux x86-64 | 5.0 s | 7.6 s | 870 MiB | 10 s | 3.0 GiB | pass |
+| `tpch` | 1 | Apple silicon | 2.0 s | 2.5 s | 1.1 GiB | 8.0 s | 3.0 GiB | pass |
+| `tpch` | 10 | Linux x86-64 | 28 s | 51 s | 1.2 GiB | 80 s | 4.0 GiB | pass |
+| `tpch` | 10 | Apple silicon | 9.9 s | 19 s | 1.6 GiB | 80 s | 4.0 GiB | pass |
+| `tpcds` | 1 | Linux x86-64 | 3.8 s | 4.8 s | 830 MiB | 10 s | 2.0 GiB | pass |
+| `tpcds` | 1 | Apple silicon | 1.9 s | 2.2 s | 920 MiB | 8.0 s | 2.0 GiB | pass |
+| `tpcds` | 10 | Linux x86-64 | 43 s | 60 s | 1.0 GiB | 80 s | 4.0 GiB | pass |
+| `tpcds` | 10 | Apple silicon | 13 s | 16 s | 1.2 GiB | 80 s | 4.0 GiB | pass |
+| `ssb` | 1 | Linux x86-64 | 1.9 s | 3.6 s | 467 MiB | 12 s | 1.0 GiB | pass |
+| `ssb` | 1 | Apple silicon | 0.8 s | 1.3 s | 529 MiB | 12 s | 1.0 GiB | pass |
+| `ssb` | 10 | Linux x86-64 | 12 s | 28 s | 689 MiB | 120 s | 2.0 GiB | pass |
+| `ssb` | 10 | Apple silicon | 5.8 s | 11 s | 926 MiB | 120 s | 2.0 GiB | pass |
+| `tpch_skew` | 1 | Linux x86-64 | 4.2 s | 7.8 s | 812 MiB | 20 s | 3.0 GiB | pass |
+| `tpch_skew` | 1 | Apple silicon | 2.3 s | 3.8 s | 1.1 GiB | 20 s | 3.0 GiB | pass |
+| `tpch_skew` | 10 | Linux x86-64 | 45 s | 103 s | 1.1 GiB | 200 s | 4.0 GiB | pass |
+| `tpch_skew` | 10 | Apple silicon | 13 s | 34 s | 1.3 GiB | 200 s | 4.0 GiB | pass |
+| `clickbench` | 1 | Linux x86-64 | 5.9 s | 3.3 s | 635 MiB | 12 s | 1.0 GiB | pass |
+| `clickbench` | 1 | Apple silicon | 1.8 s | 1.0 s | 677 MiB | 12 s | 1.0 GiB | pass |
+| `clickbench` | 10 | Linux x86-64 | 63 s | 32 s | 874 MiB | 120 s | 2.0 GiB | pass |
+| `clickbench` | 10 | Apple silicon | 17 s | 9.0 s | 1.0 GiB | 120 s | 2.0 GiB | pass |
+| `coffeeshop` | 1 | Linux x86-64 | 1.7 s | 3.1 s | 476 MiB | 12 s | 1.0 GiB | pass |
+| `coffeeshop` | 1 | Apple silicon | 0.6 s | 1.1 s | 508 MiB | 12 s | 1.0 GiB | pass |
+| `coffeeshop` | 10 | Linux x86-64 | 8.9 s | 21 s | 782 MiB | 120 s | 2.0 GiB | pass |
+| `coffeeshop` | 10 | Apple silicon | 3.7 s | 9.4 s | 865 MiB | 120 s | 2.0 GiB | pass |
+| `h2odb` | 1 | Linux x86-64 | 7.9 s | 7.4 s | 497 MiB | 12 s | 1.0 GiB | pass |
+| `h2odb` | 1 | Apple silicon | 4.1 s | 2.2 s | 611 MiB | 12 s | 1.0 GiB | pass |
+| `h2odb` | 10 | Linux x86-64 | 61 s | 61 s | 802 MiB | 120 s | 2.0 GiB | pass |
+| `h2odb` | 10 | Apple silicon | 42 s | 25 s | 969 MiB | 120 s | 2.0 GiB | pass |
+| `amplab` | 1 | Linux x86-64 | 3.8 s | 3.7 s | 440 MiB | 20 s | 1.0 GiB | pass |
+| `amplab` | 1 | Apple silicon | 2.2 s | 1.8 s | 456 MiB | 20 s | 1.0 GiB | pass |
+| `amplab` | 10 | Linux x86-64 | 31 s | 32 s | 579 MiB | 200 s | 2.0 GiB | pass |
+| `amplab` | 10 | Apple silicon | 20 s | 15 s | 631 MiB | 200 s | 2.0 GiB | pass |
+| `joinorder_synthetic` | 1 | Linux x86-64 | 1.8 s | 2.9 s | 448 MiB | 20 s | 1.0 GiB | pass |
+| `joinorder_synthetic` | 1 | Apple silicon | 0.8 s | 1.2 s | 453 MiB | 20 s | 1.0 GiB | pass |
+| `joinorder_synthetic` | 10 | Linux x86-64 | 16 s | 29 s | 557 MiB | 200 s | 2.0 GiB | pass |
+| `joinorder_synthetic` | 10 | Apple silicon | 6.2 s | 11 s | 596 MiB | 200 s | 2.0 GiB | pass |
+| `tsbs_devops` | 1 | Linux x86-64 | 2.9 s | 3.8 s | 541 MiB | 12 s | 1.0 GiB | pass |
+| `tsbs_devops` | 1 | Apple silicon | 0.9 s | 1.2 s | 577 MiB | 12 s | 1.0 GiB | pass |
+| `tsbs_devops` | 10 | Linux x86-64 | 18 s | 27 s | 576 MiB | 120 s | 2.0 GiB | pass |
+| `tsbs_devops` | 10 | Apple silicon | 6.7 s | 12 s | 675 MiB | 120 s | 2.0 GiB | pass |
+| `vector_search` | 1 | Linux x86-64 | 3.4 s | 2.1 s | 786 MiB | 16 s | 1.0 GiB | pass |
+| `vector_search` | 1 | Apple silicon | 2.3 s | 1.3 s | 719 MiB | 12 s | 1.0 GiB | pass |
+| `vector_search` | 10 | Linux x86-64 | 36 s | 42 s | 903 MiB | 160 s | 2.0 GiB | pass |
+| `vector_search` | 10 | Apple silicon | 23 s | 13 s | 884 MiB | 120 s | 2.0 GiB | pass |
