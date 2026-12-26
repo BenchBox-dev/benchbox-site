@@ -86,6 +86,8 @@ credentials (`benchbox setup`, or the `redshift:` section of
 | `iam_role` | `--platform-option` or setup | (none) | IAM role ARN for COPY |
 | `s3_bucket` | `--platform-option` or setup | (none) | S3 bucket for staging |
 | `staging_root` | `--platform-option` | (none) | S3 staging path (`s3://bucket/path`) |
+| `external_schema` | `--platform-option` | native schema name plus `_external` | External schema for `--table-mode external` |
+| `external_table_action` | `--platform-option` | attach | With `--table-mode external`: `attach` reads existing tables, `create` uploads and registers the data |
 | `driver_version` | `--platform-option` | (latest) | Pin the redshift_connector package version (e.g. `2.1.3`) |
 | `driver_auto_install` | `--platform-option` | false | Auto-install the requested driver version via uv if missing |
 
@@ -279,6 +281,12 @@ For datasets under 1GB, direct INSERT is used automatically:
 ```bash
 benchbox run --platform redshift --benchmark tpch --scale 0.01
 ```
+
+### External Tables
+
+To query files in S3 without loading them, use `--table-mode external`. BenchBox can attach to external tables that you
+already have or create them for you. This mode is not verified on a live Redshift endpoint. See
+[External Table Mode](../guides/external-tables.md#redshift).
 
 ## Cost Optimization
 

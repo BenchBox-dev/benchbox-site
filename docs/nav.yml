@@ -194,6 +194,7 @@ groups:
       - guides/platform-comparison.md
       - guides/ci-performance-regression.md
       - guides/cloud-storage.md
+      - guides/external-tables.md
       - guides/compression.md
       - guides/agent-readable-docs.md
       - page: advanced/index.md
