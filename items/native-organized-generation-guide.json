@@ -7,6 +7,7 @@
     "Execute CLI examples from clean roots. Cover physical vs tuning keys, global order and independent parts, N targets, drift and repair, actual supported formats, datatypes and TPC-DI limits.",
     "Report reproducible performance and constraints. Pass docs contracts against certified CLI, lint, build, links and reviewed next PR."
   ],
+  "closing_note": "Site #502 merged to next as 5ea8459daf. Every command in the guide was run at SF 0.01 on BenchBox 59b017a6d9; lint, guard and docs checks pass against the certified develop bundle, and all 11 CI checks passed. The guide has measured limits for all 44 cells and says it describes releases after 0.6.0.",
   "context": "Native organized generation only. Owner decisions 2026-12-20 on BenchBox native-organized-bounded-defaults and native-organized-certified-evidence supersede earlier migration requirements. No legacy inputs, existing-data transforms, SSB rebaseline, mandatory companions, plain contract drift or distributed global shuffle. Verify exact revision, checks and review before merging. Record evidence or exact failure; never certify omissions.\n\n2026-12-20 gate check: core native-organized-certified-evidence and tpcdi-native-organization still open; #5194/#5037 open; bundle 70a64a0c datagen CLI has no organization options. Site #443 covers parts/repair only, not organization. Keep blocked.\n\n2026-12-25: draft on docs/native-organized-generation f271f743, pushed as a backup, no pull request. To finish: (1) fill all 44 rows with the certified 0.4.10 numbers and remove PENDING-MEASUREMENT (script saved at ~/.cache/ntp/fill_guide_table.py). (2) Use a CLI bundle that includes BenchBox #5352. (3) Say that organized Parquet is refused, or gives wrong totals, on Polars and pandas (BenchBox polars-pandas-refuse-organized-parquet-20261225); the draft names only Q15. (4) TPC-DI: describe the input options only if BenchBox #5357 is merged. (5) Trino and Presto cannot load these Delta and Iceberg folders today; the draft calls them untested. (6) ClickHouse Local and Server refuse --table-format parquet when loading.\n\n(7) Revisit the reload warning when BenchBox reload-database-after-file-layout-change closes. (8) TPC-DI: add an example, sort= and cluster=, Zstandard, the engine list, and the new keys in run.md; the owner decided on 2026-12-25 that the guide waits for BenchBox #5357. (9) State that ratios are for 0.4.10. (10) Update the Spark delta-sorted note when BenchBox spark-load-converted-iceberg-and-organized-delta-20261225 closes.",
   "description": "Problem: there is no user guide for organized native generation; the only organization text predates the native layout contract. Outcome: a guide on the site's next branch with executed examples, covering physical versus tuning keys, global order, the N-file target, repair, supported formats and types, and TPC-DI limits.\nGates: BenchBox native-organized-certified-evidence and tpcdi-native-organization are done, and the certified CLI bundle (site inputs built from merged develop) contains the options; 'certified bundle' here means that CLI bundle, not a results bundle. Do not describe unreleased flags as released.",
   "sessions": [
@@ -73,6 +74,15 @@
       "client": "omp-coding-agent",
       "op": "update",
       "op_id": "478eacdfc3cd4265996bd885ca64db59",
+      "session_id": "76063e8b28054c61ab6aaf0a690fb7ef"
+    },
+    {
+      "actor": "native-organized-guide-20261225",
+      "at": "2026-12-26T14:51:59Z",
+      "client": "omp-coding-agent",
+      "generation": "50f19af255a04a78abe2a8634613f1b7",
+      "op": "finish",
+      "op_id": "114cdc17e4b34ada835e5200688f9cbc",
       "session_id": "76063e8b28054c61ab6aaf0a690fb7ef"
     }
   ]
