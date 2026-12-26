@@ -16,6 +16,7 @@ groups:
     items:
       - usage/configuration.md
       - usage/data-generation.md
+      - usage/organized-data-generation.md
       - usage/dry-run.md
       - usage/examples-directory.md
       - tutorials/understanding-results.md

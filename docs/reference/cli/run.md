@@ -313,6 +313,22 @@ The examples, in order:
   - Only valid for TPC-H and TPC-DS benchmarks
   - TPC-H sorts on `lineitem.l_shipdate`; TPC-DS sorts on `store_sales.ss_sold_date_sk`
 
+**File Layout:**
+
+This option is not in BenchBox 0.6.0. Check `benchbox run --help-topic all` for `--file-layout` before using it.
+
+- `--file-layout TEXT`: Files of generated data. Separate settings with commas.
+  - `partition=TABLE.COLUMN`: One directory per value of the column. Repeatable.
+  - `parts=N`: Files of at most rows/N. Needs `--presort`, a tuning file with file ordering, or `partition=`.
+  - `max-partitions=N`: Partition limit (default 1024). Needs `partition=`.
+
+```bash
+benchbox run --platform duckdb --benchmark tpch --scale 0.01 --phases generate \
+  --file-layout partition=orders.o_orderstatus,parts=4
+```
+
+See [Organized data generation](../../usage/organized-data-generation.md) for supported benchmarks, platforms and formats.
+
 ## Cloud Sorted Ingestion Options
 
 These flags control cloud data-organization strategy selection across supported cloud warehouses. They are advanced options - use `--help-topic all` to see them in the CLI help.
