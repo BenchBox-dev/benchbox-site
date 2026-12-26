@@ -402,10 +402,14 @@ conn.execute("""
 
 | Algorithm | Compression | Speed | Use Case |
 |-----------|-------------|-------|----------|
-| **Snappy** | Moderate | Fast | Default, good balance |
+| **Snappy** | Moderate | Fast | Fast reads and writes |
 | **Gzip** | Good | Slow | Cold storage, archival |
-| **Zstd** | Best | Moderate | Large datasets, cloud storage |
+| **Zstd** | Best | Moderate | Default; large datasets, cloud storage |
 | **None** | None | Fastest | Debugging, already compressed |
+
+Zstd is the default when you name no codec. To keep Snappy, the default in BenchBox 0.6.0, pass
+`--compression snappy` to `benchbox convert`, or `--table-format parquet:snappy` (or `delta:snappy`,
+`iceberg:snappy`) to `benchbox run`.
 
 ### Compression Benchmarks (TPC-H SF=10)
 

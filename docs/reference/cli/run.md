@@ -299,6 +299,9 @@ The examples, in order:
   - `native`: Standard materialized tables in the target database
   - `external`: External table or view references (e.g., Parquet-backed)
   - **Note:** Incompatible with `--tuning tuned` when set to `external`
+  - Generated database, schema and file names for `external` end in `_external`. External databases created by
+    BenchBox 0.6.0 or earlier under the old generated names are not reused. Native names and names you set yourself
+    do not change. See [External tables](../../guides/external-tables.md).
 
 **Table Format:**
 

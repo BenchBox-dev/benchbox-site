@@ -103,7 +103,7 @@ Older queries cover related cases:
 
 ## A worked example on DuckDB
 
-`sampling_topn`, the platforms it runs on and the rows-read lines in the report were added **after 0.6.0**. Use a checkout that includes them. Run four queries at scale 1, which gives `lineitem` about 6 million rows:
+`sampling_topn`, the platforms it runs on and the rows-read lines in the report need BenchBox **0.6.1 or later**. Run four queries at scale 1, which gives `lineitem` about 6 million rows:
 
 ```bash
 benchbox run --platform duckdb --benchmark read_primitives \

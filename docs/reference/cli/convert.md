@@ -36,10 +36,11 @@ Converting TPC benchmark data to columnar formats provides benefits:
 
 **Compression:**
 
-- `--compression CODEC`: Compression algorithm (default: `snappy`)
-  - `snappy` - Fast compression, moderate ratio (default)
+- `--compression CODEC`: Compression algorithm (default: `zstd`; pass `--compression snappy` to keep Snappy,
+  the default in BenchBox 0.6.0)
+  - `snappy` - Fast compression, moderate ratio
   - `gzip` - Better ratio, slower compression
-  - `zstd` - Best ratio, moderate speed
+  - `zstd` - Best ratio, moderate speed (default)
   - `none` - No compression
 
 **Partitioning:**
@@ -211,7 +212,7 @@ The convert command displays progress and summary information:
 ```text
 Converting to PARQUET
 Input: ./benchmark_runs/tpch_sf1
-Compression: snappy
+Compression: zstd
 Row validation: enabled
 
 Converting 8 tables...
