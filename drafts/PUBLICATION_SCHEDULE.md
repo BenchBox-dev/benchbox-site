@@ -2,7 +2,7 @@
 
 > The BenchBox blog publication queue: one row per unpublished
 > actionable article.
-> **Last updated:** 2026-12-24
+> **Last updated:** 2026-12-25
 
 ## How this queue works
 
@@ -38,7 +38,6 @@
 | Article | Source | Priority | Owner | Next action | Facts verified | Blockers / notes |
 | ------- | ------ | -------- | ----- | ----------- | ------------- | ---------------- |
 | Benchmarking vector search: recall, latency, and scale | [Draft](benchbox-in-action/drafts/08-duckdb-vector-recall-latency.md) | Medium | Joe / author | Optional: refresh the documented 0.4.2 trace on published v0.6.0 wheel; set publication date | 2026-12-19 | `benchbox-in-action` post 8. Requires BenchBox 0.6.0; HNSW defined up front, 0.4.2 historical trace warning adjacent to command, absent `benchmark.vector_search` disclosure |
-| Validating data platforms in CI/CD with BenchBox | [Draft](benchbox-in-action/drafts/10-ci-cd-data-platform-validation.md) | High | Joe / author | Exercise workflow against published v0.6.0 wheel, then set publication date | 2026-12-19 | `benchbox-in-action` post 10. Requires BenchBox 0.6.0; companion-safe result selection, exit 3 missing/failed baseline queries, baseline bootstrap guide, calibrated `7ms`/`82ms` floors. See the [outline](benchbox-in-action/outlines/10-ci-cd-data-platform-validation.md). |
 | BenchBox in action: when the same query needs different code | [Draft](benchbox-in-action/drafts/06-platform-specific-optimization-patterns.md) | High | Joe / author | Editorial check done 2026-12-17 (heading, length and post number kept; meta description now says 39 of 40 tests). Held in drafts until the owner sets a publication date | 2026-11-20 | Remeasured on an idle machine 2026-11-19 and 2026-11-20, including the complete DataFrame queries on BenchBox 0.5.0 and 0.5.1; see [evidence](benchbox-in-action/research/multi-warehouse-patterns-remeasured-2026-11-11.md). Carries `requires_release: 0.5.1` |
 | How the Results Explorer qualifies comparisons | [Draft](building-benchbox/drafts/17-results-explorer-qualifies-comparisons.md) | Medium | Joe / author | Resolve hold with Joe, then editorial check | - | Publication withheld |
 | Parquet VARIANT benchmark, built on Ramona C. Truta's study | [Draft](building-benchbox/drafts/28-parquet-variant-benchmark.md) | Low | Joe / author | Capture real SF 1+ measurements on DuckDB (and optional Spark 4/DataFusion), rewrite around findings, and release hold for v0.6.1 | 2026-12-18 | Publication withheld; targeted for v0.6.1. Time-sensitive: carries `requires_release: 0.6.1`. Core PR 5073 and site PR 384 merged (experimental in 0.6.0). Not reviewed or endorsed by Ramona C. Truta. Outline: [outline](building-benchbox/outlines/28-parquet-variant-benchmark.md) |

@@ -11,6 +11,14 @@
   ],
   "entries": [
     {
+      "id": "https://benchbox.dev/blog/blog/2026-12-25-validating-data-platforms-in-ci-cd-with-benchbox.html",
+      "links": [
+        {
+          "href": "https://benchbox.dev/blog/2026-12-25-validating-data-platforms-in-ci-cd-with-benchbox.html"
+        }
+      ]
+    },
+    {
       "id": "https://benchbox.dev/blog/blog/2026-12-24-did-the-database-drop-the-weaker-where-filter.html",
       "links": [
         {
@@ -79,14 +87,6 @@
       "links": [
         {
           "href": "https://benchbox.dev/blog/2026-10-07-site-redesign.html"
-        }
-      ]
-    },
-    {
-      "id": "https://benchbox.dev/blog/blog/2026-09-15-results-explorer-introduction.html",
-      "links": [
-        {
-          "href": "https://benchbox.dev/blog/2026-09-15-results-explorer-introduction.html"
         }
       ]
     }

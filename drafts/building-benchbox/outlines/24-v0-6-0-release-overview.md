@@ -24,7 +24,7 @@ Release announcement for BenchBox v0.6.0 in the same shape as the v0.4.0 and v0.
 4. **Post 27:** [Reading query plans alongside benchmark results](../../../blog/2026-12-23-reading-query-plans-alongside-benchmark-results.md)
 5. **BenchBox in Action, post 8:** [Benchmarking vector search: recall, latency, and scale](../../benchbox-in-action/drafts/08-duckdb-vector-recall-latency.md)
 6. **BenchBox in Action, post 9:** [Did the database drop the weaker WHERE filter?](../../../blog/2026-12-24-did-the-database-drop-the-weaker-where-filter.md)
-7. **BenchBox in Action, post 10:** [Validating data platforms in CI/CD with BenchBox](../../benchbox-in-action/drafts/10-ci-cd-data-platform-validation.md)
+7. **BenchBox in Action, post 10:** [Validating data platforms in CI/CD with BenchBox](../../../blog/2026-12-25-validating-data-platforms-in-ci-cd-with-benchbox.md)
 
 *(Post 28, Parquet VARIANT benchmark, is held for v0.6.1 once SF 1+ measurements are captured.)*
 
