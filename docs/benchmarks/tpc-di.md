@@ -48,10 +48,10 @@ host.
 | GizmoSQL, SQL (DuckDB runs the SQL) | `gizmosql` | 1.42.5 | 5 | `gizmosql` |
 | PostgreSQL, SQL | `postgresql` | 18.6 | 3 | `postgresql` |
 | CedarDB, SQL | `cedardb` | v2026-12-02 | 3 | `postgresql` |
-| StarRocks, SQL | `starrocks` | 4.1.8 | 3 | `starrocks` |
+| StarRocks, SQL | `starrocks` | 4.1.8 | 5 | `starrocks` |
 | Apache Doris, SQL | `doris` | 4.0.3 | 5 | `doris` |
-| Trino, SQL | `trino` | 484 | 3 | `trino` |
-| PySpark, SQL | `pyspark --mode sql` | 4.2.0 | 3 | `pyspark` |
+| Trino, SQL | `trino` | 484 | 5 | `trino` |
+| PySpark, SQL | `pyspark --mode sql` | 4.2.0 | 5 | `pyspark` |
 | Databend, SQL | `databend` | 1.2.925-patch-16 | 5 | `databend` |
 | Polars, DataFrame | `polars-df` | 2.1.0 | 10 | `polars`, `duckdb`, `table-formats` |
 | DataFusion, DataFrame | `datafusion-df` | 55.0.0 | 5 | `datafusion`, `duckdb`, `table-formats` |
@@ -69,8 +69,8 @@ BenchBox's XML reader, which needs no DuckDB extension.
 Scale limits and memory:
 
 - At scale factor 5 the historical load runs out of CedarDB's working memory in
-  the 8 GiB container, and BenchBox's memory check refuses PySpark, which it
-  estimates to need 18 GB.
+  the 8 GiB container, and BenchBox's memory check refuses PySpark in
+  DataFrame mode, which it estimates to need 18 GB.
 - On Dask each step's output is collected into one frame for the Delta commit, so
   the largest table must fit in memory on the client. Dask's incremental updates
   are far slower than DuckDB's: about 136 s each at scale factor 3, against about
