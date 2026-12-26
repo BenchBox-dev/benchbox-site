@@ -145,6 +145,8 @@ If a tuning file lists `partitioning` columns and you give no `partition=` setti
 
 `parts=N` splits a table into files that each hold at most the table's rows divided by N. It needs `--presort`, a tuning file that orders the table, or `partition=`. With partitions, the number of files can differ from N.
 
+The files of a sorted table hold consecutive ranges of the sort column. Read in the order of their numbers, they give the whole table in sorted order.
+
 ```bash
 # Parquet
 benchbox run --platform duckdb --benchmark tpch --scale 0.01 --phases generate \
