@@ -6,6 +6,7 @@
     "Fail: the page suggests a global prune, or says that starting Velox locally proves that Velox ran a query.",
     "Guardrails: publish through a pull request into next, not main. Check benchbox-site#492 first, because it edits Velox pages. Add no timing figures. docs:check and lint:docs pass."
   ],
+  "context": "2026-12-26: benchbox-site#492 merged into next (762ee1208c), so the check in the last criterion is done; the Velox pages now state the ANSI setting. The owner approved the mocker upgrade on BenchBox item mocker-upgrade-retire-local-workarounds-20261225. Do that first if it is about to start: it may remove the behavior this page would describe.",
   "description": "Problem: docs/operations/uat-framework.md on `next` (about lines 223 to 242 and 293) says that mocker 0.5.4 leaks named volumes and that the sweep uses `mocker volume ls`. It says that the sweep handles mocker's store only. Since BenchBox PR #5312 the sweep lists and removes from both the mocker store and the Apple container store, and teardown fails, naming what is left, if a volume survives or a listing cannot be read. Since PR #5333, `make uat-bring-up PLATFORM=velox` starts the amd64 image on Apple silicon.\n\nOutcome: the page describes teardown and local Velox as develop behaves.",
   "links": [
     "https://github.com/BenchBox-dev/BenchBox/pull/5312",
@@ -20,6 +21,14 @@
       "op": "create",
       "op_id": "a3e378a1622da68b78cfcae4607950a5",
       "session_id": "a5983ba8704e4f40822f7aec71e117c1"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:2537b853dbdc613e454b08ad",
+      "at": "2026-12-26T17:04:42Z",
+      "client": "omp-coding-agent",
+      "op": "update",
+      "op_id": "2577587e7fdd4925bdb5c795cdfd06fb",
+      "session_id": "7af6a548a3254fcfb0e2389f0bfa5573"
     }
   ]
 }
