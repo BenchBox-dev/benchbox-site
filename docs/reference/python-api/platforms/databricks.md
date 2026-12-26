@@ -847,7 +847,6 @@ cursor.execute("""
 
 - [TPC-H Benchmark](../../../benchmarks/tpc-h.md) - TPC-H on Databricks
 - [TPC-DS Benchmark](../../../benchmarks/tpc-ds.md) - TPC-DS on Databricks
-- [TPC-DI Benchmark](../../../benchmarks/tpc-di.md) - TPC-DI on Databricks
 
 ### API Reference
 

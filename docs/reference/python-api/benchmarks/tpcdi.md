@@ -5,7 +5,7 @@ tags: [reference, python-api, tpc-di]
 # TPC-DI Benchmark API
 
 > [!IMPORTANT]
-> TPC-DI in BenchBox is a beta ETL workload with no query set. SQL runs use DuckDB, DataFusion or ClickHouse Local. In DataFrame mode, Polars writes the warehouse to Delta Lake and DuckDB audits it. BenchBox reports `TPC_DI_RPS` when the audit passes. Derived from TPC-DI; not an audited TPC result. See the [TPC-DI Benchmark](../../../benchmarks/tpc-di.md) page for the workload, platforms and attribution.
+> TPC-DI in BenchBox is a beta ETL workload with no query set. It runs in SQL mode and in DataFrame mode, where the warehouse is written to Delta Lake and DuckDB audits it; see the [supported engines and tested scales](../../../benchmarks/tpc-di.md#supported-engines-and-tested-scales). BenchBox reports `TPC_DI_RPS` when the audit passes. Derived from TPC-DI; not an audited TPC result. See the [TPC-DI Benchmark](../../../benchmarks/tpc-di.md) page for the workload, platforms and attribution.
 
 Python API reference for the TPC-DI (Data Integration) benchmark.
 
@@ -27,8 +27,7 @@ print(benchmark.get_create_tables_sql()[:60])
 To run the ETL and the audit, use the CLI:
 
 ```bash
-benchbox run --platform duckdb --benchmark tpcdi --scale 0.01 --phases generate,load,power \
-  --platform-option allow_third_party_extensions=true
+benchbox run --platform duckdb --benchmark tpcdi --scale 0.01 --phases generate,load,power
 ```
 
 ## API Reference
