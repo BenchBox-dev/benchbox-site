@@ -59,6 +59,10 @@ const EXCLUSION_LABELS: Record<string, string> = {
   non_positive_timing: "Timing is not positive.",
   not_leaderboard_version: "Only the newest released version is ranked; this median is for another version.",
   partial_query_coverage: "Result has partial query coverage.",
+  retired_table_publication:
+    "Measured with an earlier way of replacing tables that could briefly hide a table from other readers, so it is not ranked against current results.",
+  retired_xml_reader:
+    "Measured with an XML reader BenchBox no longer uses, so it is not ranked against current results.",
   stream_count_mismatch: "Recorded throughput stream count does not match the configured count.",
   trust_not_rankable: "Results from this source are not included in rankings.",
   tuning_not_applied: "Custom tuning was requested, but the run recorded no applied settings.",
