@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1250" height="608" viewBox="0 0 1250 608">
+<defs><style>
+@font-face{font-family:"Martian Mono";src:local("Martian Mono") format("woff2");font-weight:400 700;font-stretch:75% 112.5%}
+@font-face{font-family:"Instrument Sans";src:local("Instrument Sans") format("woff2");font-weight:400 700}
+.h{font-family:"Martian Mono",monospace;font-stretch:87.5%;fill:#5c1a2e}
+.t{font-family:"Instrument Sans",sans-serif;fill:#4b2c3a}
+.m{font-family:"Instrument Sans",sans-serif;fill:#7d4656}
+.grid{stroke:#dfc6b4;stroke-width:1}
+.slow{fill:#5c1a2e}
+.fast{fill:#a7c6ed;stroke:#6d94c4;stroke-width:1}
+</style></defs>
+<rect width="1250" height="608" fill="#f9f0e7"/>
+<text x="48" y="56" class="h" font-size="24">21 of 22 queries got slower. No plan changed.</text>
+<text x="48" y="84" class="m" font-size="16">Change in query time between two TPC-H runs on DuckDB 2.0.1, on machines with different processors</text>
+<line class="grid" x1="100" x2="1190" y1="452.0" y2="452.0" style='stroke:#7d4656'/><text x="88" y="457.0" class="m" font-size="14" text-anchor="end">0%</text>
+<line class="grid" x1="100" x2="1190" y1="372.0" y2="372.0"/><text x="88" y="377.0" class="m" font-size="14" text-anchor="end">+10%</text>
+<line class="grid" x1="100" x2="1190" y1="292.0" y2="292.0"/><text x="88" y="297.0" class="m" font-size="14" text-anchor="end">+20%</text>
+<line class="grid" x1="100" x2="1190" y1="212.0" y2="212.0"/><text x="88" y="217.0" class="m" font-size="14" text-anchor="end">+30%</text>
+<line class="grid" x1="100" x2="1190" y1="132.0" y2="132.0"/><text x="88" y="137.0" class="m" font-size="14" text-anchor="end">+40%</text>
+<rect class="slow" x="107.0" y="271.2" width="35.5" height="180.8" rx="3"/>
+<text x="124.8" y="264.2" class="t" font-size="13" font-weight="600" text-anchor="middle">+23</text>
+<text x="124.8" y="500" class="h" font-size="13" text-anchor="middle">Q1</text>
+<path d="M118.8 527 l4 5 l8 -10" fill="none" stroke="#5c1a2e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect class="slow" x="156.5" y="382.4" width="35.5" height="69.6" rx="3"/>
+<text x="174.3" y="375.4" class="t" font-size="13" font-weight="600" text-anchor="middle">+9</text>
+<text x="174.3" y="500" class="h" font-size="13" text-anchor="middle">Q2</text>
+<path d="M168.3 527 l4 5 l8 -10" fill="none" stroke="#5c1a2e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect class="slow" x="206.1" y="360.8" width="35.5" height="91.2" rx="3"/>
+<text x="223.9" y="353.8" class="t" font-size="13" font-weight="600" text-anchor="middle">+11</text>
+<text x="223.9" y="500" class="h" font-size="13" text-anchor="middle">Q3</text>
+<path d="M217.9 527 l4 5 l8 -10" fill="none" stroke="#5c1a2e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect class="slow" x="255.6" y="275.2" width="35.5" height="176.8" rx="3"/>
+<text x="273.4" y="268.2" class="t" font-size="13" font-weight="600" text-anchor="middle">+22</text>
+<text x="273.4" y="500" class="h" font-size="13" text-anchor="middle">Q4</text>
+<path d="M267.4 527 l4 5 l8 -10" fill="none" stroke="#5c1a2e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect class="slow" x="305.2" y="360.0" width="35.5" height="92.0" rx="3"/>
+<text x="323.0" y="353.0" class="t" font-size="13" font-weight="600" text-anchor="middle">+12</text>
+<text x="323.0" y="500" class="h" font-size="13" text-anchor="middle">Q5</text>
+<path d="M317.0 527 l4 5 l8 -10" fill="none" stroke="#5c1a2e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect class="slow" x="354.7" y="285.6" width="35.5" height="166.4" rx="3"/>
+<text x="372.5" y="278.6" class="t" font-size="13" font-weight="600" text-anchor="middle">+21</text>
+<text x="372.5" y="500" class="h" font-size="13" text-anchor="middle">Q6</text>
+<path d="M366.5 527 l4 5 l8 -10" fill="none" stroke="#5c1a2e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect class="slow" x="404.3" y="243.2" width="35.5" height="208.8" rx="3"/>
+<text x="422.0" y="236.2" class="t" font-size="13" font-weight="600" text-anchor="middle">+26</text>
+<text x="422.0" y="500" class="h" font-size="13" text-anchor="middle">Q7</text>
+<path d="M416.0 527 l4 5 l8 -10" fill="none" stroke="#5c1a2e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect class="slow" x="453.8" y="333.6" width="35.5" height="118.4" rx="3"/>
+<text x="471.6" y="326.6" class="t" font-size="13" font-weight="600" text-anchor="middle">+15</text>
+<text x="471.6" y="500" class="h" font-size="13" text-anchor="middle">Q8</text>
+<path d="M465.6 527 l4 5 l8 -10" fill="none" stroke="#5c1a2e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect class="slow" x="503.4" y="296.0" width="35.5" height="156.0" rx="3"/>
+<text x="521.1" y="289.0" class="t" font-size="13" font-weight="600" text-anchor="middle">+20</text>
+<text x="521.1" y="500" class="h" font-size="13" text-anchor="middle">Q9</text>
+<path d="M515.1 527 l4 5 l8 -10" fill="none" stroke="#5c1a2e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect class="slow" x="552.9" y="355.2" width="35.5" height="96.8" rx="3"/>
+<text x="570.7" y="348.2" class="t" font-size="13" font-weight="600" text-anchor="middle">+12</text>
+<text x="570.7" y="500" class="h" font-size="13" text-anchor="middle">Q10</text>
+<path d="M564.7 527 l4 5 l8 -10" fill="none" stroke="#5c1a2e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect class="slow" x="602.5" y="320.0" width="35.5" height="132.0" rx="3"/>
+<text x="620.2" y="313.0" class="t" font-size="13" font-weight="600" text-anchor="middle">+16</text>
+<text x="620.2" y="500" class="h" font-size="13" text-anchor="middle">Q11</text>
+<path d="M614.2 527 l4 5 l8 -10" fill="none" stroke="#5c1a2e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect class="slow" x="652.0" y="236.8" width="35.5" height="215.2" rx="3"/>
+<text x="669.8" y="229.8" class="t" font-size="13" font-weight="600" text-anchor="middle">+27</text>
+<text x="669.8" y="500" class="h" font-size="13" text-anchor="middle">Q12</text>
+<path d="M663.8 527 l4 5 l8 -10" fill="none" stroke="#5c1a2e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect class="slow" x="701.5" y="364.0" width="35.5" height="88.0" rx="3"/>
+<text x="719.3" y="357.0" class="t" font-size="13" font-weight="600" text-anchor="middle">+11</text>
+<text x="719.3" y="500" class="h" font-size="13" text-anchor="middle">Q13</text>
+<path d="M713.3 527 l4 5 l8 -10" fill="none" stroke="#5c1a2e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect class="fast" x="751.1" y="452.0" width="35.5" height="23.2" rx="3"/>
+<text x="768.9" y="444.0" class="t" font-size="13" font-weight="600" text-anchor="middle">-3</text>
+<text x="768.9" y="500" class="h" font-size="13" text-anchor="middle">Q14</text>
+<path d="M762.9 527 l4 5 l8 -10" fill="none" stroke="#5c1a2e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect class="slow" x="800.6" y="250.4" width="35.5" height="201.6" rx="3"/>
+<text x="818.4" y="243.4" class="t" font-size="13" font-weight="600" text-anchor="middle">+25</text>
+<text x="818.4" y="500" class="h" font-size="13" text-anchor="middle">Q15</text>
+<path d="M812.4 527 l4 5 l8 -10" fill="none" stroke="#5c1a2e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect class="slow" x="850.2" y="407.2" width="35.5" height="44.8" rx="3"/>
+<text x="868.0" y="400.2" class="t" font-size="13" font-weight="600" text-anchor="middle">+6</text>
+<text x="868.0" y="500" class="h" font-size="13" text-anchor="middle">Q16</text>
+<path d="M862.0 527 l4 5 l8 -10" fill="none" stroke="#5c1a2e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect class="slow" x="899.7" y="179.2" width="35.5" height="272.8" rx="3"/>
+<text x="917.5" y="172.2" class="t" font-size="13" font-weight="600" text-anchor="middle">+34</text>
+<text x="917.5" y="500" class="h" font-size="13" text-anchor="middle">Q17</text>
+<path d="M911.5 527 l4 5 l8 -10" fill="none" stroke="#5c1a2e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect class="slow" x="949.3" y="257.6" width="35.5" height="194.4" rx="3"/>
+<text x="967.0" y="250.6" class="t" font-size="13" font-weight="600" text-anchor="middle">+24</text>
+<text x="967.0" y="500" class="h" font-size="13" text-anchor="middle">Q18</text>
+<path d="M961.0 527 l4 5 l8 -10" fill="none" stroke="#5c1a2e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect class="slow" x="998.8" y="276.8" width="35.5" height="175.2" rx="3"/>
+<text x="1016.6" y="269.8" class="t" font-size="13" font-weight="600" text-anchor="middle">+22</text>
+<text x="1016.6" y="500" class="h" font-size="13" text-anchor="middle">Q19</text>
+<path d="M1010.6 527 l4 5 l8 -10" fill="none" stroke="#5c1a2e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect class="slow" x="1048.4" y="400.0" width="35.5" height="52.0" rx="3"/>
+<text x="1066.1" y="393.0" class="t" font-size="13" font-weight="600" text-anchor="middle">+6</text>
+<text x="1066.1" y="500" class="h" font-size="13" text-anchor="middle">Q20</text>
+<path d="M1060.1 527 l4 5 l8 -10" fill="none" stroke="#5c1a2e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect class="slow" x="1097.9" y="263.2" width="35.5" height="188.8" rx="3"/>
+<text x="1115.7" y="256.2" class="t" font-size="13" font-weight="600" text-anchor="middle">+24</text>
+<text x="1115.7" y="500" class="h" font-size="13" text-anchor="middle">Q21</text>
+<path d="M1109.7 527 l4 5 l8 -10" fill="none" stroke="#5c1a2e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect class="slow" x="1147.5" y="336.0" width="35.5" height="116.0" rx="3"/>
+<text x="1165.2" y="329.0" class="t" font-size="13" font-weight="600" text-anchor="middle">+14</text>
+<text x="1165.2" y="500" class="h" font-size="13" text-anchor="middle">Q22</text>
+<path d="M1159.2 527 l4 5 l8 -10" fill="none" stroke="#5c1a2e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="48" y="534" class="t" font-size="13" font-weight="600">Same</text><text x="48" y="549" class="t" font-size="13" font-weight="600">plan?</text>
+<text x="48" y="588" class="m" font-size="12.5">Median of 3 timed runs per query, about 100 MB of data. Published results from December 6 and December 17, 2026.</text><text x="1202" y="588" class="m" font-size="12.5" text-anchor="end">benchbox.dev</text>
+</svg>

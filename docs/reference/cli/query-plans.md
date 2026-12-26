@@ -52,7 +52,7 @@ benchbox show-plan --run results.json --query-id q05 --max-depth 3
 - By default `--capture-plans` records a static (estimated) `EXPLAIN` plan after measurement, without re-executing the query. `--analyze-plans` opts into post-measurement `EXPLAIN ANALYZE` plans with actual timings on DuckDB, MotherDuck, PostgreSQL and GizmoSQL; `--no-analyze-plans` forces the estimated plan. DML, CTAS and `SELECT ... INTO` statements are never re-executed.
 - A query that has no captured plan reports a plan capture error in the run results instead of a plan. Strict plan capture raises instead.
 - SQLite plans keep the branching of `EXPLAIN QUERY PLAN` (compound queries, subqueries and sibling scans appear as sibling nodes).
-- For DataFrame runs, DataFusion, PySpark, LakeSail and Databricks plans render as trees. Polars stores raw plan text only, so `show-plan` prints the text and there is no fingerprint or plan comparison. Pandas, Dask and cuDF have no plan capture.
+- For DataFrame runs, DataFusion, PySpark, LakeSail and Databricks plans render as trees. Polars stores raw plan text with a SHA-256 fingerprint of that text (`fingerprint_kind: "text"`), so `show-plan` prints the text, while `compare --include-plans` does not use text fingerprints for plan comparison. Pandas, Dask and cuDF have no plan capture.
 - The result loader automatically checks for a companion `.plans.json` file alongside the result file.
 
 ---
