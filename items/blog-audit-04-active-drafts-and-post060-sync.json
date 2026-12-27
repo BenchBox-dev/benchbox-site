@@ -6,6 +6,7 @@
     "Draft 23 credits tree_footprint_bytes as Changed and scopes the Nov spill accurately.",
     "npm run lint:blog, lint:docs, lint:guard, lint:comments and hosted CI pass on both main and next; PRs merge cleanly."
   ],
+  "context": "Check branch-specific results: the 08 rewrite and new 11/12 stay on next, retain requires_release: 0.6.1 and match their queue notes. Preserve withheld Draft 28. Do not leave links between draft filenames for the converter to resolve at publication. Record the PRs, merge SHAs and checks for both branches in the closing note.",
   "decisions": [
     {
       "actor": "mcp:antigravity-client:joe@joe-mac-mini.local:e38f07e2f0f73e7daa921d10",
@@ -42,6 +43,14 @@
       "op": "update",
       "op_id": "ba040000000000000000000000000003",
       "session_id": "6792f0f459c3425787f6fc3068cffeb0"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:3e4ef56217546a04f82e77ea",
+      "at": "2026-12-27T01:55:30Z",
+      "client": "omp-coding-agent",
+      "op": "update",
+      "op_id": "f17487d1d9454711991e01c0df2ec691",
+      "session_id": "7167e44711b0469aa7097843b8552a03"
     }
   ]
 }
