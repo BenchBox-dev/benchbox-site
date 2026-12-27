@@ -415,6 +415,13 @@
       "status": "done",
       "title": "Turn a core release into a ready docs release pull request without waiting for a person to notice"
     },
+    "blog-audit-01-sync-outlines-and-2027-schedule": {
+      "claim": null,
+      "needs": [],
+      "priority": "high",
+      "status": "open",
+      "title": "Sync main into next, clean outlines and series plans, and set 2027 schedule"
+    },
     "blog-draft-byte-sha-of-snapshot-stale-20261029": {
       "claim": null,
       "needs": [],

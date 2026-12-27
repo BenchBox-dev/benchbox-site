@@ -1,0 +1,20 @@
+{
+  "acceptance": [
+    "main is merged into next with next-only drafts preserved and superseded draft 10 removed.",
+    "Literal AWS account ID removed from cloud-cost-controls/outlines/series-plan.md.",
+    "Draft 11 and duckdb-architecture.md have valid YAML frontmatter with hold: and matching Publication withheld rows in PUBLICATION_SCHEDULE.md.",
+    "All six series plans and affected outlines pass link, CLI-name, and metadata checks; PUBLICATION_SCHEDULE.md reflects the 2027 cadence.",
+    "npm run lint:blog, lint:docs, lint:guard and hosted CI pass and PR merges."
+  ],
+  "description": "## Problem\nPR #491 merged to main (publishing post 10 and deleting its draft), leaving next behind main. All six series plans and several outlines contain stale links, nonexistent MCP tools, drifted core paths, a literal 12-digit AWS account ID in cloud-cost-controls/outlines/series-plan.md, and legacy frontmatter on Draft 11 and duckdb-architecture.md.\n\n## Change\n1. Verify main is merged into next via PR (gh pr merge --merge per AGENTS.md), preserving next-only drafts (08 rewrite, 11, 12) and dropping superseded draft 10 (already synced in PR #510; re-sync after this PR lands on main).\n2. Scrub the 12-digit AWS account ID from drafts/cloud-cost-controls/outlines/series-plan.md.\n3. Add compliant YAML frontmatter + hold: to building-benchbox/drafts/11-what-we-built-on-top-of-sqlglot.md and platform-deep-dives/drafts/duckdb-architecture.md (kept for 2027 review per owner decision), and update retired GitHub org URLs in those files.\n4. Repair series plans and outlines across all six series: building-benchbox/series-plan.md (duplicate #3, missing published #4, skipped #18, backlog split) and outlines/22 (broken ../drafts/20 links); benchbox-in-action/series-plan.md (compare_results -> analyze_results, list_platforms -> list_available, Style Guide version, Post #1 contradiction) and outlines/09,10 (Published pointers); platform-deep-dives/outlines/{clickhouse,spark} (benchbox-sqlglot AST rewrite, ClickHouse 26.8, updated spark.py line refs); table-formats/series-plan.md & outlines/00-04 (--table-format, vortex-data, benchbox compare, numbering, removed format_benchmark.py refs).\n5. Reorganize drafts/PUBLICATION_SCHEDULE.md with clear 2027 scheduling buckets and matching Publication withheld status for Draft 11, duckdb-architecture.md, and PR #340 (Polars held on core pvm-current-22-qualify-and-measure).\n\n## Decision gates\n- Verify main -> next merge does not delete unreleased next docs/blog passages listed by next-deletions.mjs.\n- Keep Polars PR #340 held (do not close or merge it); cross-reference core pvm-current-22-qualify-and-measure.\n\n## Verification rubric\n- npm run lint:blog reports 0 findings.\n- npm run lint:docs and npm run lint:guard report 0 findings.\n- Zero occurrences of the scrubbed AWS account ID or broken ../drafts/20 links remain.\n- Hosted CI passes and PRs merge cleanly (merge commit for main->next; squash for hygiene PR).\n\n## Guardrails\n- Work only in linked worktrees under ~/Developer/worktrees/; never edit the primary clone.\n- Human Git identity only (Joe Harris <joeharris76@gmail.com>); no agent attribution or Python files.\n- Do not edit published blog/ posts or BenchBox core.",
+  "sessions": [
+    {
+      "actor": "mcp:antigravity-client:joe@joe-mac-mini.local:e38f07e2f0f73e7daa921d10",
+      "at": "2026-12-27T01:50:10Z",
+      "client": "antigravity-client",
+      "op": "create",
+      "op_id": "ba010000000000000000000000000001",
+      "session_id": "6792f0f459c3425787f6fc3068cffeb0"
+    }
+  ]
+}
