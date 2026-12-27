@@ -720,7 +720,7 @@ def reset_database_in_place(**connection_config) -> bool: ...
 
 Empties a server-side database for reload without dropping it.
 
-Returns `True` when the database was reset in place, so the caller skips `drop_database`. The default does nothing and returns `False`. Override it where dropping objects is costly, for example where dropped tables keep counting against a catalog quota, or where a database is shared with other benchmarks. `SnowflakeAdapter` drops the tables its benchmark declares in `get_schema()` and the tuning metadata table, keeps the database, and raises when it cannot tell which tables those are.
+Returns `True` when the database was reset in place, so the caller skips `drop_database`. The default does nothing and returns `False`. Override it where dropping objects is costly, for example where dropped tables keep counting against a catalog quota, or where a database is shared with other benchmarks. `SnowflakeAdapter` drops the tables its benchmark declares in `get_schema()`, clears their tuning records, keeps the database and other tables, and raises when it cannot tell which tables those are.
 
 ##### `benchbox.platforms.base.connection_lifecycle.ConnectionLifecycleMixin.drop_database`
 

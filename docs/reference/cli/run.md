@@ -449,28 +449,35 @@ Lakehouse, Fabric Spark, Fabric Warehouse, Onehouse Quanton and Synapse Spark.
 ## Existing Databases
 
 A run without `--force` reuses an existing database when it is a complete copy of the data the run needs, also when an
-earlier BenchBox version made it. From BenchBox 0.6.1, BenchBox replaces a database that it cannot reuse only if the
-database is empty or holds a BenchBox marker:
+earlier BenchBox version made it. From BenchBox 0.6.1, BenchBox loads into an empty database, and replaces one that
+holds tables and cannot be reused only if it holds a BenchBox marker:
 
 - On a database server, the marker is a table named `benchbox_database_marker`. BenchBox creates it when it starts
   loading a database that holds no other tables. The table `benchbox_tuning_metadata` is not a marker.
 - Local DuckDB, SQLite and ClickHouse databases follow the same rule with their own marker.
 
-Without the marker the run stops, names the database and changes nothing. So an incomplete database, left by an
-interrupted load or made by an earlier version, may need `--force datagen` once. These also need it once:
+Without the marker the run stops, names the database and changes nothing. It also stops if BenchBox cannot list the
+tables, or finds unmarked tables with benchmark table names just before loading, including tables that the connected
+role cannot read. So an incomplete or incompatible database, left by an interrupted load or made by an earlier version,
+may need `--force datagen` once. These also need it once:
 
 - TPC-DS, Write Primitives and Metadata Primitives databases in local files from earlier versions, even complete ones.
 - A tuned benchmark that an earlier version loaded into a Snowflake or Databricks schema beside other tables.
 
 On Snowflake and Databricks, a replacement resets only this benchmark's tables. If the schema holds other tables but
-none with this benchmark's names, the run loads beside them and does not mark the schema.
+none with this benchmark's names, the run loads beside them and does not mark the schema, so replacing that load needs
+`--force datagen`. BenchBox records tuning and refreshes for each table, so benchmarks that share a schema do not
+affect each other's records unless they use the same tables.
 
 Some platforms differ:
 
 - ClickHouse server: an untuned run never replaces a database that holds tables without `--force datagen`.
-- Athena has no marker, so replacing an incomplete database needs `--force datagen`. A tuned run needs it every time.
+- Athena has no marker, so replacing an incomplete database needs `--force datagen`. BenchBox also cannot store there
+  how a database was tuned: a tuned run needs `--force datagen` every time, and an untuned run reuses a complete
+  database with a warning.
 - Where BenchBox cannot write the marker, such as Azure Synapse with a schema other than `dbo`, it warns, and replacing
   an incomplete database needs `--force datagen`.
+- Velox and Firebolt Core cannot drop a database, so BenchBox tells you how to remove it yourself.
 - GizmoSQL, Hardcharger and DuckLake delete loaded data only with `--force`.
 - Fabric Warehouse, QuestDB and Snowpark Connect are not covered. Every run that loads data there replaces the tables
   that have benchmark table names, without `--force` too.
@@ -482,7 +489,7 @@ add under a benchmark table name can be replaced or dropped without `--force`.
 
 | Rule | Tested on real servers or files | Other platforms |
 |---|---|---|
-| Marker | PostgreSQL, CedarDB, Doris, StarRocks, Databend, Trino and ClickHouse server; Spark and PySpark SQL with a local Spark | Simulated connections or code review only |
+| Marker | PostgreSQL; also, during development of the rule, CedarDB, Doris, StarRocks, Databend, Trino, ClickHouse server, and Spark and PySpark SQL with a local Spark | Simulated connections or code review only |
 | Forced run | Trino, Presto and StarRocks servers; local SQLite, DuckDB and DuckLake files | Simulated connections only |
 
 Snowflake, Databricks, BigQuery, Redshift and Firebolt Cloud have not been tested on the live services.
