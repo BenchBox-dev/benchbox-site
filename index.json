@@ -468,12 +468,7 @@
       "title": "Fix and locally re-measure table-formats (00, 01) and apply-changes-into on BenchBox v0.6.0"
     },
     "blog-audit-07-lint-blog-hardening": {
-      "claim": {
-        "expires_at": "2026-12-28T06:46:19Z",
-        "generation": "f458c9f339ae469989b6ecea24cf5bd1",
-        "renewals": 0,
-        "worker": "mcp:antigravity-client:joe@joe-mac-mini.local:e38f07e2f0f73e7daa921d10"
-      },
+      "claim": null,
       "needs": [
         "blog-audit-02-free-trial-remediation",
         "blog-audit-03-cloud-cost-controls-remediation",
@@ -482,7 +477,7 @@
         "blog-audit-06-table-formats-and-scd2-remeasure"
       ],
       "priority": "medium-high",
-      "status": "active",
+      "status": "done",
       "title": "Harden scripts/check-blog-publication.mjs for draft frontmatter, hold parity, retired URLs, and cross-links"
     },
     "blog-draft-byte-sha-of-snapshot-stale-20261029": {
