@@ -440,6 +440,15 @@
       "status": "open",
       "title": "Fix cloud-cost-controls drafts 00-05, rewrite Post 6 for $200/6-month AWS Free plan, and add holds"
     },
+    "blog-audit-04-active-drafts-and-post060-sync": {
+      "claim": null,
+      "needs": [
+        "blog-audit-01-sync-outlines-and-2027-schedule"
+      ],
+      "priority": "high",
+      "status": "open",
+      "title": "Sync active drafts (06, 08, 11, 12, 23) with core PRs and evidence provenance"
+    },
     "blog-draft-byte-sha-of-snapshot-stale-20261029": {
       "claim": null,
       "needs": [],
