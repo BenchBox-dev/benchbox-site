@@ -488,17 +488,12 @@
       "title": "Wave A: Codify instructional headers in style guide, retire Draft 11, and refile duckdb-architecture notes"
     },
     "blog-critique-02-q1-drafts-zinsser-rewrite": {
-      "claim": {
-        "expires_at": "2026-12-28T15:07:22Z",
-        "generation": "be3d962532e84784a0bfe5791886d5b2",
-        "renewals": 0,
-        "worker": "mcp:antigravity-client:joe@joe-mac-mini.local:684be51606ed59c3c95d5f48"
-      },
+      "claim": null,
       "needs": [
         "blog-critique-01-style-guide-and-retirements"
       ],
       "priority": "high",
-      "status": "active",
+      "status": "done",
       "title": "Wave B: Apply Zinsser rewrite, instructional headers, and factual fixes across 9 Q1 drafts"
     },
     "blog-critique-03-cloud-and-free-trial-slimming": {

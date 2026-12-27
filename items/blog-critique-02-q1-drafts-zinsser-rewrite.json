@@ -5,6 +5,7 @@
     "Polars PR #340 (polars-2-version-matrix.md) remains held untouched.",
     "npm run lint:blog, lint:docs, lint:guard, lint:comments, and hosted CI pass on main and next; PRs merge and sync cleanly."
   ],
+  "closing_note": "Completed Wave B Q1 drafts Zinsser rewrite, factual fixes, imperative headers, and dedicated Parquet chart:\n- PR #546 (main): squash-merged at 419a6457378e596852590e28540032e6cd1b500b (6 released Q1 drafts, synced Draft 17 outline with hold intact, dedicated Parquet-only SVG+PNG chart registered in drafts/ASSETS.md; all 11 CI checks green).\n- PR #547 (next): squash-merged at 4dd6f34b6a5b74f55de92d3298acae678bb19e4a (3 post-0.6.0 benchbox-in-action drafts 08/11/12 with requires_release: 0.6.1 intact; all 11 CI checks green).\n- PR #552 (main -> next sync): merged (--merge) at 74ecd5ff279252851a4dd301b9a030531efb78b7 (clean merge, 0 deletions reported by next-deletions.mjs; all 11 CI checks green).\nLocal worktrees removed and branches deleted.",
   "description": "## Problem\nThe 9 near-ready Q1 drafts have solid measurements but carry 20%-42% unnecessary prose, passive lab-log headers, redundant denials, and concrete factual/link defects (e.g., table-formats/01 L201 causal claim on Zstd vs Snappy, 11 small-table 30-block sampling caveat, 12 53-vs-49 row groups, 06 disproven H1 + lab-diary bloat, 17 raw enum dump + stale outline, 23 leaked hold note, internal research links, missing TPC disclaimers).\n\n## Change\n1. On main (6 drafts): rewrite and fix benchbox-in-action/drafts/06, building-benchbox/drafts/17 (+ sync outline, keep hold:), building-benchbox/drafts/23, platform-deep-dives/drafts/apply-changes-into-vs-standard-sql.md, table-formats/drafts/00, and table-formats/drafts/01 (fix L201, add dedicated Parquet-only SVG+PNG chart registered in ASSETS.md, deduplicate against 00, add TPC disclaimers to 00/01/apply-changes-into).\n2. On next (3 post-0.6.0 drafts): rewrite and fix benchbox-in-action/drafts/08, 11, and 12 (qualify 30-block SF 0.01 artifact in 11, clarify 53 vs 49 row groups and order key 122,308 in 12, trim 08 preamble/unused table/banned words/denials, rewrite all headers as reader instructions).\n3. Merge main -> next so both branches stay synchronized.\n\n## Guardrails\n- Keep Polars PR #340 (polars-2-version-matrix.md) held untouched.\n- Zero em/en dashes; zero fabricated measurements; zero Python files committed.",
   "sessions": [
     {
@@ -22,6 +23,15 @@
       "generation": "be3d962532e84784a0bfe5791886d5b2",
       "op": "take",
       "op_id": "a4ca0fe9fe394081bba39e9c3e2155ed",
+      "session_id": "3fbfc36ce61d4d5a8b491c8eac0aebf6"
+    },
+    {
+      "actor": "mcp:antigravity-client:joe@joe-mac-mini.local:684be51606ed59c3c95d5f48",
+      "at": "2026-12-27T15:38:16Z",
+      "client": "antigravity-client",
+      "generation": "be3d962532e84784a0bfe5791886d5b2",
+      "op": "finish",
+      "op_id": "592bf6d15124487c92047ebf5a4790d0",
       "session_id": "3fbfc36ce61d4d5a8b491c8eac0aebf6"
     }
   ]
