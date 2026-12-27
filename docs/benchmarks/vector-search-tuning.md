@@ -46,6 +46,12 @@ rest. Without `hnsw_settings`, all three stay at the engine defaults:
 | [DuckDB VSS](https://duckdb.org/docs/current/core_extensions/vss) | 64 | 16 | 128 |
 | [pgvector 0.8.7](https://github.com/pgvector/pgvector/blob/v0.8.7/README.md#hnsw) | 40 | 16 | 64 |
 
+On PostgreSQL, a server, database or role can set `hnsw.ef_search` itself. A
+run whose tuning file does not set `ef_search` then uses that value, and the
+result does not record it. To check, connect as BenchBox does and run
+`SELECT '[1]'::vector;`, which loads `pgvector`, then `SHOW hnsw.ef_search;`.
+Set `ef_search` in the tuning file to have BenchBox apply, verify and record it.
+
 ## Write the tuning file
 
 Save this as `hnsw.yaml`. The same file works on both engines:
