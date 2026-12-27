@@ -6,6 +6,7 @@
     "Zero retired GitHub org URLs or broken comma splices remain; layered-defense SVG+PNG diagram added and registered in ASSETS.md.",
     "npm run lint:blog, lint:docs, lint:guard, lint:comments and hosted CI pass; PR merges to main and syncs to next."
   ],
+  "closing_note": "Merged PR #522 to main (squash SHA 92ac22f4e91a76d4c62c7acb9aa75eb71f65a48b) and synced main into next via PR #524 (merge SHA da187f03784d22ed7c59b07ee846d094539b61e0). Remediated all 7 cloud-cost-controls drafts (00-06), added compliant frontmatter (with hold: on 01-06 and 00 kept separate), fixed SQL/CLI/math/DBU/budget/comma-splice bugs, rewrote 06-aws-free-tier-trap.md around AWS's $200/6-month Free Plan and Organizations Paid upgrade, created and registered layered_cost_controls.{svg,png} in ASSETS.md, updated PUBLICATION_SCHEDULE.md, and passed lint:blog, lint:docs, lint:guard, lint:comments, and all 11 hosted CI checks on both branches.",
   "context": "L2 review note: origin/next has a 2-line Dec 20 author note on 06-aws-free-tier-trap.md (related to blog-free-trial-terms-corrections). Rewriting 06 on main and syncing main->next resolves that premise completely.\n\nCheck the six held pricing posts against their queue rows, and keep the introduction separate. Distinguish signup credit from conditional credit and document Organizations effects using first-party AWS terms. Verify each provider's actual billing increments and alert behavior before retaining a worked example. Record the PRs, merge SHAs and checks for both branches in the closing note.",
   "decisions": [
     {
@@ -59,6 +60,15 @@
       "generation": "121d99a1ac3c44ba9438c70ddfbf5d12",
       "op": "take",
       "op_id": "d801e0f050a3435abfd22b38cc834709",
+      "session_id": "6792f0f459c3425787f6fc3068cffeb0"
+    },
+    {
+      "actor": "mcp:antigravity-client:joe@joe-mac-mini.local:e38f07e2f0f73e7daa921d10",
+      "at": "2026-12-27T04:26:26Z",
+      "client": "antigravity-client",
+      "generation": "121d99a1ac3c44ba9438c70ddfbf5d12",
+      "op": "finish",
+      "op_id": "1b724e4d19e34af3a9138e2addade953",
       "session_id": "6792f0f459c3425787f6fc3068cffeb0"
     }
   ]
