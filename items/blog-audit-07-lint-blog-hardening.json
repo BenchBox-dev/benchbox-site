@@ -5,6 +5,17 @@
     "npm run lint:blog, lint:comments, lint:guard, and hosted CI pass with 0 findings on main and next.",
     "PR merges to main and syncs to next."
   ],
+  "decisions": [
+    {
+      "actor": "mcp:antigravity-client:joe@joe-mac-mini.local:e38f07e2f0f73e7daa921d10",
+      "id": 1,
+      "kind": "decision",
+      "recorded_at": "2026-12-27T01:51:49Z",
+      "session": "6792f0f459c3425787f6fc3068cffeb0",
+      "source": "Owner choice dialogs on 2026-12-26",
+      "text": "Add targeted lint:blog L2 hardening checks (draft frontmatter, strict hold: parity, retired GitHub org URLs, draft-filename cross-links, orphan blog/images/ check) AFTER draft normalization so CI stays green at every PR."
+    }
+  ],
   "description": "## Problem\nL2 audit showed npm run lint:blog passes with 0 findings on a drafts/ tree containing 19 frontmatter-less drafts, informal \"Held YYYY-MM-DD\" queue rows bypassing hold: parity, retired GitHub org URLs (oxbow-analytics/benchbox, github.com/benchbox/benchbox, joeharris76/BenchBox), draft-filename cross-links that break on publish, and orphaned files in blog/images/.\n\n## Change\nExtend scripts/check-blog-publication.mjs and scripts/check-blog-publication.test.mjs:\n1. Require valid YAML frontmatter on active drafts under drafts/*/drafts/ (blogpost: true, author, tags, non-empty meta_description; forbid status: and title:), excluding drafts/**/archived/.\n2. Enforce hold: parity when PUBLICATION_SCHEDULE.md marks a row held (catch informal \"Held YYYY-MM-DD\" wording without Publication withheld + hold: frontmatter).\n3. Fail on retired GitHub org URLs (oxbow-analytics/benchbox, github.com/benchbox/benchbox, joeharris76/BenchBox) in blog/ and active drafts/.\n4. Fail on draft-filename links (^\\d{2}-.*\\.md$) inside blog/ and warn on cross-draft filename links inside drafts/.\n5. Fail on orphaned image files in blog/images/ not referenced by any published blog/ post (allowlisting documented exceptions like comparison_template.png only if explicitly declared in ASSETS.md or retained intentionally).\n6. Add unit tests covering every new rule and edge case (CRLF, code spans, archived exclusions, negative controls).\n\n## Decision gates\n- Runs only after items 02-06 merge so the current corpus passes every new check with zero findings on day one.\n- Check website/docs/blog build and existing 22+ linter tests before opening PR.\n\n## Verification rubric\n- node --test scripts/check-blog-publication.test.mjs passes 100% including new regression tests.\n- npm run lint:blog, npm run lint:comments, and npm run lint:guard report 0 findings on both main and next.\n- Hosted CI passes and PR merges to main (and syncs to next).\n\n## Guardrails\n- Follow benchbox-site comment policy (zero explanatory comments in first-party JS; npm run lint:comments must pass).\n- Keep rules focused on real failure modes; no brittle prose heuristics that cause false positives.",
   "sessions": [
     {
@@ -13,6 +24,14 @@
       "client": "antigravity-client",
       "op": "create",
       "op_id": "ba070000000000000000000000000001",
+      "session_id": "6792f0f459c3425787f6fc3068cffeb0"
+    },
+    {
+      "actor": "mcp:antigravity-client:joe@joe-mac-mini.local:e38f07e2f0f73e7daa921d10",
+      "at": "2026-12-27T01:51:49Z",
+      "client": "antigravity-client",
+      "op": "decide",
+      "op_id": "ba070000000000000000000000000002",
       "session_id": "6792f0f459c3425787f6fc3068cffeb0"
     }
   ]
