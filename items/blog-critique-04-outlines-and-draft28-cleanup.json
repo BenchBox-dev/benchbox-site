@@ -1,0 +1,18 @@
+{
+  "acceptance": [
+    "All 6 standalone Backlog outlines (02-vector-search, clickhouse-tpcds, spark-aqe, 02-delta-lake, 03-iceberg, 04-vortex) and free-trial-benchmarking/outlines/series-plan.md have factual/CLI errors fixed, instructional section headers, and lean structures.",
+    "building-benchbox/drafts/28-parquet-variant-benchmark.md keeps hold: and requires_release: 0.6.1, fixes 0.6.0-vs-0.6.1 body drift, cuts repeated no-timing disclaimers and banned denials, converts the 390w bullet wall to a table, and uses instructional headers.",
+    "npm run lint:blog, lint:docs, lint:guard, lint:comments, and hosted CI pass; PR merges to main and syncs to next."
+  ],
+  "description": "## Problem\nThe 6 standalone Backlog outlines carry stale/false CLI commands and factual errors (03-iceberg DuckDB command exits 1, 04-vortex claims ALP is integer and passes --compression zstd, 02-delta-lake contradicts real 0.6.0 receipt, 02-vector-search overlaps Post 8 and carries a 900w MCP tour, spark-aqe includes -- dash substitutes and PR archaeology), free-trial-benchmarking/outlines/series-plan.md contradicts itself (9 vs 10 platforms, Pulse vs CU-hrs), and withheld Draft 28 carries 0.6.0-vs-0.6.1 drift, 4x repeated no-timing disclaimers, banned denials, duplicate CLI blocks, and passive headers.\n\n## Change\n1. Fix and tighten all 6 standalone Backlog outlines with imperative instructional section headers and accurate BenchBox 0.6.0 facts (reframe 02-vector-search after Post 8 for matched-recall DuckDB vs pgvector, reboot 04-vortex around real DuckDB 2.0.1 data, mark 02-delta-lake / 03-iceberg / spark-aqe accurately as measurement-gated, add ClickHouse 26.8 contingency to clickhouse-tpcds).\n2. Reconcile free-trial-benchmarking/outlines/series-plan.md (consistent 10-platform inventory, Pulse/CU-hr terms, lightweight 650-950w per-platform tutorial target).\n3. Tighten withheld building-benchbox/drafts/28-parquet-variant-benchmark.md preview while preserving hold: and requires_release: 0.6.1.\n\n## Guardrails\n- Keep Polars PR #340 held untouched; keep Draft 28 held until v0.6.1 SF 1+ runs exist.\n- Work in a linked worktree under ~/Developer/worktrees/.",
+  "sessions": [
+    {
+      "actor": "mcp:antigravity-client:joe@joe-mac-mini.local:684be51606ed59c3c95d5f48",
+      "at": "2026-12-27T14:35:02Z",
+      "client": "antigravity-client",
+      "op": "create",
+      "op_id": "9d3e1b5c540e4ce7a3202b61635cdc10",
+      "session_id": "3fbfc36ce61d4d5a8b491c8eac0aebf6"
+    }
+  ]
+}
