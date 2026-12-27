@@ -481,10 +481,15 @@
       "title": "Harden scripts/check-blog-publication.mjs for draft frontmatter, hold parity, retired URLs, and cross-links"
     },
     "blog-critique-01-style-guide-and-retirements": {
-      "claim": null,
+      "claim": {
+        "expires_at": "2026-12-28T14:35:18Z",
+        "generation": "9e3ae64c3ec444098bbce13f8334f292",
+        "renewals": 0,
+        "worker": "mcp:antigravity-client:joe@joe-mac-mini.local:684be51606ed59c3c95d5f48"
+      },
       "needs": [],
       "priority": "high",
-      "status": "open",
+      "status": "active",
       "title": "Wave A: Codify instructional headers in style guide, retire Draft 11, and refile duckdb-architecture notes"
     },
     "blog-critique-02-q1-drafts-zinsser-rewrite": {
