@@ -5,6 +5,7 @@
     "Internal editorial hold/publishing leaks and redundant denials are removed across all 18 drafts.",
     "npm run lint:blog, lint:docs, lint:guard, lint:comments, and hosted CI pass; PR merges to main and syncs to next."
   ],
+  "closing_note": "Completed Wave C CLI/API/math bug fixes, Zinsser slimming (~36% word reduction across 18 drafts), and imperative instructional headers for all 7 cloud-cost-controls drafts and all 11 free-trial-benchmarking drafts (kept in drafts/ with hold: preserved per owner decision):\n- PR #548 (main): squash-merged at 418e6736dd26180bae53fc50057537cc1509c21b (all 11 CI checks green).\n- PR #553 (main -> next sync): merged (--merge) at 6b6439fdbe67c817061fdd4e0867833cfbf4b1b7 (clean merge, 0 deletions reported by next-deletions.mjs; all 11 CI checks green).\nLocal worktree removed and branches deleted.",
   "decisions": [
     {
       "actor": "mcp:antigravity-client:joe@joe-mac-mini.local:684be51606ed59c3c95d5f48",
@@ -41,6 +42,15 @@
       "generation": "581d61a64a374d3da9ef671a2346c577",
       "op": "take",
       "op_id": "2a56c017fa794b0b83edce3aea833312",
+      "session_id": "3fbfc36ce61d4d5a8b491c8eac0aebf6"
+    },
+    {
+      "actor": "mcp:antigravity-client:joe@joe-mac-mini.local:684be51606ed59c3c95d5f48",
+      "at": "2026-12-27T15:55:19Z",
+      "client": "antigravity-client",
+      "generation": "581d61a64a374d3da9ef671a2346c577",
+      "op": "finish",
+      "op_id": "69404da297ee4324981c91ddc1d74395",
       "session_id": "3fbfc36ce61d4d5a8b491c8eac0aebf6"
     }
   ]
