@@ -85,7 +85,9 @@ In result bundles from schema 2.15, `benchmark.vector_search` reports:
 BenchBox scores recall after the timed queries, so scoring does not change the
 timings. If any probe cannot be scored through the index, Q5 fails. Results
 from schemas 2.13 and 2.14 hold recall for probe 1 only. Do not compare that
-recall with the 100-probe mean.
+recall with the 100-probe mean. The run summary and `benchbox compare` name the
+number of probes, and `compare` reports recall as not comparable when the two
+results used different numbers.
 
 Latency is still a serial rate for repeated searches with **one probe**, not
 concurrent serving throughput. Results from before schema 2.13 repeated Q1 for
@@ -157,7 +159,12 @@ The three commands generate 1,000,000, 198,656 and 163,770 vectors respectively.
 
 | Option       | Default | Description                    |
 | ------------ | ------: | ------------------------------ |
-| `dimensions` | 128 | Positive embedding width, up to 65,536. A larger width fails when data is generated. |
+| `dimensions` | 128 | Positive embedding width, up to 65,536. A larger width fails when data is generated. PostgreSQL has [lower limits](#postgresql-limits). |
+
+Each width other than 128 has its own ranking, trend and Results Explorer
+group, and its label ends with the width, for example
+`vector-count-scaled-1536`. Stored results with no recorded width are left out
+of rankings, trends and regression checks.
 
 ## Platform Support
 
@@ -184,8 +191,23 @@ BenchBox does not enable `pgvector`. Run `CREATE EXTENSION vector` in an empty
 target database first. If BenchBox creates the database, or replaces it with
 `--force datagen`, run it in `template1` instead.
 PostgreSQL reports recall only when the plan uses the cosine HNSW index.
+On a small table, PostgreSQL may choose a table scan instead, and then Q5 is
+skipped.
 Schema 2.15 distinguishes PostgreSQL evidence from DuckDB VSS evidence.
-Compare Q5 results only within the same index backend.
+Compare Q5 results only within the same index backend and vector width.
+
+### PostgreSQL limits
+
+BenchBox checks these before it generates data:
+
+- Above 2,000 dimensions, the exact queries run and Q5 is skipped, because a
+  `pgvector` HNSW index supports no more. A run that asks only for Q5 is
+  refused.
+- Above 16,000 dimensions, the run is refused. That is the limit of the
+  `pgvector` `vector` type.
+- `--table-format`, `--presort`, `--file-layout` and a file layout in a tuning
+  file are refused, because BenchBox cannot load vectors into PostgreSQL from
+  Parquet.
 
 ## Scenario cookbook
 
