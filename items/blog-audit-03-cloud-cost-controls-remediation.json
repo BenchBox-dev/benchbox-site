@@ -2,10 +2,11 @@
   "acceptance": [
     "All 7 cloud-cost-controls drafts have compliant YAML frontmatter (01-06 with hold:) and matching PUBLICATION_SCHEDULE.md entries.",
     "All listed SQL, math, DBU/hr, CLI, budget-notification, and cross-post contradictions in 00-05 are fixed.",
-    "06-aws-free-tier-trap.md is rewritten consistently around AWS's $200 / 6-month Free plan and hidden-resource traps.",
+    "06-aws-free-tier-trap.md is rewritten consistently around AWS's $200 / 6-month Free plan and hidden-resource traps (incorporating the Dec 20 next hold note).",
     "Zero retired GitHub org URLs or broken comma splices remain; layered-defense SVG+PNG diagram added and registered in ASSETS.md.",
-    "npm run lint:blog, lint:guard and hosted CI pass and PR merges."
+    "npm run lint:blog, lint:docs, lint:guard, lint:comments and hosted CI pass; PR merges to main and syncs to next."
   ],
+  "context": "L2 review note: origin/next has a 2-line Dec 20 author note on 06-aws-free-tier-trap.md (related to blog-free-trial-terms-corrections). Rewriting 06 on main and syncing main->next resolves that premise completely.",
   "decisions": [
     {
       "actor": "mcp:antigravity-client:joe@joe-mac-mini.local:e38f07e2f0f73e7daa921d10",
@@ -33,6 +34,14 @@
       "client": "antigravity-client",
       "op": "decide",
       "op_id": "ba030000000000000000000000000002",
+      "session_id": "6792f0f459c3425787f6fc3068cffeb0"
+    },
+    {
+      "actor": "mcp:antigravity-client:joe@joe-mac-mini.local:e38f07e2f0f73e7daa921d10",
+      "at": "2026-12-27T01:52:35Z",
+      "client": "antigravity-client",
+      "op": "update",
+      "op_id": "ba030000000000000000000000000003",
       "session_id": "6792f0f459c3425787f6fc3068cffeb0"
     }
   ]
