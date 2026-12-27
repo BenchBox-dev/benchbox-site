@@ -431,6 +431,15 @@
       "status": "open",
       "title": "Remediate all 11 free-trial-benchmarking drafts for v0.6.0 and 2027 hold"
     },
+    "blog-audit-03-cloud-cost-controls-remediation": {
+      "claim": null,
+      "needs": [
+        "blog-audit-01-sync-outlines-and-2027-schedule"
+      ],
+      "priority": "high",
+      "status": "open",
+      "title": "Fix cloud-cost-controls drafts 00-05, rewrite Post 6 for $200/6-month AWS Free plan, and add holds"
+    },
     "blog-draft-byte-sha-of-snapshot-stale-20261029": {
       "claim": null,
       "needs": [],
