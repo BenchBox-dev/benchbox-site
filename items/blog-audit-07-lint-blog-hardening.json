@@ -2,9 +2,10 @@
   "acceptance": [
     "scripts/check-blog-publication.mjs enforces draft frontmatter, held-row parity, retired GitHub org URL rejection, draft-filename link checks, and orphaned blog/images/ detection.",
     "scripts/check-blog-publication.test.mjs covers all new rules and passes 100%.",
-    "npm run lint:blog, lint:comments, lint:guard, and hosted CI pass with 0 findings on main and next.",
+    "npm run lint:blog, lint:docs, lint:comments, lint:guard, and hosted CI pass with 0 findings on main and next.",
     "PR merges to main and syncs to next."
   ],
+  "context": "L2 review note: verify existing published blog/ posts and blog/images/ against every new rule before landing so neither main nor next has pre-existing violations on day one.",
   "decisions": [
     {
       "actor": "mcp:antigravity-client:joe@joe-mac-mini.local:e38f07e2f0f73e7daa921d10",
@@ -32,6 +33,14 @@
       "client": "antigravity-client",
       "op": "decide",
       "op_id": "ba070000000000000000000000000002",
+      "session_id": "6792f0f459c3425787f6fc3068cffeb0"
+    },
+    {
+      "actor": "mcp:antigravity-client:joe@joe-mac-mini.local:e38f07e2f0f73e7daa921d10",
+      "at": "2026-12-27T01:52:44Z",
+      "client": "antigravity-client",
+      "op": "update",
+      "op_id": "ba070000000000000000000000000003",
       "session_id": "6792f0f459c3425787f6fc3068cffeb0"
     }
   ]
