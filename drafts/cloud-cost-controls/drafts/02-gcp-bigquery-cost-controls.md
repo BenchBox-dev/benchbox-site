@@ -1,10 +1,26 @@
+---
+blogpost: true
+date: [TODO: set on publication]
+author: Joe Harris
+series: cloud-cost-controls
+post_number: 2
+type: tutorial
+tags:
+  - bigquery
+  - gcp
+  - cloud-cost-controls
+  - benchmarking
+meta_description: "BigQuery cost guardrails for benchmarks: maximum_bytes_billed via CLI and Python QueryJobConfig, daily custom quotas, BigQuery Editions, and Pub/Sub alerts."
+hold: "Time-sensitive BigQuery pricing, Editions slot rates, and default quota rules must be verified against live Google Cloud documentation before 2027 publication."
+---
+
 # GCP cost controls for BigQuery benchmarking
 
 *Part 2 of the Cloud Cost Controls for Benchmarking series*
 
-> Slot reservations, custom quotas, and query-level limits for predictable benchmark costs on Google Cloud.
+> BigQuery Editions, daily custom quotas, and job-level byte caps for predictable benchmark costs on Google Cloud.
 
-**TL;DR**: BigQuery's on-demand pricing ($6.25/TB scanned) can surprise benchmark runners with unpredictable costs. Query-level `maximum_bytes_billed`, project-level custom quotas, and billing budgets provide layered protection. Unlike AWS, GCP billing automation requires Pub/Sub and Cloud Functions rather than native budget actions.
+**TL;DR**: BigQuery on-demand pricing ($6.25/TB scanned in US multi-region list pricing) scales with bytes scanned rather than runtime. Job-level `maximum_bytes_billed`, project-level daily custom quotas (`QueryUsagePerDay`), and billing budgets provide layered protection. Unlike AWS Budget Actions, GCP billing budgets are informational by default and require Pub/Sub plus a Cloud Function to disable billing automatically.
 
 *For series methodology, pricing scope, and cross-platform comparison, see the [series introduction](00-series-intro.md).*
 
@@ -12,188 +28,181 @@
 
 ## Why BigQuery benchmarks need cost controls
 
-BigQuery's serverless model means no clusters to manage, but also no obvious "off switch." On-demand pricing of $6.25/TB scanned[^1] accumulates based on data volume, not query runtime. A `SELECT *` on a 100GB table costs approximately $0.63 regardless of whether the query takes 2 seconds or 20 seconds.
+BigQuery's serverless architecture removes cluster management, but it also removes the obvious "off switch." On-demand list pricing of $6.25/TB scanned[^1] charges by data processed, not wall-clock time. A `SELECT *` over a 100 GB table costs about $0.63 whether the query finishes in 2 seconds or 20 seconds.
 
-For benchmark workloads, this creates a specific challenge:
+For benchmark development loops, scan costs multiply quickly:
 
-| Scenario | Data scanned | Cost per run | 50 debug runs |
-|----------|-------------|--------------|---------------|
-| TPC-H SF1 | ~1GB | ~$0.01 | ~$0.50 |
-| TPC-H SF10 | ~10GB | ~$0.06 | ~$3.00 |
-| TPC-H SF100 | ~100GB | ~$0.63 | ~$31.50 |
-| TPC-H SF1000 | ~1TB | ~$6.25 | ~$312.50 |
+| Scenario | Approx. data scanned | Cost per run | 50 debug runs |
+| --- | --- | --- | --- |
+| TPC-H SF1 | ~1 GB | ~$0.01 | ~$0.50 |
+| TPC-H SF10 | ~10 GB | ~$0.06 | ~$3.00 |
+| TPC-H SF100 | ~100 GB | ~$0.63 | ~$31.50 |
+| TPC-H SF1000 | ~1 TB | ~$6.25 | ~$312.50 |
 
-These estimates assume one full scan per run at on-demand list pricing (`data scanned in TB × $6.25`).
+These planning estimates assume one full scan per run at on-demand list pricing (`TB scanned * $6.25`).
 
-At smaller scale factors, costs are negligible. At SF100 and above, a debug loop of 50 iterations can reach $30 before you notice. The `LIMIT` clause doesn't help either: BigQuery still scans the full table and charges accordingly.
+At SF1, costs are tiny. At SF100 and above, a 50-run debugging loop crosses $30 quickly. Adding `LIMIT` does not save money either: BigQuery still scans the referenced columns across the table and bills for the full scan.
 
-The first 1TB per month is free[^1], which provides some buffer for small-scale testing. But once you're running multiple benchmark iterations at larger scale factors, on-demand costs accumulate quickly.
+The first 1 TB of query data per month is free[^1], which covers light SF1 development. Once you iterate at SF100 or higher, you need explicit caps.
 
-**GCP vs. AWS pricing context**: BigQuery charges $6.25/TB compared to Athena's $5/TB[^2]. However, BigQuery has no per-query minimum (Athena charges 10MB minimum for federated queries), which makes small queries more economical on BigQuery. The platforms take different approaches to aggregate controls, as we'll see below.
+**BigQuery vs. Athena pricing context**: BigQuery lists at $6.25/TB compared to Athena's $5/TB[^2]. BigQuery has no per-query minimum scan charge (Athena charges a 10 MB minimum per query), and BigQuery provides native daily aggregate byte quotas per project whereas Athena workgroup controls are per-query only.
 
 ---
 
 ## BigQuery pricing models
 
-Before setting up controls, it helps to understand the two pricing models BigQuery offers.
+BigQuery offers two main compute pricing models.
 
 ### On-demand pricing
 
-- **$6.25/TB scanned** (US multi-region)[^1]
-- First 1TB/month free
-- Charged for bytes scanned, not query runtime
-- No per-query minimum charge
-- `LIMIT` clause doesn't reduce bytes scanned
+- **$6.25/TB scanned** (illustrative US multi-region list rate)[^1]
+- First 1 TB/month free
+- Billed on bytes scanned, not execution time
+- No per-query minimum scan charge
+- `LIMIT` does not reduce bytes scanned
 
-This is the default model and works well for sporadic, unpredictable workloads. For benchmarking, costs scale linearly with data size and iteration count.
+On-demand is the default model and fits sporadic benchmark runs well, provided you pair it with byte caps and project quotas.
 
-### Editions (slot-based pricing)
+### BigQuery Editions (slot-based capacity pricing)
 
-BigQuery Editions offer capacity-based pricing instead of per-scan pricing[^6]. Slots are units of compute capacity ($0.04-0.06/slot-hour depending on edition). When using slot reservations, you pay for capacity regardless of data scanned, providing a predictable cost ceiling. The smallest commitment is 100 slots.
+BigQuery Editions (Standard, Enterprise, Enterprise Plus) bill by slot-hour capacity rather than bytes scanned[^6]. Autoscaling slot reservations let you set a maximum slot ceiling, giving you a predictable compute budget when running sustained or repeated benchmarks. Capacity commitments start at 100 slots.
 
-**For most benchmark development, on-demand with appropriate controls makes sense.** Slot reservations become attractive when you're running benchmarks regularly enough that predictable capacity is more valuable than pay-per-query flexibility.
+**For most ad-hoc benchmark development, on-demand with strict byte caps and quotas is simpler and cheaper.** BigQuery Editions make sense when you run high-volume benchmark suites frequently enough that fixed capacity beats per-TB billing.
 
 ---
 
 ## Layered cost controls
 
-Following the same layered approach from our AWS post, we apply controls at three levels:
+Following the series three-layer pattern:
 
-```text
-+-----------------------------------------------------------+
-|  Layer 3: Billing budgets (project-wide alerting)          |
-|  - Email alerts at percentage thresholds                   |
-|  - Pub/Sub + Cloud Function for automated response         |
-+-----------------------------------------------------------+
-|  Layer 2: Custom quotas (project/user aggregate)           |
-|  - Daily bytes-scanned limit per project                   |
-|  - Per-user quotas available                               |
-+-----------------------------------------------------------+
-|  Layer 1: Query-level controls (per-query hard caps)       |
-|  - maximum_bytes_billed per query                          |
-|  - Query timeout settings                                  |
-+-----------------------------------------------------------+
-```
-
-**Why layers matter**: Layer 1 prevents any single query from scanning excessive data. Layer 2 bounds the aggregate for an entire day. Layer 3 provides visibility across the billing account and can trigger automated responses.
+- **Layer 1 (Job-level hard caps)**: `maximum_bytes_billed` rejects any query whose estimated scan exceeds your ceiling before execution begins, at $0 cost.
+- **Layer 2 (Project-level daily quotas)**: `QueryUsagePerDay` and `QueryUsagePerUserPerDay` cap aggregate bytes scanned across a project or user each day.
+- **Layer 3 (Billing budgets and automation)**: Cloud Billing budgets alert at spend thresholds and can publish to Pub/Sub for custom Cloud Function enforcement.
 
 ---
 
-## Query-level controls
+## Job-level controls
 
-### maximum_bytes_billed
+### `maximum_bytes_billed`
 
-The `maximum_bytes_billed` option sets a hard cap on bytes scanned per query. If the estimated scan exceeds the limit, the query fails before execution, incurring no charge.
+`maximum_bytes_billed` sets a hard per-query byte ceiling. If BigQuery's query estimator predicts a scan above that limit, the job fails before execution and incurs no charge[^5].
 
-**SQL syntax**:
-```sql
-SELECT customer_name, SUM(total_price) as revenue
-FROM orders
-GROUP BY customer_name
-OPTIONS (maximum_bytes_billed = 53687091200)  -- 50GB limit
-```
+**Important**: `maximum_bytes_billed` is a **query job configuration option**, not a SQL `OPTIONS (...)` clause on a `SELECT` statement. Set it through the `bq` CLI flag, the BigQuery Console query settings, or the client library's `QueryJobConfig`.
 
-**Note**: The `OPTIONS` clause is supported in the BigQuery web console and API. Some third-party SQL tools may not pass it through correctly. The `bq` CLI flag is the most reliable method for setting this limit.
-
-**bq CLI syntax**:
-```bash
-$ bq query --maximum_bytes_billed=53687091200 \
-  "SELECT customer_name, SUM(total_price) FROM orders GROUP BY 1"
-```
-
-**Behavior**: The query fails with an error if estimated bytes exceed the limit. No charge is incurred for failed queries. This is preventive, not reactive[^5].
-
-**Common values**:
-
-| Limit | Bytes | Max cost (on-demand) |
-|-------|-------|---------------------|
-| 10GB | 10737418240 | ~$0.06 |
-| 50GB | 53687091200 | ~$0.31 |
-| 100GB | 107374182400 | ~$0.63 |
-| 1TB | 1099511627776 | ~$6.25 |
-
-**Trade-off for benchmarking**: The limit must be set per-query. It's easy to forget when iterating quickly. For TPC-H at SF100 (~100GB), a 200GB limit provides headroom for the largest queries while catching accidental `SELECT *` operations on the full dataset.
-
-### Query timeout
-
-BigQuery queries can also be limited by runtime:
+**`bq` CLI syntax**:
 
 ```bash
-$ bq query --job_timeout_ms=300000 "SELECT ..."  # 5 minute timeout
+bq query --use_legacy_sql=false --maximum_bytes_billed=53687091200 \
+  "SELECT c_name, SUM(o_totalprice) AS revenue
+   FROM orders JOIN customer ON o_custkey = c_custkey
+   GROUP BY c_name"
 ```
 
-This is less useful for cost control (BigQuery charges per-scan, not per-second) but helps catch queries that are hung or inefficient during benchmark development.
+**Python client (`google-cloud-bigquery`) syntax**:
+
+```python
+from google.cloud import bigquery
+
+client = bigquery.Client()
+job_config = bigquery.QueryJobConfig(
+    maximum_bytes_billed=53_687_091_200  # 50 GiB cap
+)
+job = client.query(
+    "SELECT c_name, SUM(o_totalprice) AS revenue "
+    "FROM orders JOIN customer ON o_custkey = c_custkey "
+    "GROUP BY c_name",
+    job_config=job_config,
+)
+rows = job.result()
+```
+
+**Behavior**: If estimated bytes exceed `maximum_bytes_billed`, BigQuery rejects the job immediately with `bytesBilledLimitExceeded` and bills $0[^5].
+
+**Common byte caps**:
+
+| Cap | Bytes | Max on-demand cost (@ $6.25/TB) |
+| --- | --- | --- |
+| 10 GiB | `10737418240` | ~$0.06 |
+| 50 GiB | `53687091200` | ~$0.31 |
+| 100 GiB | `107374182400` | ~$0.63 |
+| 1 TiB | `1099511627776` | ~$6.25 |
+
+**Trade-off for benchmarking**: Because `maximum_bytes_billed` must be supplied on every job, ad-hoc console runs can easily omit it. Wrap CLI runs in a helper script or pair job caps with a Layer 2 project quota. For TPC-H SF100 (~100 GB), a 200 GiB per-query cap gives headroom for multi-table joins while blocking accidental full-dataset loops.
+
+### Job timeout
+
+You can also bound query wall-clock runtime:
+
+```bash
+bq query --use_legacy_sql=false --job_timeout_ms=300000 "SELECT ..."
+```
+
+Timeout does not directly reduce on-demand scan billing, but it stops hung queries during benchmark harnesses.
 
 ### Dry run for cost estimation
 
-Before executing expensive queries, use dry run to estimate bytes scanned:
+Before executing an unfamiliar query, estimate its scan size at $0 cost:
 
 ```bash
-$ bq query --dry_run "SELECT * FROM bigdata.orders"
-Query successfully validated. Assuming the tables are not modified,
-running this query will process 23847582910 bytes of data.
+bq query --use_legacy_sql=false --dry_run "SELECT * FROM bigdata.orders"
 ```
 
-This returns the estimated scan size without executing the query or incurring charges. Useful for validating that a query is within expected bounds before committing to execution.
+BigQuery validates the SQL and returns the estimated bytes processed without running the query.
 
 ---
 
 ## Project-level quotas
 
-Query-level controls require remembering to set them on every query. Project-level quotas provide aggregate protection regardless of individual query settings.
+Project quotas catch aggregate spend even when someone forgets `maximum_bytes_billed` on an individual query.
 
 ### Custom quotas via Cloud Quotas API
 
-BigQuery supports custom quotas for bytes scanned per day[^3]:
+BigQuery supports daily byte-scan quotas[^3]:
 
-- **QueryUsagePerDay**: Total bytes scanned across the project
-- **QueryUsagePerUserPerDay**: Per-user limit within the project
-
-**Setting a project quota**:
+- **`QueryUsagePerDay`**: Total bytes scanned across the project per day.
+- **`QueryUsagePerUserPerDay`**: Per-user daily limit within the project.
 
 ```bash
-$ gcloud alpha services quota update \
+gcloud alpha services quota update \
   --service=bigquery.googleapis.com \
   --consumer=projects/benchmark-project \
   --quota-id=QueryUsagePerDay \
-  --value=1099511627776  # 1TB per day
+  --value=1099511627776
 ```
 
-**Behavior**: When the quota is reached, subsequent queries fail with `usageQuotaExceeded` error. The quota resets at midnight Pacific Time.
+**Behavior**: Once the daily quota is reached, new queries fail with `usageQuotaExceeded`. Quotas reset at midnight Pacific Time.
 
-**Permissions required**: Owner, Editor, Quota Administrator, or Service Usage Admin role.
+**Permissions required**: Owner, Editor, Quota Administrator, or Service Usage Admin.
 
-**Recent changes (September 2025)**: New projects now default to a 200 TiB daily query limit[^4]. Previously, projects had no limit by default. Existing projects with no custom limit will receive one based on peak historical usage. This change means new projects have some protection out of the box, though 200 TiB is far above typical benchmark needs.
+**Default daily quota note**: Starting in September 2025, Google Cloud began applying a default 200 TiB/day `QueryUsagePerDay` limit to new projects[^4]. While better than unlimited, 200 TiB/day is still far above a typical benchmark budget (~$1,250/day on-demand), so lower it explicitly for benchmark projects.
 
-### Custom quota example
+### Sizing a project quota
 
-For a benchmark project with a $50/month on-demand budget:
+For a $50/month on-demand benchmark budget:
 
-- $50 budget / $6.25 per TB = 8 TB/month
-- 8 TB / 30 days = ~267 GB/day
+- `$50 / $6.25 per TB` = 8 TB/month
+- `8 TB / 30 days` = ~267 GB/day average
 
-Setting a 500GB daily quota provides headroom:
+Setting a 500 GiB daily quota gives burst headroom for active test days while preventing a runaway loop from draining the whole month in one afternoon:
 
 ```bash
-$ gcloud alpha services quota update \
+gcloud alpha services quota update \
   --service=bigquery.googleapis.com \
   --consumer=projects/benchmark-project \
   --quota-id=QueryUsagePerDay \
-  --value=536870912000  # 500GB
+  --value=536870912000
 ```
 
-**Trade-off**: Quotas are approximate. BigQuery may occasionally allow queries that slightly exceed the quota before enforcement kicks in. We recommend setting the quota 10-20% below your actual limit to account for this.
+**Trade-off**: Custom quotas are enforced approximately, so concurrent queries can occasionally overshoot the limit slightly before enforcement kicks in. Set the quota 10% to 20% below your hard ceiling.
 
 ---
 
 ## Billing budgets and alerts
 
-Billing budgets provide project-wide visibility and can trigger automated responses.
-
 ### Creating a budget
 
 ```bash
-$ gcloud billing budgets create \
+gcloud billing budgets create \
   --billing-account=BILLING_ACCOUNT_ID \
   --display-name="Benchmark Budget" \
   --budget-amount=50USD \
@@ -202,110 +211,69 @@ $ gcloud billing budgets create \
   --threshold-rule=percent=100,basis=current-spend
 ```
 
-This creates alerts at 50%, 80%, and 100% of the $50 monthly budget.
-
 ### Automated response (unlike AWS)
 
-GCP billing budgets are **informational by default**. Unlike AWS Budget Actions, there's no native option to attach an IAM deny policy when a threshold is reached.
+GCP Cloud Billing budgets are **informational by default**. Unlike AWS Budget Actions, there is no native switch to attach an IAM deny policy when spend crosses a threshold.
 
-Automated shutdown requires custom integration:
+Automated shutoff requires wiring up three components:
 
-1. Configure budget to publish to Pub/Sub topic
-2. Create Cloud Function triggered by Pub/Sub
-3. Function disables billing API or modifies IAM permissions
-
-**Cloud Function approach** (pseudocode, not production-ready):
+1. Attach a Pub/Sub topic to the billing budget.
+2. Trigger a Cloud Function from that Pub/Sub topic.
+3. Have the function unlink the project's billing account (or revoke query permissions) when `costAmount >= budgetAmount`.
 
 ```python
+import base64
+import json
+import os
+from google.cloud import billing_v1
+
+PROJECT_ID = os.environ["PROJECT_ID"]
+
 def budget_alert_handler(event, context):
-    """Triggered by Pub/Sub when budget threshold reached."""
-    import json
-    import base64
-    from google.cloud import billing_v1
-
-    # Parse the Pub/Sub message
-    budget_data = json.loads(base64.b64decode(event['data']).decode())
-
-    if budget_data['costAmount'] >= budget_data['budgetAmount']:
-        # Disable billing for the project
-        # NOTE: Requires appropriate IAM permissions and PROJECT_ID env var
+    budget_data = json.loads(base64.b64decode(event["data"]).decode())
+    if budget_data["costAmount"] >= budget_data["budgetAmount"]:
         client = billing_v1.CloudBillingClient()
         client.update_project_billing_info(
             name=f"projects/{PROJECT_ID}",
-            project_billing_info={'billing_account_name': ''}
+            project_billing_info={"billing_account_name": ""},
         )
 ```
 
-**Note**: This is simplified pseudocode. A production implementation requires error handling, logging, environment variable configuration, and appropriate IAM roles. See Google's [Cap billing to stop usage](https://cloud.google.com/billing/docs/how-to/notify#cap_billing_to_stop_usage) documentation for a complete example.
+Unlinking billing halts all paid services in the project, including storage and networking, so use it only in dedicated benchmark projects. See Google Cloud's [Cap billing to stop usage](https://cloud.google.com/billing/docs/how-to/notify#cap_billing_to_stop_usage) guide for full error handling and IAM setup.
 
-**Trade-off**: This is more complex than AWS Budget Actions. The benefit is flexibility: you can implement any response logic. The cost is additional infrastructure to maintain.
-
-For most benchmark scenarios, the combination of query-level limits (Layer 1) and project quotas (Layer 2) provides sufficient protection without requiring custom Cloud Functions.
+For most benchmark workflows, Layer 1 (`maximum_bytes_billed`) plus Layer 2 (`QueryUsagePerDay`) gives strong preventive control without maintaining custom billing functions.
 
 ---
 
-## Comparison with AWS approach
+## How BigQuery compares to AWS Athena
 
-| Aspect | AWS (Athena) | GCP (BigQuery) |
-|--------|--------------|----------------|
-| Per-TB cost | $5/TB | $6.25/TB |
-| Per-query minimum | 10MB (federated) | None |
-| Per-query limit | BytesScannedCutoff (workgroup) | maximum_bytes_billed (per query) |
-| Aggregate daily limit | Workgroup aggregate limit | Custom quota (API) |
-| Flat-rate option | None | Slot reservations |
-| Billing automation | Budget Actions (native IAM deny) | Pub/Sub + Cloud Function |
-| Free tier (query scans) | None | First 1TB/month |
+For the full five-platform comparison matrix, see the [series introduction](00-series-intro.md). Four BigQuery-versus-Athena differences matter most for benchmarks:
 
-**Key differences**:
-
-1. **Per-query limits**: Athena sets limits at the workgroup level; BigQuery requires per-query settings or dry runs. This makes Athena's approach less error-prone for teams.
-
-2. **Aggregate limits**: Both support daily aggregate limits, but through different APIs. Athena uses workgroup configuration; BigQuery uses the Cloud Quotas API.
-
-3. **Billing automation**: AWS Budget Actions can automatically attach IAM deny policies. GCP requires Pub/Sub and Cloud Functions for the same effect.
-
-4. **Flat-rate option**: BigQuery's slot reservations provide a capacity-based alternative that Athena lacks. For regular benchmarking, this can be more predictable.
+1. **Per-query caps**: Athena enforces `BytesScannedCutoffPerQuery` centrally on the workgroup; BigQuery enforces `maximum_bytes_billed` per job, so callers must pass it consistently.
+2. **Daily aggregate limits**: BigQuery supports project-level and user-level daily scan quotas (`QueryUsagePerDay`) via Cloud Quotas; Athena workgroups have no native daily aggregate limit.
+3. **Capacity pricing**: BigQuery Editions provide slot-based capacity caps; Athena is pay-per-scan (or provisioned capacity at a separate commitment level).
+4. **Budget enforcement**: AWS offers native Budget Actions (IAM deny policies); GCP requires Pub/Sub plus a Cloud Function.
 
 ---
 
 ## Complete setup example
 
-Putting the layers together for a $50/month benchmark budget on BigQuery:
-
-### Layer 1: Query-level protection
-
-Add `maximum_bytes_billed` to benchmark queries:
-
-```sql
--- 100GB limit per query (~$0.63 max per query)
-SELECT l_returnflag, SUM(l_quantity)
-FROM lineitem
-GROUP BY l_returnflag
-OPTIONS (maximum_bytes_billed = 107374182400)
-```
-
-Or create a wrapper script that adds the flag:
+Putting all three layers together for a $50/month BigQuery benchmark budget:
 
 ```bash
-#!/bin/bash
-# bq-benchmark.sh - run query with cost limit
-bq query --maximum_bytes_billed=107374182400 "$1"
-```
+# Layer 1: Wrapper script enforcing a 100 GiB per-query cap (~$0.63 max)
+bq query --use_legacy_sql=false --maximum_bytes_billed=107374182400 \
+  "SELECT l_returnflag, SUM(l_quantity) FROM lineitem GROUP BY l_returnflag"
 
-### Layer 2: Project quota
-
-```bash
-$ gcloud alpha services quota update \
+# Layer 2: Project daily scan quota (500 GiB/day)
+gcloud alpha services quota update \
   --service=bigquery.googleapis.com \
   --consumer=projects/benchmark-project \
   --quota-id=QueryUsagePerDay \
-  --value=536870912000  # 500GB/day
-```
+  --value=536870912000
 
-### Layer 3: Billing budget
-
-```bash
-$ gcloud billing budgets create \
+# Layer 3: Monthly billing budget alerts at 50% and 80%
+gcloud billing budgets create \
   --billing-account=BILLING_ACCOUNT_ID \
   --display-name="Benchmark Budget" \
   --budget-amount=50USD \
@@ -313,86 +281,82 @@ $ gcloud billing budgets create \
   --threshold-rule=percent=80,basis=current-spend
 ```
 
+Preview your BenchBox benchmark plan locally before running against BigQuery, then pass `--acknowledge-billable-platform` for the live run:
+
+```bash
+benchbox run --platform bigquery --benchmark tpch --scale 1 --dry-run ./preview
+
+benchbox run --platform bigquery --benchmark tpch --scale 1 \
+    --phases load,power --non-interactive --acknowledge-billable-platform
+```
+
 ### Resulting protection
 
 | Control | Limit | Enforcement |
-|---------|-------|-------------|
-| Per-query | 100GB | Query fails before execution |
-| Per-day aggregate | 500GB | Quota exceeded error |
-| Monthly budget | $50 | Email alerts at 50%, 80% |
+| --- | --- | --- |
+| Per-query (`maximum_bytes_billed`) | 100 GiB | Job fails before execution ($0) |
+| Per-day aggregate (`QueryUsagePerDay`) | 500 GiB | `usageQuotaExceeded` error |
+| Monthly budget | $50 | Email alerts at 50% and 80% |
 
 ---
 
 ## Limitations
 
-**What these controls don't cover**:
+**What query quotas do not cover**:
 
-- **Storage costs**: $0.02/GB/month for active storage, $0.01 for long-term. No quota API for storage.
-- **Streaming inserts**: $0.01 per 200MB inserted. Not controlled by query quotas.
-- **BI Engine**: If enabled, charges separately from query costs.
-- **Cross-region transfer**: Data egress charges accumulate outside query costs.
+- **Storage costs**: Active and long-term table storage accrue separately with no query-quota cap.
+- **Streaming inserts / Storage Write API**: Ingest charges fall outside query-byte quotas.
+- **BI Engine**: Billed separately when enabled.
+- **Cross-region transfer**: Egress charges are billed outside BigQuery scan quotas.
 
 **Custom quota caveats**:
 
-- Quotas are approximate (occasional overshoots possible before enforcement)
-- Reset at midnight Pacific Time (not configurable)
-- Some operations are in beta
-- Requires appropriate IAM permissions to modify
+- Enforcement is approximate; concurrent bursts can overshoot slightly before rejection.
+- Quotas reset at midnight Pacific Time (not configurable).
+- Updating quotas requires Quota Administrator or Service Usage Admin permissions.
 
-**Slot reservation caveats**:
+**BigQuery Editions caveats**:
 
-- 100-slot minimum for commitments (smallest option ~$2,900/month)
-- Idle slots are still charged
-- Autoscaling slots cost more than baseline commitment
-- Query performance bounded by available slots
+- Capacity commitments start at 100 slots.
+- Committed baseline slots bill whether idle or busy; autoscaling slots bill per second with a 1-minute minimum.
 
 ---
 
 ## Conclusions
 
-BigQuery's on-demand pricing ($6.25/TB) can accumulate quickly during benchmark iterations. Unlike instance-based databases, there's no cluster to "turn off" when not in use.
+BigQuery's per-TB on-demand pricing can add up quickly across iterative benchmark runs because there is no cluster to stop.
 
 **Key takeaways**:
 
-1. **`maximum_bytes_billed`** provides per-query hard limits. Queries fail before execution if estimated scan exceeds the cap. No charge for failed queries.
-
-2. **Custom quotas** provide project-level daily aggregates. The Cloud Quotas API allows setting `QueryUsagePerDay` limits that prevent runaway usage.
-
-3. **Slot reservations** offer an alternative pricing model for predictable capacity needs. No per-TB charges when using reserved slots.
-
-4. **Billing automation differs from AWS**. GCP requires Pub/Sub and Cloud Functions for automated budget responses; there's no native Budget Actions equivalent.
+1. Set **`maximum_bytes_billed`** via `bq query` or `QueryJobConfig` (not SQL `OPTIONS`) so oversized queries fail at $0 before execution.
+2. Lower **`QueryUsagePerDay`** from the 200 TiB project default to match your benchmark budget.
+3. Evaluate **BigQuery Editions** when recurring suites make slot caps cheaper than per-TB scans.
+4. Remember that **GCP billing budgets are alerts only** unless you wire Pub/Sub and a Cloud Function.
 
 **Next steps**:
 
-- Run `bq query --dry_run` on your typical benchmark queries to understand scan sizes
-- Set `maximum_bytes_billed` appropriate to your scale factor
-- Consider a project-level quota if multiple people run benchmarks against the same project
+- Run `bq query --dry_run` against your benchmark queries to measure baseline scan sizes.
+- Set `QueryUsagePerDay` on your dedicated benchmark project.
+- Preview with `benchbox run --platform bigquery --dry-run ./preview` before running live phases.
 
-**Next in series**: Snowflake credit controls, resource monitors and warehouse auto-suspend for predictable benchmark costs.
+**Next in series**: [Snowflake credit controls for testing](03-snowflake-credit-controls.md) covers resource monitors, warehouse auto-suspend, and Snowflake Budgets for predictable credit spend.
 
 ---
 
 ## References
 
-[^1]: [BigQuery Pricing](https://cloud.google.com/bigquery/pricing), Google Cloud. $6.25/TB on-demand, first 1TB/month free.
+[^1]: [BigQuery Pricing](https://cloud.google.com/bigquery/pricing), Google Cloud. Illustrative US multi-region on-demand rate ($6.25/TB scanned), first 1 TB/month free.
 
-[^2]: [Amazon Athena Pricing](https://aws.amazon.com/athena/pricing/), AWS. $5/TB scanned for comparison.
+[^2]: [Amazon Athena Pricing](https://aws.amazon.com/athena/pricing/), AWS. $5/TB scanned and 10 MB per-query minimum for comparison.
 
-[^3]: [Create custom query quotas](https://cloud.google.com/bigquery/docs/custom-quotas), Google Cloud. QueryUsagePerDay and QueryUsagePerUserPerDay quotas.
+[^3]: [Create custom query quotas](https://cloud.google.com/bigquery/docs/custom-quotas), Google Cloud. `QueryUsagePerDay` and `QueryUsagePerUserPerDay` quotas.
 
-[^4]: [Manage BigQuery costs with custom quotas](https://cloud.google.com/blog/products/data-analytics/manage-bigquery-costs-with-custom-quotas), Google Cloud Blog. September 2025: New projects default to 200 TiB daily limit.
+[^4]: [Manage BigQuery costs with custom quotas](https://cloud.google.com/blog/products/data-analytics/manage-bigquery-costs-with-custom-quotas), Google Cloud Blog. September 2025 default 200 TiB daily project quota.
 
-[^5]: [Estimate and control costs](https://cloud.google.com/bigquery/docs/best-practices-costs), Google Cloud. maximum_bytes_billed query option.
+[^5]: [Estimate and control costs](https://cloud.google.com/bigquery/docs/best-practices-costs), Google Cloud. `maximum_bytes_billed` job configuration option.
 
-[^6]: [BigQuery Pricing (Editions)](https://cloud.google.com/bigquery/pricing#editions_pricing), Google Cloud. Edition pricing and slot commitment details.
-
----
-
-*Questions or feedback? [Open an issue](https://github.com/benchbox/benchbox/issues) or join the discussion.*
+[^6]: [BigQuery Pricing (Editions)](https://cloud.google.com/bigquery/pricing#editions_pricing), Google Cloud. BigQuery Editions slot-based capacity pricing.
 
 ---
 
-**Status**: First Draft
-**Word Count**: 2364
-**Created**: 2026-01-31
-**Series**: Cloud Cost Controls for Benchmarking (Post 2: GCP BigQuery)
+*Questions or feedback? [Open an issue](https://github.com/BenchBox-dev/BenchBox/issues) or join the discussion.*
