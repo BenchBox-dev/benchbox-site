@@ -1,0 +1,19 @@
+{
+  "acceptance": [
+    "drafts/STYLE_GUIDE.md and drafts/VOICE_REFERENCE.md codify imperative instructional section headers and tighter single-pass openings/closings.",
+    "drafts/building-benchbox/drafts/11-what-we-built-on-top-of-sqlglot.md is retired into archived/ and drafts/platform-deep-dives/drafts/duckdb-architecture.md is refiled into research/ without blogpost: true.",
+    "drafts/PUBLICATION_SCHEDULE.md and drafts/building-benchbox/outlines/series-plan.md are updated cleanly.",
+    "npm run lint:blog, lint:docs, lint:guard, lint:comments, and hosted CI pass; PR merges to main and syncs to next."
+  ],
+  "description": "## Problem\nCritique of all 37 unpublished drafts and outlines surfaced three foundational blockers: STYLE_GUIDE.md still prescribes descriptive topic headers and a 4x repetitive opening/closing template; building-benchbox/drafts/11-what-we-built-on-top-of-sqlglot.md is factually obsolete after published Post 20; and platform-deep-dives/drafts/duckdb-architecture.md is a 47-line internal claim note misfiled in drafts/ with blogpost: true.\n\n## Change\n1. Update drafts/STYLE_GUIDE.md (v2.2) and drafts/VOICE_REFERENCE.md to codify imperative instructional section headers (## / ###), lightweight single-pass openings (no redundant Pull Quote + TL;DR + Intro + Conclusions 4x recap), plain-English jargon-free prose, and necessity editing.\n2. Retire drafts/building-benchbox/drafts/11-what-we-built-on-top-of-sqlglot.md (and its companion outline) to drafts/building-benchbox/archived/ and update drafts/building-benchbox/outlines/series-plan.md.\n3. Refile drafts/platform-deep-dives/drafts/duckdb-architecture.md to drafts/platform-deep-dives/research/duckdb-architecture-claim-notes.md, removing blogpost: true frontmatter.\n4. Remove both retired/refiled rows from drafts/PUBLICATION_SCHEDULE.md so npm run lint:blog passes with 0 findings on main and next.\n\n## Guardrails\n- Work only in a linked worktree under ~/Developer/worktrees/.\n- Do not modify published blog/ posts or BenchBox core.",
+  "sessions": [
+    {
+      "actor": "mcp:antigravity-client:joe@joe-mac-mini.local:684be51606ed59c3c95d5f48",
+      "at": "2026-12-27T14:34:54Z",
+      "client": "antigravity-client",
+      "op": "create",
+      "op_id": "cb878894562944fb934b0a1fc59ce96e",
+      "session_id": "3fbfc36ce61d4d5a8b491c8eac0aebf6"
+    }
+  ]
+}

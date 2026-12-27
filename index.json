@@ -480,6 +480,13 @@
       "status": "done",
       "title": "Harden scripts/check-blog-publication.mjs for draft frontmatter, hold parity, retired URLs, and cross-links"
     },
+    "blog-critique-01-style-guide-and-retirements": {
+      "claim": null,
+      "needs": [],
+      "priority": "high",
+      "status": "open",
+      "title": "Wave A: Codify instructional headers in style guide, retire Draft 11, and refile duckdb-architecture notes"
+    },
     "blog-draft-byte-sha-of-snapshot-stale-20261029": {
       "claim": null,
       "needs": [],
