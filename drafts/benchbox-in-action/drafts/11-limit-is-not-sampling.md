@@ -7,102 +7,93 @@ post_number: 11
 requires_release: 0.6.1
 type: technical-challenge
 tags: [benchmarking, benchbox, sampling, read-primitives, sql, duckdb, bigquery, methodology]
-meta_description: "LIMIT 100 returns fewer rows, but it may not read less data, cost less or show a typical slice of your table. We measured the alternatives."
+meta_description: "LIMIT 100 returns fewer rows, yet may not read less data, cut your bill, or return a typical slice. We measured row, block, and random sampling on DuckDB."
 ---
 
 # LIMIT is not sampling: what you save and what you lose
 
-> `LIMIT 100` returns fewer rows. It may not read less data, cost less or show you a typical slice of the table.
+> `LIMIT 100` returns fewer rows. It may not read less data, cost less, or show a typical slice of the table.
 
-**TL;DR**: `LIMIT 100` gives you whichever rows the database reaches first. When we sorted a 60,175-row table by date, those 100 rows missed a category that makes up half the table. Picking rows at random fixed that but usually reads the whole table; picking blocks of rows can read less, but it can also mislead you when similar rows are stored together.
+**TL;DR**: `LIMIT 100` missed a 50.5% category completely on a date-sorted table and billed a full column scan on unclustered BigQuery. Row sampling fixes bias by reading the table; block sampling can read less, yet fails badly when few blocks are drawn from sorted data.
 
 ---
 
 ![Dot chart of samples from one table sorted by date. In the whole table, 50.5% of rows are in the largest category. LIMIT 100 returned 0%. Nineteen block samples ranged from 0% to 100%. Twenty row samples stayed between 45% and 54%.](../images/sampling_share_by_method.png)
 
-You want to try a query on a very large table, so you add `LIMIT 100`. A small result comes back quickly. It is tempting to assume the query was cheap and those rows are typical.
-
-Those are four separate outcomes:
+Adding `LIMIT 100` to an exploratory query returns a small result quickly, inviting four assumptions:
 
 1. The query returns fewer rows.
 2. The database reads less data.
 3. You pay less.
-4. The rows are typical: their averages and proportions are close to the whole table's.
+4. The rows are typical (their averages and proportions match the whole table).
 
-`LIMIT` promises only the first. We added a set of sampling queries to BenchBox to measure the others, then ran them on local databases and checked billing on BigQuery.
+`LIMIT` guarantees only the first. We added sampling queries to BenchBox to measure the other three on DuckDB and PostgreSQL, and verified billing on BigQuery.
 
-## What `LIMIT` does
+## Separate row count from bytes read and billing
 
-`LIMIT 100` tells the database to stop after 100 rows. Unless you also sort the rows, the database can return any 100 it likes[^pg-select]. In practice, you usually get the first ones it reads. If the table is stored by date, you may see only the oldest dates.
+`LIMIT 100` tells the database to stop after 100 rows. Without `ORDER BY`, SQL allows the engine to return any 100 rows[^pg-select], usually the first ones stored on disk. On a date-ordered table, you see only the oldest dates. How much the engine scans before stopping varies by engine; see [How databases optimize LIMIT, top-K and sampling queries](../advanced/limit-topk-sampling.md) for ten platforms.
 
-How much it reads before it stops depends on the database and the rest of the query. We compare ten platforms in [How databases optimize LIMIT, top-K and sampling queries](../advanced/limit-topk-sampling.md).
+`LIMIT` may not lower cloud bills either. BigQuery's on-demand pricing bills bytes scanned, and Google notes that `LIMIT` skips bytes only on clustered tables (tables physically grouped by column values)[^bq-cost]. On an unclustered 6-million-row BigQuery table, `LIMIT 100` on two columns billed 109 MiB (`114,294,784` bytes), identical to a full scan of those columns.
 
-It may not save money either. BigQuery's on-demand pricing charges for the data a query reads. Google says that `LIMIT` doesn't reduce that amount unless the table is clustered, meaning that rows with similar values are stored together[^bq-cost]. On December 23, 2026, we checked this on an unclustered table of 6 million rows: `LIMIT 100` on two columns was billed 114,294,784 bytes, exactly the same as reading those columns in full. On a clustered table, `LIMIT` can stop early and cost less, but you still get whichever rows came first.
+## Compare row sampling, block sampling, and random ordering
 
-## Three ways to sample
-
-**Row sampling** gives every row the same small chance of being picked. `TABLESAMPLE BERNOULLI (1)` keeps about 1% of rows. The order of the table can't skew the result, but the database usually still reads every row.
-
-**Block sampling** picks whole blocks, the groups of rows that a database stores or processes together. `TABLESAMPLE SYSTEM (10)` keeps about 10% of blocks. The database can skip the rest, so it can read less. The risk is that neighboring rows are often alike, so a few blocks may not look like the whole table.
-
-**Random ordering** shuffles the table and keeps the top rows: `ORDER BY RANDOM() LIMIT 100`. You get 100 random rows, but the database reads the whole table to find them. Our companion post ("Two top 100 queries, one operator, 24 times the reading") explains why sorting by a stored column can read far less.
+- **Row sampling** (`TABLESAMPLE BERNOULLI (1)`) gives every row an equal chance of selection, eliminating storage-order bias while usually reading the full table.
+- **Block sampling** (`TABLESAMPLE SYSTEM (10)`) picks whole storage blocks so the engine can skip the rest, risking bias when neighboring rows share values.
+- **Random ordering** (`ORDER BY RANDOM() LIMIT 100`) picks 100 unbiased rows after scanning the whole table. (Our companion post, "Two top 100 queries, one operator, 24 times the reading", explains why sorting by a stored column can read far less.)
 
 | Method | Fewer rows returned | Less data read | Lower BigQuery bill | Typical rows |
 | --- | --- | --- | --- | --- |
 | `LIMIT 100` | Yes | Sometimes | Only on clustered tables | No guarantee |
 | Row sampling | Yes | Usually not | No | Yes, with enough rows |
-| Random ordering | Yes | No | No | Yes, but 100 rows is a small sample |
-| Block sampling | Yes | Yes, if there are many blocks | Yes, usually above about 1 GB[^bq-sample] | Not if similar rows are stored together |
+| Random ordering | Yes | No | No | Yes, though 100 rows is small |
+| Block sampling | Yes | Yes, with many blocks | Yes, usually above ~1 GB[^bq-sample] | Not when similar rows cluster |
 
-The syntax varies by database. The [sampling guide](../benchmarks/sampling.md) lists what BenchBox runs on each one.
+Exact syntax varies by engine; the [sampling guide](../benchmarks/sampling.md) lists each dialect.
 
-## What we measured
+## Check sample error and block-size variance
 
-We used `lineitem`, the largest table in TPC-H, a standard benchmark for analytical databases. Our small copy has 60,175 rows. We ran each query three times on DuckDB and compared its average price with the true average:
+We tested TPC-H `lineitem` (60,175 rows at scale factor 0.01) three times per method on DuckDB and compared average price against the true table average:
 
-| Method | Rows returned in each run | Typical error in average price |
+| Method | Rows returned per run | Median error in average price |
 | --- | --- | ---: |
 | `LIMIT 100` | 100, 100, 100 | 2.34% |
 | Random ordering, 100 rows | 100, 100, 100 | 2.41% |
 | Row sampling, 1% | 569, 610, 641 | 0.91% |
 | Block sampling, 10% | 8,192, 6,144, 2,048 | 1.05% |
 
-The typical error is the median, or middle value, of the three runs. Three runs are too few to rank the methods, but two things stand out.
+Values are medians of three runs: too few to rank accuracy, yet enough to expose two traps.
 
-**`LIMIT` looked as good as random.** That was luck. This table is stored by order number, which has little to do with price, so its first 100 rows were a fair mix.
+- **`LIMIT` looked unbiased by luck.** This table is stored by order number, which barely correlates with price, so the first 100 rows happened to be a fair mix.
+- **Block sample sizes swung 4x.** DuckDB samples 2,048-row blocks, and this table holds only 30 blocks: one draw picked four blocks, another picked one, and a draw can even come back empty. PostgreSQL samples smaller blocks, so its three runs returned 5,653, 5,758, and 6,868 rows.
 
-**Block samples varied widely in size.** DuckDB samples groups of 2,048 rows, and this table has only 30 of them. One run picked four groups and another picked one. A sample can even be empty. PostgreSQL samples much smaller groups, so its three runs were closer: 5,653, 5,758 and 6,868 rows.
+## Test how physical sort order breaks LIMIT and block samples
 
-## The same rows in a different order
-
-Next, we sorted a copy of the table by ship date. The rows were identical; only their order changed.
-
-Each row has a return flag: `A`, `N` or `R`. Recent shipments are mostly `N`, which makes up 50.5% of the table. A typical sample should therefore be about half `N`. We drew 20 block samples and 20 row samples from each copy:
+Next, we sorted a copy of the exact same rows by ship date. Recent shipments carry return flag `N`, which makes up 50.5% of the table. We drew 20 block samples and 20 row samples from both copies:
 
 | Method | Share of `N` rows, original order | Share of `N` rows, sorted by date |
 | --- | ---: | ---: |
 | `LIMIT 100` | 59% | **0%** |
-| Block sampling, 10% | 48% to 56% | **0% to 100%** |
+| Block sampling, 10% (19 non-empty) | 48% to 56% | **0% to 100%** |
 | Row sampling, 1% | 46% to 55% | 45% to 54% |
 
-On the sorted table, `LIMIT 100` returned no `N` rows at all. It missed half the table and gave no sign of it.
+On the date-sorted table, `LIMIT 100` missed the 50.5% `N` category completely with no warning.
 
-Block sampling became a gamble. Five samples had no `N` rows, and three had nothing else. A typical block sample had about 10 times as many rows as a row sample, but the extra rows didn't help, because each block held rows from nearly the same dates.
+Block sampling became a gamble because this 60,175-row table has only 30 DuckDB blocks, so each 10% draw picked roughly three date-grouped blocks: five non-empty draws had no `N` rows and three had only `N`. Large tables with thousands of blocks smooth out much of that variance, yet low-percentage draws or cloud warehouses with very large storage blocks hit the same trap.
 
-Row sampling barely changed. It ignores where rows are stored.
+Row sampling barely shifted (45% to 54%) because it ignores physical storage order.
 
-## Which one to use
+## Match the sampling method to your goal
 
-- **To check that a query runs,** use `LIMIT 100`, but don't trust its averages. On BigQuery, do a dry run first to see how much data the query will read[^bq-dry-run].
-- **To estimate an average or a share,** use row sampling. It usually reads the whole table.
-- **To look at 100 random rows,** use random ordering. It also reads the whole table, and an average from 100 rows can easily be 5% off.
-- **To read less of a very large table,** use block sampling. Check first whether similar rows are stored together. On BigQuery, this is a Preview feature, and repeated queries are charged each time[^bq-sample].
+- **Check that a query compiles and runs**: use `LIMIT 100`, run a BigQuery dry run first to check scanned bytes[^bq-dry-run], and never trust its aggregates.
+- **Estimate an average or category share**: use row sampling (expect a full scan).
+- **Inspect 100 random rows**: use `ORDER BY RANDOM() LIMIT 100`, knowing 100 rows can still drift ~5% from the true mean.
+- **Scan less of a large table**: use block sampling only after checking whether similar rows are stored together. On BigQuery, check current Preview status and note repeated queries re-bill each draw[^bq-sample].
 
-Before you rely on a sample, draw it several times and compare it with one full scan. If the draws disagree, take a larger sample or change the method.
+Before relying on any sample, draw it several times against one full scan. If draws disagree, raise the sample size or switch methods.
 
-## Try it on your own data
+## Run the sampling comparison on your own data
 
-With BenchBox 0.6.1 or later, this runs the same comparison on DuckDB:
+With BenchBox 0.6.1 or later, run BenchBox's `read_primitives` micro-benchmark on DuckDB:
 
 ```bash
 benchbox run --platform duckdb --benchmark read_primitives \
@@ -110,19 +101,14 @@ benchbox run --platform duckdb --benchmark read_primitives \
   --queries sampling_full_scan,sampling_limit,sampling_random_topn,sampling_bernoulli,sampling_system
 ```
 
-Your samples will differ from ours, because they are random. The [sampling guide](../benchmarks/sampling.md) explains how to turn the saved result into a report and how to cap the cost of a BigQuery run. It also has [the SQL for the sorted-table test](../benchmarks/sampling.md#layout-changes-limit-not-its-size).
+Your numbers will vary because sampling is random. See the [sampling guide](../benchmarks/sampling.md) for reporting, BigQuery cost caps, and [the sorted-table SQL](../benchmarks/sampling.md#layout-changes-limit-not-its-size). If you run this on a large cloud table, [open an issue](https://github.com/BenchBox-dev/BenchBox/issues) and share what you saw.
 
-If you try this on a large cloud table, [open an issue](https://github.com/BenchBox-dev/BenchBox/issues) and tell us what you found.
+## Review the test setup and limits
 
-## How we tested
-
-- **Machine:** Apple M4 with 16 GB of memory.
-- **Software:** DuckDB 2.0.1 and PostgreSQL 16.2.
-- **Data:** TPC-H `lineitem` at scale factor 0.01 (about 10 MB for the full dataset), generated with seed 42.
-- **First table:** one warm-up and three measured runs of each query, on December 20, 2026.
-- **Sorted-table test:** DuckDB on one thread, on December 22, 2026. We drew 20 repeatable samples per method and ran `LIMIT` once. One block sample from each table was empty, so those ranges cover 19.
-- **BigQuery:** scale factor 1, US region, on-demand pricing, result cache off. Each query had one warm-up and three measured runs, and its billed bytes never changed. What we say about clustered tables and block sampling there comes from Google's documentation.
-- **Not compared:** we leave out run times, because a table this small says little about a large one.
+- **Environment**: Apple M4 (16 GB RAM), DuckDB 2.0.1, PostgreSQL 16.2; runs recorded December 20-23, 2026.
+- **Local data**: TPC-H `lineitem` at scale factor 0.01 (~10 MB full dataset, 60,175 rows, fixed data-generation seed 42). Unsorted runs used 1 warm-up and 3 measured iterations; sorted-table runs used single-threaded DuckDB with 20 repeatable draws per method (1 of 20 block draws was empty, so the range covers 19).
+- **BigQuery**: TPC-H `lineitem` at scale factor 1 (~1 GB, 6 million rows), US region, on-demand pricing, result cache off (1 warm-up, 3 measured runs; billed bytes were constant across runs). Clustered-table and block-sampling billing details come from Google Cloud documentation.
+- **Scope**: Run times are omitted because a 60,175-row table does not represent large-table scan latency.
 
 ## Sources
 
