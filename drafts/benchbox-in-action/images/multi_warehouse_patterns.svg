@@ -1,0 +1,163 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1250" height="608" viewBox="0 0 1250 608">
+<defs>
+<style>
+@font-face{font-family:"Martian Mono";src:local("Martian Mono") format("woff2");font-weight:400;font-stretch:75% 112.5%}
+@font-face{font-family:"Instrument Sans";src:local("Instrument Sans") format("woff2");font-weight:400 700}
+.h{font-family:"Martian Mono",monospace;font-stretch:87.5%;fill:#5c1a2e}
+.t{font-family:"Instrument Sans",sans-serif;fill:#4b2c3a}
+.m{font-family:"Instrument Sans",sans-serif;fill:#7d4656}
+.mono{font-family:"Martian Mono",monospace;font-stretch:87.5%;fill:#4b2c3a}
+.panel{fill:#f2e1d4;stroke:#d7bca8;stroke-width:1.5}
+.inset{fill:#f9f0e7;stroke:#d7bca8;stroke-width:1.2}
+.grid{stroke:#dfc6b4;stroke-width:1;stroke-dasharray:3 3}
+.axis{stroke:#b89782;stroke-width:1.2}
+.bar-sj{fill:#c9968a}
+.bar-dc{fill:#a7c6ed}
+.bar-mm{fill:#5c1a2e}
+.bar-q16{fill:#5c1a2e}
+.bar-q94{fill:#8c3b52}
+.bar-q95{fill:#a7c6ed}
+</style>
+</defs>
+<rect width="1250" height="608" fill="#f9f0e7"/>
+
+<!-- title -->
+<text x="44" y="48" class="h" font-size="22.5">One min/max pattern beat both original candidates</text>
+<text x="44" y="73" class="m" font-size="14.5">Apple M4 (16 GB RAM), November 2026 rerun: isolated multi-warehouse step (left) and complete TPC-DS DataFrame queries (right)</text>
+
+<!-- LEFT PANEL: Isolated step SF10 catalog_sales -->
+<g transform="translate(44,96)">
+  <rect class="panel" x="0" y="0" width="568" height="466" rx="12"/>
+  <text x="22" y="32" class="h" font-size="15">Isolated step: TPC-DS SF 10 catalog_sales</text>
+  <text x="22" y="52" class="m" font-size="12.5">Best wall time in ms (14.4M rows; shorter bar is faster)</text>
+
+  <!-- legend -->
+  <g transform="translate(22,68)">
+    <rect class="bar-sj" x="0" y="0" width="12" height="12" rx="2"/>
+    <text x="18" y="10" class="t" font-size="12">Self-join</text>
+    <rect class="bar-dc" x="88" y="0" width="12" height="12" rx="2"/>
+    <text x="106" y="10" class="t" font-size="12">Distinct count</text>
+    <rect class="bar-mm" x="206" y="0" width="12" height="12" rx="2"/>
+    <text x="224" y="10" class="t" font-size="12" font-weight="600">Min/max (fastest)</text>
+  </g>
+
+  <!-- plot area: x=142..502 (width 360 = 500 ms -> 0.72 px/ms) -->
+  <line class="axis" x1="142" y1="98" x2="142" y2="356"/>
+  <line class="grid" x1="214" y1="98" x2="214" y2="356"/>
+  <line class="grid" x1="286" y1="98" x2="286" y2="356"/>
+  <line class="grid" x1="358" y1="98" x2="358" y2="356"/>
+  <line class="grid" x1="430" y1="98" x2="430" y2="356"/>
+  <line class="grid" x1="502" y1="98" x2="502" y2="356"/>
+
+  <!-- x axis labels -->
+  <text x="142" y="374" class="mono" font-size="11" text-anchor="middle">0</text>
+  <text x="214" y="374" class="mono" font-size="11" text-anchor="middle">100</text>
+  <text x="286" y="374" class="mono" font-size="11" text-anchor="middle">200</text>
+  <text x="358" y="374" class="mono" font-size="11" text-anchor="middle">300</text>
+  <text x="430" y="374" class="mono" font-size="11" text-anchor="middle">400</text>
+  <text x="502" y="374" class="mono" font-size="11" text-anchor="middle">500 ms</text>
+
+  <!-- Polars 2.1.0 streaming: 392, 69.0, 26.0 -->
+  <text x="132" y="128" class="t" font-size="13" font-weight="600" text-anchor="end">Polars 2.1.0</text>
+  <text x="132" y="144" class="m" font-size="11" text-anchor="end">streaming</text>
+  <rect class="bar-sj" x="142" y="106" width="282.2" height="17" rx="3"/>
+  <text x="430" y="119" class="mono" font-size="11">392 ms</text>
+  <rect class="bar-dc" x="142" y="127" width="49.7" height="17" rx="3"/>
+  <text x="198" y="140" class="mono" font-size="11">69.0 ms</text>
+  <rect class="bar-mm" x="142" y="148" width="18.7" height="17" rx="3"/>
+  <text x="167" y="161" class="mono" font-size="11" style="fill:#5c1a2e">26.0 ms (2.7x vs distinct)</text>
+
+  <!-- DuckDB 2.0.0: 378, 108, 30.3 -->
+  <text x="132" y="216" class="t" font-size="13" font-weight="600" text-anchor="end">DuckDB 2.0.0</text>
+  <rect class="bar-sj" x="142" y="190" width="272.2" height="17" rx="3"/>
+  <text x="420" y="203" class="mono" font-size="11">378 ms</text>
+  <rect class="bar-dc" x="142" y="211" width="77.8" height="17" rx="3"/>
+  <text x="226" y="224" class="mono" font-size="11">108 ms</text>
+  <rect class="bar-mm" x="142" y="232" width="21.8" height="17" rx="3"/>
+  <text x="170" y="245" class="mono" font-size="11" style="fill:#5c1a2e">30.3 ms (3.6x vs distinct)</text>
+
+  <!-- DataFusion 55.0.0: 455, 148, 32.1 -->
+  <text x="132" y="300" class="t" font-size="13" font-weight="600" text-anchor="end">DataFusion 55</text>
+  <rect class="bar-sj" x="142" y="274" width="327.6" height="17" rx="3"/>
+  <text x="476" y="287" class="mono" font-size="11">455 ms</text>
+  <rect class="bar-dc" x="142" y="295" width="106.6" height="17" rx="3"/>
+  <text x="255" y="308" class="mono" font-size="11">148 ms</text>
+  <rect class="bar-mm" x="142" y="316" width="23.1" height="17" rx="3"/>
+  <text x="171" y="329" class="mono" font-size="11" style="fill:#5c1a2e">32.1 ms (4.6x vs distinct)</text>
+
+  <!-- PySpark callout inset -->
+  <rect class="inset" x="22" y="392" width="524" height="54" rx="8"/>
+  <text x="36" y="414" class="t" font-size="12.5" font-weight="600">PySpark 4.3.0 (same SF 10 catalog_sales dataset, off scale):</text>
+  <text x="36" y="434" class="mono" font-size="11.5">Self-join 2,827 ms  |  Distinct 1,864 ms  |  Min/max 393 ms (4.7x faster)</text>
+</g>
+
+<!-- RIGHT PANEL: Complete SF 1 TPC-DS queries speedup -->
+<g transform="translate(634,96)">
+  <rect class="panel" x="0" y="0" width="572" height="466" rx="12"/>
+  <text x="22" y="32" class="h" font-size="15">Complete SF 1 queries: 0.5.1 vs 0.5.0</text>
+  <text x="22" y="52" class="m" font-size="12.5">Median wall-time reduction after moving Q16, Q94, Q95 to min/max (longer is faster)</text>
+
+  <!-- legend -->
+  <g transform="translate(22,68)">
+    <rect class="bar-q16" x="0" y="0" width="12" height="12" rx="2"/>
+    <text x="18" y="10" class="t" font-size="12">Q16</text>
+    <rect class="bar-q94" x="62" y="0" width="12" height="12" rx="2"/>
+    <text x="80" y="10" class="t" font-size="12">Q94</text>
+    <rect class="bar-q95" x="124" y="0" width="12" height="12" rx="2"/>
+    <text x="142" y="10" class="t" font-size="12">Q95</text>
+  </g>
+
+  <!-- plot area: x=142..472 (width 330 = 60% -> 5.5 px/%) -->
+  <line class="axis" x1="142" y1="98" x2="142" y2="356"/>
+  <line class="grid" x1="197" y1="98" x2="197" y2="356"/>
+  <line class="grid" x1="252" y1="98" x2="252" y2="356"/>
+  <line class="grid" x1="307" y1="98" x2="307" y2="356"/>
+  <line class="grid" x1="362" y1="98" x2="362" y2="356"/>
+  <line class="grid" x1="417" y1="98" x2="417" y2="356"/>
+  <line class="grid" x1="472" y1="98" x2="472" y2="356"/>
+
+  <!-- x axis labels -->
+  <text x="142" y="374" class="mono" font-size="11" text-anchor="middle">0%</text>
+  <text x="197" y="374" class="mono" font-size="11" text-anchor="middle">10%</text>
+  <text x="252" y="374" class="mono" font-size="11" text-anchor="middle">20%</text>
+  <text x="307" y="374" class="mono" font-size="11" text-anchor="middle">30%</text>
+  <text x="362" y="374" class="mono" font-size="11" text-anchor="middle">40%</text>
+  <text x="417" y="374" class="mono" font-size="11" text-anchor="middle">50%</text>
+  <text x="472" y="374" class="mono" font-size="11" text-anchor="middle">60%</text>
+
+  <!-- Polars 2.1.0: Q16 16%, Q94 30%, Q95 8% -->
+  <text x="132" y="136" class="t" font-size="13" font-weight="600" text-anchor="end">Polars 2.1.0</text>
+  <rect class="bar-q16" x="142" y="106" width="88" height="17" rx="3"/>
+  <text x="236" y="119" class="mono" font-size="11">16% (30.2 to 25.3 ms)</text>
+  <rect class="bar-q94" x="142" y="127" width="165" height="17" rx="3"/>
+  <text x="313" y="140" class="mono" font-size="11">30% (27.2 to 19.1 ms)</text>
+  <rect class="bar-q95" x="142" y="148" width="44" height="17" rx="3"/>
+  <text x="192" y="161" class="mono" font-size="11">8% (20.7 to 19.0 ms)</text>
+
+  <!-- DataFusion 55.0.0: Q16 25%, Q94 49%, Q95 35% -->
+  <text x="132" y="220" class="t" font-size="13" font-weight="600" text-anchor="end">DataFusion 55</text>
+  <rect class="bar-q16" x="142" y="190" width="137.5" height="17" rx="3"/>
+  <text x="286" y="203" class="mono" font-size="11">25% (76.1 to 57.2 ms)</text>
+  <rect class="bar-q94" x="142" y="211" width="269.5" height="17" rx="3"/>
+  <text x="418" y="224" class="mono" font-size="11">49% (63.2 to 32.5)</text>
+  <rect class="bar-q95" x="142" y="232" width="192.5" height="17" rx="3"/>
+  <text x="341" y="245" class="mono" font-size="11">35% (48.3 to 31.4 ms)</text>
+
+  <!-- PySpark 4.3.0: Q16 50%, Q94 51%, Q95 41% -->
+  <text x="132" y="304" class="t" font-size="13" font-weight="600" text-anchor="end">PySpark 4.3.0</text>
+  <rect class="bar-q16" x="142" y="274" width="275" height="17" rx="3"/>
+  <text x="423" y="287" class="mono" font-size="11">50% (1,508 to 748)</text>
+  <rect class="bar-q94" x="142" y="295" width="280.5" height="17" rx="3"/>
+  <text x="429" y="308" class="mono" font-size="11">51% (1,094 to 532)</text>
+  <rect class="bar-q95" x="142" y="316" width="225.5" height="17" rx="3"/>
+  <text x="374" y="329" class="mono" font-size="11">41% (1,148 to 680)</text>
+
+  <!-- Method inset -->
+  <rect class="inset" x="22" y="392" width="528" height="54" rx="8"/>
+  <text x="36" y="414" class="t" font-size="12.5" font-weight="600">Complete-query test (15 timed runs each, 3 alternating rounds):</text>
+  <text x="36" y="434" class="m" font-size="11.5">0.5.0 ran distinct count (Q16, Q95) and self-join (Q94); 0.5.1 runs min/max on all three.</text>
+</g>
+
+<text x="44" y="588" class="m" font-size="11.5">Source: multi-warehouse-patterns-remeasured-2026-11-11.md (2026-11-19/20 idle-machine rerun)</text>
+<text x="1206" y="588" class="m" font-size="11" text-anchor="end">benchbox.dev</text>
+</svg>
