@@ -69,9 +69,9 @@ If you looked only at latency, the index would seem to get better as the table g
 
 Do not read this as DuckDB's recall on your data. The synthetic vectors point in random directions, and the index settings stay at their defaults as the table grows. Real embeddings usually have more structure. The result shows why you must measure recall at the size you plan to run, not what that recall will be.
 
-The default settings are also only one point on a trade-off. DuckDB's `ef_search` setting controls how many candidates each search considers, and changing it needs no index rebuild. In a separate development test on the same kind of synthetic data, raising it from the default of 64 to 1,024 at 100,000 vectors lifted mean recall@10 from 0.21 to 0.89, while median latency rose from 0.55 to 1.75 ms. At 1,000,000 vectors, 4,096 reached only 0.76 and took about 18 ms, against about 33 ms for exact search. More search effort bought recall and cost latency.
+The default settings are also only one point on a trade-off. DuckDB's `ef_search` setting controls how many candidates each search considers, and changing it needs no index rebuild. In a separate development test run before tuning-file support landed, raising `ef_search` from the default of 64 to 1,024 at 100,000 vectors lifted mean recall@10 from 0.21 to 0.89, while median latency rose from 0.55 to 1.75 ms. At 1,000,000 vectors, 4,096 reached only 0.76 and took about 18 ms, against about 33 ms for exact search. More search effort bought recall and cost latency.
 
-Those figures come from a temporary script, not from `benchbox run`, so you cannot reproduce them with a BenchBox command, and their latencies do not belong beside the table above. They are not recommended settings.
+Those development figures came from a temporary script, so their latencies do not belong beside the table above and are not recommended settings. In the first BenchBox release after 0.6.0 ([PR #5317](https://github.com/BenchBox-dev/BenchBox/pull/5317)), you can sweep `ef_search`, `m`, and `ef_construction` directly with `benchbox run --tuning hnsw.yaml` using `platform_optimizations.hnsw_settings` on both DuckDB and PostgreSQL; see [Tune the Vector Search Index](../benchmarks/vector-search-tuning.md) for the tuning file format and validation commands.
 
 ## Run it and confirm the index was used
 
@@ -133,7 +133,7 @@ A 1,536-dimensional embedding holds 24 times as many values as a 64-dimensional 
 
 Check `tables.vectors.rows` before you compare widths. A faster `Q1` at 1,536 dimensions may simply scan fewer rows. Recall changes with row count too, so a width sweep at a fixed scale does not isolate the effect of width.
 
-![Horizontal bar chart and reference table showing vector row counts at SF 1: from 1,986,566 vectors at 64 dimensions down to 81,270 vectors at 1,536 dimensions (24.4x fewer rows from modeled data volume, not equal file sizes). A longer bar means more rows to search, not a better result.](../images/v060_vector_width_rows.png)
+![Horizontal bar chart and reference table showing vector row counts at SF 1: from 1,986,566 vectors at 64 dimensions down to 81,270 vectors at 1,536 dimensions (24.4x fewer rows from modeled data volume, not equal file sizes). A longer bar means more rows to search, not a better result.](../images/vector_width_rows.png)
 
 ### 3. Check upgrades for speed and recall separately
 
@@ -151,7 +151,7 @@ The recall check refuses runs whose data or settings differ. The timing check ca
 
 As an example, we compared DuckDB 1.5.5 with 2.0.1 on the same 10,000 vectors, in three alternating pairs of runs. The timing check exited 3 for all three pairs. `Q5` had a median of 0.68 ms on 1.5.5 and 0.82 ms on 2.0.1. The recall check exited 0: mean recall was 0.59 and 0.60, which is within the variation between runs.
 
-That told us to look further, not that DuckDB 2.0.1 is slower in general. The differences were fractions of a millisecond on one small dataset and one machine. So we repeated the exact queries at 1,000,000 vectors, again in three pairs of runs. This time 2.0.1 was 16% to 28% faster on all five. We did not run `Q5` in that test, so it says nothing about the index. Repeat a suspected regression at the size you care about before you act on it.
+That told us to look further, not that DuckDB 2.0.1 is slower in general. The differences were fractions of a millisecond on one small dataset and one machine. So we repeated the exact queries at 1,000,000 vectors, again in three pairs of runs. This time 2.0.1 was 16% to 28% faster on all five. We did not run `Q5` in that test, so it says nothing about the index. The 1,000,000-vector runs also used BenchBox commit `88620e0ecc` and ten threads (differing from the eight-thread 10,000-vector test, so compare versions within each test rather than times across them), and each DuckDB version loaded its own database file, so storage differences are part of the result. Repeat a suspected regression at the size you care about before you act on it.
 
 ## What this does not show
 
@@ -165,7 +165,9 @@ Start with exact search and measure it at your real table size. If it is too slo
 ## Sources
 
 - [Vector Search benchmark guide](../benchmarks/vector-search.md): the full measurements and their limits
+- [Tune the Vector Search Index](../benchmarks/vector-search-tuning.md): `platform_optimizations.hnsw_settings` tuning files for DuckDB and PostgreSQL
 - [DuckDB VSS extension documentation](https://duckdb.org/docs/stable/core_extensions/vss.html)
+- [BenchBox PR #5317: tune HNSW settings and report Q5 recall](https://github.com/BenchBox-dev/BenchBox/pull/5317)
 - [BenchBox PR #5225: recall over 100 probes and index setup time](https://github.com/BenchBox-dev/BenchBox/pull/5225)
 - [BenchBox PR #5054: measure only verified HNSW searches](https://github.com/BenchBox-dev/BenchBox/pull/5054)
 - [BenchBox PR #5021: width-aware Vector Search sizing](https://github.com/BenchBox-dev/BenchBox/pull/5021)

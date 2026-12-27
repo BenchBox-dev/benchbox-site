@@ -1,10 +1,11 @@
-# Post outline: LIMIT Is Not Sampling: What You Save and What You Lose
+# Post outline: LIMIT is not sampling: what you save and what you lose
 
 - **Series:** `benchbox-in-action`, post 11 (`drafts/benchbox-in-action/drafts/11-limit-is-not-sampling.md`)
 - **Audience:** analysts and data engineers who write SQL against large tables. Assume they know `LIMIT`, not sampling theory.
 - **Type:** `technical-challenge`
 - **Target length:** about 1,000 words of prose. Reference material belongs in `docs/benchmarks/sampling.md`.
-- **Release gate:** `requires_release: 0.6.1`. The post stays on `next` until a release contains core PR #5152 and Joe sets the publication date.
+- **Release gate:** `requires_release: 0.6.1`. The post stays on `next` until a release contains core PRs #5152 and #5241 and Joe sets the publication date.
+- **Publish-time link checklist:** Draft 11 and Draft 12 refer to each other by title without draft-filename links. When promoting both posts to `blog/YYYY-MM-DD-*.md`, replace the companion-post title reference with the published dated link to Post 12 (or omit the link if Post 11 publishes first).
 - **Thesis:** Returning fewer rows, reading less data, paying less and getting typical rows are four different outcomes. `LIMIT` promises only the first.
 
 ## Section plan
