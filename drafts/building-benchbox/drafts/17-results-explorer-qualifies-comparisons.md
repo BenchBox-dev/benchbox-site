@@ -1,95 +1,92 @@
 ---
-title: "How the Results Explorer qualifies comparisons"
 blogpost: true
-status: draft
-hold: "Publication withheld until Joe releases it"
-date: August 31, 2026
+date: [TODO: set on publication]
 author: Joe Harris
 series: building-benchbox
 post_number: 17
 type: architecture-design
-tags: [benchbox, results-explorer, benchmarking, comparability, validation, duckdb-wasm]
-meta_description: "How BenchBox's Results Explorer separates display, comparison, and ranking, suppresses unsupported winner claims, and leaves recorded differences inspectable."
+tags: [benchbox, results-explorer, benchmarking, comparability, validation]
+meta_description: "How BenchBox's Results Explorer separates display, comparison, and ranking, suppresses unsupported winner claims, and exposes recorded run differences."
+hold: "Publication withheld until Joe reviews the reworked draft and authorizes a publication date."
 ---
 
 # How the Results Explorer qualifies comparisons
 
-> The Results Explorer decides what may be displayed, compared, and ranked, and it leaves recorded differences visible. Two timings still have to earn a comparison.
+> The Results Explorer separates what may be displayed, compared, and ranked, suppresses winner claims when runs do not share a cohort, and keeps every recorded difference inspectable.
 
-**TL;DR**: BenchBox v0.4.0's [Results Explorer](https://benchbox.dev/results/) is a curated preview that shows timings, compares runs that share enough query evidence, and makes a winner claim only when benchmark, scale factor, phase, and timing coverage line up.[^release] Other recorded differences stay on a Comparability Receipt for the reader to judge. The preview makes the public evidence inspectable.
+**TL;DR**: Displaying a benchmark timing, comparing two runs side by side, and placing a run on a ranked leaderboard are three different decisions. BenchBox's [Results Explorer](https://benchbox.dev/results/) gates winner claims on canonical benchmark, scale factor, test phase, stream count, shared valid query coverage, and rank safety, locks cross-run selections to one measurement basis, and lists every other recorded difference under **Comparison checks** so readers can judge the evidence for themselves.
+
+*(For the Explorer tour, browser-side DuckDB-WASM architecture, and pull-request submission workflow, see [Post 16: Introducing the BenchBox Results Explorer](https://benchbox.dev/blog/2026-09-15-results-explorer-introduction.html).)*
 
 ---
 
 ## Which numbers belong together
 
-One published result says 12 seconds. Another says 31. On a results site those two numbers will sit in the same chart whether or not they measured the same work.
+One published run reports 12 ms. Another reports 31 ms. On a naive results page, those two numbers land in the same bar chart whether or not they measured the same workload, scale factor, execution mode, or pass selection.
 
-The site has to know the benchmark, scale factor, and phase; how many valid query timings they share; whether every query finished; and whether they ran as SQL or DataFrame. The Explorer's job is to keep those facts attached to the numbers.
+To make a comparison honest, the site has to keep the workload and measurement metadata attached to every number: benchmark, scale factor, phase, stream count, primary metric, measurement basis, how many valid query timings the runs share, whether validation passed, and what hardware ran them.
 
-The [live snapshot](https://benchbox.dev/results/) has a clear case. On TPC-H at scale factor 1, power phase, DataFusion in SQL mode and Polars in DataFrame mode are both ranking-eligible.[^snapshot] They share a workload. Their execution modes differ.
+The live [Results Explorer](https://benchbox.dev/results/) makes those rules concrete. On TPC-H at scale factor 0.1 in the power phase, DataFusion 55.0.0 in SQL mode and Polars 2.1.0 in DataFrame mode both ran on December 17, 2026 and both pass ranking eligibility.[^snapshot] They share a workload and scale, yet their execution modes, CPU models, and Azure runner regions differ.
 
-## What we tried
-
-A public results site can use pre-rendered JSON pages or a static database that the browser queries. We shipped the second.
-
-Pre-rendered JSON would start with fewer moving parts, while the DuckDB snapshot gives visitors a SQL workbench over the same tables the pages use. The static database approach preserves that analytical flexibility without adding a backend to the curated preview or pull-request contribution path.
-
-We first treated leaderboards as vanity ranking. Visitors still want a platform-by-query matrix on the home page, so ranking stays, and ineligible rows stay visible with a named reason.
-
-Making environment a hard gate was tempting too. On the August 28 snapshot, only 11 of 138 rows record a complete environment, and none record a driver version, so that gate would empty most of the site. We gate benchmark, scale factor, phase, and shared valid timing coverage, and we show the rest as warnings.
+---
 
 ## Winner language with warnings, then a suppressed claim
 
-Here is that TPC-H SF1 power pair on the Compare page, using the public short IDs `e3aaa125` (DataFusion SQL) and `9187e38f` (Polars DataFrame):[^compare-urls]
+Here is that TPC-H SF 0.1 power pair on the Compare page, using the live public short IDs `48148fd6` (DataFusion 55.0.0 SQL, run `0769aa36`) and `4f21aafa` (Polars 2.1.0 DataFrame, run `6e17e9fb`):[^compare-urls]
 
-![Compare page for TPC-H SF1 power: DataFusion SQL vs Polars DataFrame. Guardrails say the runs share benchmark, scale, and phase, with five receipt warnings including execution mode. Decision summary still names a winner.](../images/compare_mixed_mode_guardrails.png)
+![Compare page for TPC-H SF 0.1 power: DataFusion 55.0.0 SQL vs Polars 2.1.0 DataFrame. Before you compare states the runs share benchmark, scale, and phase with 5 warnings. Comparison summary names Polars at 1.98x better power score with a hardware boundary note.](../images/compare_mixed_mode_guardrails.png)
 
-Winner language still appears. The guardrail says the runs share benchmark, scale, and phase, and it lists five receipt warnings, including execution mode. The 1.23x sits next to those warnings.
+**Before you compare** confirms that the runs share a benchmark, scale factor, and test phase, then flags five warning classes (`Platform version`, `Driver version`, `Execution mode`, `CPU model`, and `Locality`). **Comparison summary** still names the leading run (Polars, 1.98x higher power score, winning 21 of 22 shared queries), and immediately prints the hardware boundary beside it: `Hardware boundary: CPU model and locality differ. This compares recorded runs, not platforms in isolation.`
 
-The receipt lists them:
+Scrolling down opens **Comparison checks**, which lays out every checked dimension:
 
-![Comparability Receipt for the same pair. Benchmark, scale factor, and phase match. Execution mode differs (sql vs dataframe). Driver version is Not recorded and does not add to the warning count.](../images/compare_mixed_mode_receipt.png)
+![Comparison checks panel for DataFusion SQL vs Polars DataFrame on TPC-H SF 0.1. Benchmark, scale factor, test phase, query scope, date window, tuning, and validation match; platform version, driver version, execution mode, CPU model, and locality differ; execution engine is Not recorded and stays outside the warning count.](../images/compare_mixed_mode_receipt.png)
 
-Benchmark, scale factor, and phase match. Execution mode differs: `sql` versus `dataframe`. Both runs omit a driver version, so that field shows "Not recorded" and stays out of the warning count.
+Benchmark, scale factor, test phase, query scope, date window, tuning, and validation all show `Match`. Execution mode (`SQL` versus `DataFrame`), versions, CPU model (`AMD EPYC 7763` versus `AMD EPYC 9V74`), and locality (`eastus` versus `eastus2`) show `Differs`. Both runs omit `Execution engine`, so that card reads `Not recorded` without inflating the warning count.
 
-Execution mode is a warning. Scale factor is a hard gate. Same engine, same benchmark family, different scale: DuckDB TPC-DS power at SF 1 versus SF 10 (`f552fd5d` and `aa8b0fad`):
+Execution mode is a warning. Scale factor is a hard gate. Consider the same engine and version, DuckDB 1.5.5, on the same benchmark and phase (TPC-DS power), comparing SF 1 (`ae5b321a`, run `d9c5278f`) against SF 10 (`aab3af23`, run `0561288d`):[^compare-urls]
 
-![Compare page for DuckDB TPC-DS SF1 vs SF10. Guardrails state that winner claims are suppressed because scale factors differ. Decision summary shows Winner: Not claimed, and a Claims suppressed badge.](../images/compare_scale_mismatch.png)
+![Compare page for DuckDB 1.5.5 TPC-DS SF 1 vs SF 10. Before you compare states the summary does not rank these runs because runs differ in scale factor. Comparison summary displays No winner named and Not claimed.](../images/compare_scale_mismatch.png)
 
-Per-query evidence stays on the page. The decision summary leaves the winner unclaimed. Scale factor suppressed the ranking language. Execution mode would have left it in place.
+Raw per-query measurements remain on the page so you can still inspect scaling behavior, while **Before you compare** and **Comparison summary** suppress winner language: `No winner named`, `Not claimed`, and `Percentiles unavailable`.
 
 | Check | Explorer behavior |
 | --- | --- |
-| Canonical benchmark | A mismatch suppresses winner and ranking claims |
-| Scale factor | A mismatch suppresses winner and ranking claims |
-| Test phase | A mismatch suppresses winner and ranking claims |
-| Shared valid timing coverage | Insufficient overlap suppresses the comparison claim |
-| Platform and driver versions | Recorded differences appear as warnings |
-| Validation and execution mode | Recorded differences appear as warnings |
-| Environment and run date | Recorded differences appear as warnings |
-| Tuning, physical mechanisms, and cost metadata | Recorded differences appear as warnings |
-| A field missing for every selected result | Shown as "Not recorded," without increasing the warning count |
+| Canonical benchmark | Mismatch locks selection and suppresses winner claims |
+| Scale factor | Mismatch locks selection and suppresses winner claims |
+| Test phase | Mismatch locks selection and suppresses winner claims |
+| Stream count | Mismatch locks selection and suppresses winner claims |
+| Primary metric | Mismatch locks selection in the cohort picker |
+| Measurement basis | Cross-run comparisons lock all runs to one shared pass/reduction basis |
+| Shared valid query coverage | Fewer than 2 shared valid queries or < 50% per-run coverage suppresses claims |
+| Rank safety of selected runs | If no selected run is rank-safe, winner claims are suppressed |
+| Platform, driver, execution mode, gateway, tuning, validation | Recorded differences appear as warnings under **Comparison checks** |
+| Architecture, CPU family/model/count, memory, locality, date window | Recorded differences appear as warnings and feed the Hardware boundary note |
+| Field omitted by every selected run | Shown as `Not recorded` without adding to the warning count |
 
-Before comparing, the page normalizes benchmark and phase names so aliases and letter case still match.[^compare] A platform-version warning can sit next to a displayed winner claim. The receipt is the list of recorded differences. The reader uses it to judge the comparison.
+Before comparing, the Explorer normalizes benchmark slugs and phase names so aliases and letter case still match.[^compare] A recorded difference such as execution mode or CPU model stays visible beside a winner headline rather than emptying the page, while cohort mismatches suppress the claim outright.
+
+---
 
 ## Display, comparison, and ranking are separate decisions
 
-A leaderboard that only sorts with `ORDER BY` treats every row as the same kind of evidence. For benchmark results that is usually too strong, so the Explorer splits the work.
+A leaderboard built from one `ORDER BY` treats every row as equal evidence. In practice, a published run can be useful as diagnostic or historical data without belonging in a cross-platform race. The Explorer splits qualification into four stages:
 
 ```text
-result bundle -> admission -> published evidence
-                                  |-> display: can this timing be shown?
-                                  |-> comparison: is there enough shared query evidence?
-                                  `-> ranking: does this row satisfy ranking policy?
+result bundle -> admission -> published snapshot
+                                |-> display: is this timing valid enough to show?
+                                |-> comparison: do selected runs share cohort, basis, and query overlap?
+                                `-> ranking: does this run satisfy leaderboard policy?
 ```
 
-**Admission** happens before the browser build. A bundle has to pass schema, policy, and corpus checks to enter the published set. That is a publish decision. Ranking comes later.
+**Admission** runs before the site builds. Bundles must pass schema, integrity, and corpus checks to enter `results.duckdb`. That decides what gets published, not what gets ranked.
 
-**Display** asks whether a timing is valid enough to show. Missing, zero, or non-finite timings stay off the chart. Provenance and capability evidence can still be useful.
+**Display** checks whether a timing is finite and strictly positive. Missing, zero, or non-finite values stay off charts (`zero_timing`, `invalid_timing`, `missing_timing`), while provenance and failure records remain inspectable.
 
-**Comparison** asks whether selected runs share enough valid query evidence. Each pair needs at least two shared valid query timings, and each selected result has to cover at least half of the query IDs in the selection, with a floor of two.[^eligibility] Requiring identical query sets would empty most comparisons here. Comparing unrelated query subsets would invent a race. We kept a floor: enough shared evidence to compare, while each result still reports its own display geomean.
+**Comparison** enforces two layers of guardrails:
 
-The coverage check is small, and it runs only after each selected result is itself comparable:
+1. **Cohort and basis lock** (`compareCohort.ts`):[^cohort] Selecting a first run in **Find runs** or a benchmark/platform table locks the selection signature to six fields: `benchmark`, `scaleFactor`, `phase`, `streamCount`, `primaryMetric`, and `basis` (measurement basis). `lockCrossRunBasis` requires every run in a comparison to be read through the same pass selection and reduction (for example, all warm passes reduced by median), because comparing one run's basis against another's measures the basis rather than the platform. Opening a direct Compare URL with mismatched `benchmark`, `scale_factor`, `phase`, or `stream_count` bypasses the picker lock but still hits `severeCohortMismatchReason`, which suppresses winner claims.[^compare]
+2. **Shared valid query coverage** (`displayEligibility.ts`):[^eligibility] Even inside one cohort, selected runs must each be comparable, share at least two valid query timings, and each cover at least half of the combined query IDs in the selection (with a floor of two):
 
 ```typescript
 const queryIds = [...new Set(results.flatMap(
@@ -110,101 +107,85 @@ if (commonValidQueries < 2) {
 }
 ```
 
-The live exclusion label for that branch is "Selected runs do not share at least two valid query timings." A second check drops a result whose valid timing count is below `requiredValidQueriesPerResult`.
+If all selected runs are comparable but none is rank-safe, `buildCompareDecisionSummary` also suppresses winner claims (`No ranked winner`) and limits the view to descriptive geomean spreads.[^summary]
 
-**Ranking** is stricter. Failed queries, unclean validation, thin query coverage, or trust policy can keep a displayable, comparable result out of ranked tables. Named reasons include "One or more queries failed" and "Validation status excludes this result from ranking." A missing row explains itself.
+**Ranking** is the strictest gate. A displayable, comparable run can stay out of leaderboards for explicit, named reasons recorded in `ranking_exclusion_reason` or cohort eligibility labels:[^eligibility]
 
-On the August 28 snapshot those layers read 138 admitted results, 134 displayable, 105 comparable, and 55 rankable.[^snapshot]
+- **Data or methodology defects**: `known_defective_data`, retired ingestion or execution methods (such as `retired_xml_reader`), or `mismatched_query_set`
+- **Validation and query completeness**: `validation_not_clean`, `failed_queries`, `insufficient_valid_queries`, `partial_query_coverage`, `tuning_not_applied`
+- **Throughput and combined-test integrity**: `stream_count_mismatch`, `incomplete_throughput_streams`, `combined_refresh_not_clean`, `combined_throughput_not_clean`
+- **Leaderboard version and cohort policy**: `not_leaderboard_version` (only the newest released version per engine setting is ranked on the leaderboard while older versions stay visible for version trends), `below_cohort_minimum` (fewer than two ranked engine settings in a cohort), `trust_not_rankable`, and `visibility_not_rankable`
 
-## A database in the browser
+On the December 25, 2026 published snapshot, those layers separate **654** admitted runs into **654** displayable, **652** comparable, and **423** rankable results.[^snapshot] The 231 non-ranked runs remain visible with explicit reasons: 176 under `known_defective_data`, 33 under `validation_not_clean`, 8 under `retired_xml_reader`, 7 under `mismatched_query_set`, 6 under `failed_queries`, and 1 under `insufficient_valid_queries`.
 
-The Explorer's read path is a static file. The released site serves an 8,400,896-byte DuckDB snapshot, and DuckDB-WASM attaches it read-only in the visitor's browser.[^database] The application pages and the SQL workbench query the same tables.
+---
 
-There is no application API, login service, or database server on that path, so the launch architecture stays small. Hosting, the CDN, the build, who can publish, and what is in the snapshot still matter.
+## Why admission requires proof of execution
 
-The site also serves 138 downloadable JSON bundles, one per snapshot row. DuckDB-WASM holds the metrics the pages show. The JSON is there so a reader can inspect one evidence bundle.
+Eligibility gates are only as honest as the data admitted into the snapshot. Two corpus corrections before the initial August 2026 launch taught us why a green summary flag cannot be trusted on its own.[^corpus]
 
-```text
-admitted bundles -> static build -> results.duckdb -> DuckDB-WASM -> pages and SQL workbench
-                              `-> JSON bundles ------------------> individual downloads
-```
+First, we withdrew 60 legacy DataFrame bundles that reported `summary.validation=passed` after executing zero queries: the check passed only because nothing ran. Because each published group required three platforms, removing those 60 bundles dropped ten groups below the floor, so we withdrew 17 truthful SQL bundles alongside them rather than leave thin groups masquerading as broad comparison coverage.
 
-A database in the browser costs a cold start that pre-rendered JSON would skip. What it buys is a SQL workbench over the same tables the pages use. Browser tests treat those costs as CI thresholds. DuckDB-WASM cold init is P50 4s / P95 6s, leaderboard data after init P50 1.5s / P95 2.5s, leaderboard render after data P50 0.5s / P95 1s, and query workbench first paint after init P50 0.6s / P95 1.2s.
+A day later, a second audit caught 52 retained bundles whose summaries claimed `passed` or `partial` validation while the validation phase itself was `NOT_RUN`. We reclassified all 52 to `not_run`, keeping their timings as non-ranked capability evidence, and tightened admission so a `passed` or `partial` summary requires a validation phase that actually executed.
 
-When the browser cannot attach the snapshot, the site shows an error. A failed load and an empty table are different states.
+Those incidents set the pattern the current Explorer still enforces: when a defect, retired reader, or missing validation check is discovered later, we record an explicit exclusion reason rather than quietly leaving a questionable run on a leaderboard.
 
-## A validation pass on zero queries is a non-measurement
+---
 
-Eligibility rules are only as useful as the evidence entering them. Two corpus corrections immediately before v0.4.0 showed why admission requires proof of execution.[^corpus]
+## Query the same qualification rules in Find runs
 
-On August 24 we withdrew 60 legacy DataFrame bundles. Each reported `summary.validation=passed` after executing zero queries. The check passed because nothing ran.
+Every Explorer page reads the same static `results.duckdb` file that **Find runs** (`/results/query`) exposes under **Advanced SQL**.
 
-Each published group needs three platforms. After the 60 withdrawals, ten groups were below that floor, so we also withdrew their remaining 17 SQL bundles. Those 17 were truthful measurements. They came out so a thin group would stop looking like supported comparison coverage.
-
-AMPLab, CoffeeShop, and H2O-DB at SF 0.1 and 1.0, SSB at SF 1.0, and TSBS DevOps at SF 0.01, 0.1, and 1.0 left the published corpus. The SF 0.01 groups for AMPLab, CoffeeShop, and H2O-DB remain. A group can return when it has at least three truthful platform results. Fresh DataFrame results also need real validation evidence.
-
-On August 25 a second review found 52 retained bundles whose summary claimed validation `passed` or `partial` while the validation phase was `NOT_RUN`. We changed 23 passed claims and 29 partial claims to `not_run`. Timings and failure records stayed. The bundles remain as capability evidence outside ranking.
-
-Admission now rejects that shape: a passed or partial summary requires a validation phase that ran.
-
-A validation status has to show that the checks passed and that the work ran. If that evidence is missing, leave a gap. After those corrections the snapshot is 56 passed, 30 partial, and 52 not run, with 55 ranking-eligible rows.
-
-## Query the same table the pages use
-
-Start at the [Results Explorer root](https://benchbox.dev/results/) and open **Query**. The workbench exposes `bench.results`, the same result table used by the application.
-
-This query lists the TPC-H SF1 power rows the mixed-mode walkthrough used, including the ranking split:
+To inspect the TPC-H SF 0.1 power cohort behind the mixed-mode comparison above:
 
 ```sql
 SELECT
   platform,
+  platform_version,
   execution_mode,
   is_ranking_eligible,
+  ranking_exclusion_reason,
   result_id
 FROM bench.results
 WHERE benchmark = 'tpch'
-  AND scale_factor = 1
+  AND scale_factor = 0.1
   AND test_type = 'power'
-ORDER BY is_ranking_eligible DESC, execution_mode, platform;
+ORDER BY is_ranking_eligible DESC, execution_mode, run_date DESC;
 ```
 
-On the captured August 28 snapshot, the ranking-eligible rows in that set are DataFusion and Spark in SQL mode, and Polars and PySpark in DataFrame mode.[^snapshot]
-
-To see how 138 admitted results become 55 rankable ones:
+To see how the full published snapshot splits across ranking eligibility and named exclusion reasons:
 
 ```sql
 SELECT
-  validation_status,
-  is_ranking_eligible,
+  COALESCE(ranking_exclusion_reason, 'rankable') AS status,
   COUNT(*) AS results
 FROM bench.results
-GROUP BY validation_status, is_ranking_eligible
-ORDER BY validation_status, is_ranking_eligible;
+GROUP BY 1
+ORDER BY results DESC;
 ```
 
-That returns 52 not-run and non-ranking results, 30 partial and non-ranking, one passed but non-ranking, and 55 passed and ranking-eligible.
+From **Find runs**, you can open any row's detail page, launch a comparison, or download the raw JSON bundle to audit the evidence outside the browser.
 
-From there, open the two Compare URLs above, or open the same rows from a result detail. Check methodology, provenance, validation, query coverage, and environment. Download the JSON bundle if you want the evidence outside the browser. Run a local copy if you want independent corroboration. Hardware, software, configuration, background load, and data paths can all change the timing.
+---
 
-## What the August 28 snapshot is
+## Conclusions
 
-The August 28 snapshot is 138 maintainer-run rows with funding `unspecified`. Coverage is uneven: DataFusion 48, Spark 19, DuckDB and Polars 18 each, PySpark 17, SQLite 16, ClickHouse Local and LakeSail one each. Those counts are this snapshot, on the evidence published that day.
+Treating display, comparison, and ranking as separate gates keeps imperfect or historical runs useful without letting them distort a headline winner claim. Cohort and measurement-basis locks prevent accidental apples-to-oranges selections, `severeCohortMismatchReason` suppresses claims when mismatched URLs are opened directly, and **Comparison checks** puts every remaining difference in front of the reader.
 
-Recorded hardware, environment, and funding differences stay visible. A warning-free receipt is still a receipt. The reader decides whether the comparison is useful.
-
-The contribution path is live: package a complete result, then open a pull request against the `published-results` branch of `BenchBox-dev/BenchBox`.[^contributions] Submission CI and a maintainer review the evidence before merge. An accepted bundle does not automatically enter the curated Explorer snapshot or become ranking-eligible. Browse and audit the preview, and [start a discussion](https://github.com/BenchBox-dev/BenchBox/discussions) when a result or explanation needs correction.
-
-The preview refuses some unsupported winner claims, shows why rows are excluded, exposes recorded differences, and lets readers query and download the same public evidence. An honest missing field is more useful than a precise-looking number the corpus cannot support.
+An explicit `Not recorded` card or a named exclusion reason is always more useful than a clean-looking leaderboard built on hidden assumptions.
 
 ---
 
 ## References
 
-[^release]: [BenchBox 0.4.0 release](https://github.com/BenchBox-dev/BenchBox/releases/tag/v0.4.0), published August 28, 2026.
-[^snapshot]: [Deployed Results Explorer DuckDB snapshot](https://benchbox.dev/results/data/results.duckdb), read August 28, 2026.
-[^compare-urls]: Live Compare pages for the walkthrough pairs: [TPC-H SF1 DataFusion SQL vs Polars DataFrame](https://benchbox.dev/results/compare?ids=e3aaa125,9187e38f) and [DuckDB TPC-DS SF1 vs SF10](https://benchbox.dev/results/compare?ids=f552fd5d,aa8b0fad). GitHub Pages serves unknown `/results/` paths through a 404 restore into the SPA; those URLs open Compare in a browser.
-[^eligibility]: [Display and comparison eligibility implementation at the v0.4.0 tag commit](https://raw.githubusercontent.com/BenchBox-dev/BenchBox/f841b85f1d40cc2396f16fb185d1dfbb371ac1a3/results-explorer/src/lib/displayEligibility.ts).
-[^compare]: [Compare page cohort and claim-suppression logic at the v0.4.0 tag commit](https://raw.githubusercontent.com/BenchBox-dev/BenchBox/f841b85f1d40cc2396f16fb185d1dfbb371ac1a3/results-explorer/src/pages/Compare.tsx) and [Comparability Receipt implementation](https://raw.githubusercontent.com/BenchBox-dev/BenchBox/f841b85f1d40cc2396f16fb185d1dfbb371ac1a3/results-explorer/src/components/ComparabilityReceipt.tsx).
-[^database]: [Results Explorer database attachment at the v0.4.0 tag commit](https://raw.githubusercontent.com/BenchBox-dev/BenchBox/f841b85f1d40cc2396f16fb185d1dfbb371ac1a3/results-explorer/src/db.ts).
-[^corpus]: [Corpus generation and correction notes at the v0.4.0 tag commit](https://raw.githubusercontent.com/BenchBox-dev/BenchBox/f841b85f1d40cc2396f16fb185d1dfbb371ac1a3/results-data/CORPUS_NOTES.md).
-[^contributions]: [Public contribution guide](https://benchbox.dev/docs/contributing-results.html), [current corpus contribution flow](https://raw.githubusercontent.com/BenchBox-dev/BenchBox/develop/results-data/README.md), and [Explorer submission link at the v0.4.0 tag commit](https://raw.githubusercontent.com/BenchBox-dev/BenchBox/f841b85f1d40cc2396f16fb185d1dfbb371ac1a3/results-explorer/src/pages/Home.tsx).
+[^snapshot]: [Deployed Results Explorer DuckDB snapshot](https://benchbox.dev/results/data/results.duckdb), inspected December 25, 2026 (654 admitted runs: 654 displayable, 652 comparable, 423 rankable).
+[^compare-urls]: Live Compare pages for the walkthrough pairs: [TPC-H SF 0.1 DataFusion SQL vs Polars DataFrame (`48148fd6,4f21aafa`)](https://benchbox.dev/results/compare?ids=48148fd6,4f21aafa) and [DuckDB 1.5.5 TPC-DS SF 1 vs SF 10 (`ae5b321a,aab3af23`)](https://benchbox.dev/results/compare?ids=ae5b321a,aab3af23).
+[^compare]: Compare page cohort suppression (`severeCohortMismatchReason`), **Before you compare**, and Hardware boundary logic in [`explorer/src/pages/Compare.tsx`](https://github.com/BenchBox-dev/benchbox-site/blob/fa8111b65b2a84b8228a2090d62ec5b4ef10bc37/explorer/src/pages/Compare.tsx) and **Comparison checks** in [`explorer/src/components/ComparabilityReceipt.tsx`](https://github.com/BenchBox-dev/benchbox-site/blob/fa8111b65b2a84b8228a2090d62ec5b4ef10bc37/explorer/src/components/ComparabilityReceipt.tsx).
+[^cohort]: Six-field cohort lock and measurement-basis locking (`compareCohortMismatches`, `lockCrossRunBasis`) in [`explorer/src/lib/compareCohort.ts`](https://github.com/BenchBox-dev/benchbox-site/blob/fa8111b65b2a84b8228a2090d62ec5b4ef10bc37/explorer/src/lib/compareCohort.ts).
+[^eligibility]: Display, comparison, and ranking eligibility rules and `EXCLUSION_LABELS` in [`explorer/src/lib/displayEligibility.ts`](https://github.com/BenchBox-dev/benchbox-site/blob/fa8111b65b2a84b8228a2090d62ec5b4ef10bc37/explorer/src/lib/displayEligibility.ts) and [`explorer/src/lib/compareExclusionReasons.ts`](https://github.com/BenchBox-dev/benchbox-site/blob/fa8111b65b2a84b8228a2090d62ec5b4ef10bc37/explorer/src/lib/compareExclusionReasons.ts).
+[^summary]: Decision summary and ranking-blocked claim suppression (`buildCompareDecisionSummary`) in [`explorer/src/lib/compareSummary.ts`](https://github.com/BenchBox-dev/benchbox-site/blob/fa8111b65b2a84b8228a2090d62ec5b4ef10bc37/explorer/src/lib/compareSummary.ts).
+[^corpus]: Historical August 2026 corpus correction record at the BenchBox v0.4.0 tag commit: [`results-data/CORPUS_NOTES.md`](https://github.com/BenchBox-dev/BenchBox/blob/f841b85f1d40cc2396f16fb185d1dfbb371ac1a3/results-data/CORPUS_NOTES.md).
+
+---
+
+*Questions or feedback? [Open an issue](https://github.com/BenchBox-dev/BenchBox/issues) or [start a discussion](https://github.com/BenchBox-dev/BenchBox/discussions).*
