@@ -5,6 +5,17 @@
     "Compliant YAML frontmatter and rendered SVG+PNG charts (registered in ASSETS.md) are in place.",
     "npm run lint:blog, lint:guard and hosted CI pass and PR merges."
   ],
+  "decisions": [
+    {
+      "actor": "mcp:antigravity-client:joe@joe-mac-mini.local:e38f07e2f0f73e7daa921d10",
+      "id": 1,
+      "kind": "decision",
+      "recorded_at": "2026-12-27T01:51:39Z",
+      "session": "6792f0f459c3425787f6fc3068cffeb0",
+      "source": "Owner choice dialogs on 2026-12-26",
+      "text": "Fix all defects in table-formats (00, 01) and apply-changes-into-vs-standard-sql.md directly in drafts/ and re-measure locally on released BenchBox v0.6.0 (DuckDB 2.0.1) so they ship accurate on first publication."
+    }
+  ],
   "description": "## Problem\n- table-formats/drafts/00 and 01 disagree on every SF 1 Parquet codec size (measured on BenchBox 0.1.4 / DuckDB 1.4.3 via a deleted bespoke script), contain broken CLI commands (--compression snappy fails with BadParameter; wrong ./benchmark_runs/tpch_sf1 path), fabricate PARQUET_DEFAULTS with row_group_size 1_000_000 (actual: 122_880), list outdated platform matrices, lack charts, and 00 carries a false \"*Status: Published 2026-03-04*\" footer.\n- platform-deep-dives/drafts/apply-changes-into-vs-standard-sql.md claims DuckDB rejects MERGE INTO and BenchBox skips MERGE on DuckDB (obsolete since PR #4073; contradicts its own footnote), misses ClickHouse execution_filter and SingleStore overrides, has non-compliant frontmatter, points [^log] at a deleted core path, and disagrees with its June 30 DuckDB 1.3.2 research log.\n\n## Change\n1. Run bounded local BenchBox v0.6.0 (DuckDB 2.0.1) measurements via the published CLI (using heavy-work lock / shared datagen per BenchBox AGENTS.md, deleting any temporary output after recording receipts):\n   - table-formats: SF 1 TPC-H generation + benchbox convert across Parquet (uncompressed, snappy, gzip, zstd), Delta, Iceberg, Vortex, and DuckLake + local DuckDB query timings, producing one consistent dataset shared by drafts 00 and 01.\n   - apply-changes-into: SF 0.01, SF 0.1, SF 1 write_primitives SCD Type 2 operations on DuckDB 2.0.1 via benchbox v0.6.0 (comparing portable UPDATE+INSERT and native MERGE INTO where supported).\n2. Update table-formats/drafts/00 and 01: remove false Published footer, replace all broken CLI commands (--table-format parquet:zstd/snappy/none, ./benchmark_runs/datagen/tpch_sf1), fix 122_880 row group default, update platform capability matrix from format_capabilities.py, align convert compression default with v0.6.0 (note develop zstd change where relevant), fix retired joeharris76 URLs and uncited [^5], add measured storage/timing charts (SVG+PNG, registered in ASSETS.md), and record exact provenance.\n3. Update platform-deep-dives/drafts/apply-changes-into-vs-standard-sql.md + research log + outline: remove obsolete DuckDB MERGE-skip claim, document ClickHouse execution filter and SingleStore overrides accurately, update measurements to DuckDB 2.0.1 / BenchBox v0.6.0, re-verify Databricks AUTO CDC doc links, fix [^log] path and footer links, and fix YAML frontmatter (blogpost: true, author, series, type, date: [TODO: set on publication]).\n\n## Decision gates\n- Check make heavy-status in BenchBox before local CLI runs; use lock-taking entry points or heavy-run; clean up temporary datagen/databases before close-out.\n- Re-verify live Databricks doc URLs before finalizing apply-changes-into.\n- Keep both drafts in drafts/ with [TODO: set on publication] date until owner chooses publication dates.\n\n## Verification rubric\n- 00 and 01 report identical SF 1 sizes from the same BenchBox v0.6.0 measurement log.\n- Every CLI command in 00, 01, and apply-changes-into executes cleanly on published BenchBox v0.6.0.\n- Charts render cleanly, are visually inspected, and are registered in ASSETS.md.\n- npm run lint:blog, lint:guard, and hosted CI pass and PR merges.\n\n## Guardrails\n- Zero Python files committed to benchbox-site; measurement receipts stored as Markdown research logs in drafts/*/research/.\n- No edits to BenchBox core.",
   "sessions": [
     {
@@ -13,6 +24,14 @@
       "client": "antigravity-client",
       "op": "create",
       "op_id": "ba060000000000000000000000000001",
+      "session_id": "6792f0f459c3425787f6fc3068cffeb0"
+    },
+    {
+      "actor": "mcp:antigravity-client:joe@joe-mac-mini.local:e38f07e2f0f73e7daa921d10",
+      "at": "2026-12-27T01:51:39Z",
+      "client": "antigravity-client",
+      "op": "decide",
+      "op_id": "ba060000000000000000000000000002",
       "session_id": "6792f0f459c3425787f6fc3068cffeb0"
     }
   ]
