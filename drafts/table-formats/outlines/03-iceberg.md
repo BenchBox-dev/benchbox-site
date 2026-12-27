@@ -152,28 +152,25 @@ BenchBox defaults to REST catalog for portability, with platform-specific overri
 
 ```bash
 # Run TPC-H on Spark with Iceberg
-benchbox run --platform spark --benchmark tpch --scale 10 --format iceberg
+benchbox run --platform spark --benchmark tpch --scale 10 --table-format iceberg
 
-# BenchBox configures:
-# spark.sql.catalog.spark_catalog = org.apache.iceberg.spark.SparkSessionCatalog
-# spark.sql.catalog.spark_catalog.type = hive
+# BenchBox configures Spark Iceberg catalog settings via platform options
 ```
 
 ### Trino/Starburst setup
 
 ```bash
 # Run TPC-H on Trino with Iceberg
-benchbox run --platform trino --benchmark tpch --scale 10 --format iceberg
+benchbox run --platform trino --benchmark tpch --scale 10 --table-format iceberg
 
 # Requires Trino Iceberg connector configuration
-# (BenchBox provides templates)
 ```
 
 ### Athena setup
 
 ```bash
 # Run TPC-H on Athena with Iceberg (Glue catalog)
-benchbox run --platform athena --benchmark tpch --scale 10 --format iceberg
+benchbox run --platform athena --benchmark tpch --scale 10 --table-format iceberg
 
 # BenchBox:
 # 1. Creates Iceberg tables in Glue catalog
@@ -188,23 +185,14 @@ benchbox run --platform athena --benchmark tpch --scale 10 --format iceberg
 duckdb -c "INSTALL iceberg; LOAD iceberg;"
 
 # Run with Iceberg format
-benchbox run --platform duckdb --benchmark tpch --scale 1 --format iceberg
+benchbox run --platform duckdb --benchmark tpch --scale 1 --table-format iceberg
 ```
 
 **Note**: DuckDB Iceberg support is read-only. BenchBox generates Iceberg tables using PyIceberg, then queries with DuckDB.
 
 ### Catalog configuration
 
-```bash
-# Use REST catalog (default)
-benchbox run --platform spark --format iceberg --catalog rest
-
-# Use Glue catalog (AWS)
-benchbox run --platform spark --format iceberg --catalog glue
-
-# Use Hive metastore
-benchbox run --platform spark --format iceberg --catalog hive
-```
+Catalog selection is platform-specific via `--platform-option` (there is no generic `--catalog` CLI flag on `benchbox run`). Verify the exact `--platform-option` keys for the target platform before drafting.
 
 ---
 
@@ -286,13 +274,13 @@ A key Iceberg benefit: write with Spark, read with Trino (or vice versa).
 
 ```bash
 # 1. Generate and load data with Spark
-benchbox run --platform spark --benchmark tpch --scale 10 --format iceberg --phases load
+benchbox run --platform spark --benchmark tpch --scale 10 --table-format iceberg --phases load
 
 # 2. Run queries with Trino (same tables)
-benchbox run --platform trino --benchmark tpch --scale 10 --format iceberg --phases power
+benchbox run --platform trino --benchmark tpch --scale 10 --table-format iceberg --phases power
 
 # 3. Run queries with Athena (same tables via Glue)
-benchbox run --platform athena --benchmark tpch --scale 10 --format iceberg --phases power
+benchbox run --platform athena --benchmark tpch --scale 10 --table-format iceberg --phases power
 ```
 
 ### Ensuring consistent results across engines
@@ -306,7 +294,7 @@ BenchBox validates query results against reference answers, catching:
 
 ```bash
 # Compare results from different engines
-benchbox compare-results spark-results.json trino-results.json --validate-answers
+benchbox compare spark-results.json trino-results.json
 ```
 
 ### Catalog synchronization

@@ -1,6 +1,6 @@
 ---
 blogpost: false
-status: drafted
+status: published (blog/2026-05-18-sketch-functions-databricks-response.md)
 date: TBD
 author: Joe Harris
 series: building-benchbox
@@ -14,7 +14,7 @@ meta_description: "Why responding to Databricks' new sketch functions took two B
 
 > Databricks shipped sketch functions for distinct counts, quantiles, top-K, and tuple summaries. BenchBox covers three of those families today; the headline claim was not the function names, it was that sketches are *storable, mergeable, requeryable artifacts*. Function-parity tables miss that distinction entirely.
 
-**TL;DR**: BenchBox v0.2.x adds approximate-aggregate coverage to `read_primitives` (5 new queries: HLL distinct, KLL/T-Digest single quantile, vector quantiles, top-K) and a new `sketch` category to `write_primitives` (8 ops covering Theta/KLL/Top-K persist + merge + requery). Splitting coverage across two benchmarks was a deliberate choice: the single-query catalog can measure aggregate latency, but it cannot exercise the persist/merge/requery loop that vendors actually compete on. The docs now describe catalog coverage across 7 engines, while the post must keep verified claims narrower: local `read_primitives` and chDB coverage can be measured now; DuckDB Theta/Top-K write-path numbers are blocked until the datasketches extension drift is resolved; cloud engines remain deferred until credentials are available. Tuple sketches are explicitly out of scope for this cut. The companion docs ship the per-engine function-name reference: [`read_primitives`](https://github.com/joeharris76/BenchBox/blob/develop/docs/benchmarks/read-primitives-approximate-functions.md), [`write_primitives` sketch](https://github.com/joeharris76/BenchBox/blob/develop/docs/benchmarks/write-primitives-sketch-functions.md).
+**TL;DR**: BenchBox v0.2.x adds approximate-aggregate coverage to `read_primitives` (5 new queries: HLL distinct, KLL/T-Digest single quantile, vector quantiles, top-K) and a new `sketch` category to `write_primitives` (8 ops covering Theta/KLL/Top-K persist + merge + requery). Splitting coverage across two benchmarks was a deliberate choice: the single-query catalog can measure aggregate latency, but it cannot exercise the persist/merge/requery loop that vendors actually compete on. The docs now describe catalog coverage across 7 engines, while the post must keep verified claims narrower: local `read_primitives` and chDB coverage can be measured now; DuckDB Theta/Top-K write-path numbers are blocked until the datasketches extension drift is resolved; cloud engines remain deferred until credentials are available. Tuple sketches are explicitly out of scope for this cut. The companion docs ship the per-engine function-name reference: [`read_primitives`](../../../docs/benchmarks/read-primitives-approximate-functions.md), [`write_primitives` sketch](../../../docs/benchmarks/write-primitives-sketch-functions.md).
 
 ---
 
@@ -93,7 +93,7 @@ This is reusable: it applies to any vendor announcement framed as "stored, merge
 | `approx_quantiles_array` | Vector quantiles per group | redshift, datafusion, sqlite |
 | `approx_top_k_lineitem` | Approximate top-K | redshift, datafusion, sqlite |
 
-Cross-engine function-name reference (DuckDB / Snowflake / BigQuery / Databricks / ClickHouse / Redshift / DataFusion) lives in [`docs/benchmarks/read-primitives-approximate-functions.md`](https://github.com/joeharris76/BenchBox/blob/develop/docs/benchmarks/read-primitives-approximate-functions.md). Sample row to anchor the post:
+Cross-engine function-name reference (DuckDB / Snowflake / BigQuery / Databricks / ClickHouse / Redshift / DataFusion) lives in [`docs/benchmarks/read-primitives-approximate-functions.md`](../../../docs/benchmarks/read-primitives-approximate-functions.md). Sample row to anchor the post:
 
 | Engine | Distinct | Quantile | Top-K |
 |--------|----------|----------|-------|
@@ -105,7 +105,7 @@ Cross-engine function-name reference (DuckDB / Snowflake / BigQuery / Databricks
 | Redshift | `APPROXIMATE COUNT(DISTINCT x)` | `APPROXIMATE PERCENTILE_DISC(0.5)...` | no top-K |
 | DataFusion | `approx_distinct` | `approx_percentile_cont(x, 0.5)` | no top-K |
 
-DataFrame surface — sketch-backed vs exact-fallback distinction:
+DataFrame surface (sketch-backed vs exact-fallback distinction):
 
 | Query | Polars | PySpark | DataFusion | pandas / Modin / cuDF | Dask |
 |-------|--------|---------|-----------|-----------------------|------|
@@ -113,7 +113,7 @@ DataFrame surface — sketch-backed vs exact-fallback distinction:
 | `approx_quantile_groupby` | exact | `percentile_approx` (KLL) | `approx_percentile_cont` (T-Digest) | exact | exact |
 | `approx_quantiles_array`, `approx_top_k_lineitem` | (skip) | (skip) | (skip) | (skip) | (skip) |
 
-Pandas / Modin / cuDF have no native sketch surface, so their "approximate" rows fall back to exact aggregates — the benchmark still runs and reports a number, but it's the exact aggregate's latency, not directly comparable to sketch-backed engines on the same row.
+Pandas / Modin / cuDF have no native sketch surface, so their "approximate" rows fall back to exact aggregates: the benchmark still runs and reports a number, but it's the exact aggregate's latency, not directly comparable to sketch-backed engines on the same row.
 
 #### `write_primitives` sketch category (persist + merge + requery)
 
@@ -135,10 +135,10 @@ Sketch-family × engine support, post-PR #180:
 | Family | DataSketches binary-portable | ClickHouse-native combinators | HLL substitution | No support |
 |--------|------------------------------|--------------------------------|------------------|-----------|
 | Theta (distinct) | Databricks, Snowflake, DuckDB ext | ClickHouse (`uniqState`/`uniqMerge`) | BigQuery, Redshift | DataFusion |
-| KLL (quantile) | Databricks, Snowflake, BigQuery, DuckDB ext | ClickHouse (`quantileTDigestState`) | — | Redshift, DataFusion |
-| Top-K | Databricks, Snowflake, DuckDB ext | ClickHouse (`topKState(8)`) | — | BigQuery, Redshift, DataFusion |
-| CPC | DuckDB ext only | — | — | all others |
-| REQ | DuckDB ext only | — | — | all others |
+| KLL (quantile) | Databricks, Snowflake, BigQuery, DuckDB ext | ClickHouse (`quantileTDigestState`) | - | Redshift, DataFusion |
+| Top-K | Databricks, Snowflake, DuckDB ext | ClickHouse (`topKState(8)`) | - | BigQuery, Redshift, DataFusion |
+| CPC | DuckDB ext only | - | - | all others |
+| REQ | DuckDB ext only | - | - | all others |
 
 Tuple-sketch scope note: Databricks' announcement includes Tuple sketches for distinct-count-plus-metric summaries. BenchBox should acknowledge that fourth family directly, then defer it because the first write-primitives category is already large enough with Theta/KLL/Top-K and because Tuple parity across BigQuery, Redshift, and ClickHouse is not the same coverage story.
 
@@ -177,8 +177,8 @@ done
 ```
 
 Pointer to docs:
-- [`read_primitives` approximate-aggregate functions](https://github.com/joeharris76/BenchBox/blob/develop/docs/benchmarks/read-primitives-approximate-functions.md)
-- [`write_primitives` sketch persistence operations](https://github.com/joeharris76/BenchBox/blob/develop/docs/benchmarks/write-primitives-sketch-functions.md)
+- [`read_primitives` approximate-aggregate functions](../../../docs/benchmarks/read-primitives-approximate-functions.md)
+- [`write_primitives` sketch persistence operations](../../../docs/benchmarks/write-primitives-sketch-functions.md)
 
 ---
 

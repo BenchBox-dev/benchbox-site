@@ -130,13 +130,12 @@ VACUUM my_table RETAIN 0 HOURS;
 
 ```bash
 # Run TPC-H on Databricks with Delta Lake
-benchbox run --platform databricks --benchmark tpch --scale 10 --format delta
+benchbox run --platform databricks --benchmark tpch --scale 10 --table-format delta
 
 # BenchBox automatically:
 # 1. Creates Delta tables in Unity Catalog
 # 2. Loads data with COPY INTO
-# 3. Runs OPTIMIZE after load
-# 4. Executes benchmark queries
+# 3. Executes benchmark queries
 ```
 
 ### DuckDB setup
@@ -146,7 +145,7 @@ benchbox run --platform databricks --benchmark tpch --scale 10 --format delta
 duckdb -c "INSTALL delta; LOAD delta;"
 
 # Run with Delta Lake format
-benchbox run --platform duckdb --benchmark tpch --scale 1 --format delta
+benchbox run --platform duckdb --benchmark tpch --scale 1 --table-format delta
 ```
 
 **Note**: DuckDB delta-rs support is read-only. BenchBox generates Delta tables using PyArrow/deltalake, then queries with DuckDB.
@@ -155,23 +154,18 @@ benchbox run --platform duckdb --benchmark tpch --scale 1 --format delta
 
 ```bash
 # Spark with open-source Delta Lake
-benchbox run --platform spark --benchmark tpch --scale 10 --format delta
+benchbox run --platform spark --benchmark tpch --scale 10 --table-format delta
 
-# Requires Spark with Delta Lake JARs:
-# spark.jars.packages: io.delta:delta-core_2.12:2.4.0
+# Requires Spark with Delta Lake JARs configured on the cluster
 ```
 
 ### Configuration options
 
+Convert generated data to Delta Lake explicitly with `benchbox convert`, or pass platform-specific tuning configs via `--tuning <profile.yaml>` (note: `benchbox run` has no `--optimize` or `--zorder` CLI flags; Delta `OPTIMIZE` / `ZORDER` maintenance is configured via platform tuning YAML or SQL).
+
 ```bash
-# Enable OPTIMIZE after load
-benchbox run --platform databricks --benchmark tpch --format delta --optimize
-
-# Enable Z-ORDER on specific columns
-benchbox run --platform databricks --benchmark tpch --format delta --zorder="l_shipdate,l_orderkey"
-
-# Skip OPTIMIZE (measure raw load performance)
-benchbox run --platform databricks --benchmark tpch --format delta --no-optimize
+# Convert generated TPC-H data to Delta Lake
+benchbox convert --input ./benchmark_runs/datagen/tpch_sf1 --format delta --compression zstd
 ```
 
 ---

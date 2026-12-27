@@ -6,6 +6,7 @@ series: platform-deep-dives
 type: benchbox-in-action
 tags: polars, dataframe, upgrade, tpc-h, tpc-ds, ssb, clickbench, benchmarking
 meta_description: "Is Polars 2.x worth the upgrade? We ported 181 benchmark queries and measured speed and memory against 1.44: up to 2x faster, with two things to check first."
+hold: "PR #340 held on core pvm-current-22-qualify-and-measure so one post covers Polars 1.44 through 2.2.0."
 ---
 
 # Polars 2.x is up to 2x faster. Should you upgrade?

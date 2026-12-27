@@ -10,7 +10,7 @@ listed under "Evidence ledger". Do not draft until the experiments below run.
 
 ## Thesis
 
-At TPC-DS SF1 on ClickHouse 25.8 under a 5.25 GiB container cap, Q10 fails as
+At TPC-DS SF1 on ClickHouse 25.8 (historical UAT baseline; current core CI tests ClickHouse 26.8) under a 5.25 GiB container cap, Q10 fails as
 written. Q35 has the same predicate shape. The post will test whether rewriting
 each of the three correlated `EXISTS` predicates to an `IN` semi-join fits the
 cap and preserves the result, then explain what the evidence establishes, why
@@ -59,9 +59,9 @@ unsupported items remain listed below.
 | Claim | Source |
 | --- | --- |
 | Three correlated `EXISTS` per query: store, web, catalog sales, joined to `date_dim` | `_sources/tpc-ds/query_templates/query10.tpl`, `query35.tpl` |
-| Both rewrites replace each `EXISTS (...)` with `c.c_customer_sk IN (SELECT <key> FROM <fact>, date_dim WHERE ...)` | `benchbox/core/tpcds/benchmark/clickhouse_overrides.py` (after #2879) |
+| Both rewrites replace each `EXISTS (...)` with `c.c_customer_sk IN (SELECT <key> FROM <fact>, date_dim WHERE ...)` via the `benchbox-sqlglot` AST rewrite `correlated_exists_to_in` (`{"expected": 3}`), replacing the earlier regex-based `clickhouse_overrides.py` in PR #3295 | `benchbox/core/tpcds/benchmark/runner.py` (`_apply_target_dialect_overrides`, `apply_rewrites`) |
 | Rewrites apply only to the base query (no variant) and only when the target dialect is ClickHouse | `benchbox/core/tpcds/benchmark/runner.py`, `_apply_target_dialect_overrides` |
-| Rewrites raise `ValueError` if the generated text has not exactly three matching predicates | `clickhouse_overrides.py`, `test_tpcds_clickhouse_overrides.py` |
+| AST rewrite asserts the expected predicate count (`expected: 3`) and fails closed on shape drift | `benchbox-sqlglot` `correlated_exists_to_in` rewrite + `benchbox/core/tpcds/benchmark/runner.py` |
 | Q35 rewrite landed 2026-08-25; Q10 on 2026-10-10 | commits `0f915fd5e`, `3c1862f57` |
 | Q10 failed with "memory limit exceeded ... maximum: 4.67 GiB" in all warm-up and measured iterations, in all three tuned/untuned cells; it was the only failing TPC-DS query | `docs/development/tuning-adr-003-baseline-and-single-renderer.md` |
 | Q10 needs more than 7.1 GiB, passes at 12 GiB; Q69 needs 4.7-7.1 GiB (ClickHouse 25.8, SF1, seed 42) | `docs/operations/uat-framework.md`, "TPC-DS SF1 query-memory floor" |
@@ -78,8 +78,8 @@ Not yet supported. Each needs a measurement or a primary source before the draft
 
 ## Experiments (run before drafting)
 
-Use a fixed SF1 dataset and identical seeded SQL forms on ClickHouse 25.8. The
-runner applies Q10/Q35 overrides automatically, with no supported `--no-rewrite`
+Use a fixed SF1 dataset and identical seeded SQL forms on ClickHouse 25.8 (historical UAT baseline) and current ClickHouse 26.8 (`26.8.46.6` in core CI). The
+runner applies Q10/Q35 AST rewrites automatically, with no supported `--no-rewrite`
 flag in this path. Before E1/E3, generate the translated SQL before the override
 and the rewritten SQL, then run both against the same loaded tables through a
 research-only direct-execution harness. Do not add a product bypass. Wrap each
@@ -90,7 +90,7 @@ command with `tests/uat/clickhouse_memory.py` so peak memory comes from one sour
 | E1 | Does each form fit each cap? | Q10 and Q35, original and rewritten, caps 4, 5.25, 8, 12 GiB | table: pass/fail, peak GiB, median ms |
 | E2 | What does the planner do differently? | `EXPLAIN PLAN`, `EXPLAIN PIPELINE`, and `system.query_log` rows read for each form | two trimmed plans, one sentence each |
 | E3 | Same answer? | Original at 12 GiB vs rewritten at 5.25 GiB, full result multiset comparison for seeds 1-3 | pass/fail per seed, ignoring row order but preserving duplicate counts; retain the result-diff evidence |
-| E4 | Does the rewrite still matter on a current release? | Repeat E1 at 5.25 GiB on the latest stable ClickHouse | one row per version |
+| E4 | Does the rewrite still matter on ClickHouse 26.8+? | Repeat E1 at 5.25 GiB on ClickHouse 26.8 (`26.8.46.6` / latest stable) | one row per version |
 | E5 | Where does it stop? | Q69 un-rewritten at 5.25 and 8 GiB; a hand-written `NOT IN` against a fact key containing NULL | one paragraph with the NULL result |
 
 If E1 shows Q35 passes un-rewritten at 5.25 GiB, change the thesis: Q35 is then a
@@ -134,11 +134,12 @@ consistency rewrite, and Q10 is the memory case. The outline below still works.
 ### 4. The rewrite (250-300 words)
 - Show a before/after SQL snippet for one predicate; describe the other two
   substitutions in prose.
-- What BenchBox does: regex over the generated text, applies to the base query
-  only, applies for every ClickHouse deployment mode, fails closed on a changed
+- What BenchBox does: `benchbox-sqlglot` AST rewrite (`correlated_exists_to_in`, `expected: 3`, migrated from regex in PR #3295), applied to the base query
+  only, applied for every ClickHouse deployment mode, failing closed on a changed
   shape. Explain fail-closed with the test that proves it.
-- Why not a SQL-rewriting library or a `SETTINGS` change: record what was tried
-  or ruled out only if the repository has evidence. Ask the author before writing.
+- Note the evolution from the initial regex-based `clickhouse_overrides.py` to the
+  AST rewrite in `benchbox-sqlglot`, and record any `SETTINGS` alternatives ruled
+  out only if the repository has evidence. Ask the author before writing.
 
 ### 5. Why the answer does not change, if E3 passes (250-300 words)
 - Explain the `EXISTS` to `IN` equivalence only within the query's filtering
