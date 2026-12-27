@@ -8,6 +8,12 @@ tags: [intermediate, guide, snowflake, cloud-platform]
 
 Snowpark Connect provides a PySpark DataFrame API that executes natively on Snowflake. This is **NOT Apache Spark** - DataFrame operations are translated to Snowflake SQL, providing a familiar API without requiring a Spark cluster.
 
+> [!WARNING]
+> **BenchBox replaces tables that have benchmark names.** Every run that loads data overwrites or empties the
+> tables in the target database and schema that have benchmark table names, such as `orders` or `customer`. This
+> happens without `--force`, and the rows in a table of yours with the same name are lost. Point BenchBox at a
+> database or schema that holds nothing else.
+
 ## Features
 
 - **PySpark Compatibility** - Familiar DataFrame API for Spark developers
