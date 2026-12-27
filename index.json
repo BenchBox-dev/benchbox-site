@@ -449,6 +449,15 @@
       "status": "open",
       "title": "Sync active drafts (06, 08, 11, 12, 23) with core PRs and evidence provenance"
     },
+    "blog-audit-05-draft17-explorer-rework": {
+      "claim": null,
+      "needs": [
+        "blog-audit-01-sync-outlines-and-2027-schedule"
+      ],
+      "priority": "medium",
+      "status": "open",
+      "title": "Rework Draft 17 around current Explorer comparison-qualification design"
+    },
     "blog-draft-byte-sha-of-snapshot-stale-20261029": {
       "claim": null,
       "needs": [],

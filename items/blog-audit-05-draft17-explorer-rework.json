@@ -1,0 +1,19 @@
+{
+  "acceptance": [
+    "Draft 17 is reworked around current Explorer comparison-qualification design with Post 16 duplication trimmed.",
+    "UI labels, cohort/ranking gates, live run IDs, and code links match current Explorer.",
+    "Three fresh screenshots replace the old draft PNGs; premature copies are removed from blog/images/ and ASSETS.md is updated.",
+    "Frontmatter is compliant (with hold: preserved pending publication sign-off) and hosted CI passes."
+  ],
+  "description": "## Problem\nbuilding-benchbox/drafts/17-results-explorer-qualifies-comparisons.md is withheld with obsolete Aug 2026 v0.4.0 preview framing (138 runs), 4 deleted example run IDs, obsolete UI names (\"Comparability Receipt\", \"Query\"), incomplete cohort/ranking gate lists, overlap with published Post 16, a mutable develop URL, forbidden status/title frontmatter, and 3 obsolete compare_*.png screenshots already copied into blog/images/.\n\n## Change\n1. Reframe Draft 17 around how the current Results Explorer separates display, comparison, and ranking (retaining the August zero-query admission lesson as a concise historical origin story, trimming the DuckDB-WASM architecture and PR contribution sections already covered in published Post 16).\n2. Update UI labels (\"Comparison checks\", \"Before you compare\", \"Find runs\"), cohort-gate rules (stream_count, primary_metric, measurement_basis), ranking exclusion reasons (not_leaderboard_version, retired methods, etc.), and code links (pointing to benchbox-site/explorer/src/... or pinned SHAs; zero mutable develop URLs).\n3. Capture 3 fresh screenshots from the current deployed/built Explorer using live published run IDs, replace the 3 obsolete compare_*.png files in drafts/building-benchbox/images/, delete the premature copies from blog/images/ (since Draft 17 is still unpublished), and update ASSETS.md.\n4. Fix YAML frontmatter (remove title/status, set date: [TODO: set on publication], keep hold: until owner authorizes publication date).\n\n## Decision gates\n- Keep hold: on Draft 17 until Joe reviews the reworked draft and authorizes a publication date; do not move it into blog/.\n- Confirm every referenced Explorer URL and run ID exists on live benchbox.dev/results before committing.\n\n## Verification rubric\n- All 3 new screenshots render cleanly, match current Explorer UI labels, and are visually inspected.\n- Zero dead run IDs, zero obsolete UI names, zero mutable develop URLs, and zero orphaned compare_*.png files in blog/images/.\n- npm run lint:blog, lint:guard, and hosted CI pass and PR merges.\n\n## Guardrails\n- Do not alter Explorer code; document current behavior accurately.\n- Preserve BenchBox voice (STYLE_GUIDE.md v2.2, VOICE_REFERENCE.md, zero em/en dashes).",
+  "sessions": [
+    {
+      "actor": "mcp:antigravity-client:joe@joe-mac-mini.local:e38f07e2f0f73e7daa921d10",
+      "at": "2026-12-27T01:50:59Z",
+      "client": "antigravity-client",
+      "op": "create",
+      "op_id": "ba050000000000000000000000000001",
+      "session_id": "6792f0f459c3425787f6fc3068cffeb0"
+    }
+  ]
+}
