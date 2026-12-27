@@ -643,18 +643,35 @@ benchbox compare benchmark_runs/duckdb_*/results.json \
 
 ### Regression Testing
 
-This is an automated regression check. The `if` block checks the exit code of `benchbox compare`.
+Gating on timings and inspecting plan changes are separate steps.
+
+**Timing gate.** `--fail-on-regression` makes `benchbox compare` exit 3 when a query or an aggregate timing slows by more
+than the threshold, or when a query is missing or failed in the current run. Without this option a slowdown does not
+change the exit code. Any other non-zero code means the comparison did not complete, for example 4 when the two runs
+cannot be compared.
+
+```bash
+benchbox compare baseline.json current.json --fail-on-regression 10%
+status=$?
+
+if [ "$status" -ne 0 ]; then
+    echo "Timing gate failed (exit $status)"
+    exit "$status"
+fi
+```
+
+**Plan changes.** `--include-plans` reports how the captured plans differ. It is not a gate: changed plans do not change
+the exit code. Both runs need `--capture-plans`, and each result file needs its plans file beside it (`baseline.json`
+with `baseline.plans.json`).
 
 ```bash
 benchbox compare baseline.json current.json \
   --include-plans --plan-threshold 0.95 \
-  --format json > regression_report.json
-
-if [ $? -ne 0 ]; then
-    echo "Plan regressions detected!"
-    exit 1
-fi
+  --format json > plan_report.json
 ```
+
+In `plan_report.json`, `plan_comparison.plans_changed` counts the queries whose plans differ, and
+`plan_comparison.query_plans` lists those with similarity below the threshold.
 
 ## Advanced Topics
 

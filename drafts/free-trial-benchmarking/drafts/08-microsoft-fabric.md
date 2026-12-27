@@ -1,120 +1,67 @@
+---
+blogpost: true
+date: [TODO: set on publication]
+author: Joe Harris
+series: free-trial-benchmarking
+post_number: 8
+type: tutorial
+tags: benchmarking, benchbox, tutorial, fabric, azure, free-trial
+meta_description: "How to benchmark Microsoft Fabric's 60-day 64 CU trial with BenchBox v0.6.0 across fabric_dw and fabric-spark using --platform-option."
+hold: "Pending live vendor verification and real BenchBox runs (2027 schedule)"
+---
+
 # Free trial benchmarking: Microsoft Fabric
 
-> Microsoft Fabric offers a capacity-based trial: 64 CU over 60 days. Here's how to benchmark when you're throttled, not stopped.
+> Microsoft Fabric offers a capacity-based 60-day trial (64 CU) instead of a dollar credit pool. Exceeding capacity throttles queries rather than halting them, so monitor Fabric Capacity Metrics and run benchmarks in isolation.
 
-**TL;DR**: Microsoft Fabric gives you 64 Capacity Units (CU) over 60 days. Unlike credit-based trials, exceeding capacity throttles you instead of stopping. Power BI license required (free tier works). Spark autoscale billing can reduce costs for batch benchmarks.
+**TL;DR**: Microsoft Fabric's trial provides 64 Capacity Units (CU) over 60 days with OneLake storage (verify current terms and eligibility before sign-up). BenchBox v0.6.0 supports both Fabric Data Warehouse (`--platform fabric_dw`) and Fabric Spark (`--platform fabric-spark`), configured via `--platform-option` flags and Azure authentication rather than custom `FABRIC_*` environment variables.
+
+> [!NOTE]
+> Trial capacity limits, CU pricing, Spark autoscale billing rules, and throttling thresholds require live verification on Microsoft Learn before publication. Measured BenchBox v0.6.0 timings will be recorded before lifting the hold.
 
 ---
 
 ## What you get
 
-**Trial details:**
-- **Capacity**: 64 CU (or start at 4 CU, upgradeable)
-- **Duration**: 60 days
-- **Storage**: Up to 1 TB OneLake
-- **Requirement**: Power BI license (free tier is sufficient)
+**Trial planning figures (verify on Microsoft Learn[^1][^2]):**
 
-**The Fabric difference: Capacity vs. credits**
+- **Capacity**: 64 CU trial capacity[^1]
+- **Duration**: 60 days[^1]
+- **Storage**: OneLake storage included up to trial quota
+- **Prerequisite**: Supported Microsoft / Power BI account eligible for Fabric trial[^1]
 
-Most platforms give you credits that run out. Fabric gives you capacity that throttles when exceeded:
+**Capacity throttling vs. credit cutoffs[^4]:**
 
-| When Exceeded  | Credit-Based (e.g., Snowflake) | Capacity-Based (Fabric)      |
-| -------------- | ------------------------------ | ---------------------------- |
-| What happens   | Queries stop                   | Queries slow down            |
-| Recovery       | Add credits or wait            | Wait for capacity to recover |
-| Predictability | Hard stop                      | Gradual degradation          |
+Instead of stopping immediately when credits hit zero, Fabric smooths burst usage and applies progressive throttling when sustained demand exceeds capacity: interactive delays first, then interactive rejections, and finally background rejections during severe overage[^4]. For benchmark validity, avoid running while throttled, because throttling distorts query timings.
 
-**Pricing model: Capacity Units (CU)**
+**When the trial ends[^1]:**
 
-CU bundles CPU, memory, disk I/O, and network:
-- ~$0.18/CU-hour
-- Spark: 1 CU = 2 Spark VCores
-- SQL: 1 CU = 0.383 Database VCores
-
-**What happens when trial ends:**
-Trial capacity expires. Upgrade to paid capacity or export your data.
+Trial capacity expires at 60 days; migrate workspaces to a paid Fabric capacity or export your data and result files beforehand.
 
 ---
 
 ## Explore with MCP
 
-Before consuming capacity, use the MCP server to preview your benchmark runs:
+Before consuming trial capacity, connect `benchbox-mcp` to your AI assistant:
 
-**Validate configuration:**
-
-> "Can I run TPC-H on Microsoft Fabric with my current setup?"
-
-The assistant calls `validate_config(platform="fabric_dw", benchmark="tpch")` (or `fabric-spark` for Spark mode) and reports any issues.
-
-**Preview resource consumption:**
-
-> "What would a TPC-H SF1 run on Fabric look like?"
-
-```
-# Example MCP dry_run response
-Platform: Microsoft Fabric (Warehouse)
-Benchmark: TPC-H SF1
-Estimated data size: ~1 GB
-Tables: 8 (nation, region, part, supplier, partsupp, customer, orders, lineitem)
-Queries: 22
-Phases: load, power
-
-Notes:
-- Uses Fabric Data Warehouse (SQL mode) or Spark (DataFrame mode)
-- Capacity-based: throttled if exceeded, not stopped
-- Data stored in OneLake (included in trial storage)
-```
-
-**Check available modes:**
-
-> "What's the difference between Fabric Warehouse and Spark modes in BenchBox?"
-
-BenchBox supports both:
-- **SQL mode** (`fabric_dw`): Uses Fabric Data Warehouse, T-SQL queries
-- **DataFrame mode** (`fabric-spark`): Uses Fabric Spark pools, PySpark operations
+1. **Check drivers:** Call `check_dependencies(platform="fabric_dw")` for SQL Warehouse mode or `check_dependencies(platform="fabric-spark")` for Spark mode.
+2. **Inspect benchmark metadata:** Call `get_benchmark_info(benchmark="tpch")` to inspect table and query details.
+3. **Preview without touching capacity:** Call `run_benchmark(platform="fabric_dw", benchmark="tpch", scale_factor=0.01, dry_run=true)` or run `--dry-run ./preview` from the CLI.
 
 ---
 
 ## The game plan
 
-### Understanding capacity throttling
+### Isolating benchmark runs from capacity noise
 
-Fabric's throttling is progressive:
+Because Fabric capacity is shared across every workspace item assigned to that trial capacity (Power BI semantic models, pipelines, notebooks, warehouses), run benchmarks in a dedicated workspace with no competing background refreshes. Check the Fabric Capacity Metrics app before and after each run to confirm zero throttling occurred during measured queries[^4].
 
-| Phase   | Trigger                     | Effect                                       |
-| ------- | --------------------------- | -------------------------------------------- |
-| Buffer  | 10-min future capacity used | No impact                                    |
-| Phase 1 | Continued overage           | 20-second delays on new operations           |
-| Phase 2 | Heavy overage               | New interactive operations rejected          |
-| Phase 3 | Severe overage              | All new requests rejected (24-hour recovery) |
+### Scaling progression
 
-For benchmarking, this means:
-- Small benchmarks: Run without issue
-- Large benchmarks: May hit throttling, queries slow down
-- Recovery: Capacity recovers over time
-
-### Capacity math
-
-With 64 CU trial capacity:
-
-| Workload             | CU Consumed | Sustainable? |
-| -------------------- | ----------- | ------------ |
-| SF0.01 benchmark     | ~2-4 CU     | Yes          |
-| SF1 benchmark        | ~10-20 CU   | Yes          |
-| SF10 benchmark       | ~40-60 CU   | Borderline   |
-| Concurrent workloads | Adds up     | May throttle |
-
-**Spark autoscale billing** (for DataFrame mode):
-- 0.5 CU-hour per Spark job
-- Charged only during active execution
-- More efficient for batch workloads
-
-### The scaling progression
-
-1. **SF0.01 with Warehouse**: Validate SQL connectivity (~10 minutes)
-2. **SF0.01 with Spark**: Validate DataFrame connectivity (~15 minutes)
-3. **SF1 with Warehouse**: SQL benchmark (~1 hour)
-4. **SF1 with Spark**: DataFrame benchmark for comparison (~1 hour)
+1. **SF 0.01 on `fabric_dw`**: Confirm ODBC Driver 18, Azure authentication, OneLake staging, and 22/22 validation.
+2. **SF 0.01 on `fabric-spark`**: Confirm Livy/Spark session startup and validation if evaluating Spark mode.
+3. **SF 1 on `fabric_dw` and/or `fabric-spark`**: Collect baseline JSON result files and confirm zero throttling in Capacity Metrics.
+4. **SF 10**: Run only if SF 1 capacity usage shows enough headroom to complete without triggering throttling.
 
 ---
 
@@ -123,262 +70,137 @@ With 64 CU trial capacity:
 ### Install dependencies
 
 ```bash
-# For Fabric Data Warehouse (SQL mode)
-uv add pyodbc azure-identity azure-storage-file-datalake
+# Fabric Data Warehouse (SQL mode: --platform fabric_dw)
+uv add "benchbox[fabric]"
 
-# For Fabric Spark (DataFrame mode)
-uv add azure-identity azure-storage-file-datalake requests
+# Fabric Spark (--platform fabric-spark)
+uv add "benchbox[cloud-spark-azure]"
 ```
 
-### Configuration: Fabric Data Warehouse (SQL)
+For `fabric_dw`, also install Microsoft ODBC Driver 18 for SQL Server on your client machine.
+
+### Authentication and platform options
+
+BenchBox's `fabric_dw` and `fabric-spark` adapters authenticate through Azure (`DefaultAzureCredential` via `az login` or `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, and `AZURE_CLIENT_SECRET`) and read workspace, server, database, and lakehouse identifiers from `--platform-option` flags (there are no `FABRIC_WORKSPACE_ID` / `FABRIC_WAREHOUSE_ID` / `FABRIC_LAKEHOUSE_ID` environment variables in BenchBox `v0.6.0`).
 
 ```bash
-# Fabric workspace connection
-export FABRIC_WORKSPACE_ID="your-workspace-id"
-export FABRIC_WAREHOUSE_ID="your-warehouse-id"
-
-# Azure authentication
-export AZURE_TENANT_ID="your-tenant-id"
-export AZURE_CLIENT_ID="your-client-id"
-export AZURE_CLIENT_SECRET="your-client-secret"
-
-# Or use Azure CLI authentication
+# Authenticate interactively with Azure CLI (recommended for local trials)
 az login
-```
 
-**Finding your workspace and warehouse IDs:**
-
-1. Open Fabric portal (app.fabric.microsoft.com)
-2. Navigate to your workspace
-3. Open Data Warehouse
-4. URL contains both IDs: `.../workspace/{workspace-id}/warehouse/{warehouse-id}`
-
-### Configuration: Fabric Spark (DataFrame)
-
-```bash
-# Same workspace configuration
-export FABRIC_WORKSPACE_ID="your-workspace-id"
-export FABRIC_LAKEHOUSE_ID="your-lakehouse-id"
-
-# Azure authentication (same as above)
+# Or configure service-principal environment variables for DefaultAzureCredential:
 export AZURE_TENANT_ID="your-tenant-id"
 export AZURE_CLIENT_ID="your-client-id"
 export AZURE_CLIENT_SECRET="your-client-secret"
 ```
 
-### Verify connection
-
-```bash
-# Test Fabric Data Warehouse connection
-uv run python -c "
-import pyodbc
-from azure.identity import DefaultAzureCredential
-import struct
-
-credential = DefaultAzureCredential()
-token = credential.get_token('https://database.windows.net/.default')
-
-# Build connection string (simplified)
-print('Authentication successful, token obtained')
-print('Full connection test requires Fabric-specific ODBC driver setup')
-"
-```
+Find your SQL analytics endpoint (`server`), workspace name/ID, warehouse database name, or lakehouse ID in the Fabric portal (`app.fabric.microsoft.com`) under workspace item settings.
 
 ---
 
 ## Running the benchmarks
 
-### Step 1: Check capacity status
-
-Before benchmarking, check your trial capacity in Fabric portal:
-
-1. Fabric portal → Settings → Capacity
-2. View current usage vs. available capacity
-3. Ensure you have headroom for your planned benchmark
-
-### Step 2: Validate with SF0.01 (SQL mode)
+### Step 1: Preview locally
 
 ```bash
-benchbox run --platform fabric_dw --benchmark tpch --scale 0.01
+uv run benchbox run --platform fabric_dw --benchmark tpch --scale 0.01 \
+  --platform-option server=your-endpoint.datawarehouse.fabric.microsoft.com \
+  --platform-option workspace=your-workspace-name \
+  --platform-option database=your-warehouse-name \
+  --dry-run ./preview
 ```
 
-Expected output:
-```
-BenchBox v0.2.0
-Platform: Microsoft Fabric Data Warehouse
-Benchmark: TPC-H SF0.01
-
-[INFO] Generating data...
-[INFO] Creating schema and loading data...
-[INFO] Running power phase (22 queries)...
-[SUCCESS] Completed in 12m 45s
-
-Results saved to: benchmark_runs/results/tpch_sf001_fabric_dw_20260131_143022.json
-```
-
-**What BenchBox does automatically:**
-- Creates tables in your Fabric warehouse
-- Generates TPC-H data and uploads to OneLake
-- Applies Fabric-optimized table configurations
-- Runs all 22 TPC-H queries
-- Validates results against reference answers
-
-### Step 3: Try Spark mode (DataFrame)
+### Step 2: Validate `fabric_dw` at SF 0.01
 
 ```bash
-benchbox run --platform fabric-spark --benchmark tpch --scale 0.01
+uv run benchbox run --platform fabric_dw --benchmark tpch --scale 0.01 \
+  --platform-option server=your-endpoint.datawarehouse.fabric.microsoft.com \
+  --platform-option workspace=your-workspace-name \
+  --platform-option database=your-warehouse-name \
+  --acknowledge-billable-platform \
+  --output ./benchmark_runs/fabric-dw-sf001
 ```
 
-Spark mode uses Fabric's Spark pools with PySpark DataFrame operations.
-
-### Step 4: Scale up
+### Step 3: Validate `fabric-spark` at SF 0.01
 
 ```bash
-# SQL mode at SF1
-benchbox run --platform fabric_dw --benchmark tpch --scale 1
-
-# Spark mode at SF1
-benchbox run --platform fabric-spark --benchmark tpch --scale 1
+uv run benchbox run --platform fabric-spark --benchmark tpch --scale 0.01 \
+  --platform-option workspace_id=your-workspace-guid \
+  --platform-option lakehouse_id=your-lakehouse-guid \
+  --acknowledge-billable-platform \
+  --output ./benchmark_runs/fabric-spark-sf001
 ```
 
-Monitor capacity consumption in Fabric portal during runs.
+### Step 4: Baseline at SF 1
 
-### Running specific queries
-
-```bash
-# Run specific queries
-benchbox run --platform fabric_dw --benchmark tpch --scale 1 --queries Q1,Q6,Q14
-```
+Run the same commands with `--scale 1` once SF 0.01 completes cleanly, and verify in the Fabric Capacity Metrics app that no throttling occurred during execution. Use `--queries Q1,Q6,Q14` for targeted checks.
 
 ---
 
 ## Reproducing and comparing
 
-### Find your previous runs
-
-> "Show me my recent Fabric benchmark runs"
-
-Or via CLI:
+Compare `fabric_dw` and `fabric-spark` runs at the same scale factor from the CLI:
 
 ```bash
-ls -la benchmark_runs/results/ | grep fabric
+uv run benchbox compare \
+  ./benchmark_runs/fabric-dw-sf1/<result>.json \
+  ./benchmark_runs/fabric-spark-sf1/<result>.json
 ```
 
-### Compare SQL vs. Spark modes
-
-> "Compare my Fabric Warehouse and Spark runs"
-
-```
-Comparison: Fabric Data Warehouse vs Fabric Spark (SF1)
-
-Overall:
-- Data Warehouse total: 45m 12s
-- Spark total: 52m 30s
-
-Notable differences:
-- Q6: DW 25s, Spark 45s (SQL optimizer advantage)
-- Q1: DW 40s, Spark 1m 10s
-- Q21: DW 8m, Spark 9m 30s
-
-Notes:
-- Data Warehouse optimized for SQL analytics
-- Spark provides more flexibility for complex transformations
-- Both use OneLake storage (no data duplication)
-```
-
-### Monitor capacity impact
-
-> "How much capacity did my SF1 benchmark use?"
-
-Check Fabric portal → Capacity metrics after each run.
+Or inspect saved runs via MCP with `get_results` and `analyze_results`. Measured Fabric SF 0.01 and SF 1 timings and CU consumption will be added after verified live runs.
 
 ---
 
 ## Trial traps to avoid
 
-### 1. Not having a Power BI license
+### 1. Exporting unread `FABRIC_*` environment variables
 
-**The trap**: Trying to start Fabric trial without any Power BI license. Trial requires at least Power BI Free.
+**The trap**: Exporting `FABRIC_WORKSPACE_ID` or `FABRIC_WAREHOUSE_ID` and expecting BenchBox to pick them up automatically.
 
-**The fix**: Sign up for Power BI Free first (free.powerbi.com), then start Fabric trial.
+**The fix**: Pass `server`, `workspace`, and `database` via `--platform-option` for `fabric_dw`, and `workspace_id` and `lakehouse_id` via `--platform-option` for `fabric-spark`.
 
-### 2. Running concurrent workloads
+### 2. Sharing the trial capacity with other workloads
 
-**The trap**: Running multiple benchmarks or mixing benchmarking with other Fabric workloads (Power BI, Data Factory, etc.). Capacity is shared across all workloads.
+**The trap**: Running Power BI dataset refreshes or pipelines on the same capacity skews benchmark timings and triggers throttling[^4].
 
-**The fix**: Run benchmarks in isolation. Pause or reduce other workloads during benchmark sessions.
+**The fix**: Isolate benchmarks in a dedicated workspace and run them when no other capacity jobs are active.
 
-### 3. Hitting throttling during benchmark
+### 3. Ignoring throttling during a measured run
 
-**The trap**: Starting a large benchmark, hitting Phase 2 throttling mid-run, and getting inconsistent results.
+**The trap**: Treating throttled SF 10 timings as representative baseline performance.
 
-**The fix**: Start with smaller scale factors. Monitor capacity during initial runs. If throttling occurs, results may not be representative.
+**The fix**: Inspect the Fabric Capacity Metrics app after every run and discard or flag any run that experienced throttling.
 
-### 4. Trial capacity cannot be paused
+### 4. Overlooking Spark billing and pool settings
 
-**The trap**: Expecting to pause trial capacity when not using it (like other platforms). Fabric trial capacity is "use it or lose it" over 60 days.
+**The trap**: Running default Spark pools without reviewing Fabric Spark capacity billing behavior[^3].
 
-**The fix**: Plan benchmarking sessions across the 60-day window. Unlike credit-based trials, you can't "save" capacity for later.
+**The fix**: Review workspace Spark pool and autoscale billing settings before running larger scale factors.
 
-### 5. Ignoring Spark autoscale billing
+### Cleanup checklist before the 60-day trial ends
 
-**The trap**: Using default Spark pools which may consume more CU than necessary.
-
-**The fix**: For benchmarking, consider Spark autoscale (0.5 CU-hour per job). Configure in Fabric portal → Workspace settings → Spark.
-
-### Cleanup checklist before trial ends
-
-- [ ] Download result files from `benchmark_runs/results/`
-- [ ] Export data from OneLake if needed
-- [ ] Document capacity consumption patterns
-- [ ] Note differences between Warehouse and Spark modes
-- [ ] Decide: upgrade to paid capacity or export data
-
----
-
-## Capacity consumption reference
-
-Based on our testing with default configurations:
-
-| Scale Factor | Mode      | Est. Time  | Est. CU |
-| ------------ | --------- | ---------- | ------- |
-| SF0.01       | Warehouse | ~15 min    | ~2-4    |
-| SF0.01       | Spark     | ~20 min    | ~3-5    |
-| SF1          | Warehouse | ~1 hour    | ~10-15  |
-| SF1          | Spark     | ~1.5 hours | ~12-18  |
-| SF10         | Warehouse | ~5 hours   | ~40-60  |
-
-Capacity consumption varies by query complexity and concurrent usage. Monitor Fabric portal for actual consumption.
+- [ ] Copy all JSON result files from your `--output` directory
+- [ ] Export CU utilization screenshots or summaries from the Fabric Capacity Metrics app
+- [ ] Delete temporary benchmark tables and OneLake staging files
+- [ ] Decide whether to assign the workspace to paid capacity or export artifacts before expiration
 
 ---
 
 ## Summary
 
-Microsoft Fabric's capacity-based model is different from credit-based trials. The keys to success:
-
-1. **Understand throttling** (queries slow down, don't stop)
-2. **Monitor capacity** in Fabric portal during benchmarks
-3. **Run in isolation** (don't compete with other workloads)
-4. **Try both modes** (Warehouse SQL and Spark DataFrame)
-
-BenchBox handles both Fabric execution modes, OneLake integration, and query validation. You focus on understanding Fabric's performance characteristics.
+1. Install `benchbox[fabric]` for `fabric_dw` (plus ODBC Driver 18) or `benchbox[cloud-spark-azure]` for `fabric-spark`.
+2. Authenticate via Azure (`az login` or service-principal variables) and pass Fabric identifiers via `--platform-option`.
+3. Preview with `--dry-run ./preview`, validate at SF 0.01, and verify zero throttling in Fabric Capacity Metrics before comparing SF 1+ runs.
+4. Export JSON result files before the 60-day capacity trial expires.
 
 ---
 
 ## References
 
 [^1]: [Microsoft Fabric Trial](https://learn.microsoft.com/en-us/fabric/fundamentals/fabric-trial) - Microsoft Documentation
-[^2]: [Fabric Pricing](https://azure.microsoft.com/en-us/pricing/details/microsoft-fabric/) - Azure Documentation
-[^3]: [Fabric Spark Billing](https://learn.microsoft.com/en-us/fabric/data-engineering/billing-capacity-management-for-spark) - Microsoft Documentation
-[^4]: [Fabric Throttling](https://learn.microsoft.com/en-us/fabric/enterprise/throttling) - Microsoft Documentation
+[^2]: [Microsoft Fabric Pricing](https://azure.microsoft.com/en-us/pricing/details/microsoft-fabric/) - Azure Documentation
+[^3]: [Fabric Spark Billing and Capacity Management](https://learn.microsoft.com/en-us/fabric/data-engineering/billing-capacity-management-for-spark) - Microsoft Documentation
+[^4]: [Microsoft Fabric Throttling](https://learn.microsoft.com/en-us/fabric/enterprise/throttling) - Microsoft Documentation
 
 ---
 
-*Questions or feedback? [Open an issue](https://github.com/oxbow-analytics/benchbox/issues) or join the discussion.*
-
----
-
-**Status**: First Draft
-**Word Count**: ~1,750
-**Series**: free-trial-benchmarking
-**Post Number**: 8
+*Questions or feedback? [Open an issue](https://github.com/BenchBox-dev/BenchBox/issues) or join the discussion.*
