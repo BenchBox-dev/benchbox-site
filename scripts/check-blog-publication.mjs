@@ -15,6 +15,15 @@ const RELEASE_VERSION = /^\d+\.\d+\.\d+$/;
 const FACTS_VERIFIED = /^(-|never|\d{4}-\d{2}-\d{2})$/;
 const NUMBER_PREFIX = /^(\d+)-/;
 const DEVELOP_BRANCH_URL = /https?:\/\/github\.com\/BenchBox-dev\/[^/\s)]+\/(?:blob|tree)\/develop\/[^\s)>]*/gi;
+const RETIRED_ORG_URL = /(?:https?:\/\/)?github\.com\/(oxbow-analytics\/benchbox|benchbox\/benchbox|joeharris76\/benchbox)(?:\.git)?(?=[/\s)#"'`]|$)/gi;
+const PERSONAL_REPO_MIGRATION_DATE = "2026-08-31";
+const INFORMAL_HOLD_NOTE = /(?:^|[.;]\s*)held\b|\b(?:publication|draft|post|article)\s+(?:is\s+)?held\b|\bon\s+hold\b/i;
+const DRAFT_FILENAME_LINK = /^(?:\.\/)?\d{2}-[^/]+\.md$/;
+const DRAFT_SUBPATH_LINK = /(?:^|\/)drafts\/\d{2}-[^/]+\.md$/;
+const ARCHIVED_PATH = /(?:^|\/)archived(?:\/|$)/;
+const BLOG_IMAGE_REF = /^(?:\.\/|\/?blog\/)?images\/([^/?#]+)$/;
+const RETAINED_ASSET_REASON = /\b(?:no draft links|public URL|unreferenced|retained intentionally|exception)\b/i;
+const ASSETS_BLOG_IMAGE = /`blog\/images\/([^`\s/]+)`/g;
 const QUEUE_REQUIRES_RELEASE = /\b(?:Requires BenchBox|requires_release:)\s+(\d+\.\d+\.\d+)\b/i;
 const PRERELEASE_MARKERS = [
   { pattern: /\[(?:TODO|PLACEHOLDER)\b/i, label: "unfinished placeholder marker" },
@@ -165,8 +174,17 @@ export function queueFindings({ scheduleSource, draftFiles, readDraft, today }) 
     const front = frontMatterOf(draft);
     const held = front?.hold !== undefined;
     const withheld = /withheld/i.test(row[notes]);
+    const informallyHeld = !withheld && INFORMAL_HOLD_NOTE.test(row[notes]);
     if (withheld && !held) findings.push(`queue row "${label}": marked withheld but ${file} has no hold field`);
-    if (held && !withheld) findings.push(`${file}: has a hold field but its queue row is not marked withheld`);
+    if (informallyHeld && !held) {
+      findings.push(`queue row "${label}": notes mark row held without Publication withheld and ${file} has no hold field`);
+    }
+    if (informallyHeld && held) {
+      findings.push(`queue row "${label}": ${file} has a hold field; mark the queue row Publication withheld instead of informal held wording`);
+    }
+    if (held && !withheld && !informallyHeld) {
+      findings.push(`${file}: has a hold field but its queue row is not marked withheld`);
+    }
     const requiredByNote = QUEUE_REQUIRES_RELEASE.exec(row[notes] ?? "")?.[1];
     if (requiredByNote) {
       const declared = front && Object.hasOwn(front, "requires_release") ? String(front.requires_release) : null;
@@ -218,12 +236,38 @@ function proseLines(source) {
   return result;
 }
 
-export function draftReleaseFindings(drafts) {
+export function draftFrontMatterFindings(drafts) {
   const findings = [];
   for (const { file, source } of drafts) {
+    if (ARCHIVED_PATH.test(file)) continue;
     const { front, invalid } = parseFrontMatter(source);
     if (invalid) {
       findings.push(`${file}: invalid front matter YAML`);
+      continue;
+    }
+    if (!front) {
+      findings.push(`${file}: missing front matter`);
+      continue;
+    }
+    if (front.blogpost !== true) findings.push(`${file}: front matter needs blogpost: true`);
+    if (typeof front.author !== "string" || !front.author.trim()) findings.push(`${file}: front matter needs author`);
+    if (!hasTags(front.tags)) findings.push(`${file}: front matter needs tags`);
+    if (typeof front.meta_description !== "string" || !front.meta_description.trim()) {
+      findings.push(`${file}: front matter needs non-empty meta_description`);
+    }
+    if (Object.hasOwn(front, "status")) findings.push(`${file}: front matter must not include status`);
+    if (Object.hasOwn(front, "title")) findings.push(`${file}: front matter must not include title`);
+  }
+  return findings;
+}
+
+export function draftReleaseFindings(drafts, { reportInvalid = true } = {}) {
+  const findings = [];
+  for (const { file, source } of drafts) {
+    if (ARCHIVED_PATH.test(file)) continue;
+    const { front, invalid } = parseFrontMatter(source);
+    if (invalid) {
+      if (reportInvalid) findings.push(`${file}: invalid front matter YAML`);
       continue;
     }
     if (!front || !Object.hasOwn(front, "requires_release")) continue;
@@ -419,6 +463,105 @@ export function draftLinkFindings(file, source, exists) {
   return findings;
 }
 
+function stripInlineCode(line) {
+  let out = "";
+  let index = 0;
+  while (index < line.length) {
+    const ch = line[index];
+    if (ch === "\\") {
+      out += line.slice(index, index + 2);
+      index += 2;
+      continue;
+    }
+    if (ch === "`") {
+      let end = index;
+      while (end < line.length && line[end] === "`") end += 1;
+      const close = findClosingBackticks(line, end, end - index);
+      if (close > 0) {
+        index = close;
+        continue;
+      }
+      out += line.slice(index, end);
+      index = end;
+      continue;
+    }
+    out += ch;
+    index += 1;
+  }
+  return out;
+}
+
+export function retiredOrgUrlFindings(file, source, { allowHistoricalPersonalRepo = false } = {}) {
+  if (ARCHIVED_PATH.test(file)) return [];
+  const findings = [];
+  const cleaned = stripHtmlCommentsPreserveLines(source.replace(/\r\n?/g, "\n"));
+  for (const { line, number } of proseLines(cleaned)) {
+    const visible = stripInlineCode(line);
+    for (const match of visible.matchAll(RETIRED_ORG_URL)) {
+      const slug = match[1].toLowerCase();
+      if (allowHistoricalPersonalRepo && slug === "joeharris76/benchbox") continue;
+      findings.push(`${file}:${number}: link ${match[0]} uses retired GitHub org; use BenchBox-dev/BenchBox`);
+    }
+  }
+  return findings;
+}
+
+export function draftFilenameLinkFindings(file, source) {
+  if (ARCHIVED_PATH.test(file)) return [];
+  const findings = [];
+  for (const { rawTarget, target, number } of extractMarkdownTargets(source, { includeImages: false })) {
+    if (!target || target.startsWith("/") || /^[a-z][a-z0-9+.-]*:/i.test(target)) continue;
+    if (DRAFT_FILENAME_LINK.test(target) || DRAFT_SUBPATH_LINK.test(target)) {
+      findings.push(`${file}:${number}: link ${rawTarget} targets a draft filename that breaks on publication`);
+    }
+  }
+  return findings;
+}
+
+export function documentedBlogImageExceptions(assetsSource) {
+  const exceptions = new Set();
+  if (!assetsSource) return exceptions;
+  for (const line of assetsSource.replace(/\r\n?/g, "\n").split("\n")) {
+    if (!line.startsWith("|")) continue;
+    const cells = line.split("|").slice(1, -1).map((cell) => cell.trim());
+    if (cells.length < 3) continue;
+    const [, decision, reason] = cells;
+    if (decision.toLowerCase() !== "keep") continue;
+    if (!RETAINED_ASSET_REASON.test(reason)) continue;
+    for (const match of reason.matchAll(ASSETS_BLOG_IMAGE)) {
+      exceptions.add(match[1]);
+    }
+  }
+  return exceptions;
+}
+
+export function orphanBlogImageFindings({ blogImages, posts, assetsSource = "" }) {
+  const referenced = new Set();
+  for (const { source } of posts) {
+    for (const { target } of extractMarkdownTargets(source, { includeImages: true })) {
+      const match = BLOG_IMAGE_REF.exec(target);
+      if (match) referenced.add(match[1]);
+    }
+  }
+  const exceptions = documentedBlogImageExceptions(assetsSource);
+  const findings = [];
+  for (const name of [...blogImages].sort()) {
+    if (!referenced.has(name) && !exceptions.has(name)) {
+      findings.push(`blog/images/${name}: image is not referenced by any published post in blog/`);
+    }
+  }
+  return findings;
+}
+
+function listBlogImages(root) {
+  const dir = path.join(root, "blog", "images");
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir, { withFileTypes: true })
+    .filter((entry) => entry.isFile() && !entry.name.startsWith("."))
+    .map((entry) => entry.name)
+    .sort();
+}
+
 export function mutableDevelopLinkFindings(file, source) {
   const findings = [];
   for (const { line, number } of proseLines(source)) {
@@ -492,14 +635,34 @@ export function checkPublication(root, today = Date.now(), available = null) {
   const warnings = [];
   for (const { name, source } of posts) {
     const file = `blog/${name}`;
-    findings.push(...mutableDevelopLinkFindings(file, source), ...prereleaseFindings(file, source));
+    const nameMatch = POST_NAME.exec(name);
+    const postIso = nameMatch ? `${nameMatch[1]}-${nameMatch[2]}-${nameMatch[3]}` : null;
+    const allowHistoricalPersonalRepo = postIso !== null && postIso < PERSONAL_REPO_MIGRATION_DATE;
+    findings.push(
+      ...mutableDevelopLinkFindings(file, source),
+      ...prereleaseFindings(file, source),
+      ...retiredOrgUrlFindings(file, source, { allowHistoricalPersonalRepo }),
+      ...draftFilenameLinkFindings(file, source),
+    );
   }
+  findings.push(
+    ...orphanBlogImageFindings({
+      blogImages: listBlogImages(root),
+      posts,
+      assetsSource: read("drafts/ASSETS.md") ?? "",
+    }),
+  );
   const scheduleFile = "drafts/PUBLICATION_SCHEDULE.md";
   const scheduleSource = read(scheduleFile) ?? "";
   const draftFiles = listDraftFiles(root);
   const drafts = draftFiles.map((file) => ({ file, source: read(file) ?? "" }));
   const queue = queueFindings({ scheduleSource, draftFiles, readDraft: read, today });
-  findings.push(...queue.findings, ...linkFindings(scheduleFile, scheduleSource, exists), ...draftReleaseFindings(drafts));
+  findings.push(
+    ...queue.findings,
+    ...linkFindings(scheduleFile, scheduleSource, exists),
+    ...draftFrontMatterFindings(drafts),
+    ...draftReleaseFindings(drafts, { reportInvalid: false }),
+  );
   warnings.push(...queue.warnings);
   const plans = new Map();
   for (const plan of listPlans(root)) {
@@ -509,8 +672,8 @@ export function checkPublication(root, today = Date.now(), available = null) {
   }
   findings.push(...seriesFindings({ posts, drafts, plans }));
   for (const { file, source } of drafts) {
-    findings.push(...draftLinkFindings(file, source, exists));
-    warnings.push(...mutableDevelopLinkFindings(file, source));
+    findings.push(...draftLinkFindings(file, source, exists), ...retiredOrgUrlFindings(file, source));
+    warnings.push(...mutableDevelopLinkFindings(file, source), ...draftFilenameLinkFindings(file, source));
   }
   return { findings, warnings };
 }
@@ -524,4 +687,4 @@ function main() {
   return findings.length === 0 ? 0 : 1;
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) process.exit(main());
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) process.exit(main());
