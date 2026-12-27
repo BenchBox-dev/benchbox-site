@@ -1,0 +1,19 @@
+{
+  "acceptance": [
+    "All 9 Q1 drafts (06, 08, 11, 12, 17, 23, apply-changes-into, table-formats 00 and 01) use imperative instructional section headers, Zinsser-tightened prose (-20% to -42% word count), plain-English definitions, and zero redundant denials.",
+    "All concrete factual, causal, and link defects are fixed (01-parquet-basics L201 causal error + Parquet-only chart, 11 small-table 30-block qualification, 12 53-vs-49 row groups clarification, 06 H1 and link fixes, 17 enum dump and outline sync, 23 hold-note leak and POLARS_TEMP_DIR repro, TPC disclaimers on 00/01/apply-changes-into).",
+    "Polars PR #340 (polars-2-version-matrix.md) remains held untouched.",
+    "npm run lint:blog, lint:docs, lint:guard, lint:comments, and hosted CI pass on main and next; PRs merge and sync cleanly."
+  ],
+  "description": "## Problem\nThe 9 near-ready Q1 drafts have solid measurements but carry 20%-42% unnecessary prose, passive lab-log headers, redundant denials, and concrete factual/link defects (e.g., table-formats/01 L201 causal claim on Zstd vs Snappy, 11 small-table 30-block sampling caveat, 12 53-vs-49 row groups, 06 disproven H1 + lab-diary bloat, 17 raw enum dump + stale outline, 23 leaked hold note, internal research links, missing TPC disclaimers).\n\n## Change\n1. On main (6 drafts): rewrite and fix benchbox-in-action/drafts/06, building-benchbox/drafts/17 (+ sync outline, keep hold:), building-benchbox/drafts/23, platform-deep-dives/drafts/apply-changes-into-vs-standard-sql.md, table-formats/drafts/00, and table-formats/drafts/01 (fix L201, add dedicated Parquet-only SVG+PNG chart registered in ASSETS.md, deduplicate against 00, add TPC disclaimers to 00/01/apply-changes-into).\n2. On next (3 post-0.6.0 drafts): rewrite and fix benchbox-in-action/drafts/08, 11, and 12 (qualify 30-block SF 0.01 artifact in 11, clarify 53 vs 49 row groups and order key 122,308 in 12, trim 08 preamble/unused table/banned words/denials, rewrite all headers as reader instructions).\n3. Merge main -> next so both branches stay synchronized.\n\n## Guardrails\n- Keep Polars PR #340 (polars-2-version-matrix.md) held untouched.\n- Zero em/en dashes; zero fabricated measurements; zero Python files committed.",
+  "sessions": [
+    {
+      "actor": "mcp:antigravity-client:joe@joe-mac-mini.local:684be51606ed59c3c95d5f48",
+      "at": "2026-12-27T14:34:57Z",
+      "client": "antigravity-client",
+      "op": "create",
+      "op_id": "b84139673fae48b795b0951d81546fa6",
+      "session_id": "3fbfc36ce61d4d5a8b491c8eac0aebf6"
+    }
+  ]
+}
