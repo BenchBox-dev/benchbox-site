@@ -34,13 +34,13 @@ BenchBox checks each translation. If a target dialect would drop or change the s
 | DuckDB, PostgreSQL | All except `sampling_key` |
 | BigQuery | All except `sampling_bernoulli` and `sampling_key` |
 | Snowflake | `sampling_full_scan`, `sampling_limit`, `sampling_system`, `sampling_bernoulli`, `sampling_random_topn`, `sampling_topn` |
-| SQLite, Redshift | `sampling_full_scan`, `sampling_limit`, `sampling_random_filter`, `sampling_random_topn`, `sampling_topn` |
+| SQLite, Redshift, Firebolt | `sampling_full_scan`, `sampling_limit`, `sampling_random_filter`, `sampling_random_topn`, `sampling_topn` |
 | ClickHouse | SQLite's five, plus `sampling_key` when `lineitem` has a sampling key |
 | Databricks, Spark SQL | SQLite's five, plus `sampling_bernoulli`, written as `TABLESAMPLE (1 PERCENT)` |
 | Polars, pandas | SQLite's five, plus `sampling_bernoulli` |
 | PySpark DataFrames | `sampling_full_scan`, `sampling_limit`, `sampling_topn` |
 
-We ran these queries on DuckDB, SQLite, PostgreSQL, ClickHouse, Spark, Polars, pandas and BigQuery. For Snowflake, Redshift and Databricks, we checked the generated SQL but didn't run it on a live warehouse.
+We ran these queries on DuckDB, SQLite, PostgreSQL, ClickHouse, Spark, Polars, pandas and BigQuery. For Snowflake, Redshift, Databricks and Firebolt, we checked the generated SQL but didn't run it on a live warehouse.
 
 BenchBox does not add a ClickHouse sampling key to the tables it loads, so `sampling_key` runs only on a table you created with `SAMPLE BY`. The Polars and pandas implementations of `sampling_random_filter` and `sampling_bernoulli` use the same row filter, so compare them as one method on those platforms.
 

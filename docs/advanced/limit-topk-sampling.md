@@ -263,7 +263,7 @@ We checked the first point on 23 December 2026. At scale 1, `lineitem` has 6,001
 
 **`LIMIT 100` was billed the same as reading every row.** The ordered top 100 was billed more than the full scan because it also reads the two columns it sorts by. The other three queries read only the price and return flag.
 
-To repeat this, use a BenchBox checkout that includes `sampling_topn` and a project with on-demand pricing. We used the US region with the result cache off. Each query had one warmup and three measured runs, and every run was billed the same. This generates and loads the data, then runs the four queries, for less than $0.02 at $6.25 per TiB:
+To repeat this, use BenchBox 0.6.1 or later and a project with on-demand pricing. We used the US region with the result cache off. Each query had one warmup and three measured runs, and every run was billed the same. This generates and loads the data, then runs the four queries, for less than $0.02 at $6.25 per TiB:
 
 ```bash
 benchbox run --platform bigquery --benchmark read_primitives \
