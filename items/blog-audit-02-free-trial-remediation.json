@@ -6,7 +6,7 @@
     "Zero oxbow-analytics URLs, untagged code fences, uncited footnote blocks, banned style phrases, or em/en dashes remain.",
     "npm run lint:blog, lint:docs, lint:guard, lint:comments and hosted CI pass; PR merges to main and syncs to next."
   ],
-  "context": "L2 review note: origin/next already carries Dec 20 vendor-term updates on 00, 02, 04, 05, 10 (tracked alongside open low-priority item blog-free-trial-terms-corrections). Carry those verified corrections into the main remediation so the main->next merge stays conflict-free and drops nothing.",
+  "context": "L2 review note: origin/next already carries Dec 20 vendor-term updates on 00, 02, 04, 05, 10 (tracked alongside open low-priority item blog-free-trial-terms-corrections). Carry those verified corrections into the main remediation so the main->next merge stays conflict-free and drops nothing.\n\nCheck that the introduction, plan and research inventory each cover the same ten platforms including Athena. Keep the eleven holds even after command validation: neither historical vendor notes nor dry runs are current price or performance evidence. Record the PRs, merge SHAs and checks for both branches in the closing note.",
   "decisions": [
     {
       "actor": "mcp:antigravity-client:joe@joe-mac-mini.local:e38f07e2f0f73e7daa921d10",
@@ -43,6 +43,14 @@
       "op": "update",
       "op_id": "ba020000000000000000000000000003",
       "session_id": "6792f0f459c3425787f6fc3068cffeb0"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:3e4ef56217546a04f82e77ea",
+      "at": "2026-12-27T01:55:25Z",
+      "client": "omp-coding-agent",
+      "op": "update",
+      "op_id": "46f7d8dba3c1461f973ea55c346d1d85",
+      "session_id": "7167e44711b0469aa7097843b8552a03"
     }
   ]
 }
