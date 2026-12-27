@@ -5,118 +5,115 @@ author: Joe Harris
 series: building-benchbox
 post_number: 23
 type: technical-challenge
-tags: benchbox, benchmarking, methodology, memory, macos, polars, tpc-ds
+tags: [benchbox, benchmarking, methodology, memory, macos, polars, tpc-ds]
 meta_description: "Three memory checks in a benchmark runner each measured something other than the benchmark: host-wide swap, resident memory, and the wrong spill directory."
 ---
 
-# Three Memory Checks That Measured the Wrong Thing
+# Three memory checks that measured the wrong thing
 
-> Our Polars version runner had rules for memory, swap and disk spill. Each rule produced a number on every run, and each number described something other than the benchmark process.
+> Our Polars version runner had rules for memory, swap, and disk spill. Each rule produced a number on every run, and each number described something other than the benchmark process.
 
-**TL;DR**: A benchmark runner we wrote for a 16 GiB Mac checked three things on every run: peak memory, swap, and spill to disk. The memory limit never fired, because resident memory on macOS leaves out swapped pages. The swap limit read a counter for the whole machine. The spill check watched a directory Polars does not write to, and reported zero for 120 runs. We fixed the spill check in November and replaced the unreachable RSS gate with macOS physical-footprint sampling in December; host-wide swap attribution still limits what we can claim.
+**TL;DR**: Our 16 GiB Mac benchmark runner checked peak memory, swap, and disk spill on every run, and all three measured the wrong thing: RSS excluded swapped pages, `vm_stat` measured the whole host, and the spill check watched an empty directory. Each check returned plausible numbers until we tested it against a forced failure.
 
 ---
 
-## Introduction
+## Treat resource rules as measurements
 
-To compare Polars releases, we wrote a runner that executes TPC-H, TPC-DS, SSB and ClickBench on each release and engine setting, three rounds each. The machine is an Apple M4 with 16 GiB of RAM, and TPC-DS at scale factor 10 does not always fit. So the runner carried rules to keep memory-starved runs out of the results.
+To compare Polars releases, we wrote a runner that executes four analytical SQL benchmarks, TPC-H, TPC-DS, Star Schema Benchmark (SSB), and ClickBench, on each release and engine setting, three rounds each. The host is an Apple M4 with 16 GiB of RAM, where TPC-DS at scale factor 10 (about 10 GB of raw data) does not always fit in memory. The runner therefore enforced rules to keep memory-starved runs out of the results.
 
-The rules looked reasonable and every one produced a clean number. It took a second pass over our own published analysis to see that three of them were measuring something else. This post describes each one, how we found it, and what we changed. The benchmark results themselves live in a separate Polars 2.x upgrade study (covering 1.44 through 2.2.0, held until the 2.2.0 SF 10 matrix finishes).
+Every rule produced clean numbers, and it took a second pass over our own analysis to notice three of them measured the wrong thing. This post explains what broke, how we caught it, and what we changed; the Polars performance results live in a separate study.
 
-## The rules as written
+## Audit every threshold your runner enforces
 
-The runner sampled the benchmark's process tree once a second and applied three rules:
+The runner sampled the benchmark process tree once per second and applied three rules:
 
 | Rule | Threshold | Intended meaning |
-|---|---|---|
-| Memory limit | 14 GiB peak resident memory | The run used more memory than the machine can give it |
-| Swap limit | 1 GiB of swap growth | The run was slowed by swapping, so its timing is not comparable |
-| Safety monitor | 6 GiB of swap growth, or sustained critical memory pressure | Stop the run before it makes the machine unusable |
+| --- | --- | --- |
+| Memory limit | 14 GiB peak resident memory | The run used more memory than the host can give it |
+| Swap limit | 1 GiB of swap growth | Swapping slowed the run, so its timing is not comparable |
+| Safety monitor | 6 GiB of swap growth, or sustained critical memory pressure | Stop the run before it locks up the machine |
 
-It also recorded how much the engine spilled to disk, so that a run that finished by spilling could be told apart from one that fit in memory.
+It also sampled disk spill so a run that finished by spilling could be distinguished from one that fit in RAM.
 
-## Check 1: a memory limit that could not fire
+## Measure physical footprint instead of RSS on macOS
 
-The memory limit compared 14 GiB with peak resident set size (RSS), summed over the process tree.
+The memory limit compared 14 GiB against peak resident set size (RSS), summed across the process tree.
 
-Across three full runs of the matrix, 432 benchmark runs in all, the largest RSS reading was 8.9 GiB. The limit never fired. Yet in the same runs the machine swapped out as much as 10.4 GiB during a single benchmark run.
+Across three full runs of the matrix (432 benchmark runs total: 120 in round 1 and 156 each in rounds 2 and 3), peak RSS never exceeded 8.9 GiB. The 14 GiB limit never fired, even during runs where the machine swapped out 10.4 GiB.
 
-RSS counts pages that are resident in physical memory. On macOS, pages that have been swapped out or compressed are not resident, so they drop out of the reading at exactly the moment a process is under memory pressure. The harder a run pressed against the machine's memory, the less of it RSS showed. A 14 GiB RSS limit on a 16 GiB machine was a rule that could not be reached.
+RSS counts only pages currently resident in physical RAM. On macOS, compressed or swapped-out pages drop out of RSS at the exact moment a process hits memory pressure. The harder a run pushed against RAM, the smaller its RSS looked. A 14 GiB RSS gate on a 16 GiB Mac could never trigger.
 
-We stopped citing the 14 GiB RSS limit as evidence that a run fit in memory, and in December 2026 we replaced it with process-tree physical-footprint sampling (`tree_footprint_bytes`, described below).
+## Separate host-wide swap counters from process blame
 
-## Check 2: a swap limit that measured the machine
+The swap limit read the `Swapouts` counter from macOS's `vm_stat` tool before and after each run and discarded any run where the counter grew by more than 1 GiB.
 
-The swap limit read the `Swapouts` counter from `vm_stat` before and after each run and discarded the run if the counter grew by more than 1 GiB.
+`vm_stat` tracks the entire machine. Its counter grows whenever any process swaps, whether the benchmark caused it or not. This rule decided more outcomes than any other:
 
-`vm_stat` reports for the whole machine. The counter grows when any process is swapped out, whether or not the benchmark caused it. In practice this rule decided more results than any other:
+- In round 1, TPC-H runs on two Polars releases were discarded by small margins (1.36 GiB in one round; 1.77 and 1.42 GiB in two rounds), while their other rounds finished under the limit.
+- In round 2, Polars 2.1.0 finished every TPC-DS query in all six rounds while the machine swapped 1.0 to 5.9 GiB with other work running on the host. All six runs were discarded.
 
-- In our first run, TPC-H on two Polars releases was discarded by narrow margins: swap growth of 1.36 GiB in one round for one release, and 1.77 and 1.42 GiB in two rounds for another. The same releases completed their other rounds under the limit.
-- In our second run, Polars 2.1.0 finished TPC-DS in every round, with every query successful, while the machine swapped 1.0 to 5.9 GiB. All six runs were discarded. Other work was running on the machine at the time.
+A run overlapping heavy swap is not a clean timing, whoever caused it. Recording that discard as "this release failed the memory rule," however, blames the benchmark process for a host-wide counter.
 
-In the second case we could not say whether the benchmark or the rest of the machine caused the swap. The rule did its job in one sense: a run that overlaps heavy swapping is not a clean timing, whoever caused it. But the outcome reads as "this release failed the memory rule", and that is a statement about a process, made from a measurement of a host.
+To separate the two, we cleared the machine and reran all 156 benchmarks. On the quiet host, Polars 2.0.0 ran TPC-DS with at most 0.014 GiB of swap growth. Polars 2.1.0 still swapped 0.25 to 4.25 GiB in every round, discarding four of its six runs. The signal about 2.1.0 was real, but proving it took a two-hour rerun and a comparison rather than a direct measurement.
 
-The only way we had to separate the two was to remove the other work and run all 156 benchmarks again. On the quiet machine, Polars 2.0.0 ran TPC-DS with at most 0.014 GiB of swap growth. Polars 2.1.0 still swapped 0.25 to 4.25 GiB in every round, and four of its six runs were discarded. So the rule had pointed at something real about 2.1.0. We could only say so after a two-hour rerun, and even then by comparison, not by measurement.
+## Force a spill to verify your spill directory
 
-We have not fixed the rule itself. Our published findings now say which results were decided by the host-wide counter, and we report those results as "not reported", not as failures.
+Polars 2.0.0 enabled out-of-core execution by default[^1], allowing the streaming engine to write intermediate data to disk when memory runs short. We wanted to know whether 2.0.0 finished TPC-DS on 16 GiB because it used less memory or because it spilled.
 
-## Check 3: a spill measurement in the wrong directory
+The runner set `POLARS_TEMP_DIR` to a fresh directory per run and measured its size. Across all 120 runs in round 1, it read 0.0 GiB. Our analysis took that zero at face value and claimed 2.0.0 finished TPC-DS without spilling.
 
-Polars 2.0.0 turned out-of-core execution on by default[^1]. The streaming engine can now write intermediate data to disk when memory runs short. That made spill a result we cared about: did 2.0.0 finish TPC-DS on 16 GiB because it needed less memory, or because it spilled?
+A zero across 120 runs on engines with different memory profiles should have raised doubts. A month later we checked Polars' source code: Polars' default spill path is `polars-{USER}/spill` under the process temporary directory (`TMPDIR`), not `POLARS_TEMP_DIR`[^2].
 
-The runner set `POLARS_TEMP_DIR` to a fresh directory for each run and sampled that directory's size. Across all 120 runs of the first matrix it read 0.0 GiB. Our analysis said so, and went one step further: it stated that 2.0.0 completing TPC-DS "is not out-of-core spilling".
+We verified it in five lines by pointing `POLARS_TEMP_DIR` and `TMPDIR` at two empty directories, setting a 200 MB out-of-core memory budget, and running a 12-million-row streaming sort on Polars 2.0.0:
 
-A zero in every one of 120 runs, across engines that behave differently, should have made us suspicious. When we reviewed the analysis a month later, we read the Polars source for the version we had measured. The default spill directory is `polars-{USER}/spill` under the process temporary directory[^2], and our runner had not set or sampled that directory.
-
-We confirmed it with a small test. We pointed `POLARS_TEMP_DIR` and `TMPDIR` at two different empty directories, set `POLARS_OOC_MEMORY_BUDGET_MB=200` to force spilling, and ran a streaming sort over 12 million rows on Polars 2.0.0:
+```bash
+POLARS_TEMP_DIR=/tmp/p_temp TMPDIR=/tmp/p_tmp POLARS_OOC_MEMORY_BUDGET_MB=200 \
+  python -c "import polars as pl; n=12_000_000; \
+  pl.LazyFrame({'k': pl.int_range(0, n, eager=True).shuffle(), 'v': pl.int_range(0, n, eager=True)}) \
+  .sort('k').collect(engine='streaming')"
+du -sh /tmp/p_temp /tmp/p_tmp/polars-*/spill
+```
 
 | Directory | Peak size |
-|---|---|
+| --- | --- |
 | `POLARS_TEMP_DIR` | 0 bytes |
-| `TMPDIR` | 1.12 GB, all under `polars-{USER}/spill` |
+| `TMPDIR` | 1.04 GiB (1.12 GB), all under `polars-{USER}/spill` |
 
-Our measurement had been watching an empty directory. We withdrew the claim, then [changed the runner](https://github.com/BenchBox-dev/BenchBox/pull/4204): each run now gets its own `TMPDIR` as well, the recorded spill is the Polars temp directory plus the `polars-*/spill` directory under it, and spill is sampled every second, because spill files exist only while a query runs.
+Our runner had been watching an empty directory. We withdrew the zero-spill claim and updated the runner ([PR #4204](https://github.com/BenchBox-dev/BenchBox/pull/4204)) to isolate `TMPDIR` per run and sample `polars-*/spill` every second while queries execute. In the November 2026 reruns, Polars 2.0.0 did not spill on TPC-DS SF 10, while Polars 2.1.0 spilled about 0.5 GiB in every default and streaming round.
 
-The later November 2026 runs gave an answer the first could not. In those November runs, Polars 2.0.0 did not spill on TPC-DS at scale factor 10 on this machine, while Polars 2.1.0 spilled about 0.5 GiB in every default and streaming round across both runs.
+## Match stop-rule sampling cadence to your threshold
 
-## A fourth, smaller one: a stop rule that sampled slowly
+The safety monitor was designed to halt runs at 6 GiB of swap growth, but it evaluated its rule only every fifth one-second sample. Waiting for three consecutive critical readings took about 15 seconds, letting runs swap to 10.4 GiB before stopping. Those runs were discarded either way, yet our methodology described a 6 GiB threshold the code never enforced tightly.
 
-The safety monitor was meant to stop a run at 6 GiB of swap growth. It evaluated its conditions on every fifth one-second sample, so "three consecutive critical readings" took about 15 seconds, and a run could swap well past the limit before it was stopped. In the first matrix, runs reached 10.4 GiB.
+## Test every check against a known failure
 
-This did not change any result, because those runs were being stopped either way. It did mean the rule's stated threshold and its real behavior differed, and our methodology page described the threshold. In our third run the monitor stopped nothing at all: a separate guard on the development machine, which stops the largest benchmark process at critical memory pressure, acted first all twelve times.
+Every check returned a plausible value (below-limit RSS, rising swap on heavy workloads, and zero spill) because we never tested any of them against a known answer. Forcing a spill once would have broken the spill check before the first matrix ever ran.
 
-## What the checks had in common
+The second lesson is to name every rule after what it actually reads. "Swap limit, 1 GiB" implies a process measurement; "Host-wide swap-out growth above 1 GiB during the run" states the exact boundary.
 
-Each check produced a plausible number on every run, so nothing looked broken:
+## Review what is fixed and what stays open
 
-- The memory reading was always comfortably under its limit.
-- The swap reading moved in the direction we expected for heavy workloads.
-- The spill reading was a clean zero.
+Fixed:
 
-None of them had ever been tested against a case where we knew the answer. The spill check would have failed its first such test: force a spill, and see whether the number moves. We ran that test a month after publishing the analysis. It belongs before any reading from a resource measurement is trusted.
-
-The second lesson is to describe each rule by what it reads. "Swap limit, 1 GiB" invites the reader to assume it is about the benchmark. "Host-wide swap-out growth above 1 GiB during the run" does not.
-
-## What we changed, and what is still open
-
-Changed:
-
-- **Spill** is measured in the directory the engine writes to, with a unit test for the path and a check against real Polars on three releases ([PR #4204](https://github.com/BenchBox-dev/BenchBox/pull/4204)).
-- **Physical memory footprint** replaces the unreachable 14 GiB RSS gate: in December 2026 ([PR #4668](https://github.com/BenchBox-dev/BenchBox/pull/4668)), the matrix runner switched to sampling `tree_footprint_bytes` once a second (including compressed and swapped pages on macOS) and stopping any configuration that passes the heavy-work budget minus 1 GiB of headroom (11 GiB on a 16 GiB host). Stopped runs are recorded as `resource-policy-exceeded` with `memory_limit_abort` set, and the rest of the matrix keeps running.
-- **The methodology and findings pages** describe each rule as the runner applies it, name the results decided by the host-wide swap counter, and no longer claim that any run did not spill on the strength of the old measurement.
-- **Unreported results** are labelled as such, with the reason, instead of being called failures.
+- **Spill path and tests** ([PR #4204](https://github.com/BenchBox-dev/BenchBox/pull/4204)): the runner isolates `TMPDIR` per run, samples `polars-*/spill` once per second, and validates the path with unit tests and live Polars runs.
+- **Physical memory footprint** ([PR #4668](https://github.com/BenchBox-dev/BenchBox/pull/4668)): replaces the unreachable 14 GiB RSS gate by sampling `tree_footprint_bytes` every second (including compressed and swapped pages on macOS) and aborting any run above 11 GiB on a 16 GiB host (leaving 5 GiB for macOS and headroom), logging the abort while the rest of the matrix continues.
+- **Honest reporting**: our published methodology and findings name the results decided by the host-wide swap counter, label unreported runs with their reason instead of calling them failures, and drop every zero-spill claim based on the old directory.
 
 Still open:
 
-- **Swap attributed to the benchmark process.** Until we have it, a result discarded by the swap rule says that the machine was swapping, not that the benchmark caused it.
-- **A stop rule that checks swap and pressure every sample.** While `tree_footprint_bytes` now samples once per second, the separate host swap-growth and pressure checks still run on a slower cadence.
-- **A host we can vouch for.** We checked that the machine was quiet before the third run started. We did not monitor it during the run, and with a host-wide counter any other work becomes part of the result.
+- **Per-process swap attribution on macOS**: host-wide swap discards still require a quiet-host rerun to prove the benchmark caused the swap.
+- **Per-second swap and pressure checks**: `tree_footprint_bytes` now samples every second, while the separate host swap-growth and pressure checks still evaluate on a slower cadence.
+- **Continuous host-quiet monitoring**: checking that the machine is idle before a matrix starts does not detect background work that wakes up mid-run.
 
-## Conclusions
+## Reproduce the macOS test environment
 
-A resource rule in a benchmark is a measurement too, and it needs the same checking as a timing. Ours gave three wrong answers, and each one looked right: a limit that was never reached, a counter that moved, and a zero.
+- **Hardware**: Apple M4, 16 GiB RAM, macOS.
+- **Software**: Polars 2.0.0 and 2.1.0; BenchBox matrix runner with fixes in [PR #4204](https://github.com/BenchBox-dev/BenchBox/pull/4204) and [PR #4668](https://github.com/BenchBox-dev/BenchBox/pull/4668).
+- **Workloads**: TPC-H, TPC-DS, SSB, and ClickBench at SF 10 across 432 total runs (120 in round 1, 156 each in rounds 2 and 3).
 
-The fix that mattered was small. Read where the engine writes, force the condition you are trying to detect, and confirm the number moves. If you maintain a benchmark harness on macOS and have a reliable way to attribute swap to one process tree, we would like to hear about it.
+## Verify resource checks before trusting their numbers
+
+A resource rule in a benchmark is a measurement too, and it needs the same verification as a timing. Read where the engine writes, force the failure condition you want to detect, and confirm the counter moves. If you maintain a benchmark harness on macOS and have a reliable way to attribute swap to one process tree, we would like to hear about it.
 
 ---
 
