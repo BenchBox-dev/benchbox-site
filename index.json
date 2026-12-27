@@ -497,12 +497,17 @@
       "title": "Wave B: Apply Zinsser rewrite, instructional headers, and factual fixes across 9 Q1 drafts"
     },
     "blog-critique-03-cloud-and-free-trial-slimming": {
-      "claim": null,
+      "claim": {
+        "expires_at": "2026-12-28T15:38:27Z",
+        "generation": "581d61a64a374d3da9ef671a2346c577",
+        "renewals": 0,
+        "worker": "mcp:antigravity-client:joe@joe-mac-mini.local:684be51606ed59c3c95d5f48"
+      },
       "needs": [
         "blog-critique-01-style-guide-and-retirements"
       ],
       "priority": "medium-high",
-      "status": "open",
+      "status": "active",
       "title": "Wave C: Fix CLI/math bugs and slim all 7 cloud-cost and 11 free-trial drafts in place"
     },
     "blog-critique-04-outlines-and-draft28-cleanup": {
