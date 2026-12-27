@@ -6,6 +6,7 @@
     "All six series plans and affected outlines pass link, CLI-name, and metadata checks; PUBLICATION_SCHEDULE.md reflects the 2027 cadence and PR #340 hold on core pvm-current-22-qualify-and-measure.",
     "npm run lint:blog, lint:docs, lint:guard, lint:comments and hosted CI pass; PR merges to main and syncs to next via merge commit."
   ],
+  "closing_note": "Merged PR #513 (ca82e4c4e43d472dccf92be70472b84a616a8f92) to main and synced main into next via PR #517 (8a836836ed22c45037d626c396278cfde8e9a3f6, merge commit). Redacted literal AWS account ID from cloud-cost-controls/outlines/series-plan.md, added compliant YAML frontmatter and hold: to Draft 11, duckdb-architecture.md, and polars-2-version-matrix.md (PR #340 kept held on core pvm-current-22-qualify-and-measure), repaired all six series plans and outlines, and organized PUBLICATION_SCHEDULE.md into 2027 windows. Verified with lint:blog, lint:docs, lint:guard, lint:comments, and green hosted CI on both PRs.",
   "context": "The current tree has five outlines/series-plan.md files plus the platform-deep-dives outlines. Check all six series without inventing a sixth existing file. Keep the single parseable Upcoming queue table, with 2027 buckets in its rows. The Polars draft needs hold: as well as its Publication withheld row. Site PR #340 is a draft pending core pvm-current-22-qualify-and-measure and pvm-current-22-publish-and-certify. Preserve next-only edits during sync. Record the PRs, merge SHAs and checks for both branches in the closing note.",
   "decisions": [
     {
@@ -60,6 +61,15 @@
       "op": "update",
       "op_id": "941d876485bf4fbb9e33c2f1e0ddc54f",
       "session_id": "7167e44711b0469aa7097843b8552a03"
+    },
+    {
+      "actor": "mcp:antigravity-client:joe@joe-mac-mini.local:e38f07e2f0f73e7daa921d10",
+      "at": "2026-12-27T03:05:53Z",
+      "client": "antigravity-client",
+      "generation": "8a4ba7772a8a43bdb4a725a0b71e1c3a",
+      "op": "finish",
+      "op_id": "ba010000000000000000000000000005",
+      "session_id": "6792f0f459c3425787f6fc3068cffeb0"
     }
   ]
 }
