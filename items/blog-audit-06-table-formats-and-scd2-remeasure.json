@@ -3,7 +3,7 @@
     "Fresh local BenchBox v0.6.0 / DuckDB 2.0.1 measurements are recorded in research logs and shared consistently across table-formats 00/01 and apply-changes-into.",
     "All broken CLI commands, fabricated PARQUET_DEFAULTS (122_880), stale DuckDB MERGE-skip claims, ClickHouse/SingleStore catalog claims, and false Published footers are fixed.",
     "Compliant YAML frontmatter and rendered SVG+PNG charts (registered in ASSETS.md) are in place.",
-    "npm run lint:blog, lint:guard and hosted CI pass and PR merges."
+    "npm run lint:blog, lint:docs, lint:guard, lint:comments and hosted CI pass; PR merges to main and syncs to next."
   ],
   "decisions": [
     {
@@ -32,6 +32,14 @@
       "client": "antigravity-client",
       "op": "decide",
       "op_id": "ba060000000000000000000000000002",
+      "session_id": "6792f0f459c3425787f6fc3068cffeb0"
+    },
+    {
+      "actor": "mcp:antigravity-client:joe@joe-mac-mini.local:e38f07e2f0f73e7daa921d10",
+      "at": "2026-12-27T01:52:42Z",
+      "client": "antigravity-client",
+      "op": "update",
+      "op_id": "ba060000000000000000000000000003",
       "session_id": "6792f0f459c3425787f6fc3068cffeb0"
     }
   ]
