@@ -91,14 +91,14 @@ file.vortex
 ### Configuration
 
 ```bash
-# Install vortex package
-uv add vortex
+# Install vortex-data package
+uv add vortex-data
 
 # Convert data to Vortex
-benchbox convert --input ./data --format vortex
+benchbox convert --input ./benchmark_runs/datagen/tpch_sf1 --format vortex
 
 # With compression
-benchbox convert --input ./data --format vortex --compression zstd
+benchbox convert --input ./benchmark_runs/datagen/tpch_sf1 --format vortex --compression zstd
 ```
 
 ### BenchBox Automation

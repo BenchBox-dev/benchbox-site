@@ -2,7 +2,7 @@
 
 **Concept**: Hands-on benchmark explorations demonstrating BenchBox's MCP + CLI workflow
 **Audience**: Data engineers, analytics practitioners, AI tool users exploring database benchmarking
-**Tone**: Exploratory, evidence-based, educational (per Blog Style Guide v2.1)
+**Tone**: Exploratory, evidence-based, educational (per Blog Style Guide v2.2)
 **Length**: 2,000-3,000 words
 **Cadence**: Monthly (tied to significant methodology findings)
 
@@ -23,8 +23,8 @@ This series demonstrates **real benchmarking workflows** using BenchBox: MCP ser
    - Why it matters for benchmarking methodology
 
 2. **MCP exploration** (~300 words)
-   - Discovering platforms and benchmarks
-   - Previewing the run (dry_run)
+   - Discovering platforms and benchmarks (`list_available`, `check_dependencies`)
+   - Previewing the run (`run_benchmark` with `dry_run=true`)
    - Forming the test plan
 
 3. **CLI execution** (~300 words)
@@ -33,9 +33,9 @@ This series demonstrates **real benchmarking workflows** using BenchBox: MCP ser
    - What was held constant vs. varied
 
 4. **MCP analysis** (~600 words)
-   - Comparing results (compare_results)
+   - Comparing results (`analyze_results`)
    - Identifying patterns and outliers
-   - Investigating specific queries (get_query_details)
+   - Inspecting specific runs and queries (`get_results`, `get_query_details`)
 
 5. **Methodology insight** (~500 words)
    - What this reveals about benchmarking
@@ -68,7 +68,7 @@ Location is the one maintained copy: published posts link their `blog/` canonica
 
 | # | Title | Location | Methodology insight |
 |---|-------|----------|---------------------|
-| 1 | BenchBox in action: discovering the SQL vs DataFrame optimization gap | No draft file in `drafts/`; research notes in the Post #1 section below | Same engine, different interfaces → 9.4x gap reveals decorrelation architecture |
+| 1 | BenchBox in action: discovering the SQL vs DataFrame optimization gap | [Article](../../../blog/2026-02-05-datafusion-sql-vs-dataframe.md) | Same engine, different interfaces → 9.4x gap reveals decorrelation architecture |
 | 2 | BenchBox in action: vector search on DuckDB and PostgreSQL (and what recall@k does to your numbers) | [Outline](02-vector-search-recall-latency.md) | An ANN latency needs recall@k and verified index use beside it; compares recall on DuckDB and pgvector only, and needs the first release after 0.6.0 |
 | 3 | BenchBox in action: scale factor effects on query rankings | Idea, no file yet | Query rankings change at different scale factors |
 | 4 | BenchBox in action: cloud vs embedded cost-per-query | Idea, no file yet | What does a TPC-H query actually cost on Snowflake vs local DuckDB? |
@@ -87,9 +87,9 @@ Location is the one maintained copy: published posts link their `blog/` canonica
 ### 1. The BenchBox workflow (MCP + CLI)
 
 Every post demonstrates the same workflow pattern:
-- **MCP** to explore (list_platforms, get_benchmark_info, dry_run)
+- **MCP** to explore (`list_available`, `check_dependencies`, `run_benchmark` with `dry_run=true`)
 - **CLI** to execute (`benchbox run` with specific flags)
-- **MCP** to analyze (compare_results, get_query_details, get_results)
+- **MCP** to analyze (`analyze_results`, `get_query_details`, `get_results`)
 - **Investigation** when something interesting surfaces
 
 ### 2. Methodology transparency
@@ -119,7 +119,7 @@ Present platform results as data, not recommendations:
 ## Series tone examples
 
 **Good** (methodology-focused):
-> "We expected DataFusion's DataFrame API to match its SQL performance, after all, they both compile to the same LogicalPlan. BenchBox's compare_results tool showed that 21 of 22 queries performed equivalently, but Q21 differed by 9.4x."
+> "We expected DataFusion's DataFrame API to match its SQL performance; after all, they both compile to the same LogicalPlan. BenchBox's `analyze_results` tool showed that 21 of 22 queries performed equivalently, but Q21 differed by 9.4x."
 
 **Good** (workflow-focused):
 > "The MCP server flagged Q21 as an 843% regression. That single data point led to an investigation into subquery decorrelation, a finding that aggregate metrics alone would have obscured."
@@ -137,9 +137,9 @@ Does the interface (SQL vs DataFrame) affect benchmark results when using the sa
 
 ### Key findings
 1. **21 of 22 queries perform equivalently** across SQL and DataFrame modes
-2. **Q21 shows a 9.4x gap**,SQL's decorrelation step produces a fundamentally different plan
-3. **Aggregate metrics mask the difference**,geometric means are nearly identical (60.7ms vs 58.7ms)
-4. **The gap is architectural, not accidental**,SQL gets a pre-optimization step that DataFrame bypasses
+2. **Q21 shows a 9.4x gap**: SQL's decorrelation step produces a fundamentally different plan
+3. **Aggregate metrics mask the difference**: geometric means are nearly identical (60.7ms vs 58.7ms)
+4. **The gap is architectural, not accidental**: SQL gets a pre-optimization step that DataFrame bypasses
 
 ### Narrative arc
 1. MCP exploration: discover `datafusion` and `datafusion-df` as separate platforms
@@ -151,11 +151,11 @@ Does the interface (SQL vs DataFrame) affect benchmark results when using the sa
 ### Research completed
 - [x] Ran DataFusion SQL TPC-H SF1
 - [x] Ran DataFusion DataFrame TPC-H SF1
-- [x] Identified Q21 anomaly via compare_results
+- [x] Identified Q21 anomaly via `analyze_results`
 - [x] Researched DataFusion decorrelation architecture
 - [x] Read BenchBox Q21 DataFrame implementation
 - [x] Found Ibis benchmark confirmation
-- [x] Drafted post (2,600 words)
+- [x] Published as [blog/2026-02-05-datafusion-sql-vs-dataframe.md](../../../blog/2026-02-05-datafusion-sql-vs-dataframe.md)
 
 ---
 
@@ -171,5 +171,5 @@ This series serves multiple purposes:
 ---
 
 *Series created: 2026-01-18*
-*Last updated: 2026-12-23 (added post 12: Two Top 100 Queries)*
-*Revised: Removed platform-vs-platform framing; aligned with Blog Style Guide v2.1*
+*Last updated: 2026-12-26 (updated MCP tool names, linked published Post #1, aligned with Blog Style Guide v2.2; kept post 2 and posts 11-12 from next)*
+*Revised: Removed platform-vs-platform framing; aligned with Blog Style Guide v2.2*

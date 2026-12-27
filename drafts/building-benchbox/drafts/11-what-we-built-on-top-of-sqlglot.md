@@ -1,11 +1,13 @@
 ---
-title: "What we built on top of SQLGlot (and why transpilation isn't enough)"
+blogpost: true
+date: [TODO: set on publication]
+author: Joe Harris
 series: building-benchbox
 post_number: 11
 type: architecture-design
-tags: [benchbox, sqlglot, sql, transpilation, dialects, dataframe, architecture, datafusion, clickhouse, questdb]
-meta_description: "BenchBox runs benchmarks on 42 SQL platforms using SQLGlot for transpilation. Here are the seven categories of SQL infrastructure we still had to build on top."
-status: draft
+tags: benchbox, sqlglot, sql, transpilation, dialects, dataframe, architecture
+meta_description: "BenchBox runs benchmarks on 42 SQL platforms using SQLGlot for transpilation. Here are the seven layers of SQL infrastructure we built on top."
+hold: "Withheld for 2027 editorial review; pre-v0.5.0 upstream SQLGlot framing predates published Post 20 (bundled benchbox-sqlglot fork)."
 ---
 
 # What we built on top of SQLGlot (and why transpilation isn't enough)
@@ -208,4 +210,4 @@ The 19 DDL rewrite modules under `benchbox/sql_compat/rules/ddl_optimize/` and t
 
 [^3]: SQLGlot issue [#3755](https://github.com/tobymao/sqlglot/issues/3755) and PR [#3756](https://github.com/tobymao/sqlglot/pull/3756). BenchBox's remaining case is narrower than the original upstream issue: `ORDER BY ALL` can still be quoted when translating Postgres/Netezza-shaped source SQL to DuckDB.
 
-*Questions or feedback? [Open an issue](https://github.com/joeharris76/BenchBox/issues) or join the discussion.*
+*Questions or feedback? [Open an issue](https://github.com/BenchBox-dev/BenchBox/issues) or join the discussion.*

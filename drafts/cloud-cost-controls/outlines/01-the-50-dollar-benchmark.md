@@ -4,8 +4,9 @@
 
 **Series**: Cloud Cost Controls for Benchmarking
 **Post Number**: 1 (AWS)
+**Draft**: `../drafts/01-aws-cost-controls-analytics-benchmarks.md`
 **Target Length**: 2,000-2,500 words
-**Status**: RESEARCH COMPLETE - READY FOR DRAFT
+**Status**: DRAFTED (held pending live vendor pricing verification)
 
 ---
 
@@ -276,7 +277,7 @@ Service limits bound per-day costs for each analytics service. The budget action
 ### 8. Conclusion (~150 words)
 
 **Key takeaways**:
-1. AWS analytics services charge per-use (RPU-hours, TB-scanned, vCPU-hours),not per-instance, and need controls that match their pricing models
+1. AWS analytics services charge per-use (RPU-hours, TB-scanned, vCPU-hours), not per-instance, and need controls that match their pricing models
 2. Each service exposes usage limit APIs that no existing cost-control tool leverages
 3. Layered defense (service limits → budget alerts → budget actions) provides both per-service precision and account-wide backstop
 4. The companion script at `scripts/aws_cost_limits.py` automates setup for Redshift Serverless, Athena, EMR Serverless, and Lambda
@@ -284,7 +285,7 @@ Service limits bound per-day costs for each analytics service. The budget action
 **Next steps**:
 - Review your current AWS service configurations with `python aws_cost_limits.py --list`
 - Set limits appropriate to your benchmark workloads before the next run
-- We'd welcome feedback on additional services to support,[open an issue](https://github.com/joeharris76/benchbox/issues) to discuss
+- We'd welcome feedback on additional services to support: [open an issue](https://github.com/BenchBox-dev/BenchBox/issues) to discuss
 
 **Next in series**: GCP cost controls for BigQuery benchmarking, slot reservations, query quotas, and flat-rate pricing for predictable benchmark costs.
 

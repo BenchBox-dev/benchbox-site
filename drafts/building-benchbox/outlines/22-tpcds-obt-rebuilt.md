@@ -37,7 +37,7 @@ updated: 2026-11-07
 | Audience | BenchBox users who ran or read TPC-DS OBT results and saw "OBT 0.2, 90 of 99" in the v0.5.0 notes. Secondarily, people building a derived or denormalized variant of a standard benchmark |
 | Tone | `we`, plain, claims tied to a number or named condition. No em-dashes or en-dashes. Neutral on platforms: say which engines the evidence covers, do not rank them. The old converter's drift is described as a design weakness, not a person's mistake |
 | Publication state | Shipped in v0.5.0 (`CHANGELOG.md:10` heading `[0.5.0] - 2026-11-04`; OBT benchmark version string `"0.2"` at `benchbox/core/tpcds_obt/benchmark.py:61`). Write in past and present tense. Nothing is direction except Section 8 |
-| Relation to post 20 | [Post 20](../drafts/20-why-benchbox-ships-its-own-sqlglot-fork.md) gives OBT one paragraph (draft line 68) and promises this post ("That rebuild is a post of its own"). Link it once in the opening. Post 20 also states the audit figures (124 / 43 / 73 and "three cloud OBT bundles not rerun for cost"); cite them as post 20's figures, do not re-derive them |
+| Relation to post 20 | [Post 20](../../../blog/2026-11-07-why-benchbox-ships-its-own-sqlglot-fork.md) gives OBT one paragraph and promises this post ("That rebuild is a post of its own"). Link it once in the opening. Post 20 also states the audit figures (124 / 43 / 73 and "three cloud OBT bundles not rerun for cost"); cite them as post 20's figures, do not re-derive them |
 | Relation to post 21 | [Post 21](../../../blog/2026-11-06-v0-5-0-release-overview.md) line 94 says "TPC-DS OBT 0.2 uses a wider table, runs 90 of the 99 TPC-DS queries and returns the TPC-DS answers." Link it once. Do not repeat its migration list |
 
 ## Section plan
@@ -310,8 +310,7 @@ one users can run.
 - Results notes: `results-data/CORPUS_NOTES.md` sections "TPC-DS OBT parameter defect
   (2026-10-16)" and "TPC-DS OBT SF1 reruns on the lettered catalog (2026-10-26)".
 - Docs (this repo): `docs/benchmarks/tpc-ds-obt.md`, `docs/benchmarks/tpc-ds-obt-lineage.md`.
-- Published: [Post 21](../../../blog/2026-11-06-v0-5-0-release-overview.md).
-  Draft: [Post 20](../drafts/20-why-benchbox-ships-its-own-sqlglot-fork.md).
+- Published: [Post 21](../../../blog/2026-11-06-v0-5-0-release-overview.md) and [Post 20](../../../blog/2026-11-07-why-benchbox-ships-its-own-sqlglot-fork.md).
 - Internal, not to be linked: `_project/decisions/cross-surface-scope-and-release-posture-2026-09-27.md:37`
   (notes an abandoned OBT-native Q1..Q17 correspondence; context only).
 

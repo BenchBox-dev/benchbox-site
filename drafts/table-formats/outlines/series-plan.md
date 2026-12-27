@@ -94,8 +94,8 @@ Location is the one maintained copy: published posts link their `blog/` canonica
 | 1 | **Parquet basics: The foundation of modern analytics** | [Draft](../drafts/01-parquet-basics.md) | Parquet fundamentals, compression, row groups; SF1 data measured |
 | 2 | **Delta Lake: ACID transactions meet benchmarking** | [Outline](02-delta-lake.md) | Delta Lake with BenchBox, local SF1 storage measured (305 MB); Databricks/Spark cloud benchmarks pending |
 | 3 | **Apache Iceberg: The open table format** | [Outline](03-iceberg.md) | Iceberg with BenchBox, multi-engine support; local SF1 measured (311 MB snappy, 246 MB zstd) via pyiceberg SQLite catalog |
-| 4 | **DuckLake: DuckDB-native ACID** | Idea, no outline yet | DuckLake with BenchBox, local SF1 storage measured (309 MB) |
-| 5 | **Vortex: High-performance columnar format** | [Outline](04-vortex.md) | Vortex with BenchBox; DuckDB extension + Python vortex-data bindings available; SF1 measured (274 MB) |
+| 4 | **Vortex: High-performance columnar format** | [Outline](04-vortex.md) | Vortex with BenchBox; DuckDB extension + Python `vortex-data` bindings available; SF1 measured (274 MB) |
+| 5 | **DuckLake: DuckDB-native ACID** | Idea, no outline yet | DuckLake with BenchBox, local SF1 storage measured (309 MB) |
 
 ### Outline Files
 
@@ -134,7 +134,7 @@ Location is the one maintained copy: published posts link their `blog/` canonica
 
 **3. How BenchBox Handles Formats** (~300 words)
 - Default format selection per platform
-- Overriding with `--format` flag
+- Overriding with `--table-format` flag (e.g., `--table-format parquet:zstd`)
 - Format-specific optimizations
 - Validation considerations
 
@@ -186,8 +186,8 @@ meta_description: "One-sentence summary of the post."
 - Statistics: Min/max, null counts, bloom filters
 
 **3. BenchBox Parquet Configuration** (~300 words)
-- Default settings
-- Compression options: `--compression zstd:9`
+- Default settings (122,880 rows per row group)
+- Compression options via `--table-format parquet:zstd` / `parquet:snappy` / `parquet:none` or `benchbox convert --format parquet --compression ...`
 - Row group size considerations
 - Platform-specific Parquet implementations
 
@@ -395,9 +395,9 @@ Every benchmark is reproducible with BenchBox commands:
 benchbox run --platform duckdb --benchmark tpch --scale 1 --phases generate
 
 # Convert to target format
-benchbox convert --input ./benchmark_runs/tpch_sf1 --format parquet --compression zstd
-benchbox convert --input ./benchmark_runs/tpch_sf1 --format delta --compression zstd
-benchbox convert --input ./benchmark_runs/tpch_sf1 --format ducklake
+benchbox convert --input ./benchmark_runs/datagen/tpch_sf1 --format parquet --compression zstd
+benchbox convert --input ./benchmark_runs/datagen/tpch_sf1 --format delta --compression zstd
+benchbox convert --input ./benchmark_runs/datagen/tpch_sf1 --format ducklake
 ```
 
 ### 3. Practical Guidance
@@ -435,7 +435,7 @@ Show how BenchBox handles format complexity:
 - [x] TPC-H SF1 DuckLake storage (309 MB: 5 MB catalog + 304 MB data) - 2026-03-04
 - [x] TPC-H SF1 Iceberg storage (311 MB snappy, 246 MB zstd) via pyiceberg SQLite catalog - 2026-03-04
 - [x] TPC-H SF1 Vortex storage (274 MB) via DuckDB vortex extension - 2026-03-04
-- [ ] TPC-H SF10 compression and storage across formats (run format_benchmark.py --sf 10)
+- [ ] TPC-H SF10 compression and storage across formats (via `benchbox convert` + `benchbox run`)
 - [ ] TPC-H SF1/SF10 on Databricks with Delta Lake (requires cloud access)
 - [ ] TPC-H SF1/SF10 cross-engine Iceberg comparisons (requires shared catalog)
 
@@ -462,10 +462,9 @@ Rationale:
 
 *Series created: 2026-01-31*
 
-*Last updated: 2026-10-19 (locations replace the status matrix; queue lives in `drafts/PUBLICATION_SCHEDULE.md`)*
+*Last updated: 2026-12-26 (aligned Vortex #4 / DuckLake #5 numbering, updated CLI flags to `--table-format` and `./benchmark_runs/datagen/tpch_sf1`, removed deleted `format_benchmark.py` references)*
 
 
 ## Research Files
 
 - `research/04-vortex-research.md` - Comprehensive Vortex background research
-- `research/format_benchmark.py` - Benchmarking script for local SF1/SF10 measurements (all five formats)
