@@ -5,85 +5,52 @@ author: Joe Harris
 series: free-trial-benchmarking
 post_number: 3
 type: tutorial
-tags: benchmarking, benchbox, tutorial, bigquery, gcp, free-trial
-meta_description: "How to benchmark Google BigQuery with BenchBox v0.6.0 using the $300 GCP trial and 1 TB/month free query tier without surprise scan costs."
+tags: [benchmarking, benchbox, tutorial, bigquery, gcp, free-trial]
+meta_description: "Benchmark Google BigQuery with BenchBox using the $300 Google Cloud trial and 1 TB/month free query tier while tracking bytes scanned and setting byte caps."
 hold: "Pending live vendor verification and real BenchBox runs (2027 schedule)"
 ---
 
 # Free trial benchmarking: BigQuery
 
-> BigQuery combines $300 in 90-day GCP trial credits with an ongoing 1 TB/month free query allowance. Because on-demand pricing bills by bytes scanned rather than runtime, small-scale validation runs fit comfortably inside the free tier.
+> BigQuery pairs $300 in 90-day Google Cloud trial credits with an ongoing 1 TB/month free query allowance. Because on-demand pricing bills bytes scanned rather than query duration, small validation runs stay inside the free tier.
 
-**TL;DR**: BigQuery gives new GCP accounts $300 in credits over 90 days plus an ongoing free allowance of 1 TB of queries and 10 GB of storage per month (verify current terms before sign-up). On-demand queries bill per TB scanned ($6.25/TB list planning figure) with a 10 MB minimum per table referenced; `LIMIT` does not reduce bytes billed, while column pruning, partitioning, and clustering do.
+**TL;DR**: BigQuery gives new Google Cloud (GCP) accounts $300 in 90-day credits plus an ongoing free allowance of 1 TB of queries and 10 GB of active storage per month. On-demand queries bill per TB scanned ($6.25/TB US multi-region list reference) with a 10 MB minimum per table referenced and per query; `LIMIT` does not reduce bytes billed, whereas selecting only needed columns, partitioning, and clustering do.
 
 > [!NOTE]
-> GCP trial credits, free-tier allowances, and on-demand per-TB rates require live verification on Google Cloud pricing pages right before publication. Measured BigQuery bytes-billed and timings on BenchBox v0.6.0 will be recorded before lifting the hold.
+> Verify current Google Cloud trial credits, free-tier allowances, and regional on-demand rates on Google Cloud pricing pages before signing up. For shared BenchBox installation, MCP setup, and comparison workflows, see the [series introduction](00-series-intro.md).
 
 ---
 
-## What you get
+## Check BigQuery trial credits and free-tier quotas
 
-**Trial and free-tier planning figures (verify on Google Cloud docs[^1][^2][^3]):**
-
-- **GCP trial credits**: $300 shared across GCP services for 90 days[^1]
-- **Ongoing query free tier**: 1 TB of query data processed per month[^2]
-- **Ongoing storage free tier**: 10 GB active storage per month[^2]
-- **BigQuery Sandbox**: Available without a credit card, subject to 60-day default table expiration and no DML or streaming inserts[^3]
-
-**When trial credits expire[^1]:**
-
-The $300 GCP credit expires after 90 days, while the 1 TB/month query and 10 GB storage free-tier allowances continue on eligible accounts.
+- **Google Cloud trial credits**: $300 shared across GCP services for 90 days[^1].
+- **Ongoing free tier**: 1 TB of query data processed and 10 GB active storage per month, continuing after the $300 credit expires[^2].
+- **BigQuery Sandbox**: Available without a credit card, subject to 60-day table expiration and no `UPDATE`/`DELETE`/`MERGE` statements (DML) or streaming inserts[^3] (confirm whether your chosen benchmark requires DML before relying on Sandbox).
 
 ---
 
-## Explore with MCP
+## Budget bytes scanned before scaling up
 
-Before running queries against a GCP project, connect `benchbox-mcp` to your AI assistant:
+BigQuery on-demand bills bytes read from referenced columns (minimum 10 MB per table referenced and per query, rounded up to the nearest MB)[^2]:
 
-1. **Check drivers:** Call `check_dependencies(platform="bigquery")` to verify `google-cloud-bigquery`, `google-cloud-storage`, and `cloudpathlib`.
-2. **Inspect TPC-H metadata:** Call `get_benchmark_info(benchmark="tpch")` to review the 8 tables and 22 queries.
-3. **Preview SQL and phases:** Call `run_benchmark(platform="bigquery", benchmark="tpch", scale_factor=0.01, dry_run=true)` or run `--dry-run ./preview` from the CLI.
+- **SF 0.01 (~10 MB raw)**: Each query hits BigQuery's 10 MB billing floor, keeping a 22-query TPC-H run well under 0.1% of the 1 TB monthly free tier.
+- **SF 1 (~1 GB raw)**: Columnar storage reads only referenced columns, keeping a full 22-query TPC-H power run in the low-gigabyte range and comfortably inside the 1 TB free tier.
+- **SF 10 to SF 100 (10 to 100 GB raw)**: Multi-query loops can scan hundreds of gigabytes to low terabytes; set `maximum_bytes_billed` and daily `QueryUsagePerDay` quotas before running[^4].
 
----
-
-## The game plan
-
-### How per-TB billing scales with TPC-H
-
-BigQuery on-demand pricing bills for the bytes read from referenced columns (minimum 10 MB per query, rounded up to the nearest MB), not CPU execution time[^2]:
-
-- **SF 0.01 (~10 MB raw dataset)**: Even across 22 queries, total bytes billed are on the order of hundreds of megabytes (dominated by the 10 MB per-query minimum), which is well under 0.1% of the 1 TB/month free allowance.
-- **SF 1 (~1 GB raw dataset)**: Total uncompressed table data across all 8 TPC-H tables is roughly 1 GB. Because queries only read referenced columns (and columnar storage compresses repetitive values), a full 22-query TPC-H SF 1 power run scans on the order of gigabytes, not terabytes, fitting easily inside the 1 TB/month free allowance.
-- **SF 10 (~10 GB raw dataset) and SF 100 (~100 GB raw dataset)**: Multi-query runs begin scanning tens to hundreds of gigabytes (or low terabytes at SF 100); set `--maximum_bytes_billed` or custom project quotas before running large scale factors[^4].
-
-Exact bytes billed depend on BigQuery's internal Capacitor storage encoding, table partitioning, and clustering. Measure bytes billed directly from BigQuery job statistics during your SF 0.01 and SF 1 runs before projecting SF 10+ spend.
-
-### Scaling progression
-
-1. **SF 0.01**: Confirm authentication, dataset creation, Cloud Storage staging (if used), and 22/22 query validation.
-2. **SF 1**: Collect baseline timings and actual `total_bytes_billed` per query.
-3. **SF 1 with partitioning/clustering**: Measure how date partitioning on `lineitem` / `orders` changes bytes billed on date-filtered queries.
-4. **SF 10**: Run against trial credits after confirming per-query bytes billed at SF 1.
+Exact bytes billed depend on BigQuery's columnar compression, partitioning, and clustering. Check `total_bytes_billed` in BigQuery's `INFORMATION_SCHEMA.JOBS` audit view at SF 1 before projecting SF 10 spend.
 
 ---
 
-## BenchBox setup
+## Install BenchBox and configure Google Cloud credentials
 
-### Install the BigQuery extra
+Install the BigQuery extra and run the interactive setup wizard (or verify drivers via MCP with `check_dependencies(platform="bigquery")`):
 
 ```bash
 uv add "benchbox[bigquery]"
-```
-
-### Configure credentials
-
-Run the interactive setup wizard:
-
-```bash
 uv run benchbox setup --platform bigquery
 ```
 
-Or export the environment variables BenchBox reads in `v0.6.0`:
+Or export environment variables directly. Note the exact variable name: BenchBox reads `BIGQUERY_PROJECT` (not `GCP_PROJECT_ID`):
 
 ```bash
 export BIGQUERY_PROJECT="your-project-id"
@@ -91,105 +58,53 @@ export BIGQUERY_DATASET="benchbox"
 export BIGQUERY_LOCATION="US"
 export BIGQUERY_STORAGE_BUCKET="your-staging-bucket"
 
-# Authenticate with Application Default Credentials:
+# Authenticate with local Google Cloud CLI credentials (Application Default Credentials)
 gcloud auth application-default login
-
 # Or point to a service account key file:
-export GOOGLE_APPLICATION_CREDENTIALS="/path/to/service-account-key.json"
+# export GOOGLE_APPLICATION_CREDENTIALS="/path/to/service-account-key.json"
 ```
-
-Note the exact variable name: BenchBox reads `BIGQUERY_PROJECT` (not `GCP_PROJECT_ID`).
 
 ---
 
-## Running the benchmarks
+## Run TPC-H on BigQuery
 
-### Step 1: Preview locally
+Preview locally at $0, validate at SF 0.01, then run SF 1 (and compare against an optional SF 10 or tuned run; disable or account for BigQuery's query result cache when comparing repeated runs on the same dataset):
 
 ```bash
+# Preview locally
 uv run benchbox run --platform bigquery --benchmark tpch --scale 0.01 --dry-run ./preview
-```
 
-### Step 2: Validate at SF 0.01
-
-```bash
+# Validate SF 0.01
 uv run benchbox run --platform bigquery --benchmark tpch --scale 0.01 \
-  --acknowledge-billable-platform \
-  --output ./benchmark_runs/bigquery-sf001
-```
+  --acknowledge-billable-platform --output ./benchmark_runs/bigquery-sf001
 
-### Step 3: Baseline at SF 1
-
-```bash
+# Baseline SF 1
 uv run benchbox run --platform bigquery --benchmark tpch --scale 1 \
-  --acknowledge-billable-platform \
-  --output ./benchmark_runs/bigquery-sf1
-```
+  --acknowledge-billable-platform --output ./benchmark_runs/bigquery-sf1
 
-To test a narrow subset of queries first, pass `--queries`:
-
-```bash
+# Optional subset for targeted tuning checks
 uv run benchbox run --platform bigquery --benchmark tpch --scale 1 \
-  --queries Q1,Q6,Q14,Q19 --acknowledge-billable-platform
-```
+  --queries Q1,Q6,Q14,Q19 --acknowledge-billable-platform \
+  --output ./benchmark_runs/bigquery-sf1-subset
 
----
-
-## Reproducing and comparing
-
-Compare saved runs from the CLI:
-
-```bash
+# Compare two saved runs (for example, SF 0.01 vs SF 1 or untuned vs partitioned datasets)
 uv run benchbox compare \
-  ./benchmark_runs/bigquery-sf1-untuned/<result>.json \
-  ./benchmark_runs/bigquery-sf1-tuned/<result>.json
+  ./benchmark_runs/bigquery-sf001/<result>.json \
+  ./benchmark_runs/bigquery-sf1/<result>.json
 ```
 
-Or inspect them via MCP with `get_results` and `analyze_results`. Measured BigQuery SF 0.01, SF 1, and SF 10 timings and actual bytes billed will be added after verified live runs.
-
 ---
 
-## Trial traps to avoid
+## Avoid BigQuery scan-cost traps
 
-### 1. Assuming `LIMIT` lowers bytes billed
+- **`LIMIT` does not lower bytes billed**: `LIMIT 100` truncates returned rows, not bytes scanned. Select only needed columns, filter on partitioned columns, and check ad-hoc queries with `bq query --dry_run`[^4].
+- **Unguarded 1 TB/month free allowance**: Set `QueryUsagePerDay` in Cloud Console (configured in MiB) and pass `maximum_bytes_billed` before scaling past SF 10[^4].
+- **Shared Google Cloud projects**: Other Compute Engine or storage workloads draw from the same $300 credit pool. Isolate benchmarks in a dedicated GCP project with its own budget alert.
+- **Mismatched bucket and dataset regions**: Keep `BIGQUERY_LOCATION` and your staging bucket in the same region (for example, both `US`) to avoid load failures or transfer fees.
 
-**The trap**: Adding `LIMIT 100` to an exploratory `SELECT *` query still bills for scanning the referenced columns across the table or scanned partitions[^4].
+### Record bytes billed and delete large tables
 
-**The fix**: Select only required columns and filter on partitioned columns, or check query cost first with `bq query --dry_run`.
-
-### 2. Leaving the 1 TB/month free allowance unguarded at large scale factors
-
-**The trap**: A single unpartitioned SF 100+ query loop can cross 1 TB quickly once you attach a billing account.
-
-**The fix**: Set custom daily query quotas (`QueryUsagePerDay` / `QueryUsagePerUserPerDay`) in Cloud Console and use `bq query --maximum_bytes_billed` for ad-hoc queries[^4].
-
-### 3. Sharing a project with other GCP workloads
-
-**The trap**: Compute Engine or Cloud Storage usage in the same project draws from the same $300 GCP credit pool.
-
-**The fix**: Isolate benchmarks in a dedicated GCP project with its own budget alert.
-
-### 4. Mismatched bucket and dataset locations
-
-**The trap**: Loading data from a Cloud Storage bucket in a different region than your BigQuery dataset fails or incurs cross-region transfer fees.
-
-**The fix**: Match `BIGQUERY_LOCATION` and your staging bucket location (for example, both `US`).
-
-### Cleanup checklist before credits expire
-
-- [ ] Archive all JSON result files from your `--output` directory
-- [ ] Record actual `total_bytes_billed` from `INFORMATION_SCHEMA.JOBS` for each scale factor
-- [ ] Delete large SF 10+ tables and Cloud Storage staging objects to stay within the 10 GB free storage allowance
-- [ ] Review project budgets and quotas before continuing on a paid billing account
-
----
-
-## Summary
-
-1. Install `benchbox[bigquery]` and configure `BIGQUERY_PROJECT` (or run `benchbox setup --platform bigquery`).
-2. Preview runs with `--dry-run ./preview` and validate at SF 0.01 before moving to SF 1.
-3. Measure actual `total_bytes_billed` at SF 1 before projecting SF 10+ costs, and set BigQuery custom quotas to cap daily scans.
-4. Delete large temporary tables and staging files after exporting your JSON result files.
+Query `INFORMATION_SCHEMA.JOBS` to record actual `total_bytes_billed` beside your saved JSON result files, and delete SF 10+ tables and Cloud Storage staging files to stay inside the 10 GB free storage allowance.
 
 ---
 
