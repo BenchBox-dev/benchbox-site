@@ -705,9 +705,9 @@ Handles an existing database non-interactively for core and programmatic use.
 
 The method validates database compatibility and makes these decisions automatically:
 
-- If `force_recreate=True`, it always recreates the database.
+- If `force_recreate=True`, it recreates the database. It raises instead, and changes nothing, when the database holds objects that do not belong to the benchmark and `drop_unrelated_tables` is not set, or when it cannot list what the database holds.
 - If the database is valid, it reuses it.
-- If the database has issues, it recreates it. For a server-side database, when validation found tables that do not belong to this benchmark (the "Extra tables found" warning) and the adapter cannot reset its own tables in place, it raises instead of dropping the database, naming the tables. `force_recreate=True` still drops the whole database, and file-based databases are still deleted and rebuilt.
+- If the database has issues, it recreates it only when the database is empty or holds a BenchBox marker, and otherwise raises. See [Existing Databases](../../cli/run.md#existing-databases) for the full rules and the platforms that differ.
 - If `skip_database_management=True`, it skips create/drop management while allowing adapters to opt into table-readiness checks.
 
 ##### `benchbox.platforms.base.connection_lifecycle.ConnectionLifecycleMixin.reset_database_in_place`

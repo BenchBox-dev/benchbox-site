@@ -108,7 +108,7 @@ Session and loading:
 | `iceberg_external_volume` | `str` or `None` | `None` | External volume for Iceberg tables in external mode. |
 | `iceberg_catalog` | `str` | `"SNOWFLAKE"` | Catalog for Iceberg tables. |
 | `delta_table_format` | `str` | `"DELTA"` | `TABLE_FORMAT` for Delta external tables. |
-| `force_recreate` | `bool` | `False` | Drop an existing database when a connection is created. |
+| `force_recreate` | `bool` | `False` | Drop this benchmark's tables in an existing database when a connection is created. |
 
 Defaulted string settings use the default when you supply a falsey value. The adapter also accepts the keys every BenchBox adapter takes: see [Constructor Parameters](#constructor-parameters). Keys it does not recognise are accepted and ignored. The constructor reads no environment variables: no `SNOWFLAKE_*` variable is consulted, so pass the values yourself. Its error message says so and points to `benchbox setup --platform snowflake`, which can read `SNOWFLAKE_ACCOUNT`, `SNOWFLAKE_USERNAME`, `SNOWFLAKE_PASSWORD`, `SNOWFLAKE_WAREHOUSE` and `SNOWFLAKE_DATABASE` from your environment and saves the credentials.
 
@@ -208,7 +208,7 @@ The values are stored as attributes of the same name (`SnowflakeAdapter(account=
 #### Connection and database
 
 <span id="benchbox.platforms.snowflake.SnowflakeAdapter.create_connection"></span>
-**`create_connection(**connection_config) -> Any`**: Returns a `snowflake.connector` connection with `autocommit` on, `application='BenchBox'` and the adapter's `timezone`, `warehouse`, `database` and `schema`. Existing-database handling comes first: with `force_recreate=True` the database is dropped, and otherwise it is validated and reused if it passes. With `private_key_path` it logs in with the key (read with `private_key_passphrase`) and does not send the password; with `authenticator` other than `'snowflake'` it passes that authenticator through. It runs `SELECT CURRENT_VERSION()` to prove the connection works, so bad credentials or a missing database raise here, as the underlying connector exception.
+**`create_connection(**connection_config) -> Any`**: Returns a `snowflake.connector` connection with `autocommit` on, `application='BenchBox'` and the adapter's `timezone`, `warehouse`, `database` and `schema`. Existing-database handling comes first: with `force_recreate=True` this benchmark's tables are dropped and the database is kept, and otherwise the database is validated and reused if it passes. See [Existing Databases](../../cli/run.md#existing-databases) for when BenchBox replaces one that does not pass. With `private_key_path` it logs in with the key (read with `private_key_passphrase`) and does not send the password; with `authenticator` other than `'snowflake'` it passes that authenticator through. It runs `SELECT CURRENT_VERSION()` to prove the connection works, so bad credentials or a missing database raise here, as the underlying connector exception.
 
 <span id="benchbox.platforms.snowflake.SnowflakeAdapter.close_connection"></span>
 **`close_connection(connection: Any) -> None`**: Closes the connection and returns `None`. `None` is accepted, and an error while closing is logged as a warning, not raised.
