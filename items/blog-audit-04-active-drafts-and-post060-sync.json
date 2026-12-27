@@ -6,6 +6,7 @@
     "Draft 23 credits tree_footprint_bytes as Changed and scopes the Nov spill accurately.",
     "npm run lint:blog, lint:docs, lint:guard, lint:comments and hosted CI pass on both main and next; PRs merge cleanly."
   ],
+  "closing_note": "Merged PR #525 to main (squash SHA fa8111b65b2a84b8228a2090d62ec5b4ef10bc37), PR #526 to next (squash SHA 8175644df7286a6ad2c35ef92090519a8c41dca2), and synced main into next via PR #529 (merge SHA 80ac5f7e249053a1727915dd3a641687a6bdd85b). Synced drafts 06 & 23 (Q21 PR #4196/#4200/#4264 history, multi_warehouse_patterns.{svg,png} registered in ASSETS.md, pruned outline 06, tree_footprint_bytes PR #4668 moved to Changed, Nov spill scope, held Polars study cross-reference) and post-0.6.0 drafts 08, 11, 12 on next (PR #5317 hnsw_settings + vector-search-tuning.md link, 1M upgrade caveats, vector_width_rows.{svg,png} rename, row_group_pruner + pragma_storage_info provenance note, sentence-case H1s, removed draft-filename cross-links with publish-time checklists, preserved requires_release: 0.6.1 and withheld Draft 28). Passed lint:blog, lint:docs, lint:guard, lint:comments, and all 11 hosted CI checks on every PR.",
   "context": "Check branch-specific results: the 08 rewrite and new 11/12 stay on next, retain requires_release: 0.6.1 and match their queue notes. Preserve withheld Draft 28. Do not leave links between draft filenames for the converter to resolve at publication. Record the PRs, merge SHAs and checks for both branches in the closing note.",
   "decisions": [
     {
@@ -59,6 +60,15 @@
       "generation": "11e77b67effe43f1afc2b86264814c35",
       "op": "take",
       "op_id": "cb30747e8ce442ec91b287dd5c5f3119",
+      "session_id": "6792f0f459c3425787f6fc3068cffeb0"
+    },
+    {
+      "actor": "mcp:antigravity-client:joe@joe-mac-mini.local:e38f07e2f0f73e7daa921d10",
+      "at": "2026-12-27T05:01:21Z",
+      "client": "antigravity-client",
+      "generation": "11e77b67effe43f1afc2b86264814c35",
+      "op": "finish",
+      "op_id": "60e1fde129f24244917be05bbb1a4638",
       "session_id": "6792f0f459c3425787f6fc3068cffeb0"
     }
   ]
