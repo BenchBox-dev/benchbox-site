@@ -423,17 +423,12 @@
       "title": "Sync main into next, clean outlines and series plans, and set 2027 schedule"
     },
     "blog-audit-02-free-trial-remediation": {
-      "claim": {
-        "expires_at": "2026-12-28T03:06:15Z",
-        "generation": "dd75582def6244ef99fc6a1585c09fec",
-        "renewals": 0,
-        "worker": "mcp:antigravity-client:joe@joe-mac-mini.local:e38f07e2f0f73e7daa921d10"
-      },
+      "claim": null,
       "needs": [
         "blog-audit-01-sync-outlines-and-2027-schedule"
       ],
       "priority": "high",
-      "status": "active",
+      "status": "done",
       "title": "Remediate all 11 free-trial-benchmarking drafts for v0.6.0 and 2027 hold"
     },
     "blog-audit-03-cloud-cost-controls-remediation": {
