@@ -434,17 +434,36 @@ Deleting the target database means a local database file or directory is deleted
 dropped, except Snowflake (drops this benchmark's tables, clears its tuning records and keeps the database) and
 Databricks (empties this benchmark's tables, clears its tuning records and keeps the schema).
 
-A forced run checks the target before it deletes anything. If it holds tables, views or other objects that do not
-belong to this benchmark, the run stops, names them and changes nothing. It also stops if BenchBox cannot check whether
-the database exists or cannot list what it holds. To delete everything anyway, add
-`--platform-option drop_unrelated_tables=true`. Snowflake and Databricks reset only this benchmark's tables, with or
-without that option. BenchBox's own marker and record tables do not count as unrelated. A local database file that
-cannot be opened, because it is corrupt or locked, is deleted by `--force datagen` alone only when it is inside the
-BenchBox output directory.
+From BenchBox 0.6.1, a forced run checks the target before it drops anything, on database servers and in local files. If
+the check finds something that does not belong to this benchmark, the run stops, names it and changes nothing. It also
+stops, changing nothing, if BenchBox cannot check whether the database exists or cannot list what it holds. To delete
+everything anyway, add `--platform-option drop_unrelated_tables=true`. Snowflake and Databricks reset only this
+benchmark's tables, so they keep other tables with or without that option. BenchBox's own marker and record tables do
+not count as unrelated.
 
-These platforms cannot drop a database, so a forced run stops there: Firebolt, Velox, InfluxDB, MotherDuck, Snowpark
-Connect, Athena for Apache Spark, Amazon EMR Serverless, AWS Glue, Google Dataproc, Google Dataproc Serverless, Fabric
-Lakehouse, Fabric Spark, Fabric Warehouse, Onehouse Quanton and Synapse Spark.
+A local database file that cannot be inspected, because it is corrupt or another process has locked it, is deleted by
+`--force datagen` alone only when it is inside the BenchBox output directory. Anywhere else the run stops and leaves it
+unchanged: delete the file yourself, or add the option.
+
+What the check looks for:
+
+| Target | Checked | Not checked |
+|---|---|---|
+| SQLite file | Tables, views and triggers. Names starting `sqlite_` belong to SQLite. | |
+| DuckDB file | Tables and views in every schema, macros and sequences | Custom types |
+| DuckLake | Tables and views in every schema, and files in the data folder that the catalog does not list. A cloud data folder is never cleared. | Macros |
+| ClickHouse Local directory | Tables and views in every database, and files that BenchBox or chDB did not create at the top of the directory | Functions; files inside the chDB folders |
+| DataFusion and Polars working directory | Everything in the directory. Only this benchmark's Parquet tables are accepted. | |
+| PostgreSQL family, Redshift, Azure Synapse | Tables and views in every schema | Functions, sequences, types |
+| BigQuery dataset | Tables and views | Routines, models |
+| Trino, Presto, StarRocks and other servers | Tables and views in the target database or schema | Functions and other objects |
+
+Objects that are not checked are deleted along with a database, schema or dataset that is dropped.
+
+These platforms never drop anything, so a forced run stops there: Firebolt Cloud and Firebolt Core, TigerData
+(`timescaledb:cloud`), Velox, InfluxDB, MotherDuck, Snowpark Connect, Athena for Apache Spark, Amazon EMR Serverless,
+AWS Glue, Google Dataproc, Google Dataproc Serverless, Fabric Lakehouse, Fabric Spark, Fabric Warehouse, Onehouse
+Quanton and Synapse Spark.
 
 ## Existing Databases
 
@@ -477,7 +496,7 @@ Some platforms differ:
   database with a warning.
 - Where BenchBox cannot write the marker, such as Azure Synapse with a schema other than `dbo`, it warns, and replacing
   an incomplete database needs `--force datagen`.
-- Velox and Firebolt Core cannot drop a database, so BenchBox tells you how to remove it yourself.
+- Velox and Firebolt cannot drop a database, so BenchBox tells you how to remove it yourself.
 - GizmoSQL, Hardcharger and DuckLake delete loaded data only with `--force`.
 - Fabric Warehouse, QuestDB and Snowpark Connect are not covered. Every run that loads data there replaces the tables
   that have benchmark table names, without `--force` too.
@@ -490,7 +509,7 @@ add under a benchmark table name can be replaced or dropped without `--force`.
 | Rule | Tested on real servers or files | Other platforms |
 |---|---|---|
 | Marker | PostgreSQL; also, during development of the rule, CedarDB, Doris, StarRocks, Databend, Trino, ClickHouse server, and Spark and PySpark SQL with a local Spark | Simulated connections or code review only |
-| Forced run | Trino, Presto and StarRocks servers; local SQLite, DuckDB and DuckLake files | Simulated connections only |
+| Forced run | PostgreSQL 16 and 17, Trino, Presto and StarRocks servers; local SQLite, DuckDB and DuckLake files | Simulated connections only |
 
 Snowflake, Databricks, BigQuery, Redshift and Firebolt Cloud have not been tested on the live services.
 
