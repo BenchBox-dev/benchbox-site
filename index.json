@@ -467,6 +467,19 @@
       "status": "open",
       "title": "Fix and locally re-measure table-formats (00, 01) and apply-changes-into on BenchBox v0.6.0"
     },
+    "blog-audit-07-lint-blog-hardening": {
+      "claim": null,
+      "needs": [
+        "blog-audit-02-free-trial-remediation",
+        "blog-audit-03-cloud-cost-controls-remediation",
+        "blog-audit-04-active-drafts-and-post060-sync",
+        "blog-audit-05-draft17-explorer-rework",
+        "blog-audit-06-table-formats-and-scd2-remeasure"
+      ],
+      "priority": "medium-high",
+      "status": "open",
+      "title": "Harden scripts/check-blog-publication.mjs for draft frontmatter, hold parity, retired URLs, and cross-links"
+    },
     "blog-draft-byte-sha-of-snapshot-stale-20261029": {
       "claim": null,
       "needs": [],
