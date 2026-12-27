@@ -19,257 +19,112 @@ hold: "Time-sensitive AWS Free Plan credit terms, service pricing, and Organizat
 
 *Part 6 of the Cloud Cost Controls for Benchmarking series*
 
-> When "free" is not free: AWS's $200 / 6-month Free Plan, automatic upgrade to Paid on joining AWS Organizations, analytics services without free allowances, and idle resources that keep billing.
+> When "free" is not free: AWS's post-July 2025 Free Plan, automatic upgrade to Paid on joining AWS Organizations, analytics services without free allowances, and idle resources that keep billing.
 
-**TL;DR**: AWS's new-account Free Plan offers up to $200 in credits over 6 months ($100 at sign-up plus up to $100 for completing qualifying activities), and closes after 6 months or when credits run out unless you upgrade. Joining an AWS Organization automatically upgrades a Free Plan account to a Paid Plan. Most analytics services (Athena, EMR, Glue ETL) carry no standalone free-forever compute tier, and forgotten NAT Gateways, public IPv4 addresses, EBS volumes, and CloudWatch Logs bill even when your benchmark sits idle.
+**TL;DR**: AWS accounts created on or after July 15, 2025 choose a Free Plan (up to $200 in credits over 6 months) or a Paid Plan, not the legacy 12-month Free Tier. Joining an AWS Organization upgrades a Free Plan account to Paid immediately, core AWS analytics services carry no always-free compute tier, and idle NAT Gateways, public IPv4 addresses, EBS volumes, and CloudWatch Logs bill continuously until deleted.
 
-*For series methodology, pricing scope, and cross-platform comparison, see the [series introduction](00-series-intro.md).*
+*For the three-layer model and cross-cloud matrix, see the [series introduction](00-series-intro.md). For Redshift Serverless, Athena, EMR Serverless, and AWS Budget CLI commands, see [Post 1](01-aws-cost-controls-analytics-benchmarks.md).*
 
 ---
 
-## How the AWS Free Plan actually works
+## Check your AWS plan before joining an Organization
 
-"I opened a fresh AWS account for benchmarking, so I am covered by a year of Free Tier, right?"
+New AWS accounts created on or after **July 15, 2025** no longer get the legacy 12-month Free Tier. Instead, sign-up offers two plans[^1][^3]:
 
-Not under AWS's current sign-up model.
+- **Free Plan**: Up to **$200 in Free Tier credits over 6 months** ($100 at sign-up plus up to $100 for completing qualifying activities). To block unexpected overages, Free Plan accounts close after 6 months or once credits run out unless you upgrade to Paid (check current AWS closure grace-period rules before relying on stored data)[^1][^3].
+- **Paid Plan**: Pay-as-you-go billing from day one with full service access and no automatic spend cap.
 
-New AWS customers now choose between a **Free Plan** and a **Paid Plan** at sign-up[^1][^3]:
-
-- **Free Plan**: Grants **up to $200 in Free Tier credits over 6 months**, split into **$100 at sign-up** plus **up to $100 for completing qualifying AWS activities** (such as launching selected services or setting up budgets)[^1]. The Free Plan prevents unexpected credit-card overages by closing after 6 months or once your credits are exhausted, unless you upgrade to a Paid Plan[^3].
-- **Paid Plan**: Standard pay-as-you-go billing from day one, with access to all AWS services and no automatic spend cap.
-
-| Account Scenario | Free Plan / Credit Status |
+| Account Scenario | Plan and Credit Status |
 | --- | --- |
-| New standalone account on Free Plan | Up to $200 credits ($100 sign-up + up to $100 activities) for 6 months; closes when credits or 6 months end unless upgraded[^1][^3] |
-| Free Plan account that joins an AWS Organization | **Automatically upgraded to Paid Plan** upon joining the Organization[^3] |
-| New member account created inside an AWS Organization | Starts on a **Paid Plan** billed to the management (payer) account |
-| Older account created before the Free Plan model | Check the **Credits** and **Free Tier** pages in the AWS Billing console for any remaining legacy allowances[^1] |
+| New standalone Free Plan account | Up to $200 credits over 6 months; closes when credits or window end unless upgraded[^1][^3] |
+| Free Plan account joining an AWS Organization | **Automatically upgraded to Paid Plan** upon joining[^3] |
+| New member account created in an Organization | Starts on a **Paid Plan** billed to the management (payer) account |
+| Pre-July 15, 2025 legacy account | Check **Billing > Free Tier** and **Credits** in the console for remaining allowances[^1] |
 
-### Joining an Organization upgrades Free Plan to Paid
+### Budget for Paid billing when joining an Organization
 
-If you create a standalone Free Plan account and later invite it into your company or personal AWS Organization for consolidated billing, AWS **automatically upgrades that account to a Paid Plan**[^3]. The Free Plan's automatic spend cutoff disappears the moment the account joins the Organization.
+Inviting a standalone Free Plan account into an AWS Organization for consolidated billing upgrades it to a Paid Plan immediately[^3], removing the Free Plan spend cap. For legacy accounts inside an Organization, Free Tier allowances aggregate across the entire Organization rather than per member account[^1][^2]. An account that leaves an AWS Organization never regains a Free Plan or Free Tier window[^3].
 
-For legacy accounts that still carry older Free Tier usage allowances inside an AWS Organization, AWS aggregates usage across all accounts under the payer (management) account rather than giving each member account an independent allowance[^1][^2]. Leaving an AWS Organization never resets or creates a new Free Tier window[^3].
+### Move benchmarks out of the management account
 
-### Management accounts cannot use SCPs
-
-One structural AWS Organizations rule catches many solo benchmark runners: **Service Control Policies (SCPs) do not apply to users or roles in the management account**[^4]. They restrict member accounts only.
-
-If you run benchmarks directly inside your management account, SCP guardrails cannot block expensive regions or instance families. Create a dedicated **member account** for benchmark workloads so you get clean cost attribution, easier teardown, and both IAM and SCP enforcement.
+Service Control Policies (SCPs) apply to member accounts only; they do **not** restrict users or roles in the Organization management account[^4]. Run benchmarks in a dedicated member account so IAM policies and SCPs work together and teardown is unambiguous.
 
 ---
 
-## Analytics services burn credits or bill from day one
+## Expect analytics compute to bill from query one
 
-Another common misconception: "My analytics benchmarks should fit inside AWS Free Tier."
-
-Core AWS analytics compute services have **no standalone always-free compute allowance**:
+Core AWS analytics compute services carry no standalone always-free tier:
 
 | Service | Standalone Free Allowance | Illustrative Paid / Credit Rate |
 | --- | --- | --- |
 | Amazon Athena | **None** | $5/TB scanned, 10 MB minimum per query[^5] |
-| Amazon EMR / EMR Serverless | **None** | EMR fee + EC2 or vCPU/memory per-second charges[^6] |
-| AWS Glue ETL / Interactive Sessions | **None** | $0.44/DPU-hour[^7] |
-| AWS Glue Data Catalog | First 1M objects stored/requests (Always Free) | Metadata only; query engines still bill |
-| Amazon Redshift Serverless | Separate promotional trial credits when eligible | RPU-hour billing (60-second minimum) after trial |
+| Amazon EMR / EMR Serverless | **None** | EMR fee + EC2, or vCPU/GB per-second charges[^6] |
+| AWS Glue ETL / Interactive Sessions | **None** | $0.44 per Data Processing Unit (DPU) hour[^7] |
+| AWS Glue Data Catalog | First 1M objects/requests (Always Free) | Metadata only; query engines still bill |
+| Amazon Redshift Serverless | Promotional trial when eligible (verify current terms) | RPU-hour billing (60s minimum) after trial |
 
-On a Paid Plan (including any Organizations member account), every query bills real money immediately. Even on a standalone Free Plan, analytics runs burn through $100 of sign-up credits far faster than expected:
+Configure Layer 1 caps on Redshift Serverless, Athena, and EMR Serverless using the CLI commands in [Post 1](01-aws-cost-controls-analytics-benchmarks.md).
 
-### Athena: no daily aggregate cap
+### Lower idle timeouts on Glue interactive sessions
 
-Athena charges $5/TB scanned with no daily aggregate budget limit:
-
-- One full scan of a 100 GB uncompressed table: `100 GB * $0.005/GB = $0.50`
-- A 100-query debugging loop: **$50 gone** in minutes (half of your $100 sign-up credit, or $50 on your card in a Paid account)
-
-**Mitigation**: Enforce `BytesScannedCutoffPerQuery` on a dedicated `benchmarks` workgroup and store datasets in partitioned Parquet format (see [Post 1](01-aws-cost-controls-analytics-benchmarks.md)).
-
-### EMR: dual service and compute charges
-
-EMR is not just EC2. Standard EMR charges both an EMR service fee and underlying EC2 instance fees, while EMR Serverless charges per vCPU-hour and GB-hour with a 1-minute minimum[^6]. Always set `--maximum-capacity` on EMR Serverless applications before running benchmarks.
-
-### Glue interactive sessions
-
-Glue interactive sessions default to multiple DPUs at $0.44/DPU-hour[^7]. A 5-DPU Spark session costs **$2.20/hour** while active; leaving sessions open across an 8-hour workday burns **$17.60**, and a full forgotten 24 hours burns **$52.80**. Lower the idle timeout and terminate sessions explicitly when done.
+Glue interactive sessions default to multiple Data Processing Units (DPUs) at $0.44/DPU-hour[^7]. A 5-DPU Spark session bills **$2.20/hour** while open: 8 hours costs $17.60, and a forgotten 24-hour session burns $52.80. Lower the idle timeout and terminate sessions explicitly when finished.
 
 ---
 
-## Resources that keep billing when your benchmark is idle
+## Delete four AWS resources that bill while idle
 
-Even after you stop running queries, supporting AWS infrastructure continues accruing charges until deleted.
+Supporting infrastructure keeps billing long after queries stop (illustrative US list rates):
 
-### NAT Gateway: the most expensive idle resource
-
-- Illustrative US rate: **$0.045/hour** even with zero traffic, plus **$0.045/GB** processed
-- One forgotten idle NAT Gateway: **~$32.85/month**
-
-**Mitigation**: Delete NAT Gateways when tearing down test VPCs, and use free Gateway VPC Endpoints for S3 and DynamoDB traffic instead of routing object-store reads through NAT.
-
-### Public IPv4 and Elastic IPs (billed since February 2024)
-
-Since February 2024, AWS bills **$0.005 per IP per hour** for **all public IPv4 addresses**, whether attached to a running EC2 instance or unassociated[^8]:
-
-- 1 Elastic IP: **~$3.65/month**
-- 5 forgotten Elastic IPs: **~$18.25/month**
-
-**Mitigation**: Release Elastic IPs immediately when terminating benchmark instances, and prefer IPv6 or private subnets where feasible.
-
-### EBS volumes and snapshots on stopped instances
-
-Stopping an EC2 instance stops compute billing, **not** storage billing[^9]:
-
-- EBS volumes (for example, 100 GB `gp3` at ~$0.08/GB-month = ~$8/month) continue billing until deleted.
-- EBS snapshots continue billing independently even after their source volume is deleted.
-
-**Mitigation**: Enable `DeleteOnTermination` on ephemeral benchmark root/data volumes and prune test snapshots after runs.
-
-### CloudWatch Logs: infinite retention by default
-
-Log groups default to **Never expire**. Even modest ingestion accumulates month after month at ~$0.03/GB-month stored (after any free ingestion allowance).
-
-- 100 GB/month retained for 6 months: 600 GB stored = **~$18/month** in log storage alone.
-
-**Mitigation**: Set explicit 7-day to 30-day retention policies on every benchmark log group.
+- **NAT Gateways (routes outbound traffic for private subnets)**: $0.045/hour even at zero traffic plus $0.045/GB processed (~**$33/month** per forgotten gateway)[^8]. Delete test NAT Gateways and use free VPC Gateway Endpoints (private S3 and DynamoDB routes that bypass NAT).
+- **Public IPv4 and Elastic IPs (reserved public IPv4 addresses)**: Billed at $0.005/IP-hour since February 2024 whether attached or idle (**~$3.65/month** each, or ~$18/month for 5 forgotten EIPs)[^8]. Release Elastic IPs immediately when terminating instances.
+- **EBS block-storage volumes and snapshots**: A stopped EC2 instance stops compute billing, while its EBS volumes (for example, 100 GB `gp3` SSD at ~$0.08/GB-month = ~$8/month) and independent snapshots keep billing[^9]. Enable `DeleteOnTermination` on ephemeral benchmark volumes and prune snapshots (likewise delete S3 staging datasets; ~230 GB of TPC-H SF 1000 Parquet costs ~$5.29/month at $0.023/GB-month[^11]).
+- **CloudWatch Logs**: Log groups default to `Never expire` (~$0.03/GB-month stored after free allowance; 100 GB/month over 6 months reaches ~$18/month)[^10]. Set 7-to-30-day retention on benchmark log groups.
 
 ---
 
-## Concrete cost examples
+## Run this five-step AWS account pre-flight
 
-| Forgotten Scenario | Quick Math (Illustrative US List Rates) | Monthly / Run Impact |
-| --- | --- | --- |
-| Idle NAT Gateway | `$0.045/hr * 730 hr` + 10 GB processed | **~$33/month** |
-| Athena 100-query debug loop | `100 queries * 100 GB * $0.005/GB` | **$50 per loop** |
-| RDS `db.t3.micro` with Multi-AZ checked | Multi-AZ standby doubles instance + storage cost | **~$25/month** |
-| 5 unassociated Elastic IPs | `5 * $0.005/hr * 730 hr` | **~$18/month** |
-| TPC-H SF1000 Parquet left in S3 | `~230 GB * $0.023/GB-month` | **~$5.29/month** |
-
----
-
-## Five-step prevention checklist
-
-### 1. Use a dedicated member account
-
-Create a member account in your AWS Organization specifically for benchmarks so SCPs apply, costs stay isolated, and cleanup is unambiguous.
-
-### 2. Create a $1 spend alert with email notifications immediately
-
-Always pass `--notifications-with-subscribers`; calling `aws budgets create-budget` without it creates a silent budget that sends no email:
+1. **Run benchmarks in a dedicated member account** so SCPs apply and costs stay isolated.
+2. **Create a $1 spend alert with email notifications**: run the `aws budgets create-budget` command from [Post 1](01-aws-cost-controls-analytics-benchmarks.md) with `"Amount": "1"` and `--notifications-with-subscribers` so any unexpected charge emails you immediately.
+3. **Tag every benchmark resource**: apply `Environment=benchmark`, `Project=tpch-sf10`, `Owner=you@example.com`, and `AutoDelete=7d` to drive Cost Explorer filtering and cleanup scripts.
+4. **Audit weekly for orphaned resources**:
 
 ```bash
-aws budgets create-budget \
-  --account-id "$ACCOUNT_ID" \
-  --budget '{
-    "BudgetName": "ZeroSpendAlert",
-    "BudgetLimit": {"Amount": "1", "Unit": "USD"},
-    "BudgetType": "COST",
-    "TimeUnit": "MONTHLY"
-  }' \
-  --notifications-with-subscribers '[
-    {
-      "Notification": {
-        "NotificationType": "ACTUAL",
-        "ComparisonOperator": "GREATER_THAN",
-        "Threshold": 100,
-        "ThresholdType": "PERCENTAGE"
-      },
-      "Subscribers": [
-        {"SubscriptionType": "EMAIL", "Address": "you@example.com"}
-      ]
-    }
-  ]'
-```
-
-### 3. Tag every benchmark resource
-
-| Tag Key | Example Value | Purpose |
-| --- | --- | --- |
-| `Environment` | `benchmark` | Isolate benchmark spend in Cost Explorer |
-| `Project` | `tpch-sf10` | Attribute spend to a specific suite |
-| `Owner` | `you@example.com` | Clarify ownership before cleanup |
-| `AutoDelete` | `7d` | Drive scheduled teardown scripts |
-
-### 4. Audit weekly for orphaned resources
-
-```bash
-# Unassociated Elastic IPs
+# Unassociated Elastic IPs, unattached EBS volumes, infinite CloudWatch logs, active NAT Gateways
 aws ec2 describe-addresses --query "Addresses[?AssociationId==null]"
-
-# Unattached EBS volumes
 aws ec2 describe-volumes --filters "Name=status,Values=available"
-
-# CloudWatch log groups with infinite retention
 aws logs describe-log-groups --query "logGroups[?retentionInDays==null]"
-
-# Active NAT Gateways
 aws ec2 describe-nat-gateways --filter "Name=state,Values=available"
 ```
 
-### 5. Use teardown tooling in sandbox accounts
+5. **Wipe sandbox accounts with dry-run teardown tools**: tools like **cloud-nuke** (Gruntwork) and **aws-nuke** (ekristen fork) clear forgotten resources across dedicated test accounts. Always review dry-run output before deleting, and never run them on production accounts.
 
-Tools like **cloud-nuke** (Gruntwork) and **aws-nuke** (ekristen fork) wipe forgotten resources across dedicated test accounts. Always inspect their dry-run output before executing deletions, and never point them at a production account.
-
----
-
-## Analytics-specific next step
-
-Assume every AWS analytics benchmark bills from query one. Before launching BenchBox against Redshift Serverless, Athena, or EMR Serverless, apply the Layer 1 usage limits from [Post 1 (AWS cost controls for analytics benchmarks)](01-aws-cost-controls-analytics-benchmarks.md), preview locally with `benchbox run --dry-run ./preview`, pass `--acknowledge-billable-platform` intentionally, and delete S3 staging datasets when finished.
+Before launching BenchBox against Redshift Serverless, Athena, or EMR Serverless, apply Post 1's usage limits, preview locally (`benchbox run --platform redshift --benchmark tpch --scale 1 --dry-run ./preview`), and pass `--acknowledge-billable-platform` intentionally.
 
 ---
 
-## Limitations
+## Verify your account plan and regional rates
 
-- AWS Free Plan credit amounts, qualifying activities, and regional list prices change over time; verify your account's active plan on the AWS Billing console's Free Tier and Credits pages before relying on credits.
-- List-price examples exclude Enterprise Discount Programs, Savings Plans, and private pricing agreements.
-- Member-account and SCP recommendations assume access to an AWS Organization.
+- AWS Free Plan credit amounts, qualifying activities, and list rates change over time; verify your active plan in the AWS Billing console.
+- Examples exclude private enterprise discounts or Savings Plans, and member-account SCP guidance assumes an AWS Organization.
 
----
-
-## Conclusions
-
-**Key takeaways**:
-
-1. **Know your actual AWS plan**: New accounts start on a $200 / 6-month Free Plan ($100 sign-up + up to $100 activities) or a Paid Plan, not an open-ended 12-month shield.
-2. **Joining AWS Organizations upgrades Free Plan to Paid**: Budget for pay-as-you-go charges the moment an account enters an Organization.
-3. **Management accounts bypass SCPs**: Run benchmarks in a dedicated member account.
-4. **Analytics services lack always-free compute**: Athena, EMR, and Glue ETL burn credits or dollars from the first run.
-5. **Hunt idle infrastructure**: Delete NAT Gateways, release Elastic IPs, remove orphaned EBS volumes, and set CloudWatch log retention.
-
----
-
-## Series summary
-
-This post wraps up our six-part Cloud Cost Controls for Benchmarking series:
-
-1. **AWS**: Redshift Serverless usage limits, Athena per-query byte caps, EMR Serverless max capacity, and Budget Actions.
-2. **GCP**: BigQuery `maximum_bytes_billed` via `bq`/Python `QueryJobConfig`, `QueryUsagePerDay` custom quotas, BigQuery Editions, and Pub/Sub automation.
-3. **Snowflake**: 60-second auto-suspend, statement timeouts, daily/monthly warehouse and account resource monitors, and Snowflake Budgets.
-4. **Databricks**: Enforced cluster policies, Jobs Compute, spot instance pools, and dual billing where budgets only alert.
-5. **Azure**: Synapse Dedicated 1-hour billing minimum and pause/resume, Synapse Serverless TB limits, Fabric capacity suspension, and Action Group automation.
-6. **AWS Free Tier**: The $200 / 6-month Free Plan, Organizations Paid upgrade, analytics billing reality, and idle-resource audits.
-
-Across every cloud, the rule holds: put hard limits at the service layer first, add aggregate alerts second, and never rely on a free tier or an alert-only budget to protect an unattended benchmark run.
+*Return to the [series introduction](00-series-intro.md) for the cross-cloud comparison matrix, or jump to [Post 1](01-aws-cost-controls-analytics-benchmarks.md) for AWS analytics service caps.*
 
 ---
 
 ## References
 
-[^1]: [AWS Free Tier](https://aws.amazon.com/free/) and [AWS Free Tier FAQs](https://aws.amazon.com/free/free-tier-faqs/), AWS. Free Plan up to $200 credits ($100 sign-up + up to $100 activities) over 6 months; legacy account lookup via Billing console Credits page.
-
+[^1]: [AWS Free Tier](https://aws.amazon.com/free/) and [AWS Free Tier FAQs](https://aws.amazon.com/free/free-tier-faqs/), AWS. Post-July 15, 2025 Free Plan ($200 credits over 6 months) and legacy console lookup.
 [^2]: [AWS Organizations User Guide](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_introduction.html), AWS. Consolidated billing and organization account structure.
-
-[^3]: [Choosing an AWS Free Tier plan](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier-plans.html), AWS. Free Plan 6-month / credit closure rules and automatic upgrade to Paid Plan upon joining AWS Organizations.
-
+[^3]: [Choosing an AWS Free Tier plan](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier-plans.html), AWS. Free Plan closure rules and automatic upgrade to Paid Plan upon joining AWS Organizations.
 [^4]: [Service control policies (SCPs)](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html), AWS. SCPs do not apply to the management account.
-
 [^5]: [Amazon Athena Pricing](https://aws.amazon.com/athena/pricing/), AWS. $5/TB scanned, 10 MB minimum per query.
-
 [^6]: [Amazon EMR Pricing](https://aws.amazon.com/emr/pricing/), AWS. Per-second billing for EMR and EMR Serverless.
-
 [^7]: [AWS Glue Pricing](https://aws.amazon.com/glue/pricing/), AWS. $0.44/DPU-hour for ETL and interactive sessions.
-
-[^8]: [Amazon VPC Pricing](https://aws.amazon.com/vpc/pricing/), AWS. NAT Gateway hourly/data processing fees and $0.005/IP/hour public IPv4 pricing since February 2024.
-
-[^9]: [Amazon EBS Pricing](https://aws.amazon.com/ebs/pricing/), AWS. Provisioned storage and snapshot billing independent of EC2 instance state.
+[^8]: [Amazon VPC Pricing](https://aws.amazon.com/vpc/pricing/), AWS. NAT Gateway hourly/data processing fees ($0.045/hr, $0.045/GB) and $0.005/IP-hour public IPv4 pricing since February 2024.
+[^9]: [Amazon EBS Pricing](https://aws.amazon.com/ebs/pricing/), AWS. Provisioned storage (~$0.08/GB-month `gp3`) and snapshot billing independent of EC2 instance state.
+[^10]: [Amazon CloudWatch Pricing](https://aws.amazon.com/cloudwatch/pricing/), AWS. Log storage (~$0.03/GB-month) and retention policies.
+[^11]: [Amazon S3 Pricing](https://aws.amazon.com/s3/pricing/), AWS. S3 Standard storage (~$0.023/GB-month).
 
 ---
 

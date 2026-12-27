@@ -1,223 +1,79 @@
-# Post #4: Vortex - High-performance columnar format
+# Post #4: Vortex - Testing composable encodings against Parquet
 
 ## Metadata
 
 ```yaml
-title: "Vortex: High-performance columnar format"
+title: "Testing Vortex against Parquet on DuckDB TPC-H"
 series: table-formats
 post_number: 4
 date: YYYY-MM-DD
-tags: [benchmarking, benchbox, table-formats, vortex, columnar, performance]
+tags: [benchmarking, benchbox, table-formats, vortex, parquet, duckdb, columnar]
 ```
 
 ## Thesis
 
-> Vortex is a columnar format with composable encodings, designed for performance-first analytics. Here's the background on Vortex, which BenchBox platforms support it, and what our benchmarks show.
+> Vortex advertises 10-20x faster scans and 5x faster writes than Parquet in microbenchmarks. On real TPC-H SF 1 queries in DuckDB 2.0.1 (BenchBox 0.6.0, `vortex-data 0.99.0`), we measured 1.48x faster end-to-end queries (`435.6 ms` vs `645.0 ms`), 4% smaller files (`252.7 MiB` vs `262.6 MiB`), and 2.17x slower conversion (`5.20 s` vs `2.40 s`). Here is why end-to-end SQL diverges from microbenchmarks and when Vortex pays off.
+
+**Why reboot this post now:** Zero cloud budget required. Local DuckDB 2.0.1 (and DataFusion) SF 1 and SF 10 runs can be reproduced on one Apple M4 machine.
 
 ---
 
-## 1. What is Vortex? (~400 words)
+## 1. Test Vortex's headline speed claims against real TPC-H queries (~220 words)
 
-### Origin and History
-- Developed by SpiralDB as a performance-focused alternative to Parquet
-- Donated to Linux Foundation AI & Data Foundation in August 2025
-- Now an Incubation-stage project with support from Microsoft, Snowflake, Palantir
+- Introduce Vortex (originally built by SpiralDB, donated to Linux Foundation AI & Data in August 2025; now at `vortex-data 0.99.0`) as a columnar file format built around composable, per-column encodings.
+- Contrast vendor microbenchmark claims (10-20x faster scans, 5x faster writes, 100x random access) against end-to-end SQL benchmarks where joins, aggregations, and hash tables share runtime with file scanning.
 
-### Design Philosophy
-- **Core insight**: No single compression scheme is best for all data types
-- Operates as a framework for creating specialized columnar representations
-- Designed for modern workloads: GPU training, cloud object stores, multimodal data
+## 2. Inspect why Vortex scans faster than Parquet (~240 words)
 
-### Performance Claims (with caveats)
-| Metric | Claimed Improvement |
-|--------|-------------------|
-| Random access | 100x faster |
-| Scan operations | 10-20x faster |
-| Write performance | 5x faster |
-| Compression | Similar to Parquet |
+- **File structure:** `VTXF` magic bytes, compressed column segments, and a bounded 64 KB postscript/footer designed for two-round-trip cloud reads and statistics pruning.
+- **Type-aware composable encodings** (gloss each on first use):
+  - **FSST** (Fast Static Symbol Table) for strings.
+  - **ALP** (Adaptive Lossless floating-Point compression) for **floating-point numbers** (`float`/`double`); *never describe ALP as an integer encoding*.
+  - **FastLanes / bit-packing / Frame-of-Reference / Delta** for integers.
+- Note that Vortex selects segment encodings automatically rather than exposing a single general-purpose codec flag.
 
-**External validation**:
-- TUM database group: recognized for adaptive compression
-- Microsoft: 30% runtime reduction in Spark workloads with Iceberg
+## 3. Convert and query Vortex files in BenchBox 0.6.0 (~200 words)
 
-### Current Status
-- Version 0.36.0+ guarantees backward compatibility
-- Active development with regular releases
-- Growing ecosystem support
-
----
-
-## 2. Vortex Architecture (~300 words)
-
-### File Structure
-```
-file.vortex
-├── Magic: VTXF (4 bytes)
-├── Data segments (compressed column chunks)
-├── Postscript (max 65KB)
-│   ├── DType (schema)
-│   ├── Layout
-│   ├── Statistics
-│   └── Footer
-└── Magic: VTXF (4 bytes)
-```
-
-### Encoding Strategies
-- **Composable encodings**: Chain compressors for optimal results
-- **Type-aware**: FSST for strings, ALP for integers
-- **Segment-level compression**: Each segment can use different compression
-
-### Compression Options
-- None, LZ4, ZLib, ZStd
-- Fine-grained control per segment
-
-### Read Path Design
-- **Two round-trip reads**: Complete footer in 64KB
-- **Cloud storage optimized**: Minimal overhead for partial reads
-- **Statistics-based pruning**: Skip irrelevant data
-
----
-
-## 3. BenchBox Vortex Support (~300 words)
-
-### Supported Platforms
-
-| Platform | Support Level | Notes |
-|----------|--------------|-------|
-| DuckDB | Extension | `INSTALL vortex; LOAD vortex;` |
-| DataFusion | Experimental | Native support in progress |
-| Others | Not supported | Parquet recommended |
-
-### Configuration
+Show exact working commands (note that `benchbox convert --format vortex` uses Vortex's composable encodings and **ignores `--compression`**, so do not pass `--compression zstd`):
 
 ```bash
-# Install vortex-data package
 uv add vortex-data
-
-# Convert data to Vortex
-benchbox convert --input ./benchmark_runs/datagen/tpch_sf1 --format vortex
-
-# With compression
-benchbox convert --input ./benchmark_runs/datagen/tpch_sf1 --format vortex --compression zstd
+benchbox run --platform duckdb --benchmark tpch --scale 1 --phases generate --non-interactive
+benchbox convert --input ./benchmark_runs/datagen/tpch_sf1__backend_native --format vortex
+benchbox run --platform duckdb --benchmark tpch --scale 1 --phases load,power \
+  --table-mode external --table-format vortex --iterations 3 --non-interactive
 ```
 
-### BenchBox Automation
+Summarize current BenchBox 0.6.0 support accurately (DuckDB `Extension` via `read_vortex`; DataFusion `Experimental`; no cloud warehouse support, avoiding roadmap speculation).
 
-BenchBox handles:
-- Format conversion from TBL to Vortex
-- Extension installation for DuckDB
-- Fallback to generic handler if extension unavailable
-- Result validation across formats
+## 4. Compare Vortex and Parquet zstd at SF 1 and SF 10 (~420 words)
 
-### Limitations and Known Issues
-- Extension compatibility with DuckDB versions
-- DataFusion support is experimental
-- No support on cloud platforms (Snowflake, Databricks, etc.)
+- **SF 1 baseline already measured (DuckDB 2.0.1, `vortex-data 0.99.0`, `2026-12-27` receipt):**
+  - Storage: Vortex `252.7 MiB` vs Parquet (`zstd`) `262.6 MiB` (4% smaller).
+  - Conversion wall time: Vortex `5.20 s` vs Parquet (`zstd`) `2.40 s` (**2.17x slower to write**).
+  - 22-query median runtime: Vortex `435.6 ms` (`17.0 ms` geomean) vs Parquet (`zstd`) `645.0 ms` (`25.6 ms` geomean), **1.48x faster**.
+- **Required new measurements before drafting:**
+  - Per-query SF 1 breakdown separating scan-heavy wins (e.g., Q1, Q6) from join-bound ties and any Parquet wins.
+  - SF 10 DuckDB 2.0.1 run (size, convert time, and 22-query median) to test whether the 1.48x gap widens when working sets grow.
+  - Optional DataFusion SF 1 check if `datafusion` Vortex support passes cleanly.
 
----
+## 5. Decide when Vortex beats Parquet for your workload (~180 words)
 
-## 4. Benchmark Results (~500 words)
+One compact decision table (`Try Vortex` on DuckDB scan-heavy external workloads where write-once, read-many amortizes 2x slower conversion vs `Stay with Parquet` for cross-engine portability, faster writes, and mature cloud support). Note pre-1.0 ecosystem coupling neutrally without speculating on other vendors' roadmaps.
 
-### Test Configuration
-- Platforms: DuckDB, DataFusion
-- Benchmark: TPC-H
-- Scale factors: SF1, SF10
-- Comparison: Vortex vs Parquet (Zstd)
+## 6. Verify test setup, limits, and references (~150 words)
 
-### Storage Size Comparison
-
-| Scale Factor | TBL (raw) | Parquet (zstd) | Vortex (zstd) |
-|--------------|-----------|----------------|---------------|
-| SF1          | ~1 GB     | ~X MB          | ~X MB         |
-| SF10         | ~10 GB    | ~X MB          | ~X MB         |
-
-*[TO BE FILLED: Run actual benchmarks]*
-
-### Query Performance (DuckDB)
-
-#### Fastest Improvements
-*[TO BE FILLED: Identify queries where Vortex excels]*
-
-Expected patterns:
-- Simple aggregations (Q1, Q6) benefit from fast scans
-- Selective lookups (Q2, Q11) benefit from random access
-
-#### Similar Performance
-*[TO BE FILLED: Queries with comparable results]*
-
-#### Slower Queries
-*[TO BE FILLED: Any queries where Vortex underperforms]*
-
-### Scale Factor Sensitivity
-
-*[TO BE FILLED: How does the performance gap change with scale?]*
-
-Expected: Performance benefits more pronounced at larger scale factors where I/O becomes bottleneck.
+- Hardware, OS, BenchBox 0.6.0, DuckDB 2.0.1, PyArrow 24.0.0, `vortex-data 0.99.0`, TPC-H derived-data disclaimer, and local-SSD page-cache limits.
+- Verify exact Vortex vs ALP/BtrBlocks paper citation DOI before drafting.
 
 ---
 
-## 5. When to Consider Vortex (~200 words)
+## Research checklist before drafting
 
-### Best-Fit Scenarios
-- **DuckDB-centric workflows**: Native extension support
-- **Analytical workloads with selective queries**: Benefits from fast random access
-- **Cloud storage with high I/O costs**: Optimized for minimal reads
-- **Experimentation**: Trying new format technologies
+- [x] Verify BenchBox 0.6.0 SF 1 DuckDB 2.0.1 Vortex vs Parquet numbers (`2026-12-27` receipt).
+- [ ] Extract per-query SF 1 deltas (Vortex vs Parquet `zstd`) from saved DuckDB result JSONs.
+- [ ] Run TPC-H SF 10 on DuckDB 2.0.1 (Vortex vs Parquet `zstd`: storage, convert wall time, 22-query median).
+- [ ] Test whether DataFusion experimental Vortex support passes SF 1 cleanly; report honestly if skipped.
+- [ ] Verify the exact SIGMOD/VLDB citation DOI for Vortex vs ALP.
 
-### When to Stay with Parquet
-- **Multi-platform requirements**: Parquet has universal support
-- **Production stability**: Parquet is battle-tested (10+ years)
-- **Cloud data warehouses**: No Vortex support on Snowflake, Databricks, etc.
-- **Ecosystem tooling**: Most tools expect Parquet
-
-### Maturity Considerations
-- Vortex is in Incubation stage (as of 2025)
-- API may change before 1.0 release
-- Extension compatibility requires attention
-- Community smaller than Parquet ecosystem
-
-### Platform Support Roadmap
-- DuckDB: Stable extension
-- DataFusion: Experimental, improving
-- Spark: Not announced
-- Polars: Not announced
-- Cloud platforms: Unlikely near-term
-
----
-
-## 6. Conclusion (~100 words)
-
-Vortex represents the next generation of columnar formats, designed from the ground up for modern analytics workloads. Its performance claims are compelling, and early adoption by major companies suggests staying power.
-
-For BenchBox users:
-- **Try Vortex** if you're DuckDB-centric and want to explore new formats
-- **Stick with Parquet** if you need multi-platform compatibility
-- **Benchmark your own workloads** to validate performance claims for your use case
-
----
-
-## Research Completed
-
-- [x] Vortex background and history
-- [x] Technical architecture documentation
-- [x] BenchBox integration status
-- [x] Platform support inventory
-
-## Benchmarks Needed
-
-- [ ] TPC-H SF1 on DuckDB: Parquet vs Vortex
-- [ ] TPC-H SF10 on DuckDB: Parquet vs Vortex
-- [ ] TPC-H SF1 on DataFusion: Parquet vs Vortex
-- [ ] Storage size comparison at each scale factor
-- [ ] Per-query analysis to identify patterns
-
-## Open Questions
-
-- How stable is the DuckDB Vortex extension across versions?
-- What is the conversion overhead (TBL to Vortex vs TBL to Parquet)?
-- Any query correctness issues in experimental DataFusion support?
-
----
-
-*Outline created: 2026-01-31*
-*Status: OUTLINE (ready for benchmarks)*
+*Status: OUTLINE - READY FOR SF 10 AND PER-QUERY ANALYSIS*

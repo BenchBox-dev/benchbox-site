@@ -5,187 +5,119 @@ author: Joe Harris
 series: free-trial-benchmarking
 post_number: 6
 type: tutorial
-tags: benchmarking, benchbox, tutorial, starburst, trino, free-trial
-meta_description: "How to benchmark Starburst Galaxy with BenchBox v0.6.0 using local Trino pre-testing, cluster auto-stop, and reproducible result files."
+tags: [benchmarking, benchbox, tutorial, starburst, trino, free-trial]
+meta_description: "Benchmark Starburst Galaxy's 30-day $500 trial with BenchBox: pre-test locally on Trino, calculate cluster-hours, enforce auto-stop, and compare cluster sizes."
 hold: "Pending live vendor verification and real BenchBox runs (2027 schedule)"
 ---
 
 # Free trial benchmarking: Starburst Galaxy
 
-> Starburst Galaxy offers $500 in trial credits over 30 days on managed Trino. Pre-test your commands on local Trino in Docker, configure aggressive cluster auto-stop, and verify current credit pricing in the Galaxy console before scaling.
+> Pre-test BenchBox TPC-H commands on local Trino in Docker, then spend Starburst Galaxy's 30-day, $500 trial credits only on measured cluster runs.
 
-**TL;DR**: Starburst Galaxy grants $500 in credits over 30 days (verify current terms before sign-up). Because Starburst Galaxy runs Trino, you can validate queries locally against open-source Trino before starting a billable Galaxy cluster. Credits accumulate while clusters are running, so stopping idle clusters is essential.
+**TL;DR**: Starburst Galaxy provides $500 in trial credits over 30 days on managed Trino, billed by cluster size and uptime rather than per query. Validate your SQL commands locally against open-source Trino first, set a 5-to-10-minute auto-stop timeout on Galaxy, and calculate cluster-hours directly from the hourly rate shown in your Galaxy cluster panel.
 
 > [!NOTE]
-> Starburst Galaxy's credit-to-dollar conversion depends on plan tier and contract terms and is not fixed across all accounts. Verify the credit burn rate shown in your Galaxy cluster settings before starting larger scale factors; measured BenchBox v0.6.0 timings will be recorded before lifting the hold.
+> Starburst Galaxy's credit-to-dollar rate varies by plan tier; verify current trial credits, Free-plan transitions, and hourly cluster rates in the Galaxy console before scaling. For shared BenchBox installation, MCP setup, and comparison workflows, see the [series introduction](00-series-intro.md).
 
 ---
 
-## What you get
+## Check Starburst Galaxy trial limits and billing
 
-**Trial planning figures (verify on Starburst documentation[^1][^2]):**
-
-- **Credits**: $500 (planning figure)
-- **Duration**: 30 days
-- **Engine**: Managed Trino with ANSI SQL and catalog federation across object storage (S3, GCS, Azure Blob), databases, and lakehouse formats (Delta Lake, Iceberg, Hudi)
-- **Billing model**: Universal credits consumed by cluster size and uptime while a cluster is running, not per query[^2]
-
-**When the trial ends[^1]:**
-
-Verify current Free-plan transition and cluster-suspension rules in Starburst Galaxy billing documentation before relying on post-trial access.
+- **Credits and window**: $500 over 30 days[^1].
+- **Engine**: Managed Trino querying data directly in S3, GCS, or Azure Blob (including Iceberg, Delta Lake, and Hudi tables) without copying it into proprietary storage.
+- **Billing model**: Galaxy compute credits accrue by cluster size and uptime whenever a cluster is running[^2]. Check Starburst's billing docs[^1] for current post-trial suspension rules.
 
 ---
 
-## Explore with MCP
-
-Before starting a Galaxy cluster, connect `benchbox-mcp` to your AI assistant:
-
-1. **Check drivers:** Call `check_dependencies(platform="starburst")` to confirm the `trino` client and `cloudpathlib` are installed.
-2. **Inspect benchmark metadata:** Call `get_benchmark_info(benchmark="tpch")` to inspect table and query details.
-3. **Preview without starting compute:** Call `run_benchmark(platform="starburst", benchmark="tpch", scale_factor=0.01, dry_run=true)` or run `--dry-run ./preview` from the CLI.
-
----
-
-## The game plan
+## Size your cluster and plan your scale steps
 
 ### Pre-test locally with open-source Trino
 
-Because Starburst Galaxy uses the Trino SQL dialect, validate your workflow locally at zero cloud cost before spending Galaxy credits:
+Validate your BenchBox TPC-H SQL syntax locally in Docker at zero cloud cost (note that local Trino checks SQL syntax and client setup only, not Galaxy's object-storage catalog permissions):
 
 ```bash
-# Start local Trino in Docker for free pre-testing
 docker run -d -p 8080:8080 --name trino trinodb/trino
+uv run benchbox run --platform trino --benchmark tpch --scale 0.01 \
+  --platform-option host=localhost --platform-option port=8080 --dry-run ./preview
 ```
 
-### Cluster sizing and credit awareness
+### Calculate available cluster-hours from the Galaxy UI
 
-Starburst Galaxy displays the exact credit rate per hour for each cluster size inside the cluster creation form[^2]. Because credit-to-dollar rates depend on plan tier, calculate your remaining runway directly from the credit rate shown in your Galaxy UI:
+Galaxy shows each cluster size's hourly credit rate right in the cluster creation form[^2]. Compute your remaining runway from your dollar balance:
 
 ```text
-Available cluster-hours = remaining_trial_credits / (cluster_credits_per_hour * dollars_per_credit)
+Available cluster-hours = remaining_trial_dollars / (cluster_credits_per_hour * dollars_per_credit)
 ```
-
-### Scaling progression
-
-1. **SF 0.01 on the smallest cluster**: Confirm catalog connectivity, S3/object-storage staging, schema creation, and 22/22 validation.
-2. **SF 1 on a small cluster**: Capture a baseline JSON result file and record actual credit consumption from the Galaxy billing dashboard.
-3. **SF 1 on a larger cluster**: Measure scaling speedup by increasing worker count while holding dataset size constant.
-4. **SF 10**: Run once SF 1 credit consumption confirms comfortable headroom inside the remaining 30-day budget.
 
 ---
 
-## BenchBox setup
+## Install BenchBox and configure Starburst Galaxy
 
-### Install the Trino extra
+Install the Trino extra (verify drivers via MCP with `check_dependencies(platform="starburst")`):
 
 ```bash
 uv add "benchbox[trino]"
 ```
 
-### Configure credentials
-
-Export the environment variables BenchBox reads for Starburst Galaxy in `v0.6.0`:
+Create an object-storage-backed catalog in **Starburst Galaxy UI -> Catalogs -> Create**, grant a dedicated benchmark role schema/table creation rights (prefer a dedicated role over `accountadmin` when possible), and export your credentials plus cloud staging credentials (for example, `AWS_PROFILE` or S3 bucket access if staging external files):
 
 ```bash
 export STARBURST_HOST="your-cluster.trino.galaxy.starburst.io"
 export STARBURST_PORT="443"
 export STARBURST_USER="your-email@company.com"
-export STARBURST_ROLE="accountadmin"
+export STARBURST_ROLE="benchbox_role"   # or accountadmin in an isolated trial
 export STARBURST_PASSWORD="your-password"
 export STARBURST_CATALOG="benchbox"
 ```
 
-Create a catalog backed by your object-storage bucket in **Starburst Galaxy UI -> Catalogs -> Create** before running BenchBox.
-
 ---
 
-## Running the benchmarks
+## Run TPC-H and compare cluster sizes
 
-### Step 1: Configure auto-stop and start your cluster
+### Set a short auto-stop timeout before starting the cluster
 
-In **Starburst Galaxy UI -> Clusters -> your cluster**, set the idle auto-stop timeout to a short window (for example, 5-10 minutes) before starting the cluster.
+In **Starburst Galaxy UI -> Clusters -> your cluster**, set idle auto-stop to 5-10 minutes before launching the smallest cluster size.
 
-### Step 2: Dry run locally
+### Preview and validate connectivity at SF 0.01
 
 ```bash
 uv run benchbox run --platform starburst --benchmark tpch --scale 0.01 --dry-run ./preview
-```
 
-### Step 3: Validate at SF 0.01
-
-```bash
 uv run benchbox run --platform starburst --benchmark tpch --scale 0.01 \
-  --acknowledge-billable-platform \
-  --output ./benchmark_runs/starburst-sf001
+  --acknowledge-billable-platform --output ./benchmark_runs/starburst-sf001
 ```
 
-### Step 4: Baseline at SF 1 and compare cluster sizes
+### Baseline SF 1 on a small cluster, then scale up
+
+Load and run SF 1 (~1 GB) on a small cluster, resize in the Galaxy UI, and pass `--phases power` on the larger cluster so you do not reload data twice:
 
 ```bash
-# Baseline run on smaller cluster
+# Baseline load + power on small cluster
 uv run benchbox run --platform starburst --benchmark tpch --scale 1 \
-  --acknowledge-billable-platform \
-  --output ./benchmark_runs/starburst-sf1-small
+  --acknowledge-billable-platform --output ./benchmark_runs/starburst-sf1-small
 
-# After scaling cluster size in the Galaxy UI:
-uv run benchbox run --platform starburst --benchmark tpch --scale 1 \
-  --acknowledge-billable-platform \
-  --output ./benchmark_runs/starburst-sf1-medium
-```
+# After resizing the cluster in the Galaxy UI, run power phase only
+uv run benchbox run --platform starburst --benchmark tpch --scale 1 --phases power \
+  --acknowledge-billable-platform --output ./benchmark_runs/starburst-sf1-medium
 
-To run a focused subset of queries, pass `--queries Q1,Q3,Q5,Q10`.
-
----
-
-## Reproducing and comparing
-
-Compare saved runs from the CLI:
-
-```bash
+# Compare cluster sizes
 uv run benchbox compare \
   ./benchmark_runs/starburst-sf1-small/<result>.json \
   ./benchmark_runs/starburst-sf1-medium/<result>.json
 ```
 
-Or inspect them via MCP with `get_results` and `analyze_results`. Measured Starburst Galaxy SF 0.01, SF 1, and SF 10 timings and credit burn will be recorded here after verified live runs.
+Pass `--queries Q1,Q3,Q5,Q10` for targeted query checks.
 
 ---
 
-## Trial traps to avoid
+## Avoid Starburst credit traps
 
-### 1. Leaving clusters running between sessions
+- **Idle clusters**: Galaxy clusters burn credits continuously while running[^2]. Keep auto-stop short and stop clusters manually as soon as a run finishes.
+- **Separate cloud object-storage bills**: Trial credits cover Starburst compute only; your underlying S3, GCS, or Azure Blob bucket bills to your cloud account.
 
-**The trap**: Galaxy clusters consume universal credits continuously while running, even when idle[^2].
+### Clean up clusters and buckets before day 30
 
-**The fix**: Set a short auto-stop timeout and manually stop the cluster in the Galaxy UI as soon as your benchmark finishes.
-
-### 2. Starting with oversized clusters
-
-**The trap**: Launching a large multi-worker cluster before verifying catalog permissions or staging paths burns credits on failed setup runs.
-
-**The fix**: Validate SF 0.01 on the smallest cluster size first.
-
-### 3. Ignoring separate object-storage charges
-
-**The trap**: Galaxy trial credits cover Starburst compute, while your underlying S3/GCS/Azure storage bucket bills to your cloud account.
-
-**The fix**: Delete temporary TPC-H staging data from your cloud bucket after capturing results.
-
-### Cleanup checklist before the trial ends
-
-- [ ] Copy all JSON result files from your `--output` directory
-- [ ] Export query history and credit consumption totals from the Galaxy UI
-- [ ] Stop all Galaxy clusters
-- [ ] Remove temporary benchmark data from your object-storage bucket
-
----
-
-## Summary
-
-1. Install `benchbox[trino]` and export `STARBURST_HOST`, `STARBURST_USER`, `STARBURST_ROLE`, `STARBURST_PASSWORD`, and `STARBURST_CATALOG`.
-2. Pre-test SQL and workflow steps on local Trino in Docker before consuming Galaxy credits.
-3. Configure short cluster auto-stop, verify credit rates in the Galaxy UI, and start at SF 0.01 before scaling.
-4. Archive JSON result files and clean up object storage before the 30-day window ends.
+Export your JSON result files and Galaxy credit totals, stop all Galaxy clusters, and delete staged TPC-H data from your cloud storage bucket.
 
 ---
 
