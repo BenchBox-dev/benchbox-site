@@ -5,82 +5,55 @@ author: Joe Harris
 series: free-trial-benchmarking
 post_number: 2
 type: tutorial
-tags: benchmarking, benchbox, tutorial, databricks, free-trial, spark
-meta_description: "How to benchmark Databricks during its 28-day $400 credit trial with BenchBox v0.6.0 across SQL Warehouse and DataFrame modes."
+tags: [benchmarking, benchbox, tutorial, databricks, free-trial, spark]
+meta_description: "Benchmark Databricks' 28-day $400 trial with BenchBox across SQL Warehouse and Spark DataFrame modes, business email limits, and dual DBU plus VM billing."
 hold: "Pending live vendor verification and real BenchBox runs (2027 schedule)"
 ---
 
 # Free trial benchmarking: Databricks
 
-> Databricks offers up to $400 in trial credits valid for 28 days from sign-up. Use a business email if you need full compute limits, and prefer SQL Warehouses over All-Purpose clusters to stretch your budget.
+> Databricks offers up to $400 in trial credits valid for 28 days from sign-up. Use a business email if you need more than 50 DBU/hr, and prefer SQL Warehouses over All-Purpose clusters to stretch your budget.
 
-**TL;DR**: Databricks grants up to $400 in DBU credits valid for 28 days (verified 2026-12-20). Personal email sign-ups cap compute at 50 DBU/hr. BenchBox supports both Databricks SQL (`--platform databricks`) and Spark DataFrame mode (`--platform databricks-df`), with SQL Warehouses offering lower per-DBU rates than All-Purpose interactive clusters.
+**TL;DR**: Databricks grants up to $400 in DBU (Databricks Unit, Databricks' normalized compute billing unit) credits for 28 days. Personal email sign-ups cap compute at 50 DBU/hr. BenchBox supports both Databricks SQL (`--platform databricks`) and Spark DataFrame mode (`--platform databricks-df`), while your cloud provider bills underlying VMs and storage separately.
 
 > [!NOTE]
-> Trial window and post-trial behavior were verified on 2026-12-20 against Databricks documentation. Per-DBU edition rates and credit card requirements require live verification right before publication, and real BenchBox v0.6.0 timings will be recorded before lifting the hold.
+> Verify current trial terms, per-DBU rates, and payment requirements on Databricks' pricing pages before signing up. For shared BenchBox installation, MCP setup, and comparison workflows, see the [series introduction](00-series-intro.md).
 
 ---
 
-## What you get
+## Check Databricks trial limits and signup tiers
 
-**Trial details (verified 2026-12-20 against Databricks docs[^1]):**
+Databricks provides up to $400 in DBU credits for 28 days on AWS, Azure, or GCP[^1]:
 
-- **Credits**: Up to $400 in DBU credits
-- **Duration**: Credits valid for 28 days from the start of the trial[^1]
-- **Cloud**: Choose AWS, Azure, or GCP at sign-up
+| Aspect | Personal email | Business email |
+| --- | --- | --- |
+| Max compute | 50 DBU/hr | Higher workspace quota |
+| GPU access | No | Available by cloud quota |
+| External network | Limited | Full |
+| Best fit | Learning, small tests | Full evaluation |
 
-**Personal vs. business email limits[^1]:**
+| Aspect | Free Trial | Free Edition[^3] |
+| --- | --- | --- |
+| Target | Business evaluation | Students, hobbyists |
+| Duration | 28 days (credits) | Ongoing |
+| Credits | Up to $400 | None (fair usage) |
+| Commercial use | Yes | No |
 
-| Aspect           | Personal email        | Business email  |
-| ---------------- | --------------------- | --------------- |
-| Max compute      | 50 DBU/hr             | Higher workspace quota |
-| GPU access       | No                    | Available by cloud quota |
-| External network | Limited               | Full            |
-| Best fit         | Learning, small tests | Full evaluation |
-
-**Free Trial vs. Free Edition:**[^3]
-
-| Aspect         | Free Trial          | Free Edition        |
-| -------------- | ------------------- | ------------------- |
-| Target         | Business evaluation | Students, hobbyists |
-| Duration       | 28 days (credits)   | Ongoing             |
-| Credits        | Up to $400          | None (fair usage)   |
-| Commercial use | Yes                 | No                  |
-
-**When the trial ends[^1]:**
-
-Behavior depends on how you signed up. If you signed up directly on databricks.com without adding a payment method, you must add one to keep using Databricks, and workspace assets (notebooks, jobs, dashboards) are deleted 60 days after the trial ends if you do not upgrade. If you signed up through AWS Marketplace, the account switches to pay-as-you-go billed through AWS.
+Post-trial billing depends on your signup path[^1]: direct `databricks.com` trials pause until you add a payment method, and Databricks deletes workspace assets (notebooks, jobs, dashboards) 60 days later if you do not upgrade. AWS Marketplace trials switch automatically to pay-as-you-go billing on your AWS account.
 
 ---
 
-## Explore with MCP
+## Choose SQL Warehouses and pace your 28 days
 
-Before consuming DBUs, connect `benchbox-mcp` to your AI assistant:
+SQL Warehouses (built for BI and SQL queries) and Jobs Compute cost substantially less per DBU than interactive All-Purpose clusters (built for notebooks); check your cloud tier's rate card before budgeting[^2]. Trial credits cover DBUs only; your AWS, Azure, or GCP account still bills separately for underlying VMs and storage.
 
-1. **Check drivers:** Run `check_dependencies(platform="databricks")` (for SQL mode) or `check_dependencies(platform="databricks-df")` (for DataFrame mode, which requires `databricks-connect`).
-2. **List supported benchmarks:** Call `list_available(category="benchmarks")` or `get_benchmark_info(benchmark="tpch")`.
-3. **Preview the run:** Call `run_benchmark(platform="databricks", benchmark="tpch", scale_factor=0.01, dry_run=true)` to inspect tables, queries, and phases without launching a warehouse.
+Pace the 28-day clock across four stages: validate SF 0.01 (~10 MB) on a 2X-Small or X-Small SQL Warehouse with Unity Catalog (Databricks' governance and file-staging layer) volume staging configured on days 1-2, capture an SF 1 SQL baseline on days 3-5, compare a second warehouse size or `databricks-df` on days 6-10, and run SF 10 or `--queries` subsets with remaining credits.
 
 ---
 
-## The game plan
+## Install Databricks extras and set credentials
 
-### Compute types and DBU rates
-
-Databricks publishes separate DBU rates by cloud, tier, and compute type[^2]. As a general rule, Jobs Compute and SQL Warehouses cost substantially less per DBU than All-Purpose interactive clusters; check the current rate card for your chosen cloud and tier before computing dollar budgets. Remember that Databricks trial credits cover DBUs, while your underlying cloud account (AWS/Azure/GCP) may incur separate VM and storage charges.
-
-### Pacing the 28-day window
-
-1. **Days 1-2 (SF 0.01 validation)**: Configure Unity Catalog staging, run `--dry-run ./preview`, and validate all 22 queries on a 2X-Small or X-Small SQL Warehouse.
-2. **Days 3-5 (SF 1 SQL baseline)**: Capture baseline TPC-H SF 1 results on your starting SQL Warehouse size.
-3. **Days 6-10 (Scale warehouse or test DataFrame mode)**: Compare a second warehouse size or run `--platform databricks-df` at the same scale factor.
-4. **Days 11-28 (SF 10 or targeted query analysis)**: Run larger scale factors or `--queries` subsets with remaining credits.
-
----
-
-## BenchBox setup
-
-### Install dependencies
+Install the extra matching your execution mode (check drivers via MCP with `check_dependencies(platform="databricks")` or `databricks-df`):
 
 ```bash
 # SQL Warehouse mode (--platform databricks)
@@ -90,131 +63,68 @@ uv add "benchbox[databricks]"
 uv add "benchbox[cloud-spark-databricks]"
 ```
 
-### Configure credentials
-
-Run the interactive setup wizard:
-
-```bash
-uv run benchbox setup --platform databricks
-```
-
-Or export environment variables and pass warehouse details via `--platform-option`:
+Run `uv run benchbox setup --platform databricks` to save your workspace host, personal access token, SQL Warehouse HTTP path (found under **SQL Warehouses -> your warehouse -> Connection Details**), Unity Catalog `catalog`, `schema`, and staging volume path once, or export:
 
 ```bash
 export DATABRICKS_HOST="https://your-workspace.cloud.databricks.com"
 export DATABRICKS_TOKEN="your-personal-access-token"
 ```
 
-Find your SQL Warehouse HTTP path in **SQL Warehouses -> your warehouse -> Connection Details**, then pass `http_path`, `catalog`, and `schema` via `--platform-option` (or save them through `benchbox setup --platform databricks`).
-
 ---
 
-## Running the benchmarks
+## Run TPC-H on Databricks
 
-### Step 1: Preview locally
+Set a short auto-stop timeout (for example, 10 minutes) on your SQL Warehouse before starting. Preview locally at $0, validate SF 0.01, then run SF 1 (if you saved `http_path`, `catalog`, and `schema` via `benchbox setup`, you can omit the repeated `--platform-option` flags):
 
 ```bash
+# Preview locally
 uv run benchbox run --platform databricks --benchmark tpch --scale 0.01 \
   --platform-option http_path=/sql/1.0/warehouses/your-warehouse-id \
-  --platform-option catalog=main \
-  --platform-option schema=benchbox \
+  --platform-option catalog=main --platform-option schema=benchbox \
   --dry-run ./preview
-```
 
-### Step 2: Validate at SF 0.01
-
-```bash
+# Validate SF 0.01
 uv run benchbox run --platform databricks --benchmark tpch --scale 0.01 \
-  --platform-option http_path=/sql/1.0/warehouses/your-warehouse-id \
-  --platform-option catalog=main \
-  --platform-option schema=benchbox \
-  --acknowledge-billable-platform \
-  --output ./benchmark_runs/databricks-sf001
-```
+  --acknowledge-billable-platform --output ./benchmark_runs/databricks-sf001
 
-### Step 3: Baseline at SF 1 and optional DataFrame run
-
-```bash
-# SQL Warehouse baseline
+# Baseline SF 1 on SQL Warehouse
 uv run benchbox run --platform databricks --benchmark tpch --scale 1 \
-  --platform-option http_path=/sql/1.0/warehouses/your-warehouse-id \
-  --platform-option catalog=main \
-  --platform-option schema=benchbox \
-  --acknowledge-billable-platform \
-  --output ./benchmark_runs/databricks-sf1-sql
-
-# DataFrame mode (requires benchbox[cloud-spark-databricks] and Databricks Connect cluster)
-uv run benchbox run --platform databricks-df --benchmark tpch --scale 1 \
-  --acknowledge-billable-platform \
-  --output ./benchmark_runs/databricks-sf1-df
+  --acknowledge-billable-platform --output ./benchmark_runs/databricks-sf1-sql
 ```
 
-To test a subset of queries during tuning, add `--queries Q2,Q8,Q9,Q21`.
+### Run optional Spark DataFrame mode (`databricks-df`)
 
----
-
-## Reproducing and comparing
-
-Compare SQL Warehouse and DataFrame runs, or two warehouse sizes, using:
+`databricks-df` runs over a cluster configured for Databricks Connect (remote Spark execution). Set your target cluster ID (`DATABRICKS_CLUSTER_ID` or your Databricks Connect profile) and ensure Unity Catalog volume staging is configured before running:
 
 ```bash
+export DATABRICKS_CLUSTER_ID="your-spark-cluster-id"
+uv run benchbox run --platform databricks-df --benchmark tpch --scale 1 \
+  --acknowledge-billable-platform --output ./benchmark_runs/databricks-sf1-df
+
+# Compare SQL Warehouse vs DataFrame runs
 uv run benchbox compare \
   ./benchmark_runs/databricks-sf1-sql/<result>.json \
   ./benchmark_runs/databricks-sf1-df/<result>.json
 ```
 
-You can also inspect saved results via MCP using `get_results` and `analyze_results`. Measured SF 0.01, SF 1, and SF 10 timings and DBU consumption will be added here after verified live runs.
+Pass `--queries Q2,Q8,Q9,Q21` to test a narrow subset while tuning.
 
 ---
 
-## Trial traps to avoid
+## Avoid Databricks billing traps
 
-### 1. Signing up with a personal email for large runs
+- **Dual billing (DBUs plus cloud VMs)**: Monitor both the Databricks Account Console usage view and your AWS, Azure, or GCP billing dashboard so VM and storage charges do not surprise you.
+- **Idle warehouses and clusters**: Set short auto-stop on every SQL Warehouse and short auto-termination on any Spark cluster used for `databricks-df`.
 
-**The trap**: Personal emails are capped at 50 DBU/hr[^1], restricting cluster sizes.
+### Export results and terminate compute before day 28
 
-**The fix**: Sign up with a business email if you plan to evaluate larger warehouses or clusters.
-
-### 2. Using All-Purpose clusters for SQL benchmarks
-
-**The trap**: All-Purpose interactive clusters carry significantly higher per-DBU rates than SQL Warehouses or Jobs Compute[^2].
-
-**The fix**: Use a SQL Warehouse with a short auto-stop timeout (for example, 10 minutes) for SQL benchmarks.
-
-### 3. Overlooking underlying cloud infrastructure charges
-
-**The trap**: Trial credits cover Databricks DBUs, while cloud VMs, storage, and networking bill through your AWS, Azure, or GCP account.
-
-**The fix**: Monitor both the Databricks Account Console usage view and your cloud provider billing dashboard.
-
-### 4. Leaving SQL Warehouses or clusters running
-
-**The trap**: An idle cluster burns DBUs and cloud VM hours until auto-termination triggers.
-
-**The fix**: Set aggressive auto-stop on every SQL Warehouse and auto-termination on any Spark cluster used for `databricks-df`.
-
-### Cleanup checklist before the trial ends
-
-- [ ] Copy all JSON result files from your `--output` directory
-- [ ] Export any notebooks or SQL Warehouse query profiles you want to retain
-- [ ] Stop all SQL Warehouses and terminate any Spark clusters
-- [ ] Clean up temporary Unity Catalog volumes/tables and cloud staging buckets
-- [ ] Decide whether to configure paid billing or let the trial expire before the 60-day asset retention window closes
-
----
-
-## Summary
-
-1. Use a business email when you need more than 50 DBU/hr.
-2. Install `benchbox[databricks]` for SQL mode and `benchbox[cloud-spark-databricks]` for `databricks-df`.
-3. Configure short auto-stop timeouts, preview with `--dry-run ./preview`, and validate at SF 0.01 before scaling to SF 1 or SF 10.
-4. Track both DBU consumption and underlying cloud infrastructure charges throughout the 28-day window.
+Archive your JSON result files and query profiles, stop all SQL Warehouses and Spark clusters, clear temporary Unity Catalog volumes and cloud staging buckets, and note the 60-day post-trial deletion clock on direct signups.
 
 ---
 
 ## References
 
-[^1]: [Databricks Free Trial](https://docs.databricks.com/aws/en/getting-started/free-trial) - Databricks Documentation (retrieved 2026-12-20)
+[^1]: [Databricks Free Trial](https://docs.databricks.com/aws/en/getting-started/free-trial) - Databricks Documentation
 [^2]: [Databricks Pricing](https://www.databricks.com/product/pricing) - Databricks
 [^3]: [Free Trial vs Free Edition](https://docs.databricks.com/aws/en/getting-started/free-trial-vs-free-edition) - Databricks Documentation
 

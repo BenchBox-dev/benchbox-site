@@ -5,168 +5,70 @@ author: Joe Harris
 series: free-trial-benchmarking
 post_number: 0
 type: tutorial
-tags: benchmarking, benchbox, tutorial, cloud, free-trial, mcp
-meta_description: "A practical guide to benchmarking 10 commercial cloud analytics platforms on free trials and free plans with BenchBox v0.6.0, starting small before scaling."
+tags: [benchmarking, benchbox, tutorial, cloud, free-trial, mcp]
+meta_description: "Benchmark ten commercial cloud analytics platforms on free trials and free plans with BenchBox: start at SF 0.01, preview every run, and save JSON results."
 hold: "Pending live vendor verification and real BenchBox runs (2027 schedule)"
 ---
 
 # Free trials for cloud analytics: A benchmarker's guide
 
-> Ten commercial analytics platforms offer free trials or free-tier credits, each with a different resource constraint. Start at SF 0.01, preview every run before spending credits, and scale methodically.
+> Ten commercial analytics platforms offer free trials or free-tier credits, each with a different resource constraint. Preview every run locally, validate at SF 0.01, and scale one axis at a time.
 
-**TL;DR**: Cloud analytics trials and free plans range from $200 to $500 in credits, capacity quotas, or recurring free allowances, with windows from 7 days to ongoing free tiers. BenchBox handles schema creation, data loading, dialect translation, and result validation so you spend trial time evaluating platforms rather than debugging setup scripts.
+**TL;DR**: Commercial analytics trials offer $200 to $500 in credits, compute quotas, or recurring free tiers over 7 days to ongoing windows. BenchBox automates schema setup, data loading, SQL translation, and result validation so your trial credits pay for real benchmarks rather than setup scripts.
 
 > [!NOTE]
-> Trial credits, durations, and pricing in this series are planning figures and change frequently. Re-verify every figure against the linked vendor pages right before running or publishing.
+> Vendor trial credits, windows, and eligibility change without notice. Verify current terms on the linked pricing pages before opening an account.
 
 ---
 
-## Introduction
+Cloud trial clocks run while you debug setup scripts. Credits expire, features stay gated, and manual loaders burn short evaluation windows. This series shows how to configure BenchBox safely across ten commercial platforms, preview every run before spending credits, and save reproducible JSON results.
 
-Evaluating a cloud data platform during a free trial takes discipline. Credits expire, features are gated, and setup work eats into short evaluation windows. This series walks through ten commercial platforms supported by BenchBox, focusing on how to configure each platform safely, preview work before spending credits, and collect reproducible result files.
+## Match your workflow to each trial's constraint model
 
-Each playbook in the series follows the same workflow:
+Cloud analytics trials fall into four constraint models, and each model dictates how you pace runs:
 
-- **MCP exploration** (`list_available`, `check_dependencies`, `run_benchmark` with `dry_run=true`) to inspect options and preview runs before spending credits
-- **Automated setup** (`benchbox setup --platform <name>` where supported, plus schema creation, data loading, and platform tuning)
-- **Start small, scale up** progression (SF 0.01 -> SF 1 -> SF 10) to avoid wasting credits on broken runs
-- **Result files** saved as self-contained JSON artifacts for later comparison via `benchbox compare` or `analyze_results`
-
----
-
-## The landscape: Ten platforms, four constraint models
-
-Cloud analytics free offerings fall into four categories based on how they bound usage:
-
-- **Credit-limited** (spend down a fixed dollar credit pool): Snowflake[^1], Databricks[^2], Starburst Galaxy[^6], ClickHouse Cloud[^7], Redshift Serverless[^5], Firebolt[^9]
-- **Per-query credit pool** (pay per TB scanned out of general cloud credits): Amazon Athena[^10]
-- **Capacity-limited** (throttled or capped by compute allowance rather than dollar credits): Microsoft Fabric[^8], MotherDuck Lite plan[^4]
-- **Hybrid** (expiring cloud trial credits plus a recurring monthly free allowance): BigQuery[^3]
-
-Understanding the constraint model shapes your schedule. Credit-limited trials require strict auto-suspend and stop habits. Capacity-limited trials let you iterate under a compute ceiling, though heavy runs may throttle. Hybrid models let you keep running small validation benchmarks after the initial credit window expires.
+- **Credit-limited** (spend down a fixed dollar pool): Snowflake[^1], Databricks[^2], Starburst Galaxy[^6], ClickHouse Cloud[^7], Redshift Serverless[^5], Firebolt[^9]. Strict auto-suspend and stop habits matter most.
+- **Per-query credit pool** (pay per TB scanned out of general cloud credits): Amazon Athena[^10]. Use Parquet tables and per-query byte cutoffs.
+- **Capacity-limited** (capped or throttled by compute allowance rather than dollar credits): Microsoft Fabric[^8], MotherDuck Lite plan[^4]. Isolate runs so throttling does not skew timings.
+- **Hybrid** (expiring cloud credits plus an ongoing monthly free allowance): BigQuery[^3]. Small validation runs stay free even after credits expire.
 
 ---
 
-## The comparison table
+## Compare all ten free trials and playbooks
 
-The planning figures below summarize each platform's offering. Confirm current credits, durations, and eligibility on the vendor pages linked in References before starting a trial.
+Shorter windows force tighter schedules: Databricks gives you 28 days to spend $400, whereas BigQuery and Redshift Serverless give you 90 days.
 
-| Platform            | Free offering (planning figure) | Window            | Constraint | Notes                                   |
-| ------------------- | ------------------------------- | ----------------- | ---------- | --------------------------------------- |
-| Starburst Galaxy    | $500 credits[^6]                | 30 days           | Credit     | Managed Trino, federated queries        |
-| Snowflake           | $400 credits[^1]                | 30 days           | Credit     | General OLAP, per-second warehouse billing |
-| Databricks          | $400 credits[^2]                | 28 days (verified 2026-12-20) | Credit | SQL Warehouse and Spark DataFrame modes |
-| ClickHouse Cloud    | $300 credits[^7]                | 30 days           | Credit     | Per-minute billing while service is active |
-| BigQuery            | $300 + 1 TB/mo[^3]              | 90 days + ongoing | Hybrid     | Per-TB scanned, permanent free tier     |
-| Redshift Serverless | $300 credits[^5]                | 90 days           | Credit     | Per-RPU-hour billing with usage limits  |
-| Amazon Athena       | Up to $200 AWS Free Plan[^10]   | 6 months (verified 2026-12-20) | Per-query | $5/TB scanned, no Athena-specific free tier |
-| Firebolt            | $200 credits[^9]                | 30 days           | Credit     | FBU-based per-second engine billing     |
-| Microsoft Fabric    | 64 CU trial[^8]                 | 60 days           | Capacity   | Capacity throttling, Warehouse + Spark  |
-| MotherDuck          | 10 Pulse hrs/mo Lite / 7-day Business trial[^4] | Ongoing / 7 days (verified 2026-12-20) | Capacity | DuckDB cloud, local+cloud hybrid |
+| # | Platform | Typical Free Offering | Window | Constraint | Playbook Focus |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Snowflake[^1] | $400 credits | 30 days | Credit | 60s auto-suspend and X-Small to Small progression |
+| 2 | Databricks[^2] | Up to $400 credits | 28 days | Credit | Business vs personal email cap, SQL Warehouse vs DataFrame mode |
+| 3 | BigQuery[^3] | $300 + 1 TB/mo | 90 days + ongoing | Hybrid | Per-TB billing, 1 TB/mo free tier, partitioning |
+| 4 | MotherDuck[^4] | 10 CU-hrs/mo Lite / 7-day Business | Ongoing / 7 days | Capacity | Local DuckDB development paired with cloud validation |
+| 5 | Redshift Serverless[^5] | $300 credits | 90 days | Credit | Per Redshift Processing Unit (RPU) hour limits and S3 COPY staging |
+| 6 | Starburst Galaxy[^6] | $500 credits | 30 days | Credit | Local Trino pre-testing and cluster auto-stop |
+| 7 | ClickHouse Cloud[^7] | $300 credits | 30 days | Credit | `clickhouse-cloud` adapter and 5-10 min idle timeout |
+| 8 | Microsoft Fabric[^8] | 64 Capacity Units (CU) | 60 days | Capacity | Capacity throttling and `fabric_dw` vs `fabric-spark` options |
+| 9 | Firebolt[^9] | $200 credits | 30 days | Credit | `firebolt:cloud` adapter and Firebolt Unit (FBU) billing math |
+| 10 | Amazon Athena[^10] | Up to $200 AWS Free Plan | 6 months | Per-query | $5/TB Parquet scans and enforced workgroup cutoffs |
 
-Shorter windows raise daily burn pressure: Databricks' 28-day credit window leaves less slack than BigQuery's or Redshift Serverless's 90-day windows.
+Start with your cloud provider (AWS: Posts 5, 10, 2; GCP: Posts 3, 2; Azure: Posts 8, 2), or pick BigQuery or Redshift Serverless for the longest 90-day runway.
 
 ---
 
-## The BenchBox approach
+## Install BenchBox and run a dry-run preview
 
-### Start small, then scale up
-
-Avoid burning credits on configuration errors by following four stages:
-
-1. **Dry run first**: Preview generated SQL and plan configuration with `--dry-run ./preview`
-2. **Validate at SF 0.01**: Confirm credentials, schema creation, data loading, and query validation on ~10 MB of data
-3. **Baseline at SF 1**: Collect a full 22-query TPC-H run (~1 GB raw data) on the smallest compute tier
-4. **Scale compute or data one axis at a time**: Increase warehouse/cluster size first, then move to SF 10 if your credit budget allows
+Every playbook in this series uses `uv` so commands stay isolated and reproducible. Install BenchBox with Model Context Protocol (MCP) support and your target platform's extra:
 
 ```bash
-# Preview the run plan without connecting to a billable warehouse
-benchbox run --platform snowflake --benchmark tpch --scale 0.01 --dry-run ./preview
-
-# Step 1: Validate setup with minimal data (explicit billable opt-in for non-interactive runs)
-benchbox run --platform snowflake --benchmark tpch --scale 0.01 --acknowledge-billable-platform
-
-# Step 2: Baseline run at SF 1
-benchbox run --platform snowflake --benchmark tpch --scale 1 --acknowledge-billable-platform
-
-# Step 3: Scale up when ready
-benchbox run --platform snowflake --benchmark tpch --scale 10 --acknowledge-billable-platform
-```
-
-### Explore before spending credits
-
-Connect the BenchBox MCP server (`benchbox-mcp`) to your AI assistant to inspect supported platforms, check local driver dependencies, and preview benchmark runs before touching cloud compute:
-
-- `list_available` lists available platforms and benchmarks
-- `check_dependencies` checks whether required Python drivers for a target platform are installed
-- `get_benchmark_info` inspects a benchmark's query count, scale factors, and requirements
-- `run_benchmark` (with `dry_run=true`) previews execution plans without spending credits
-- `get_results` and `analyze_results` inspect and compare saved JSON result files after CLI runs finish
-
-### Keep results organized for reproduction
-
-Every BenchBox run writes a self-contained JSON result file containing configuration, platform metadata, per-query timings, and validation status under `benchmark_runs/results/` (or the path passed to `--output`).
-
-```text
-benchmark_runs/
-└── results/
-    ├── snowflake/
-    │   ├── tpch_sf001_<timestamp>.json
-    │   └── tpch_sf1_<timestamp>.json
-    └── databricks/
-        └── tpch_sf001_<timestamp>.json
-```
-
-Compare any two saved result files from the CLI with `benchbox compare baseline.json candidate.json` or from MCP with `analyze_results`.
-
----
-
-## Series roadmap
-
-Each platform post covers trial terms, MCP discovery, BenchBox v0.6.0 installation and credentials, step-by-step commands, cost traps, and a cleanup checklist:
-
-| Post | Platform            | Key focus                                                    |
-| ---- | ------------------- | ------------------------------------------------------------ |
-| 1    | Snowflake           | Auto-suspend configuration and X-Small warehouse progression |
-| 2    | Databricks          | Business vs. personal email limits, SQL Warehouse vs. DataFrame mode |
-| 3    | BigQuery            | Per-TB billing, permanent 1 TB/month allowance, partitioning |
-| 4    | MotherDuck          | Local DuckDB development paired with cloud validation        |
-| 5    | Redshift Serverless | 90-day pacing, RPU sizing, and daily usage limits            |
-| 6    | Starburst Galaxy    | Cluster stop habits and local Trino pre-testing              |
-| 7    | ClickHouse Cloud    | `clickhouse-cloud` adapter setup and idle timeout rules      |
-| 8    | Microsoft Fabric    | Capacity throttling and `fabric_dw` vs. `fabric-spark` setup |
-| 9    | Firebolt            | `firebolt:cloud` adapter setup and FBU billing math          |
-| 10   | Amazon Athena       | AWS Free Plan credits, Parquet savings, and workgroup cutoffs |
-
-### Choosing where to start
-
-- **AWS-focused**: Posts 5 (Redshift Serverless), 10 (Athena), and 2 (Databricks on AWS)
-- **GCP-focused**: Posts 3 (BigQuery) and 2 (Databricks on GCP)
-- **Azure-focused**: Posts 8 (Microsoft Fabric) and 2 (Databricks on Azure)
-- **Longest runway**: Posts 5 (Redshift Serverless, 90 days) and 3 (BigQuery, 90 days + ongoing free tier)
-- **Largest headline credit pool**: Post 6 (Starburst Galaxy, $500 planning figure)
-
----
-
-## Quick start
-
-### Install BenchBox and MCP support
-
-```bash
-# Create a project and install BenchBox with MCP support
 uv init my-benchmarks && cd my-benchmarks
 uv add "benchbox[mcp]"
-
-# Add the extra for your target cloud platform, for example:
-uv add "benchbox[snowflake]"
-
-# Verify installation
+uv add "benchbox[snowflake]"   # replace with your platform extra
 uv run benchbox --help
 ```
 
 ### Connect the MCP server
 
-Add `benchbox-mcp` to your AI assistant's MCP configuration. For Claude Desktop (`claude_desktop_config.json`):
+Add `benchbox-mcp` to your AI assistant's MCP configuration (for example, `claude_desktop_config.json`) to check installed drivers (`check_dependencies`), inspect query counts (`get_benchmark_info`), preview plans (`run_benchmark` with `dry_run=true`), and compare saved results (`get_results`, `analyze_results`) before touching cloud compute:
 
 ```json
 {
@@ -181,32 +83,40 @@ Add `benchbox-mcp` to your AI assistant's MCP configuration. For Claude Desktop 
 
 ### Configure credentials and preview
 
-For platforms supported by the interactive wizard (`snowflake`, `databricks`, `bigquery`, `redshift`, `athena`, `motherduck`, `singlestore`), run:
-
-```bash
-uv run benchbox setup --platform snowflake
-```
-
-Then validate your command with a dry run before launching your first SF 0.01 run:
-
-```bash
-uv run benchbox run --platform <your-platform> --benchmark tpch --scale 0.01 --dry-run ./preview
-```
+For platforms with an interactive wizard (`snowflake`, `databricks`, `bigquery`, `redshift`, `athena`, `motherduck`), run `uv run benchbox setup --platform <name>`. Starburst Galaxy, ClickHouse Cloud, Microsoft Fabric, and Firebolt configure via environment variables or `--platform-option` flags covered in their respective posts.
 
 ---
 
-## Scope
+## Follow a four-stage scaling workflow
 
-Each post in this series covers benchmarking one platform inside its trial or free-plan limits. If you are evaluating multiple platforms, run the same BenchBox benchmark and scale factor on each platform, verify that every query passes validation, and compare your own saved JSON result files under matching conditions.
+Follow four stages on every platform to avoid spending credits on broken setups. Examples use TPC-H (a 22-query analytical SQL benchmark):
 
----
+1. **Dry run first**: Preview generated SQL and phases at $0 cost (`--dry-run ./preview`).
+2. **Validate at scale factor 0.01 (SF 0.01, ~10 MB)**: Verify auth, table loading, and 22/22 query validation.
+3. **Baseline at SF 1 (~1 GB)**: Record a full run on the smallest compute tier.
+4. **Scale one axis at a time**: Resize compute (passing `--phases power` to avoid reloading data) or move to SF 10 (~10 GB) once SF 1 burn confirms budget headroom.
 
-## Next steps
+```bash
+# 1. Preview locally without connecting to a billable warehouse
+uv run benchbox run --platform snowflake --benchmark tpch --scale 0.01 --dry-run ./preview
 
-1. Install `benchbox[mcp]` and the platform extra for your target service.
-2. Verify current trial credits and terms on the vendor's pricing page.
-3. Follow the matching platform post, starting with `--dry-run ./preview` and SF 0.01.
-4. Archive your JSON result files before the trial expires.
+# 2. Validate setup at SF 0.01 (explicit opt-in required for billable platforms)
+uv run benchbox run --platform snowflake --benchmark tpch --scale 0.01 --acknowledge-billable-platform
+
+# 3. Baseline at SF 1, then scale up once validated
+uv run benchbox run --platform snowflake --benchmark tpch --scale 1 --acknowledge-billable-platform
+uv run benchbox run --platform snowflake --benchmark tpch --scale 10 --acknowledge-billable-platform
+```
+
+### Save and compare JSON result files
+
+Every run writes a self-contained JSON result file (configuration, platform metadata, per-query timings, and validation status) under `benchmark_runs/results/` or your `--output` path. Compare two saved runs under matching benchmarks and scale factors with:
+
+```bash
+uv run benchbox compare baseline.json candidate.json
+```
+
+Archive your JSON result files before any trial expires.
 
 ---
 
