@@ -191,7 +191,7 @@ index use verified.
 **Sub-points:**
 
 1. **The comparison unit is an operating point:** a (latency, recall) pair at fixed index settings. State the
-   settings BenchBox actually uses (HNSW, cosine, defaults). Do not invent `ef_search` or `nprobe` options.
+   settings BenchBox actually uses (HNSW, cosine, engine defaults unless configured via `platform_optimizations.hnsw_settings` from core PR #5317, documented in `docs/benchmarks/vector-search-tuning.md`). Do not invent unsupported options such as `nprobe`.
 2. **How BenchBox scores Q5:** it builds an HNSW index on a temporary copy of the vectors, checks the plan, times
    one probe, then scores all 100 probes against exact answers from the original table. If any probe cannot be
    scored through the index, Q5 fails. Q4 is not the reference. (0.6.0 scored probe 1 only.)

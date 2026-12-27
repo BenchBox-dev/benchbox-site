@@ -10,7 +10,7 @@ tags: [benchmarking, benchbox, top-k, read-primitives, sql, duckdb, bigquery, me
 meta_description: "Two top 100 queries used the same DuckDB operator. One read 4% of the table and the other read all of it. The sort column made the difference."
 ---
 
-# Two Top 100 Queries, One Operator, 24 Times the Reading
+# Two top 100 queries, one operator, 24 times the reading
 
 > Two queries each asked for the top 100 rows of a 6-million-row table. The query plan named the same operator for both. One read 24 times as many rows.
 
@@ -63,7 +63,7 @@ That helps in two ways.
 
 **Before reading,** DuckDB can use the same stored values to rule chunks out[^pruner]. Our table is stored in order-number order. The first chunk ends at order 122,308 and the third starts at 245,475. The first chunk alone holds more than 100 rows, so nothing from the third chunk onward can make the top 100.
 
-DuckDB read two chunks and skipped the other 51. To see what each step added, we turned off the second one and ran the query again. With one thread, DuckDB still read a single chunk. With eight threads it read eight, most likely because each thread had started a chunk before the bar was set.
+DuckDB read two chunks and skipped the other 51. To see what each step added, we turned off DuckDB's `row_group_pruner` optimizer and ran the query again. With one thread, DuckDB still read a single chunk. With eight threads it read eight, most likely because each thread had started a chunk before the bar was set.
 
 The random query can't do this. `RANDOM()` gives each row a new value when the query runs, so there is no stored lowest or highest value to check. Any row might win, and DuckDB has to read them all.
 
@@ -99,7 +99,7 @@ This isn't a comparison of the two databases. We measured rows on one and bytes 
 - **Look at rows or bytes read, not only the operator.** In DuckDB, run `EXPLAIN (ANALYZE, FORMAT json)` and look for `total_rows_scanned`. The row count in the normal text output is what a scan passed on, which can be far smaller. Other databases report this in a query profile or a history table.
 - **Compare the sort column with the storage order.** A top 100 is cheapest when they match. If one top 100 matters a lot, consider storing or clustering the table by its sort column.
 - **Name only the columns you need.** This helps on any database that stores columns separately, and it lowers the bill on services that charge for bytes read.
-- **Don't use a random top 100 to save work.** It is a fair way to pick 100 rows, but it reads the whole table. [LIMIT Is Not Sampling](11-limit-is-not-sampling.md) compares other ways to sample, including one that can read less.
+- **Don't use a random top 100 to save work.** It is a fair way to pick 100 rows, but it reads the whole table. Our companion post ("LIMIT is not sampling: what you save and what you lose") compares other ways to sample, including one that can read less.
 - **Test on a table big enough to skip.** At 60,175 rows, `lineitem` fits in one DuckDB row group, so there is nothing to leave out.
 
 The guide on [how databases optimize LIMIT, top-K and sampling queries](../advanced/limit-topk-sampling.md) lists what ten platforms document about each of these.

@@ -10,7 +10,7 @@ tags: [benchmarking, benchbox, sampling, read-primitives, sql, duckdb, bigquery,
 meta_description: "LIMIT 100 returns fewer rows, but it may not read less data, cost less or show a typical slice of your table. We measured the alternatives."
 ---
 
-# LIMIT Is Not Sampling: What You Save and What You Lose
+# LIMIT is not sampling: what you save and what you lose
 
 > `LIMIT 100` returns fewer rows. It may not read less data, cost less or show you a typical slice of the table.
 
@@ -45,7 +45,7 @@ It may not save money either. BigQuery's on-demand pricing charges for the data 
 
 **Block sampling** picks whole blocks, the groups of rows that a database stores or processes together. `TABLESAMPLE SYSTEM (10)` keeps about 10% of blocks. The database can skip the rest, so it can read less. The risk is that neighboring rows are often alike, so a few blocks may not look like the whole table.
 
-**Random ordering** shuffles the table and keeps the top rows: `ORDER BY RANDOM() LIMIT 100`. You get 100 random rows, but the database reads the whole table to find them. [Two Top 100 Queries](12-two-top-100-queries.md) explains why sorting by a stored column can read far less.
+**Random ordering** shuffles the table and keeps the top rows: `ORDER BY RANDOM() LIMIT 100`. You get 100 random rows, but the database reads the whole table to find them. Our companion post ("Two top 100 queries, one operator, 24 times the reading") explains why sorting by a stored column can read far less.
 
 | Method | Fewer rows returned | Less data read | Lower BigQuery bill | Typical rows |
 | --- | --- | --- | --- | --- |
