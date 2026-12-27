@@ -1,396 +1,222 @@
+---
+blogpost: true
+date: [TODO: set on publication]
+author: Joe Harris
+series: free-trial-benchmarking
+post_number: 5
+type: tutorial
+tags: benchmarking, benchbox, tutorial, redshift, aws, free-trial
+meta_description: "How to benchmark Amazon Redshift Serverless during its 90-day $300 trial with BenchBox v0.6.0, RPU usage limits, and S3 COPY staging."
+hold: "Pending live vendor verification and real BenchBox runs (2027 schedule)"
+---
+
 # Free trial benchmarking: Redshift Serverless
 
-> Redshift Serverless offers the longest trial window: 90 days with $300 in credits. Here's how to run methodical benchmarks without the time pressure of shorter trials.
+> Amazon Redshift Serverless offers a 90-day, $300 trial window for first-time users. Configure daily RPU-hour usage limits first, start at the minimum base capacity, and stage TPC-H data cleanly in S3.
 
-**TL;DR**: Redshift Serverless gives you $300 over 90 days, the longest runway of any credit-based trial. RPU (Redshift Processing Unit) pricing varies by region ($0.36-$0.60/RPU-hour). Open transactions consume RPUs even when idle. Configure usage limits immediately.
+**TL;DR**: Redshift Serverless offers $300 in credits over 90 days for eligible first-time users (verify current terms and minimum base RPU before sign-up). Compute bills per second in RPU-hours with a 60-second minimum, and open transactions keep capacity active. Set daily usage limits before your first benchmark run.
+
+> [!NOTE]
+> Trial credits, regional RPU rates, and minimum base RPU capacity (4 vs. 8 RPU by region) require live verification on AWS documentation before publication. Measured BenchBox v0.6.0 timings will be recorded before lifting the hold.
 
 ---
 
 ## What you get
 
-**Trial details:**
-- **Credits**: $300
-- **Duration**: 90 days (longest credit-based trial)
-- **Eligibility**: First-time Redshift Serverless users only
-- **Requirement**: AWS account (separate from AWS Free Tier)
+**Trial planning figures (verify on AWS documentation[^1][^2]):**
 
-**The Redshift Serverless advantage:**
+- **Credits**: $300 for eligible first-time Redshift Serverless users
+- **Duration**: 90 days
+- **Billing unit**: RPU-hours (Redshift Processing Units), billed per second with a 60-second minimum when queries run; idle workgroups auto-pause compute[^2]
+- **Regional rates (planning figures)**: Rates vary by AWS region (for example, US East/West lower than EU or South America); check the current AWS Redshift pricing page before selecting a region[^2]
 
-With 90 days instead of 14-30, you can:
-- Take time to learn the platform before heavy benchmarking
-- Run benchmarks at different times to observe variance
-- Test multiple configurations systematically
-- Not feel rushed to cram everything into two weeks
+**When the trial ends[^1]:**
 
-**Pricing model: RPU-hours**
-
-RPU = Redshift Processing Unit (16 GB memory each)
-
-| Region           | RPU-hour Rate |
-| ---------------- | ------------- |
-| US East (Ohio)   | $0.36         |
-| US West (Oregon) | $0.36         |
-| EU (Ireland)     | $0.45         |
-| SA (São Paulo)   | $0.60         |
-
-Per-second billing with 60-second minimum per startup.
-
-**What happens when trial ends:**
-Billing converts to pay-as-you-go if usage limits aren't set to stop queries. Otherwise, queries are blocked until billing is configured.
+Usage beyond the $300 credit or 90-day window bills at standard on-demand RPU-hour and storage rates unless usage limits halt queries or you delete the workgroup.
 
 ---
 
 ## Explore with MCP
 
-Before spending RPU-hours, use the MCP server to preview your benchmark runs:
+Before launching cloud runs, connect `benchbox-mcp` to your AI assistant:
 
-**Validate configuration:**
-
-> "Can I run TPC-H on Redshift with my current setup?"
-
-The assistant calls `validate_config(platform="redshift", benchmark="tpch")` and reports any issues with your workgroup configuration or credentials.
-
-**Preview resource consumption:**
-
-> "What would a TPC-H SF1 run on Redshift Serverless look like?"
-
-```
-# Example MCP dry_run response
-Platform: Redshift Serverless
-Benchmark: TPC-H SF1
-Estimated data size: ~1 GB
-Tables: 8 (nation, region, part, supplier, partsupp, customer, orders, lineitem)
-Queries: 22
-Phases: load, power
-
-Notes:
-- Default capacity: 128 RPU (adjustable 8-512)
-- Data loaded from S3 via COPY
-- Estimated run time: 30-60 minutes
-- Estimated cost: $1-3 depending on RPU capacity
-```
-
-**Check capacity settings:**
-
-> "What RPU capacity should I use for TPC-H benchmarking?"
-
-For trial benchmarking:
-- 8 RPU: Minimum, slowest but most cost-effective
-- 32 RPU: Good balance for SF1-SF10
-- 128 RPU (default): Fast but burns credits quickly
+1. **Check drivers:** Call `check_dependencies(platform="redshift")` to verify `redshift-connector`, `boto3`, and `cloudpathlib`.
+2. **Inspect benchmark scope:** Call `get_benchmark_info(benchmark="tpch")` to review the 8 tables and 22 queries.
+3. **Preview without spending credits:** Call `run_benchmark(platform="redshift", benchmark="tpch", scale_factor=0.01, dry_run=true)` or run `--dry-run ./preview` from the CLI.
 
 ---
 
 ## The game plan
 
-### 90-day evaluation strategy
+### RPU sizing and cost math
 
-Unlike rushed 14-day trials, you can pace yourself:
+Workgroup compute cost scales linearly with active RPU capacity and query duration:
 
-| Week | Activity                                  | Est. RPU-hours |
-| ---- | ----------------------------------------- | -------------- |
-| 1-2  | Setup, learn console, SF0.01 validation   | 2-5            |
-| 3-4  | SF1 baseline runs at different capacities | 10-20          |
-| 5-6  | SF10 runs, scaling experiments            | 20-40          |
-| 7-8  | Specific query analysis, tuning           | 10-20          |
-| 9-12 | Buffer, advanced testing                  | Remaining      |
-
-This leaves substantial credits for exploration and ensures you're not rushed.
-
-### Understanding RPU capacity
-
-| Capacity | Cost/hour | Use Case                      |
-| -------- | --------- | ----------------------------- |
-| 8 RPU    | $2.88     | Minimum for testing           |
-| 32 RPU   | $11.52    | Development, small benchmarks |
-| 128 RPU  | $46.08    | Production-like testing       |
-| 512 RPU  | $184.32   | Maximum concurrency testing   |
-
-**Cost calculation:**
-```
-Cost = (elapsed_time_seconds / 3600) × RPU × rate
-Example: 10-minute query at 8 RPU = (600/3600) × 8 × $0.36 = $0.48
+```text
+Compute cost = (active_seconds / 3600) * active_RPUs * regional_RPU_hour_rate
 ```
 
-### The scaling progression
+Starting at the lowest base capacity supported in your region (check whether 4 RPU or 8 RPU is the current minimum in your chosen region) keeps validation runs inexpensive, while avoiding the higher default base capacity (such as 128 RPU) prevents accidental burn during setup debugging.
 
-1. **SF0.01 at 8 RPU**: Validate connectivity, schema creation (10-15 minutes, ~$0.50)
-2. **SF1 at 8 RPU**: Baseline benchmark (1-2 hours, ~$3-6)
-3. **SF1 at 32 RPU**: Compare capacity impact (30-60 minutes, ~$6-12)
-4. **SF10 at 32 RPU**: Larger data volume (2-4 hours, ~$25-50)
+### Scaling progression across 90 days
+
+1. **Configure daily usage limits** (`create-usage-limit` with `--breach-action deactivate`) before running any query[^3].
+2. **SF 0.01 at minimum base RPU**: Verify S3 staging, IAM role permissions for `COPY`, schema creation, and 22/22 validation.
+3. **SF 1 at minimum base RPU**: Collect a baseline JSON result file.
+4. **SF 1 at higher base RPU (for example, 32 RPU)**: Measure capacity scaling on the same dataset.
+5. **SF 10**: Run once your SF 1 RPU-hour consumption confirms headroom inside the remaining trial credits.
 
 ---
 
 ## BenchBox setup
 
-### Install dependencies
+### Install the Redshift extra
 
 ```bash
-uv add redshift-connector boto3
+uv add "benchbox[redshift]"
 ```
 
-### Configuration
+### Configure credentials
 
-BenchBox reads Redshift credentials from environment variables:
+Run the interactive setup wizard:
+
+```bash
+uv run benchbox setup --platform redshift
+```
+
+Or export the environment variables BenchBox reads in `v0.6.0`:
 
 ```bash
 # Redshift Serverless workgroup
 export REDSHIFT_HOST="your-workgroup.123456789012.us-east-1.redshift-serverless.amazonaws.com"
+export REDSHIFT_PORT="5439"
 export REDSHIFT_DATABASE="dev"
-export REDSHIFT_USER="admin"
+export REDSHIFT_USERNAME="admin"
 export REDSHIFT_PASSWORD="your-password"
+export REDSHIFT_SCHEMA="public"
 
-# AWS credentials for S3 data loading
+# S3 staging and IAM role for COPY
+export REDSHIFT_S3_BUCKET="your-benchmark-bucket"
+export REDSHIFT_IAM_ROLE="arn:aws:iam::123456789012:role/RedshiftS3Access"
+
+# AWS credentials and region
 export AWS_ACCESS_KEY_ID="your-access-key"
 export AWS_SECRET_ACCESS_KEY="your-secret-key"
-export AWS_REGION="us-east-1"
-
-# S3 bucket for staging data (required for COPY)
-export REDSHIFT_S3_BUCKET="your-benchmark-bucket"
+export AWS_DEFAULT_REGION="us-east-1"
 ```
 
-**Finding your workgroup endpoint:**
-1. AWS Console → Amazon Redshift → Serverless dashboard
-2. Select your workgroup
-3. Copy the "Endpoint" from Workgroup configuration
+Note the exact variable names: BenchBox reads `REDSHIFT_USERNAME` (not `REDSHIFT_USER`) and `AWS_DEFAULT_REGION` (not `AWS_REGION`).
 
-**Creating an S3 bucket for data staging:**
-Redshift loads data via COPY from S3. Create a bucket in the same region as your workgroup:
+Create the S3 staging bucket in the same region as your workgroup:
+
 ```bash
 aws s3 mb s3://your-benchmark-bucket --region us-east-1
-```
-
-### Verify connection
-
-```bash
-# Quick connectivity test
-uv run python -c "
-import redshift_connector
-import os
-
-conn = redshift_connector.connect(
-    host=os.environ['REDSHIFT_HOST'],
-    database=os.environ['REDSHIFT_DATABASE'],
-    user=os.environ['REDSHIFT_USER'],
-    password=os.environ['REDSHIFT_PASSWORD']
-)
-cursor = conn.cursor()
-cursor.execute('SELECT current_database()')
-print('Connected to Redshift:', cursor.fetchone()[0])
-cursor.close()
-conn.close()
-"
 ```
 
 ---
 
 ## Running the benchmarks
 
-### Step 1: Configure usage limits (do this first!)
+### Step 1: Set a daily usage limit first
 
-Before running benchmarks, set usage limits to avoid surprise charges:
-
-```sql
--- Via Redshift console or SQL
--- Set daily limit of 10 RPU-hours (~$3.60)
-CREATE USAGE LIMIT daily_limit
-ON SERVERLESS WORKGROUP your_workgroup
-LIMIT 10 DAILY
-ACTION log;  -- or 'alert' or 'disable'
-```
-
-Or via AWS Console:
-1. Redshift → Serverless dashboard → Limits
-2. Create limit: Daily, 10 RPU-hours, Action: Disable queries
-
-### Step 2: Validate with SF0.01
+Use the AWS CLI to set a hard daily RPU-hour limit with `deactivate` as the breach action[^3]:
 
 ```bash
-benchbox run --platform redshift --benchmark tpch --scale 0.01
+aws redshift-serverless create-usage-limit \
+  --resource-arn "arn:aws:redshift-serverless:us-east-1:123456789012:workgroup/your-workgroup-id" \
+  --usage-type serverless-compute \
+  --amount 10 \
+  --period daily \
+  --breach-action deactivate
 ```
 
-Expected output:
-```
-BenchBox v0.2.0
-Platform: Redshift Serverless (your-workgroup)
-Benchmark: TPC-H SF0.01
-
-[INFO] Generating data...
-[INFO] Uploading to S3...
-[INFO] Creating schema and loading via COPY...
-[INFO] Running power phase (22 queries)...
-[SUCCESS] Completed in 15m 23s
-
-Results saved to: benchmark_runs/results/tpch_sf001_redshift_20260131_143022.json
-```
-
-**What BenchBox does automatically:**
-- Generates TPC-H data locally
-- Uploads to your S3 bucket
-- Creates Redshift tables with sort keys and distribution keys
-- Loads data via COPY
-- Runs all 22 TPC-H queries
-- Validates results against reference answers
-
-### Step 3: Baseline at SF1
+### Step 2: Dry run locally
 
 ```bash
-benchbox run --platform redshift --benchmark tpch --scale 1
+uv run benchbox run --platform redshift --benchmark tpch --scale 0.01 --dry-run ./preview
 ```
 
-This takes 1-2 hours at 8 RPU capacity. Monitor your usage limits.
-
-### Step 4: Adjust capacity and compare
-
-Change capacity via console or SQL:
-```sql
-ALTER WORKGROUP your_workgroup SET BASE_CAPACITY TO 32;
-```
-
-Then re-run:
-```bash
-benchbox run --platform redshift --benchmark tpch --scale 1
-```
-
-### Running specific queries
+### Step 3: Validate at SF 0.01
 
 ```bash
-# Run only the join-heavy queries
-benchbox run --platform redshift --benchmark tpch --scale 1 --queries Q2,Q9,Q21
+uv run benchbox run --platform redshift --benchmark tpch --scale 0.01 \
+  --acknowledge-billable-platform \
+  --output ./benchmark_runs/redshift-sf001
 ```
+
+### Step 4: Baseline at SF 1 and compare capacity
+
+```bash
+# Baseline at starting base RPU
+uv run benchbox run --platform redshift --benchmark tpch --scale 1 \
+  --acknowledge-billable-platform \
+  --output ./benchmark_runs/redshift-sf1-base
+
+# After updating base capacity via AWS Console or CLI:
+uv run benchbox run --platform redshift --benchmark tpch --scale 1 \
+  --acknowledge-billable-platform \
+  --output ./benchmark_runs/redshift-sf1-32rpu
+```
+
+To run a focused subset of queries, pass `--queries Q2,Q9,Q21`.
 
 ---
 
 ## Reproducing and comparing
 
-### Find your previous runs
-
-> "Show me my recent Redshift benchmark runs"
-
-Or via CLI:
+Compare saved runs from the CLI:
 
 ```bash
-ls -la benchmark_runs/results/ | grep redshift
+uv run benchbox compare \
+  ./benchmark_runs/redshift-sf1-base/<result>.json \
+  ./benchmark_runs/redshift-sf1-32rpu/<result>.json
 ```
 
-### Compare capacity configurations
-
-> "Compare my 8 RPU and 32 RPU runs on Redshift"
-
-```
-Comparison: 8 RPU vs 32 RPU (SF1)
-
-Overall:
-- 8 RPU total: 1h 45m, cost ~$5.04
-- 32 RPU total: 38m, cost ~$7.30
-
-Notable differences:
-- Q21: 8 RPU 18m, 32 RPU 4m (4.5x faster)
-- Q9: 8 RPU 12m, 32 RPU 3m (4x faster)
-- Q6: 8 RPU 45s, 32 RPU 20s (2.25x faster)
-
-Cost efficiency:
-- 8 RPU: slower but cheaper per run
-- 32 RPU: faster but 45% more expensive
-```
-
-### Monitor trial credit consumption
-
-Via AWS Console:
-1. Redshift → Serverless dashboard → Usage
-2. View RPU-hours consumed and estimated cost
+Or inspect them via MCP with `get_results` and `analyze_results`. Measured Redshift Serverless SF 0.01, SF 1, and SF 10 timings and RPU-hour totals will be recorded after verified live runs.
 
 ---
 
 ## Trial traps to avoid
 
-### 1. Open transactions consuming RPUs
+### 1. Leaving transactions open
 
-**The trap**: Starting a transaction (BEGIN) and forgetting to COMMIT or ROLLBACK. Open transactions keep the serverless endpoint warm, consuming RPUs indefinitely.
+**The trap**: An uncommitted manual transaction keeps the workgroup active and consuming RPUs even when no queries are running.
 
-**The fix**: Always close transactions. BenchBox does this automatically. For manual queries:
-```sql
--- Always end with
-COMMIT;
--- or
-ROLLBACK;
-```
+**The fix**: Always close manual transactions with `COMMIT;` or `ROLLBACK;` and check active queries in the Redshift Serverless console if compute stays billed.
 
-Check for open transactions:
-```sql
-SELECT * FROM stv_inflight WHERE status = 'Running';
-```
+### 2. Running without a usage limit
 
-### 2. Not setting usage limits
+**The trap**: Without a `create-usage-limit` cap, a runaway loop or high base capacity can burn credits rapidly.
 
-**The trap**: Default configuration has no limits. A runaway query or forgotten connection can burn through credits quickly.
+**The fix**: Configure a daily `serverless-compute` limit with `--breach-action deactivate` before running any benchmark[^3].
 
-**The fix**: Set usage limits immediately after workgroup creation:
-```sql
-CREATE USAGE LIMIT daily_limit
-ON SERVERLESS WORKGROUP your_workgroup
-LIMIT 10 DAILY
-ACTION disable;  -- Hard stop when exceeded
-```
+### 3. Leaving default high base capacity unchanged
 
-### 3. Choosing expensive regions
+**The trap**: Starting at 128 RPU burns credits much faster per minute than minimum base capacity while you are still debugging setup.
 
-**The trap**: Creating workgroup in São Paulo ($0.60/RPU-hr) instead of US East ($0.36/RPU-hr). 67% cost difference for identical benchmarks.
+**The fix**: Lower base capacity (and set max capacity appropriately) in the workgroup settings before SF 0.01 validation.
 
-**The fix**: Use US East (Ohio) for benchmarking unless you have latency requirements.
+### 4. Picking a higher-rate AWS region
 
-### 4. Using default 128 RPU capacity
+**The trap**: RPU-hour rates differ across regions[^2]; choosing a more expensive region reduces the total runs your $300 credit covers.
 
-**The trap**: Default capacity of 128 RPU burns credits fast: $46/hour. A failed benchmark run can cost $20+ before you notice.
+**The fix**: Pick a lower-cost region such as US East unless data residency or latency requires another region, and keep your S3 staging bucket in that same region.
 
-**The fix**: Start with 8 or 32 RPU:
-```sql
-ALTER WORKGROUP your_workgroup SET BASE_CAPACITY TO 8;
-```
+### Cleanup checklist before the trial ends
 
-### 5. Concurrency scaling charges
-
-**The trap**: Concurrency scaling (automatically adding capacity for concurrent queries) is billed separately and can exceed base usage.
-
-**The fix**: For benchmarking (single-user), disable concurrency scaling:
-```sql
-ALTER WORKGROUP your_workgroup SET MAX_CAPACITY TO BASE;
-```
-
-### Cleanup checklist before trial ends
-
-- [ ] Download result files from `benchmark_runs/results/`
-- [ ] Export query performance insights from console
-- [ ] Delete S3 staging data to avoid storage charges
-- [ ] Note effective capacity settings for different scale factors
-- [ ] Set usage limits to $0 if not continuing (prevents charges)
-
----
-
-## RPU consumption reference
-
-Based on our testing at 8 RPU base capacity:
-
-| Scale Factor | Load Time | Query Time | Total Time | Est. Cost (US East) |
-| ------------ | --------- | ---------- | ---------- | ------------------- |
-| SF0.01       | ~5 min    | ~10 min    | ~15 min    | ~$0.72              |
-| SF1          | ~20 min   | ~90 min    | ~2 hours   | ~$5.76              |
-| SF10         | ~60 min   | ~6 hours   | ~7 hours   | ~$20.16             |
-
-Costs scale linearly with RPU capacity. At 32 RPU, expect 4x the cost but 2-3x faster completion.
+- [ ] Archive all JSON result files from your `--output` directory
+- [ ] Record RPU-hour consumption from the Redshift Serverless usage dashboard
+- [ ] Delete S3 staging data (`aws s3 rm s3://your-benchmark-bucket --recursive`) to stop S3 storage charges
+- [ ] Delete the Redshift Serverless workgroup and namespace if you are not continuing on paid billing
 
 ---
 
 ## Summary
 
-Redshift Serverless' 90-day window removes the time pressure of shorter trials. The keys to success:
-
-1. **Configure usage limits immediately** (before any benchmarking)
-2. **Start with low RPU capacity** (8-32 RPU for trials)
-3. **Choose US East region** for lowest costs
-4. **Watch for open transactions** (they consume RPUs while idle)
-
-BenchBox handles S3 staging, COPY operations, sort/distribution key configuration, and query validation. You focus on understanding Redshift's scaling characteristics.
+1. Install `benchbox[redshift]` and configure `REDSHIFT_USERNAME`, `AWS_DEFAULT_REGION`, and S3 staging credentials (or run `benchbox setup --platform redshift`).
+2. Create a daily RPU-hour usage limit with `--breach-action deactivate` before your first run.
+3. Lower base capacity before validating at SF 0.01, then scale compute and scale factor one step at a time.
+4. Clean up S3 staging objects and delete the workgroup before the 90-day trial expires if not continuing.
 
 ---
 
@@ -398,15 +224,8 @@ BenchBox handles S3 staging, COPY operations, sort/distribution key configuratio
 
 [^1]: [Redshift Free Trial](https://aws.amazon.com/redshift/free-trial/) - AWS Documentation
 [^2]: [Redshift Serverless Billing](https://docs.aws.amazon.com/redshift/latest/mgmt/serverless-billing.html) - AWS Documentation
-[^3]: [Redshift Usage Limits](https://docs.aws.amazon.com/redshift/latest/mgmt/serverless-workgroup-max-rpu.html) - AWS Documentation
+[^3]: [Setting Usage Limits in Redshift Serverless](https://docs.aws.amazon.com/redshift/latest/mgmt/serverless-workgroup-max-rpu.html) - AWS Documentation
 
 ---
 
-*Questions or feedback? [Open an issue](https://github.com/oxbow-analytics/benchbox/issues) or join the discussion.*
-
----
-
-**Status**: First Draft
-**Word Count**: ~1,900
-**Series**: free-trial-benchmarking
-**Post Number**: 5
+*Questions or feedback? [Open an issue](https://github.com/BenchBox-dev/BenchBox/issues) or join the discussion.*

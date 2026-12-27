@@ -1,363 +1,194 @@
+---
+blogpost: true
+date: [TODO: set on publication]
+author: Joe Harris
+series: free-trial-benchmarking
+post_number: 7
+type: tutorial
+tags: benchmarking, benchbox, tutorial, clickhouse, free-trial, cloud
+meta_description: "How to benchmark ClickHouse Cloud during its 30-day $300 trial with BenchBox v0.6.0 using --platform clickhouse-cloud and idle auto-stop."
+hold: "Pending live vendor verification and real BenchBox runs (2027 schedule)"
+---
+
 # Free trial benchmarking: ClickHouse Cloud
 
-> ClickHouse Cloud offers $300 in credits with per-minute billing. Here's how to benchmark the real-time analytics platform without burning credits on idle time.
+> ClickHouse Cloud offers $300 in credits over 30 days with per-minute compute billing. Use BenchBox's `--platform clickhouse-cloud` adapter and configure idle auto-stop immediately so you do not pay for idle service uptime.
 
-**TL;DR**: ClickHouse Cloud gives you $300 over 30 days with per-minute billing. Services bill while active, even without queries. Configure auto-stop immediately (20-30 second resume time). Email notifications at 50%, 75%, 90% consumption are helpful.
+**TL;DR**: ClickHouse Cloud grants $300 in credits over 30 days (verify current terms before sign-up). Compute bills per minute while the service is active, even with no queries running. Install `benchbox[clickhouse-cloud]`, pass `--platform clickhouse-cloud` (not `--platform clickhouse`, which defaults to local chDB), and set a 5-10 minute idle timeout before your first run.
+
+> [!NOTE]
+> Trial credits, compute tier rates, and ClickPipes pricing require live verification on ClickHouse's pricing page right before publication. Measured BenchBox v0.6.0 timings will be recorded before lifting the hold.
 
 ---
 
 ## What you get
 
-**Trial details:**
-- **Credits**: $300
+**Trial planning figures (verify on ClickHouse Cloud documentation[^1][^2]):**
+
+- **Credits**: $300 (planning figure)
 - **Duration**: 30 days
-- **Email notifications**: At 50%, 75%, 90% consumption
-- **Post-trial**: Continues as pay-as-you-go if billing configured
+- **Alerts**: Consumption notifications (for example, at 50%, 75%, and 90% of trial credits)
+- **Billing model**: Per-minute compute billing while active, plus compressed storage and data transfer out[^2]
 
-**The ClickHouse advantage:**
+**When the trial ends[^2]:**
 
-ClickHouse is designed for real-time analytics:
-- Column-oriented storage optimized for aggregations
-- Vectorized query execution
-- Real-time data ingestion
-- Sub-second queries on large datasets
-
-**Pricing model: Per-minute compute**
-
-| Component  | Billing Model                                |
-| ---------- | -------------------------------------------- |
-| Compute    | Per-minute in 8 GB RAM increments            |
-| Storage    | Compressed data size                         |
-| Egress     | Data transfer out                            |
-| ClickPipes | $0.04/GB ingested, $0.20/hr per compute unit |
-
-Key insight: Compute bills while the service is active, even without running queries.
-
-**What happens when trial ends:**
-Transitions to pay-as-you-go if billing is configured. Otherwise, service suspends.
+Services continue under pay-as-you-go billing if a payment method is attached; otherwise services suspend when trial credits or the 30-day window expire.
 
 ---
 
 ## Explore with MCP
 
-Before spending credits, use the MCP server to preview your benchmark runs:
+Before activating a billable service, connect `benchbox-mcp` to your AI assistant:
 
-**Validate configuration:**
-
-> "Can I run TPC-H on ClickHouse with my current setup?"
-
-The assistant calls `validate_config(platform="clickhouse", benchmark="tpch")` and reports any issues with your service configuration or credentials.
-
-**Preview resource consumption:**
-
-> "What would a TPC-H SF1 run on ClickHouse look like?"
-
-```
-# Example MCP dry_run response
-Platform: ClickHouse Cloud
-Benchmark: TPC-H SF1
-Estimated data size: ~1 GB
-Tables: 8 (nation, region, part, supplier, partsupp, customer, orders, lineitem)
-Queries: 22
-Phases: load, power
-
-Notes:
-- Uses ClickHouse-optimized table engines (MergeTree)
-- Per-minute billing while service is active
-- Estimated run time: 15-30 minutes
-- Service should auto-stop after completion
-```
-
-**Check ClickHouse-specific features:**
-
-> "What table engines does BenchBox use for TPC-H on ClickHouse?"
-
-BenchBox uses MergeTree family engines with appropriate ORDER BY and PARTITION BY clauses for optimal query performance.
+1. **Check drivers:** Call `check_dependencies(platform="clickhouse-cloud")` to verify `clickhouse-connect` is installed.
+2. **Inspect benchmark metadata:** Call `get_benchmark_info(benchmark="tpch")` to check tables and query counts.
+3. **Preview without connecting:** Call `run_benchmark(platform="clickhouse-cloud", benchmark="tpch", scale_factor=0.01, dry_run=true)` or run `--dry-run ./preview` from the CLI.
 
 ---
 
 ## The game plan
 
-### Credit budget planning
+### Why idle timeout matters most
 
-With $300 and per-minute billing, time management is critical:
+ClickHouse Cloud bills compute per minute whenever the service is running[^2]. Because ClickHouse executes analytical aggregations rapidly, idle time left between manual commands often accounts for more credit spend than the benchmark queries themselves. Configuring idle auto-stop (for example, 5-10 minutes) protects your trial credits, with a brief wake-up delay (typically 20-30 seconds) when the next session starts.
 
-| Activity          | Est. Minutes | Est. Cost (varies by tier) |
-| ----------------- | ------------ | -------------------------- |
-| SF0.01 validation | 10-15        | ~$0.50-1.00                |
-| SF1 benchmark     | 30-60        | ~$2-5                      |
-| SF10 benchmark    | 120-240      | ~$8-20                     |
-| Idle time (trap!) | Varies       | Varies                     |
+### Scaling progression
 
-**Strategy**: Configure auto-stop, validate quickly, stop service between sessions.
-
-### Auto-stop configuration (do this first!)
-
-ClickHouse Cloud services can idle (stop automatically after inactivity):
-
-1. ClickHouse Cloud console → Services
-2. Select your service → Settings
-3. Configure idle timeout (recommended: 5-10 minutes)
-4. Save
-
-Resume time is 20-30 seconds. The brief delay is worth the credit savings.
-
-### The scaling progression
-
-1. **SF0.01**: Validate connectivity, schema, queries (10-15 minutes)
-2. **SF1**: First meaningful benchmark (30-60 minutes)
-3. **SF10**: Larger data volume (2-4 hours)
-4. **Stop service** between each session
+1. **Configure idle auto-stop** in ClickHouse Cloud console (**Services -> your service -> Settings -> Idle timeout**) before running anything.
+2. **SF 0.01**: Confirm HTTPS connectivity via `clickhouse-connect`, table creation, loading, and 22/22 validation.
+3. **SF 1**: Collect a baseline JSON result file in a single uninterrupted session.
+4. **SF 10**: Run after checking actual credit consumption from SF 1 in the ClickHouse Cloud billing dashboard.
 
 ---
 
 ## BenchBox setup
 
-### Install dependencies
+### Install the ClickHouse Cloud extra
+
+ClickHouse Cloud uses the HTTPS `clickhouse-connect` driver via the `clickhouse-cloud` extra (do not install `clickhouse-driver`, which targets self-hosted native TCP servers):
 
 ```bash
-uv add clickhouse-driver
+uv add "benchbox[clickhouse-cloud]"
 ```
 
-### Configuration
+### Configure credentials
 
-BenchBox reads ClickHouse credentials from environment variables:
+Export the environment variables BenchBox reads for `clickhouse-cloud` in `v0.6.0`:
 
 ```bash
-# ClickHouse Cloud connection
-export CLICKHOUSE_HOST="your-service.clickhouse.cloud"
-export CLICKHOUSE_PORT="9440"  # Native protocol, TLS
-export CLICKHOUSE_USER="default"
-export CLICKHOUSE_PASSWORD="your-password"
-export CLICKHOUSE_DATABASE="benchbox"
+export CLICKHOUSE_CLOUD_HOST="your-service.us-east-2.aws.clickhouse.cloud"
+export CLICKHOUSE_CLOUD_USER="default"
+export CLICKHOUSE_CLOUD_PASSWORD="your-password"
 
-# Use secure connection
-export CLICKHOUSE_SECURE="true"
+# Optional: S3 or GCS staging for faster bulk loading at larger scale factors
+# export CLICKHOUSE_CLOUD_S3_STAGING_URL="s3://your-bucket/benchbox-staging/"
+# export CLICKHOUSE_CLOUD_S3_REGION="us-east-2"
 ```
 
-**Finding your connection details:**
-
-1. ClickHouse Cloud console → Services
-2. Select your service → Connect
-3. Copy host, port, username from connection string
-4. Password is what you set during service creation
-
-**Connection string format:**
-```
-clickhouse://default:password@your-service.clickhouse.cloud:9440/benchbox?secure=true
-```
-
-### Verify connection
-
-```bash
-# Quick connectivity test
-uv run python -c "
-from clickhouse_driver import Client
-import os
-
-client = Client(
-    host=os.environ['CLICKHOUSE_HOST'],
-    port=int(os.environ.get('CLICKHOUSE_PORT', 9440)),
-    user=os.environ.get('CLICKHOUSE_USER', 'default'),
-    password=os.environ['CLICKHOUSE_PASSWORD'],
-    secure=True
-)
-result = client.execute('SELECT currentUser()')
-print('Connected to ClickHouse as:', result[0][0])
-"
-```
+Copy your host and credentials from **ClickHouse Cloud console -> Services -> your service -> Connect**.
 
 ---
 
 ## Running the benchmarks
 
-### Step 1: Configure auto-stop (critical!)
+> [!IMPORTANT]
+> Always pass `--platform clickhouse-cloud`. In BenchBox v0.6.0, bare `--platform clickhouse` is deprecated and defaults to local embedded chDB rather than ClickHouse Cloud.
 
-Before any benchmarking:
-
-1. ClickHouse Cloud console → Services → Your service
-2. Settings → Idle timeout
-3. Set to 5-10 minutes
-4. Save
-
-This prevents credits from draining while you're not actively querying.
-
-### Step 2: Validate with SF0.01
+### Step 1: Dry run locally
 
 ```bash
-benchbox run --platform clickhouse --benchmark tpch --scale 0.01
+uv run benchbox run --platform clickhouse-cloud --benchmark tpch --scale 0.01 --dry-run ./preview
 ```
 
-Expected output:
-```
-BenchBox v0.2.0
-Platform: ClickHouse Cloud
-Benchmark: TPC-H SF0.01
-
-[INFO] Generating data...
-[INFO] Creating schema and loading data...
-[INFO] Running power phase (22 queries)...
-[SUCCESS] Completed in 4m 23s
-
-Results saved to: benchmark_runs/results/tpch_sf001_clickhouse_20260131_143022.json
-```
-
-**What BenchBox does automatically:**
-- Creates the benchmark database
-- Generates TPC-H data
-- Creates MergeTree tables with optimized ORDER BY
-- Applies ClickHouse-specific optimizations
-- Runs all 22 TPC-H queries
-- Validates results against reference answers
-
-### Step 3: Baseline at SF1
+### Step 2: Validate at SF 0.01
 
 ```bash
-benchbox run --platform clickhouse --benchmark tpch --scale 1
+uv run benchbox run --platform clickhouse-cloud --benchmark tpch --scale 0.01 \
+  --acknowledge-billable-platform \
+  --output ./benchmark_runs/clickhouse-cloud-sf001
 ```
 
-ClickHouse's vectorized execution typically completes TPC-H faster than many other platforms. Expect 15-30 minutes for SF1.
-
-### Step 4: Scale to SF10
+### Step 3: Baseline at SF 1 and scale to SF 10
 
 ```bash
-benchbox run --platform clickhouse --benchmark tpch --scale 10
+# Baseline SF 1
+uv run benchbox run --platform clickhouse-cloud --benchmark tpch --scale 1 \
+  --acknowledge-billable-platform \
+  --output ./benchmark_runs/clickhouse-cloud-sf1
+
+# Optional SF 10 after verifying SF 1 credit spend
+uv run benchbox run --platform clickhouse-cloud --benchmark tpch --scale 10 \
+  --acknowledge-billable-platform \
+  --output ./benchmark_runs/clickhouse-cloud-sf10
 ```
 
-Monitor service status in ClickHouse Cloud console during the run.
-
-### Running specific queries
-
-```bash
-# Run the aggregation-heavy queries
-benchbox run --platform clickhouse --benchmark tpch --scale 1 --queries Q1,Q6,Q13,Q14
-```
+To test a narrow subset of queries, add `--queries Q1,Q6,Q13,Q14`.
 
 ---
 
 ## Reproducing and comparing
 
-### Find your previous runs
-
-> "Show me my recent ClickHouse benchmark runs"
-
-Or via CLI:
+Compare saved runs from the CLI:
 
 ```bash
-ls -la benchmark_runs/results/ | grep clickhouse
+uv run benchbox compare \
+  ./benchmark_runs/clickhouse-cloud-sf1/<result>.json \
+  ./benchmark_runs/clickhouse-cloud-sf10/<result>.json
 ```
 
-### Analyze ClickHouse performance characteristics
-
-> "Which TPC-H queries ran fastest on ClickHouse?"
-
-```
-TPC-H SF1 on ClickHouse Cloud
-
-Fastest queries:
-- Q6: 0.8s (simple aggregation, ClickHouse excels here)
-- Q1: 1.2s (aggregation on lineitem)
-- Q14: 1.5s (promotion effect)
-
-Slowest queries:
-- Q21: 45s (correlated subquery, complex joins)
-- Q2: 38s (minimum cost supplier, nested query)
-- Q9: 32s (product type profit, multi-table join)
-
-Notes:
-- Aggregation queries show ClickHouse's columnar strength
-- Complex joins take longer (expected for column-oriented DB)
-```
-
-### Compare with other platforms
-
-If you've run the same benchmark on other platforms:
-
-> "Compare my ClickHouse and DuckDB TPC-H results"
+Or inspect them via MCP with `get_results` and `analyze_results`. Measured ClickHouse Cloud SF 0.01, SF 1, and SF 10 timings and credit burn will be recorded here after verified live runs.
 
 ---
 
 ## Trial traps to avoid
 
-### 1. Forgetting per-minute billing while active
+### 1. Running `--platform clickhouse` instead of `--platform clickhouse-cloud`
 
-**The trap**: Service is "Running" in console, billing continues even without queries. Leave it running overnight = significant credit drain.
+**The trap**: Passing `--platform clickhouse` runs local embedded chDB instead of your ClickHouse Cloud service.
 
-**The fix**: Configure auto-stop (5-10 minute idle timeout). Check service status before leaving.
+**The fix**: Always install `benchbox[clickhouse-cloud]` and pass `--platform clickhouse-cloud` with `CLICKHOUSE_CLOUD_*` environment variables.
 
-### 2. Not configuring auto-stop
+### 2. Leaving the service active without idle auto-stop
 
-**The trap**: Assuming service will stop automatically. Default may be longer than expected or disabled entirely.
+**The trap**: Compute bills per minute while the service stays active even with zero queries running[^2].
 
-**The fix**: Explicitly configure idle timeout in service settings before first benchmark.
+**The fix**: Set idle auto-stop to 5-10 minutes and check service status in the console after every session.
 
-### 3. The 20-30 second resume delay
+### 3. Ignoring cold-resume latency in warm-run comparisons
 
-**The trap**: Expecting instant query execution after service has idled. First query after resume takes longer.
+**The trap**: Measuring the first query right after an idled service wakes up includes the 20-30 second resume delay.
 
-**The fix**: Plan for resume time. For benchmarking, keep service active during the benchmark session, then let it idle between sessions.
+**The fix**: Keep the service active throughout a single BenchBox run (BenchBox handles warmup and power phases inside one run), then let it auto-stop between sessions.
 
-### 4. January 2025 pricing changes
+### 4. Using outdated pricing assumptions
 
-**The trap**: Using outdated pricing estimates. ClickHouse Cloud updated pricing in January 2025 (~30% increase for typical workloads).
+**The trap**: ClickHouse Cloud updated pricing tiers in 2025; old per-hour rules of thumb can underestimate credit consumption.
 
-**The fix**: Check current pricing in ClickHouse Cloud console. Monitor credit consumption during initial runs.
+**The fix**: Check live compute tier rates in the ClickHouse Cloud pricing page[^1] and monitor the billing dashboard after SF 0.01 and SF 1 runs.
 
-### 5. ClickPipes ingestion costs
+### Cleanup checklist before the trial ends
 
-**The trap**: Using ClickPipes for data loading without realizing the separate per-GB and per-hour charges.
-
-**The fix**: For benchmarking, BenchBox uses direct INSERT statements which avoid ClickPipes charges. Reserve ClickPipes for production streaming use cases.
-
-### Cleanup checklist before trial ends
-
-- [ ] Download result files from `benchmark_runs/results/`
-- [ ] Stop service (or verify auto-stop is configured)
-- [ ] Note query performance characteristics
-- [ ] Document table configurations that worked well
-- [ ] Decide: configure billing or let service suspend
-
----
-
-## Credit consumption reference
-
-Based on our testing (actual costs vary by service tier and configuration):
-
-| Scale Factor | Est. Time | Est. Cost |
-| ------------ | --------- | --------- |
-| SF0.01       | ~5 min    | ~$0.50    |
-| SF1          | ~20 min   | ~$2-3     |
-| SF10         | ~2 hours  | ~$10-15   |
-
-ClickHouse's fast execution means shorter run times, but per-minute billing still applies. The biggest cost risk is idle time, not query execution.
+- [ ] Copy all JSON result files from your `--output` directory
+- [ ] Record credit consumption from the ClickHouse Cloud billing view
+- [ ] Stop or delete benchmark services and drop temporary S3/GCS staging objects
+- [ ] Decide whether to configure billing or let the trial service suspend
 
 ---
 
 ## Summary
 
-ClickHouse Cloud's per-minute billing rewards efficiency. The keys to success:
-
-1. **Configure auto-stop immediately** (before any benchmarking)
-2. **Run benchmarks in focused sessions** (keep active during runs, idle between)
-3. **Use email notifications** (50%, 75%, 90% alerts help track consumption)
-4. **Expect fast execution** (ClickHouse excels at aggregations)
-
-BenchBox handles MergeTree configuration, ORDER BY optimization, and query validation. You focus on understanding ClickHouse's performance characteristics.
+1. Install `benchbox[clickhouse-cloud]`, export `CLICKHOUSE_CLOUD_HOST`, `CLICKHOUSE_CLOUD_USER`, and `CLICKHOUSE_CLOUD_PASSWORD`, and pass `--platform clickhouse-cloud`.
+2. Enable a 5-10 minute idle auto-stop timeout before launching your first run.
+3. Run `--dry-run ./preview` and SF 0.01 validation before scaling to SF 1 or SF 10.
+4. Archive JSON result files and verify service shutdown after each session.
 
 ---
 
 ## References
 
 [^1]: [ClickHouse Pricing](https://clickhouse.com/pricing) - ClickHouse Documentation
-[^2]: [ClickHouse Billing](https://clickhouse.com/docs/cloud/manage/billing/overview) - ClickHouse Documentation
+[^2]: [ClickHouse Cloud Billing Overview](https://clickhouse.com/docs/cloud/manage/billing/overview) - ClickHouse Documentation
 
 ---
 
-*Questions or feedback? [Open an issue](https://github.com/oxbow-analytics/benchbox/issues) or join the discussion.*
-
----
-
-**Status**: First Draft
-**Word Count**: ~1,550
-**Series**: free-trial-benchmarking
-**Post Number**: 7
+*Questions or feedback? [Open an issue](https://github.com/BenchBox-dev/BenchBox/issues) or join the discussion.*

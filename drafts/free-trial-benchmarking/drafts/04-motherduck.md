@@ -1,134 +1,67 @@
+---
+blogpost: true
+date: [TODO: set on publication]
+author: Joe Harris
+series: free-trial-benchmarking
+post_number: 4
+type: tutorial
+tags: benchmarking, benchbox, tutorial, motherduck, duckdb, free-trial
+meta_description: "How to benchmark MotherDuck with BenchBox v0.6.0 using local DuckDB validation first and MotherDuck's Lite plan or 7-day Business trial."
+hold: "Pending live vendor verification and real BenchBox runs (2027 schedule)"
+---
+
 # Free trial benchmarking: MotherDuck
 
-> MotherDuck brings DuckDB to the cloud with a generous free tier. Here's how to use DuckDB compatibility for local development and cloud benchmarking.
+> MotherDuck runs DuckDB in the cloud with an ongoing Lite plan and a 7-day Business trial. Develop and validate every query locally on DuckDB at zero cloud cost, then run the same BenchBox benchmark on MotherDuck.
 
-**TL;DR**: MotherDuck gives you 21 days of full features plus an ongoing free tier (10 CU-hours/month, 10 GB storage). The DuckDB compatibility means you can develop locally and benchmark identically in the cloud. Storage overages block queries, so monitor your usage.
+**TL;DR**: MotherDuck offers a 7-day Business plan trial plus an ongoing $0 Lite plan with 10 hours of Pulse compute per month and 10 GB of storage, with no credit card required (verified 2026-12-20). Validate locally on DuckDB first, confirm DuckDB version compatibility before connecting, and monitor storage so you stay within the 10 GB Lite allowance.
+
+> [!NOTE]
+> Plan structure, Pulse allowance, Business base fee, and region counts were verified on 2026-12-20 against MotherDuck's pricing page. Exact post-trial downgrade behavior, storage-overage enforcement, current DuckDB client version compatibility, and real BenchBox v0.6.0 timings require live verification before lifting the hold.
 
 ---
 
 ## What you get
 
-**Trial details:**
-- **Trial period**: 21 days with full features
-- **Free tier** (ongoing): 10 CU-hours/month, 10 GB storage
-- **Credit card**: Not required
-- **Regions**: AWS us-east-1, eu-central-1
+**Plan and trial details (verified 2026-12-20 against MotherDuck pricing[^1]):**
 
-**The unique MotherDuck advantage:**
+- **Trial period**: 7-day free trial of the Business plan
+- **Lite plan ($0/month)**: 10 hours of Pulse compute per month and 10 GB storage; includes Pulse instances only
+- **Business plan**: $250 per organization per month base fee plus usage; storage billed at $0.04/GB-month
+- **Compute metering**: Pulse compute billed per query at $0.60/CU-hour (1 CU-second minimum); Standard instances billed per second at $2.40/hour (available on paid tiers, not Lite)
+- **Credit card**: Not required for the Business trial or the Lite plan
+- **Regions**: Six AWS regions (`us-east-1`, `us-west-2`, `eu-central-1`, `eu-west-1`, `ap-northeast-1`, `ap-southeast-2`) and two Azure regions (`eastus`, `uksouth`); each organization selects one region at sign-up
 
-MotherDuck runs DuckDB in the cloud, meaning:
-- Same SQL syntax as local DuckDB
-- Develop and test locally, then run identical queries on MotherDuck
-- Hybrid local+cloud workflow (query local and cloud data together)
-- No learning curve if you already know DuckDB
-
-**Pricing model (after trial):**
-
-| Plan     | Base Fee   | CU-hours | Storage |
-| -------- | ---------- | -------- | ------- |
-| Free     | $0         | 10/month | 10 GB   |
-| Lite     | $25/month  | Included | 100 GB  |
-| Business | $100/month | Included | 500 GB  |
-
-CU (Compute Unit) = CPU and memory usage over time. The free tier's 10 CU-hours/month is generous for small-scale benchmarking.
-
-**What happens when trial ends:**
-Account downgrades to Free tier. If you exceed storage limits, queries are blocked until you reduce usage or upgrade.
+Confirm current post-trial transition behavior and storage-overage rules on MotherDuck's billing documentation[^2] before starting larger runs.
 
 ---
 
 ## Explore with MCP
 
-Before spending CU-hours, use the MCP server to preview your benchmark runs:
+Before consuming MotherDuck compute hours, connect `benchbox-mcp` to your AI assistant:
 
-**Validate configuration:**
-
-> "Can I run TPC-H on MotherDuck with my current setup?"
-
-The assistant calls `validate_config(platform="motherduck", benchmark="tpch")` and reports any issues with your MotherDuck token or DuckDB version compatibility.
-
-**Preview resource consumption:**
-
-> "What would a TPC-H SF1 run on MotherDuck look like?"
-
-```
-# Example MCP dry_run response
-Platform: MotherDuck
-Benchmark: TPC-H SF1
-Estimated data size: ~1 GB
-Tables: 8 (nation, region, part, supplier, partsupp, customer, orders, lineitem)
-Queries: 22
-Phases: load, power
-
-Notes:
-- Uses DuckDB's native TPC-H extension for data generation
-- Load phase: Creates tables in your MotherDuck database
-- Power phase: Runs all 22 queries sequentially
-- Estimated CU consumption: 1-2 CU-hours
-```
-
-**Check DuckDB compatibility:**
-
-> "What DuckDB versions are compatible with MotherDuck?"
-
-Current compatibility:
-- US-East-1: DuckDB 1.3.0-1.4.3
-- EU-Central-1: DuckDB 1.4.1-1.4.3
-
-BenchBox uses a compatible DuckDB version automatically.
+1. **Check drivers:** Call `check_dependencies(platform="motherduck")` to verify DuckDB installation.
+2. **Inspect benchmark scope:** Call `get_benchmark_info(benchmark="tpch")` to inspect tables and queries.
+3. **Preview locally:** Call `run_benchmark(platform="motherduck", benchmark="tpch", scale_factor=0.01, dry_run=true)` or run `--dry-run ./preview` from the CLI.
 
 ---
 
 ## The game plan
 
-### Free tier budget planning
+### DuckDB version compatibility in BenchBox v0.6.0
 
-With 10 CU-hours/month, here's what you can run:
+BenchBox v0.6.0 requires `duckdb>=1.5.0,<3.0.0`. MotherDuck pins supported DuckDB client versions per region, so always check MotherDuck's current supported DuckDB versions before connecting and install a DuckDB version supported by both BenchBox and your MotherDuck organization's region.
 
-| Scale Factor | Est. CU-hours | Monthly Runs (free tier) |
-| ------------ | ------------- | ------------------------ |
-| SF0.01       | 0.1-0.2       | ~50-100                  |
-| SF1          | 1-2           | 5-10                     |
-| SF10         | 5-10          | 1 (borderline)           |
+### Local-first scaling progression
 
-**Strategy**: Use local DuckDB for development and iteration, MotherDuck for final validation runs.
+Because MotherDuck executes DuckDB SQL, run every validation iteration locally first (zero cloud compute):
 
-### The hybrid workflow
+1. **Local DuckDB SF 0.01**: Confirm BenchBox installation and query validation locally.
+2. **MotherDuck SF 0.01**: Confirm authentication, database creation, and end-to-end cloud execution.
+3. **Local DuckDB SF 1**: Establish a local baseline JSON result file (DuckDB completes SF 1 locally in seconds on a modern laptop).
+4. **MotherDuck SF 1**: Run the same benchmark on MotherDuck and compare the saved result files.
 
-MotherDuck's killer feature is the local+cloud hybrid:
-
-```python
-import duckdb
-
-# Connect to MotherDuck (cloud)
-conn = duckdb.connect('md:my_database')
-
-# Query cloud data
-conn.execute("SELECT * FROM cloud_table LIMIT 10")
-
-# Query local data
-conn.execute("SELECT * FROM read_parquet('local_file.parquet') LIMIT 10")
-
-# Join local and cloud data
-conn.execute("""
-    SELECT *
-    FROM cloud_table c
-    JOIN read_parquet('local_file.parquet') l ON c.id = l.id
-""")
-```
-
-For benchmarking, this means:
-1. Generate TPC-H data locally
-2. Test queries locally (no CU consumption)
-3. Upload data to MotherDuck for cloud benchmarking
-4. Compare local vs. cloud performance
-
-### The scaling progression
-
-1. **Local DuckDB SF0.01**: Validate query logic (0 CU)
-2. **MotherDuck SF0.01**: Validate cloud connectivity (~0.1 CU-hours)
-3. **Local DuckDB SF1**: Full benchmark locally (0 CU)
-4. **MotherDuck SF1**: Cloud benchmark for comparison (~1-2 CU-hours)
+Keep an eye on the 10 GB storage limit on the Lite plan: SF 0.01 (~10 MB) and SF 1 (~1 GB) fit comfortably, while SF 10 (~10 GB raw) approaches the ceiling quickly once indexes or multiple benchmark databases coexist.
 
 ---
 
@@ -137,264 +70,137 @@ For benchmarking, this means:
 ### Install dependencies
 
 ```bash
-uv add duckdb
+uv add "benchbox[duckdb]"
 ```
 
-BenchBox uses the standard DuckDB connector with MotherDuck connection strings.
+### Configure credentials
 
-### Configuration
-
-BenchBox reads MotherDuck credentials from environment variables:
+Run the interactive setup wizard:
 
 ```bash
-# MotherDuck authentication token
+uv run benchbox setup --platform motherduck
+```
+
+Or export the MotherDuck access token environment variable:[^3]
+
+```bash
 export MOTHERDUCK_TOKEN="your-motherduck-token"
-
-# Optional: specify database name
-export MOTHERDUCK_DATABASE="benchbox"
 ```
 
-**Getting your MotherDuck token:**
-
-1. **Browser-based** (interactive):
-   ```bash
-   duckdb -c ".open md:"
-   # Browser opens, authenticate, token saved to ~/.duckdb
-   ```
-
-2. **Token from UI**:
-   - Log in to motherduck.com
-   - Settings → Access Tokens
-   - Create new token
-
-3. **Connection string** (programmatic):
-   ```
-   md:my_database?motherduck_token=YOUR_TOKEN
-   ```
-
-### Verify connection
-
-```bash
-# Quick connectivity test
-uv run python -c "
-import duckdb
-import os
-
-token = os.environ.get('MOTHERDUCK_TOKEN')
-conn = duckdb.connect(f'md:?motherduck_token={token}')
-result = conn.execute('SELECT current_database()').fetchone()
-print('Connected to MotherDuck:', result[0])
-conn.close()
-"
-```
+Create a token in the MotherDuck web UI under **Settings -> Access Tokens**, or authenticate interactively via the DuckDB CLI.
 
 ---
 
 ## Running the benchmarks
 
-### Step 1: Local development (recommended first step)
-
-Before using MotherDuck CU-hours, validate everything locally:
+### Step 1: Validate locally on DuckDB
 
 ```bash
-# Run TPC-H locally with DuckDB
-benchbox run --platform duckdb --benchmark tpch --scale 0.01
+uv run benchbox run --platform duckdb --benchmark tpch --scale 0.01 \
+  --output ./benchmark_runs/duckdb-sf001
 ```
 
-This confirms BenchBox works and your TPC-H queries execute correctly, with zero cloud cost.
-
-### Step 2: Validate with MotherDuck SF0.01
+### Step 2: Preview and validate on MotherDuck at SF 0.01
 
 ```bash
-benchbox run --platform motherduck --benchmark tpch --scale 0.01
+uv run benchbox run --platform motherduck --benchmark tpch --scale 0.01 --dry-run ./preview
+
+uv run benchbox run --platform motherduck --benchmark tpch --scale 0.01 \
+  --acknowledge-billable-platform \
+  --output ./benchmark_runs/motherduck-sf001
 ```
 
-Expected output:
-```
-BenchBox v0.2.0
-Platform: MotherDuck
-Benchmark: TPC-H SF0.01
-
-[INFO] Generating data...
-[INFO] Creating schema and loading data...
-[INFO] Running power phase (22 queries)...
-[SUCCESS] Completed in 3m 45s
-
-Results saved to: benchmark_runs/results/tpch_sf001_motherduck_20260131_143022.json
-```
-
-**What BenchBox does automatically:**
-- Creates a database in your MotherDuck account
-- Generates TPC-H data using DuckDB's built-in generator
-- Creates tables optimized for DuckDB's columnar format
-- Runs all 22 TPC-H queries
-- Validates results against reference answers
-
-### Step 3: Compare local vs. cloud
-
-Run the same benchmark on both platforms:
+### Step 3: Compare local DuckDB vs. MotherDuck at SF 1
 
 ```bash
-# Local
-benchbox run --platform duckdb --benchmark tpch --scale 1
+# Local baseline
+uv run benchbox run --platform duckdb --benchmark tpch --scale 1 \
+  --output ./benchmark_runs/duckdb-sf1
 
-# Cloud
-benchbox run --platform motherduck --benchmark tpch --scale 1
+# Cloud run
+uv run benchbox run --platform motherduck --benchmark tpch --scale 1 \
+  --acknowledge-billable-platform \
+  --output ./benchmark_runs/motherduck-sf1
 ```
 
-Then compare:
-
-> "Compare my local DuckDB and MotherDuck SF1 runs"
-
-```
-Comparison: Local DuckDB vs MotherDuck (SF1)
-
-Overall:
-- Local total: 28m 12s
-- MotherDuck total: 32m 45s
-
-Notable differences:
-- Q1: Local 45s, MotherDuck 52s (network overhead)
-- Q21: Local 5m 30s, MotherDuck 6m 12s
-- Most queries within 15% of each other
-
-Notes:
-- MotherDuck adds network latency (~5-15% overhead typical)
-- Cloud execution is more consistent (no local CPU contention)
-```
-
-### Running specific queries
-
-```bash
-# Run specific queries on MotherDuck
-benchbox run --platform motherduck --benchmark tpch --scale 1 --queries Q1,Q6,Q14
-```
+To inspect specific queries while troubleshooting, add `--queries Q1,Q6,Q14`.
 
 ---
 
 ## Reproducing and comparing
 
-### Find your previous runs
-
-> "Show me my recent MotherDuck benchmark runs"
-
-Or via CLI:
+Compare local DuckDB and MotherDuck results using the saved JSON files:
 
 ```bash
-ls -la benchmark_runs/results/ | grep motherduck
+uv run benchbox compare \
+  ./benchmark_runs/duckdb-sf1/<result>.json \
+  ./benchmark_runs/motherduck-sf1/<result>.json
 ```
 
-### Monitor CU consumption
-
-MotherDuck shows CU consumption in the web UI (motherduck.com → Usage). BenchBox result files include timing data you can use to estimate consumption.
-
-### Track free tier budget
-
-> "How much of my MotherDuck free tier have I used this month?"
-
-Check the MotherDuck UI for exact numbers. As a rough guide:
-- SF0.01 run: ~0.1-0.2 CU-hours
-- SF1 run: ~1-2 CU-hours
+Or inspect them via MCP with `get_results` and `analyze_results`. Measured SF 0.01 and SF 1 timings and actual Pulse compute consumption will be added after verified live runs.
 
 ---
 
 ## Trial traps to avoid
 
-### 1. Storage overage blocking queries
+### 1. DuckDB client version mismatch
 
-**The trap**: Exceeding 10 GB storage on free tier blocks ALL queries until resolved, including queries to delete data.
+**The trap**: Installing a DuckDB client release newer or older than what your MotherDuck region currently accepts causes connection failures.
 
-**The fix**: Monitor storage proactively. Delete test databases when done:
+**The fix**: Check MotherDuck's supported DuckDB versions before running, and pin a version compatible with both `benchbox>=0.6.0` (`duckdb>=1.5.0`) and your MotherDuck region.
+
+### 2. Expecting Standard instances on the Lite plan
+
+**The trap**: Planning around fixed-compute Standard instances while on the Lite plan. The Lite plan includes Pulse instances only[^1]; fixed Standard instances require a paid plan or active Business trial.
+
+**The fix**: Check which instance type your account is using in the MotherDuck UI before comparing run-to-run variance.
+
+### 3. Letting benchmark databases fill the 10 GB Lite storage cap
+
+**The trap**: Loading multiple scale factors without dropping old databases pushes you over the 10 GB Lite allowance.
+
+**The fix**: Drop temporary benchmark databases as soon as you capture your result JSON:
 
 ```sql
-DROP DATABASE IF EXISTS old_benchmark_db;
+DROP DATABASE IF EXISTS benchbox_tpch_sf1;
 ```
 
-Or via MotherDuck UI: Databases → Delete.
+### 4. Iterating in the cloud instead of locally
 
-### 2. Pulse auto-scaling surprises
+**The trap**: Debugging query subsets or flags against MotherDuck burns monthly Pulse hours unnecessarily.
 
-**The trap**: MotherDuck's "Pulse" auto-scaling feature scales compute based on query complexity. Complex queries can consume CUs faster than expected.
+**The fix**: Run `--platform duckdb` locally until your command and flags are settled, then run `--platform motherduck`.
 
-**The fix**: For predictable benchmarking, use Standard mode (fixed compute) rather than Pulse. Check your account settings.
+### 5. Overlooking the Business plan base fee after the 7-day trial
 
-### 3. DuckDB version mismatch
+**The trap**: Projecting post-trial costs from per-hour compute rates alone overlooks the Business plan's $250/organization/month base fee[^1].
 
-**The trap**: Using a local DuckDB version incompatible with MotherDuck, causing connection failures or query errors.
+**The fix**: Factor the platform base fee into any post-trial budget comparison.
 
-**The fix**: BenchBox handles this automatically. For manual connections, check compatibility:
-- US-East-1: DuckDB 1.3.0-1.4.3
-- EU-Central-1: DuckDB 1.4.1-1.4.3
+### Cleanup checklist before the trial ends
 
-### 4. Not leveraging local development
-
-**The trap**: Running all iterations on MotherDuck, burning through CU-hours on failed runs or query tweaking.
-
-**The fix**: Develop locally first:
-```bash
-# Free, unlimited iterations
-benchbox run --platform duckdb --benchmark tpch --scale 0.01
-
-# Only after local validation
-benchbox run --platform motherduck --benchmark tpch --scale 0.01
-```
-
-### 5. Forgetting the platform fee
-
-**The trap**: Planning based on CU-hour costs alone, then discovering Lite ($25/mo) or Business ($100/mo) base fees.
-
-**The fix**: For trial evaluation, the free tier is sufficient. If you need more, factor in the platform fee when comparing to pay-per-query alternatives.
-
-### Cleanup checklist before trial ends
-
-- [ ] Download result files from `benchmark_runs/results/`
-- [ ] Note local vs. cloud performance differences
-- [ ] Check storage usage (stay under 10 GB for free tier)
-- [ ] Delete test databases you don't need
-- [ ] Decide: stay on free tier, upgrade, or export data
-
----
-
-## CU consumption reference
-
-Based on our testing:
-
-| Scale Factor | Est. CU-hours | Storage | Fits Free Tier?            |
-| ------------ | ------------- | ------- | -------------------------- |
-| SF0.01       | 0.1-0.2       | ~10 MB  | Yes (~50 runs/month)       |
-| SF1          | 1-2           | ~1 GB   | Yes (5-10 runs/month)      |
-| SF10         | 5-10          | ~10 GB  | Borderline (storage limit) |
-
-Storage is often the limiting factor on free tier, not CU-hours.
+- [ ] Copy all JSON result files from your `--output` directory
+- [ ] Export usage and Pulse compute totals from the MotherDuck UI
+- [ ] Drop unused benchmark databases to stay well under 10 GB storage
+- [ ] Decide whether to stay on Lite, upgrade, or export data before the 7-day Business trial ends
 
 ---
 
 ## Summary
 
-MotherDuck's DuckDB compatibility makes it uniquely suited for hybrid local+cloud workflows. The keys to success:
-
-1. **Develop locally first**: Use DuckDB for iteration (zero cost)
-2. **Validate in cloud**: MotherDuck for final benchmarks
-3. **Monitor storage**: 10 GB limit can block queries
-4. **Compare local vs. cloud**: Understand network overhead
-
-BenchBox works identically on both DuckDB and MotherDuck, making the transition seamless. Same queries, same validation, different execution environment.
+1. Validate every benchmark command locally with `--platform duckdb` before running `--platform motherduck`.
+2. Confirm DuckDB version compatibility (`duckdb>=1.5.0` in BenchBox v0.6.0) with your MotherDuck region.
+3. Track storage usage against the 10 GB Lite ceiling and remember that Standard instances are not included in Lite.
+4. Keep local and cloud JSON result files side by side to compare with `benchbox compare`.
 
 ---
 
 ## References
 
-[^1]: [MotherDuck Pricing](https://motherduck.com/product/pricing/) - MotherDuck Documentation
+[^1]: [MotherDuck Pricing](https://motherduck.com/product/pricing/) - MotherDuck Documentation (retrieved 2026-12-20)
 [^2]: [MotherDuck Billing](https://motherduck.com/docs/about-motherduck/billing/pricing/) - MotherDuck Documentation
 [^3]: [MotherDuck Authentication](https://motherduck.com/docs/key-tasks/authenticating-and-connecting-to-motherduck/authenticating-to-motherduck/) - MotherDuck Documentation
 
 ---
 
-*Questions or feedback? [Open an issue](https://github.com/oxbow-analytics/benchbox/issues) or join the discussion.*
-
----
-
-**Status**: First Draft
-**Word Count**: ~1,700
-**Series**: free-trial-benchmarking
-**Post Number**: 4
+*Questions or feedback? [Open an issue](https://github.com/BenchBox-dev/BenchBox/issues) or join the discussion.*
