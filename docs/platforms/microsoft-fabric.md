@@ -31,6 +31,12 @@ This adapter **ONLY supports Microsoft Fabric Warehouse items**:
 
 For Lakehouse benchmarking, use Spark for load (`fabric-spark`) and SQL endpoint for query-only phases (`fabric-lakehouse`).
 
+> [!WARNING]
+> **BenchBox replaces tables that have benchmark names.** Every Fabric Warehouse run that loads data drops each
+> benchmark table, such as `orders` or `customer`, from the target schema (default `dbo`) and creates it again.
+> This happens without `--force`, and it also removes a table of yours that has the same name. Point BenchBox at a
+> warehouse or schema that holds nothing else.
+
 ## Installation
 
 ```bash

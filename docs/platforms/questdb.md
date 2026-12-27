@@ -10,6 +10,13 @@ QuestDB is a high-performance open-source time-series database optimized for fas
 
 QuestDB is designed for time-series and event-driven workloads, with features like designated timestamps, automatic partitioning by time, and the SYMBOL type for low-cardinality string columns. It delivers competitive ingestion throughput against InfluxDB, TimescaleDB, and ClickHouse on time-series workloads.
 
+> [!WARNING]
+> **BenchBox replaces tables that have benchmark names.** Whenever a run loads data, BenchBox first drops every
+> table that has a benchmark table name, such as `orders` or `customer`. This happens without `--force`, and it
+> also removes a table of yours that has the same name. BenchBox skips the load only when it accepts the existing
+> tables as a complete copy of the benchmark data. QuestDB has one database per instance, so use an instance that
+> holds nothing else.
+
 ## Features
 
 - **PostgreSQL wire protocol** - Standard PG wire protocol via psycopg 3 (port 8812)
