@@ -1,0 +1,19 @@
+{
+  "acceptance": [
+    "All critical CLI, API, unit, formula, and cross-post contradiction bugs across cloud-cost-controls (00-06) and free-trial-benchmarking (00-10) are fixed.",
+    "All 7 cloud-cost-controls drafts and all 11 free-trial-benchmarking drafts stay in drafts/ (with hold: parity preserved), rewritten with imperative instructional headers, plain-English jargon definitions, and ~38%-47% boilerplate reduction.",
+    "Internal editorial hold/publishing leaks and redundant denials are removed across all 18 drafts.",
+    "npm run lint:blog, lint:docs, lint:guard, lint:comments, and hosted CI pass; PR merges to main and syncs to next."
+  ],
+  "description": "## Problem\nThe 7 cloud-cost-controls drafts and 11 free-trial-benchmarking drafts carry concrete CLI/API/math defects (BigQuery gcloud MiB unit bug, Databricks API payloads, Athena create-work-group OutputLocation bug, Starburst credit formula unit bug, BigQuery 10 MB per-table vs per-query contradiction, 20x SF 100 scan mismatch between Post 2 and Post 5, phantom benchbox compare paths, unnecessary reload on warehouse resize, leaked internal publishing/hold notes) plus ~40%-47% repetitive boilerplate and passive headers.\n\n## Change\n1. cloud-cost-controls (00-06): fix all CLI/API/unit/math defects, reconcile SF 100 scan math and BigQuery 10 MB minimum, wire BenchBox --platform-option examples, separate Solo Developer vs Admin steps, remove internal publishing leaks, apply Zinsser slimming (-40% to -47%) and imperative instructional headers.\n2. free-trial-benchmarking (00-10): keep all 11 drafts in drafts/ (owner decision: do not move to docs/), DRY shared install/MCP/compare workflow into 00-series-intro.md, fix BigQuery/Starburst/Athena/compare/resize/Fabric bugs, add result-cache note and auth caveats, define DBU/RPU/Pulse/CU-hour on first use, remove hold/meta leaks, and slim 01-10 by ~40%-45% with imperative instructional headers.\n3. Preserve hold: parity on all held Q2 drafts and verify lint:blog passes with 0 findings on main and next.\n\n## Guardrails\n- Do not fabricate live cloud benchmark results or unverified prices; keep hold: on all pricing/trial drafts.\n- Work in a linked worktree under ~/Developer/worktrees/.",
+  "sessions": [
+    {
+      "actor": "mcp:antigravity-client:joe@joe-mac-mini.local:684be51606ed59c3c95d5f48",
+      "at": "2026-12-27T14:34:59Z",
+      "client": "antigravity-client",
+      "op": "create",
+      "op_id": "e28ab94412a94d54a7f81225d4ae79d7",
+      "session_id": "3fbfc36ce61d4d5a8b491c8eac0aebf6"
+    }
+  ]
+}
