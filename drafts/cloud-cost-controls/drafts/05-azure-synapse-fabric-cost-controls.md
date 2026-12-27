@@ -1,66 +1,81 @@
+---
+blogpost: true
+date: [TODO: set on publication]
+author: Joe Harris
+series: cloud-cost-controls
+post_number: 5
+type: tutorial
+tags:
+  - azure
+  - synapse
+  - fabric
+  - cloud-cost-controls
+  - benchmarking
+meta_description: "Azure Synapse and Microsoft Fabric benchmark cost controls: hourly DWU rounding, pause/resume scripts, serverless TB limits, and Cost Management budgets."
+hold: "Time-sensitive Azure Synapse DWU/serverless rates, Microsoft Fabric CU pricing, and az CLI budget commands must be verified against official Microsoft pricing and docs before 2027 publication."
+---
+
 # Azure Synapse and Fabric cost controls for benchmarking
 
 *Part 5 of the Cloud Cost Controls for Benchmarking series*
 
-> DWU caps, pause/resume, and capacity management for predictable analytics benchmark costs on Microsoft's platforms.
+> DWU caps, pause/resume automation, serverless TB limits, and Fabric capacity controls for predictable analytics benchmark costs on Azure.
 
-**TL;DR**: Azure offers three distinct analytics pricing models: Synapse dedicated pools (DWU-hours), Synapse serverless (per-TB scanned), and Fabric (capacity units). Synapse dedicated pools have no auto-pause and require manual intervention. Serverless pools support data processing limits. Azure Budgets are informational by default, requiring Action Groups with Logic Apps for automated enforcement.
+**TL;DR**: Microsoft's analytics stack spans three billing models: Synapse Dedicated SQL pools (hourly DWU blocks with no auto-pause), Synapse Serverless SQL pools (per-TB scanned with native daily/weekly/monthly TB limits), and Microsoft Fabric (per-minute Capacity Units with manual pause). Azure Cost Management budgets alert by default and require Action Groups with Logic Apps or Azure Functions to pause pools automatically.
 
 *For series methodology, pricing scope, and cross-platform comparison, see the [series introduction](00-series-intro.md).*
 
 ---
 
-## Three platforms, three pricing models
+## Microsoft's analytics pricing models
 
-Microsoft's analytics stack includes multiple options, each with different cost characteristics:
+Each Azure analytics engine meters compute differently:
 
-| Service | Pricing Model | Example Cost | Auto-Pause |
-|---------|---------------|--------------|------------|
-| Synapse Dedicated SQL Pool | DWU-hours | DW100c ~$1,100/month (24x7)[^1] | No |
-| Synapse Serverless SQL Pool | Per-TB scanned | ~$5/TB[^2] | N/A |
-| Synapse Spark Pool | Per-vCore-hour | ~$0.14/vCore-hour | Yes |
-| Microsoft Fabric | Capacity units (CU) | F2 ~$263/month[^3] | Manual |
+| Service | Pricing Model | Illustrative List Rate | Auto-Pause |
+| --- | --- | --- | --- |
+| Synapse Dedicated SQL Pool | DWU-hours (1-hour minimum, rounded up) | DW100c ~$1.51/hr (~$1,100/mo 24x7)[^1] | No (manual pause) |
+| Synapse Serverless SQL Pool | Per-TB scanned (10 MB minimum) | ~$5/TB[^2] | N/A (serverless) |
+| Synapse Spark Pool | Per-vCore-hour (prorated by minute) | ~$0.14/vCore-hour | Yes |
+| Microsoft Fabric | Capacity Units (CU, 1-minute minimum) | F2 ~$263/mo (~$0.18/CU-hr)[^3] | No (manual pause) |
 
-**The challenge for benchmarking**: Synapse dedicated pools have no auto-pause (unlike Snowflake's auto-suspend). If you forget to pause a pool, it charges continuously. Azure Budgets can alert you, but unlike AWS Budget Actions, they can't automatically stop resources without custom automation.
+**The main benchmarking trap**: Synapse Dedicated SQL pools have no auto-pause and bill in whole-hour increments rounded up. Forgetting to pause a pool leaves compute charging continuously, and even a 5-minute test run bills a full hour.
 
-**Platform status**: Microsoft offers both Fabric (SaaS, unified platform) and Synapse (PaaS, separate pools). As of early 2026, both are actively supported with no announced deprecation for Synapse, making either viable for benchmarking.
+Both Microsoft Fabric (unified SaaS) and Azure Synapse Analytics (PaaS pools) remain supported, so choose the control pattern that matches the engine you are benchmarking.
 
 ---
 
 ## Azure Synapse Dedicated SQL Pool
 
-Dedicated SQL pools use Data Warehouse Units (DWU) as the billing metric. Each DWU level represents a combination of CPU, memory, and I/O capacity.
+Dedicated SQL pools bill by Data Warehouse Units (DWU).
 
-### DWU pricing
+### Illustrative DWU pricing
 
-| DWU Level | Compute Nodes | Hourly Cost | Monthly (24x7) |
-|-----------|---------------|-------------|----------------|
+| DWU Level | Compute Nodes | Illustrative Hourly Cost | Monthly (24x7) |
+| --- | --- | --- | --- |
 | DW100c | 1 | ~$1.51 | ~$1,100 |
 | DW500c | 1 | ~$7.55 | ~$5,500 |
 | DW1000c | 2 | ~$15.10 | ~$11,000 |
 | DW3000c | 6 | ~$45.30 | ~$33,000 |
 | DW6000c | 12 | ~$90.60 | ~$66,000 |
 
-**Billing model**:
-- **Billed hourly, rounded up** (not per-second like Snowflake or Databricks). A 5-minute query on DW1000c costs the same as a 55-minute query: ~$15.10. This is the most significant cost difference from other platforms in this series.
-- Storage billed separately (~$0.02/GB/month)
-- 7 days of incremental snapshots included
-- Reserved capacity: up to 65% discount for 3-year commitment[^1]
+**Billing rules that affect benchmarks**:
 
-### Pause/resume: your primary control
+- **Billed hourly, rounded up**: A 5-minute query on DW1000c bills one full hour (~$15.10), the same as a 55-minute run. Batch related runs within the same billing hour instead of pausing and resuming repeatedly every few minutes.
+- Storage bills separately (~$0.02/GB/month), with 7 days of incremental snapshots included.
+- Reserved capacity offers up to 65% discounts on 3-year commitments[^1].
 
-Synapse dedicated pools have no auto-pause[^4]. You must pause manually or via automation.
+### Pause and resume: your primary control
 
-**Azure CLI**:
+Synapse Dedicated SQL pools never auto-pause[^4]. Script pause and resume around every benchmark session:
 
 ```bash
-# Pause (stops compute charges)
+# Pause compute billing (storage continues billing)
 az synapse sql pool pause \
   --name benchmark-pool \
   --workspace-name my-workspace \
   --resource-group my-rg
 
-# Resume (starts compute charges)
+# Resume before running benchmarks
 az synapse sql pool resume \
   --name benchmark-pool \
   --workspace-name my-workspace \
@@ -74,34 +89,27 @@ az synapse sql pool update \
   --performance-level DW500c
 ```
 
-**PowerShell**:
+PowerShell equivalent:
 
 ```powershell
 Suspend-AzSynapseSqlPool -WorkspaceName "my-workspace" -Name "benchmark-pool"
 Resume-AzSynapseSqlPool -WorkspaceName "my-workspace" -Name "benchmark-pool"
 ```
 
-**Behavior**:
-- Paused: $0 compute, storage continues charging
-- Resume: 1-2 minutes
-- Running transactions canceled on pause
-
-**Best practice for benchmarks**: Pause pools when not running benchmarks. Pausing overnight and weekends reduces compute costs by 60-70%.
+**Behavior**: Paused pools incur $0 compute (storage still bills), resume takes 1 to 2 minutes, and pausing cancels in-flight transactions.
 
 ### Workload groups for resource isolation
 
-Workload groups let you cap resource consumption for specific users or workloads[^6]:
+Workload groups cap how much of a running pool a benchmark user can consume[^6]:
 
 ```sql
--- Create workload group with resource limits
 CREATE WORKLOAD GROUP benchmark_wg
 WITH (
-  MIN_PERCENTAGE_RESOURCE = 10,     -- Guaranteed minimum
-  CAP_PERCENTAGE_RESOURCE = 50,     -- Maximum allowed
+  MIN_PERCENTAGE_RESOURCE = 10,
+  CAP_PERCENTAGE_RESOURCE = 50,
   REQUEST_MIN_RESOURCE_GRANT_PERCENT = 5
 );
 
--- Assign users to workload group
 CREATE WORKLOAD CLASSIFIER benchmark_classifier
 WITH (
   WORKLOAD_GROUP = 'benchmark_wg',
@@ -109,58 +117,36 @@ WITH (
 );
 ```
 
-**CAP_PERCENTAGE_RESOURCE**: Limits maximum resource consumption. When the cap is reached, queries wait (they're not rejected).
+`CAP_PERCENTAGE_RESOURCE` queues excess queries rather than rejecting them; it protects shared pools from starvation rather than capping hourly DWU charges.
 
 ---
 
 ## Azure Synapse Serverless SQL Pool
 
-Serverless pools charge per-TB scanned, similar to BigQuery and Athena.
+Serverless SQL pools charge per TB scanned (~$5/TB, 10 MB minimum per query; DDL is free)[^2].
 
-### Pricing
+### Native data processed limits
 
-- **~$5 per TB scanned**
-- No provisioned compute to manage
-- 10 MB minimum per query
-- DDL statements (CREATE/ALTER/DROP) are free
-
-### Data processed limits
-
-Unlike dedicated pools, serverless pools support aggregate data limits:
+Unlike dedicated pools, Synapse Serverless supports native daily, weekly, and monthly aggregate scan limits:
 
 ```sql
--- Set daily limit (1 TB = ~$5/day max)
-EXEC sp_set_data_processed_limit @type = N'daily', @limit_tb = 1
+-- Daily limit: 1 TB (~$5/day max)
+EXEC sp_set_data_processed_limit @type = N'daily', @limit_tb = 1;
 
--- Set weekly limit
-EXEC sp_set_data_processed_limit @type = N'weekly', @limit_tb = 5
-
--- Set monthly limit
-EXEC sp_set_data_processed_limit @type = N'monthly', @limit_tb = 20
+-- Weekly and monthly caps
+EXEC sp_set_data_processed_limit @type = N'weekly', @limit_tb = 5;
+EXEC sp_set_data_processed_limit @type = N'monthly', @limit_tb = 20;
 ```
 
-**Behavior**: When the limit is exceeded, queries are rejected with the error: "Query is rejected because SQL Serverless budget limit for a period is exceeded."
-
-**UI access**: Synapse Studio > Manage > SQL pools > Serverless > Cost control icon
-
-**Trade-off for benchmarks**: A 2 TB/day limit caps spending at ~$10/day. Size the limit based on your expected benchmark data volume plus a buffer for debugging iterations.
+Once a limit is crossed, new queries are rejected immediately with `Query is rejected because SQL Serverless budget limit for a period is exceeded`. You can also set these limits in Synapse Studio under **Manage > SQL pools > Serverless > Cost control**.
 
 ---
 
 ## Azure Synapse Spark Pool
 
-Spark pools charge per-vCore-hour and support auto-pause (unlike dedicated SQL pools).
-
-### Pricing
-
-- **~$0.14 per vCore-hour**, prorated by minute
-- Minimum 3 nodes per pool instance (1 head + 2 workers)
-- No charge for pool definition; only when jobs execute
-
-### Auto-pause configuration
+Synapse Spark pools bill per vCore-hour (~$0.14/vCore-hour, prorated by minute, minimum 3 nodes) and support auto-pause:
 
 ```bash
-# Create Spark pool with auto-pause
 az synapse spark pool create \
   --name benchmark-spark \
   --workspace-name my-workspace \
@@ -168,18 +154,8 @@ az synapse spark pool create \
   --node-count 3 \
   --node-size Medium \
   --enable-auto-pause true \
-  --delay 15  # minutes before auto-pause
-```
+  --delay 15
 
-**Behavior**:
-- Default auto-pause: 15 minutes idle
-- Pool definitions are free; charges only when jobs run
-
-**WARNING: Synapse Studio prevents auto-pause.** Synapse Studio sends keep-alive signals to Spark pools. If you leave a browser tab open with Synapse Studio, the pool won't auto-pause even if no jobs are running. Close your browser session when you're done, or the pool will continue consuming credits indefinitely. This is one of the most common sources of unexpected Spark pool charges. Use CLI-based workflows (BenchBox or `az synapse spark`) to avoid this trap entirely.
-
-### Autoscale with limits
-
-```bash
 az synapse spark pool update \
   --name benchmark-spark \
   --workspace-name my-workspace \
@@ -189,16 +165,18 @@ az synapse spark pool update \
   --max-node-count 10
 ```
 
+**Warning: Synapse Studio blocks auto-pause.** An open Synapse Studio browser tab sends keep-alive heartbeats that prevent idle Spark pools from pausing. Close Studio tabs when finished, or run benchmarks exclusively from the CLI.
+
 ---
 
 ## Microsoft Fabric
 
-Fabric uses Capacity Units (CU) as its billing metric. A single capacity pool serves all Fabric workloads (Data Factory, Data Warehouse, Spark, Power BI, etc.).
+Fabric bills a unified Capacity Unit (CU) pool shared across Warehouse, Lakehouse, Spark, and Power BI[^3].
 
-### Pricing
+### Illustrative Fabric SKU pricing
 
 | SKU | Capacity Units | Pay-as-You-Go/Month | Reserved/Month |
-|-----|----------------|---------------------|----------------|
+| --- | --- | --- | --- |
 | F2 | 2 | ~$263 | ~$155 |
 | F4 | 4 | ~$526 | ~$310 |
 | F8 | 8 | ~$1,052 | ~$620 |
@@ -206,263 +184,209 @@ Fabric uses Capacity Units (CU) as its billing metric. A single capacity pool se
 | F32 | 32 | ~$4,208 | ~$2,480 |
 | F64 | 64 | ~$8,417 | ~$4,960 |
 
-- **~$0.18 per CU-hour** (varies by region)
-- Billed per minute with 1-minute minimum
-- Reserved capacity: ~41% discount for 1-year commitment[^3]
-- F64+ includes Power BI Pro license (otherwise ~$10-14/user/month)
+- Illustrative PAYG rate: ~$0.18/CU-hour (varies by region), billed per minute with a 1-minute minimum.
+- Reserved capacity offers roughly a 41% discount on a 1-year commitment[^3].
+- OneLake storage bills separately (~$23/TB/month) even while capacity is paused.
 
-**Storage**: OneLake storage is billed separately at ~$23/TB/month.
+### Capacity pause and resume
 
-### Capacity pause/resume
-
-Fabric capacities can be paused when not in use[^5].
-
-**Azure CLI**:
+Install the `microsoft-fabric` Azure CLI extension (`az extension add --name microsoft-fabric`), then suspend capacities between benchmark runs[^5]:
 
 ```bash
-# Pause Fabric capacity
+# Pause Fabric capacity ($0 compute; OneLake storage continues billing)
 az fabric capacity suspend \
   --resource-group my-rg \
   --capacity-name my-fabric-capacity
 
-# Resume Fabric capacity
+# Resume before benchmarking
 az fabric capacity resume \
   --resource-group my-rg \
   --capacity-name my-fabric-capacity
 ```
 
-`az fabric` commands require the `microsoft-fabric` Azure CLI extension. Install with `az extension add --name microsoft-fabric`. Verify availability with `az fabric -h` before automating.
+### Bursting, smoothing, and throttling
 
-**Behavior**:
-- Paused: $0 compute, OneLake storage continues charging
-- Resume: 1-2 minutes
-- No built-in scheduled pause (requires automation)
-
-### Throttling and smoothing
-
-Fabric has automatic capacity management[^7]:
-
-1. **Bursting**: Short-term usage can exceed allocated CUs (F4 can briefly burst to ~64 CUs)
-2. **Smoothing**: Usage averaged over time windows (5 min for interactive, 24 hr for background)
-3. **Throttling**: Progressive delay when sustained overuse detected
-
-| Stage | Trigger | Effect |
-|-------|---------|--------|
-| None | < 100% | Normal operation |
-| Delayed | 100-110% | Interactive requests delayed |
-| Rejected | > 110% sustained | Interactive requests rejected |
-
-**Key point**: Throttling slows queries but doesn't provide a hard cost cap. It prevents runaway performance degradation, not runaway costs.
+Fabric smooths short bursts across rolling windows (5 minutes for interactive workloads, 24 hours for background jobs) and progressively delays or rejects requests when sustained usage exceeds 100% of allocated CUs[^7]. Throttling protects capacity stability, not your budget: sustained overuse still incurs full capacity billing until you suspend the capacity.
 
 ---
 
 ## Layered cost controls
 
-Following the series pattern:
+Mapping Azure Synapse and Fabric onto the series three-layer pattern:
 
-```text
-+-----------------------------------------------------------+
-|  Layer 3: Subscription-level budgets + Action Groups       |
-|  - Email alerts at thresholds                              |
-|  - Logic App/Function for automated pause (if configured)  |
-+-----------------------------------------------------------+
-|  Layer 2: Workload management                              |
-|  - Synapse: Workload groups with CAP_PERCENTAGE_RESOURCE   |
-|  - Fabric: Throttling/smoothing (built-in)                 |
-+-----------------------------------------------------------+
-|  Layer 1: Pool/capacity-level controls                     |
-|  - Synapse Dedicated: Pause/resume (manual or scripted)    |
-|  - Synapse Serverless: sp_set_data_processed_limit         |
-|  - Synapse Spark: Auto-pause with idle timeout             |
-|  - Fabric: Capacity pause/resume                           |
-+-----------------------------------------------------------+
-```
+- **Layer 1 (Pool and capacity controls)**: Pause Dedicated SQL pools and Fabric capacities explicitly; set `sp_set_data_processed_limit` on Synapse Serverless; enable auto-pause on Synapse Spark.
+- **Layer 2 (Workload management)**: Use Synapse workload groups (`CAP_PERCENTAGE_RESOURCE`) for shared-pool isolation; rely on Fabric capacity sizing rather than throttling for cost ceilings.
+- **Layer 3 (Cost Management budgets + Action Groups)**: Create monthly subscription or resource-group budgets, then attach Action Groups and Logic Apps (or Azure Functions) to automate pause calls when thresholds fire.
 
 ---
 
 ## Azure Budgets and Action Groups
 
-### Creating a budget
+### Creating a budget via CLI
 
-Azure Budgets can be created via CLI or portal[^8]:
+`az consumption budget create` requires explicit `--start-date` and `--end-date` parameters (formatted `YYYY-MM-DD`, with `--start-date` on the first of the month for `Monthly` budgets)[^8]:
 
 ```bash
 az consumption budget create \
   --budget-name "Synapse-Benchmark-Budget" \
-  --amount 500 \
-  --category Cost \
-  --time-grain Monthly \
-  --resource-group my-synapse-rg \
-  --notifications '[{
-    "enabled": true,
-    "operator": "GreaterThan",
-    "threshold": 80,
-    "contactEmails": ["you@example.com"]
-  }]'
+  --amount 100 \
+  --category cost \
+  --time-grain monthly \
+  --start-date 2027-04-01 \
+  --end-date 2028-04-01 \
+  --resource-group my-synapse-rg
 ```
 
-### The enforcement gap
+**Important CLI limitation**: `az consumption budget create` creates the budget scope and cap, but it does **not** accept a `--notifications` JSON array flag for contact emails or Action Group links. Attach email recipients, threshold percentages (for example, 50%, 80%, 100%), and Action Groups through the Azure Portal, an ARM/Bicep template (`Microsoft.Consumption/budgets`), or the Cost Management Budgets REST API[^8].
 
-**Critical limitation**: Azure Budgets are informational by default. Unlike AWS Budget Actions (which can attach IAM deny policies), Azure requires custom automation for enforcement.
+### Closing the enforcement gap
 
-To automatically pause resources when a budget threshold is reached:
+Azure Cost Management budgets are informational by default. To pause benchmark pools automatically when spend crosses a threshold:
 
-1. Budget alert triggers Action Group
-2. Action Group calls Logic App or Azure Function
-3. Function calls `az synapse sql pool pause` or Fabric suspend API
-
-This is more complex than AWS's native Budget Actions, but provides flexibility for custom logic (e.g., pause only benchmark pools, not production).
+1. Attach an **Action Group** to the budget threshold in Azure Portal or ARM/Bicep.
+2. Have the Action Group invoke a **Logic App** or **Azure Function** with a managed identity granted contributor rights on the benchmark resource group.
+3. Call the Synapse pool pause API or Fabric capacity suspend API from that workflow.
 
 ---
 
 ## How Azure compares
 
-For the full cross-platform comparison, see the [series introduction](00-series-intro.md). The key Azure-specific differences:
+For the full five-platform comparison matrix, see the [series introduction](00-series-intro.md). Four Azure-specific points matter most:
 
-- **Hourly billing minimum** for Synapse Dedicated is unique in this series. Every other platform bills per-second or per-query. A short benchmark on DW1000c costs a minimum of $15.10 regardless of duration.
-- **No native budget enforcement**: Like Databricks, Azure Budgets are informational only. Automated response requires Action Groups with Logic Apps.
-- **Synapse Serverless is the bright spot**: `sp_set_data_processed_limit` provides aggregate daily limits similar to BigQuery quotas, and at the same $5/TB price point as Athena.
-- **Fabric lacks per-query limits**: Throttling manages performance degradation but doesn't cap costs.
+- **1-hour billing minimum on Synapse Dedicated**: Every other platform in this series bills per second, per minute, or per query. A single 5-minute run on DW1000c costs a full hour (~$15.10).
+- **No native budget shutoff**: Like GCP and Databricks, Azure budgets need external automation (Action Group + Logic App) to pause compute.
+- **Synapse Serverless has strong native caps**: `sp_set_data_processed_limit` gives daily, weekly, and monthly TB ceilings at ~$5/TB.
+- **Fabric bills per minute with manual pause**: Pausing promptly after each session is essential because throttling alone does not stop capacity billing.
 
 ---
 
 ## Complete setup example
 
-### For Synapse Dedicated + Serverless
-
 ```bash
-# Layer 1a: Keep pool paused when not benchmarking
+# Layer 1: Pause Dedicated pool / Fabric capacity when idle
 az synapse sql pool pause \
   --name benchmark-pool \
   --workspace-name my-ws \
-  --resource-group my-rg
+  --resource-group my-synapse-rg
 
-# Layer 1b: Set serverless data limits (via T-SQL)
-# EXEC sp_set_data_processed_limit @type = N'daily', @limit_tb = 2
+az fabric capacity suspend \
+  --capacity-name my-fabric-capacity \
+  --resource-group my-fabric-rg
 
-# Layer 3: Create budget with alerts
+# Layer 1b (Synapse Serverless via T-SQL):
+# EXEC sp_set_data_processed_limit @type = N'daily', @limit_tb = 2;
+
+# Layer 3: Create monthly Cost Management budget (attach emails/Action Group via Portal or Bicep)
 az consumption budget create \
-  --budget-name "Synapse-Benchmark" \
+  --budget-name "Azure-Analytics-Benchmark" \
   --amount 100 \
-  --time-grain Monthly \
+  --category cost \
+  --time-grain monthly \
+  --start-date 2027-04-01 \
+  --end-date 2028-04-01 \
   --resource-group my-synapse-rg
 ```
 
-### For Fabric
+Preview BenchBox runs locally first, then pass `--acknowledge-billable-platform` for live Synapse or Fabric execution:
 
 ```bash
-# Layer 1: Pause capacity when not in use
-az fabric capacity suspend \
-  --capacity-name my-fabric \
-  --resource-group my-rg
+benchbox run --platform synapse --benchmark tpch --scale 1 --dry-run ./preview
 
-# Layer 3: Create budget with alerts
-az consumption budget create \
-  --budget-name "Fabric-Benchmark" \
-  --amount 500 \
-  --time-grain Monthly
+benchbox run --platform fabric-dw --benchmark tpch --scale 1 \
+    --phases load,power --non-interactive --acknowledge-billable-platform
 ```
 
 ### Resulting protection
 
 | Service | Control | Limit | Enforcement |
-|---------|---------|-------|-------------|
-| Synapse Dedicated | Pause/resume | Manual | Compute stops |
+| --- | --- | --- | --- |
+| Synapse Dedicated | Pause/resume | Manual or Logic App | Compute stops (after current billed hour) |
 | Synapse Serverless | Data limit | 2 TB/day | Query rejected |
-| Synapse Spark | Auto-pause | 15 min idle | Pool suspends |
-| Fabric | Pause/resume | Manual | Compute stops |
-| All | Budget | $X/month | Email alert |
+| Synapse Spark | Auto-pause | 15 min idle | Pool suspends (if Studio closed) |
+| Fabric | Capacity suspend | Manual or Logic App | Compute stops (1-min minimum) |
+| All | Cost Management budget | $100/month | Email / Action Group via Portal or Bicep |
 
 ---
 
 ## Estimated benchmark costs
 
-The tables below are planning estimates derived from published unit rates and simplified runtime assumptions; use your own telemetry for chargeback/forecasting.
+The tables below are planning estimates derived from illustrative unit rates and simplified runtime assumptions.
 
-### Synapse Dedicated SQL Pool
+### Synapse Dedicated SQL Pool (honoring the 1-hour billing minimum)
 
-| Scale Factor | Recommended DWU | Est. Query Time | Est. Cost |
-|--------------|-----------------|-----------------|-----------|
-| SF1 | DW100c | ~5 min | ~$0.13 |
-| SF10 | DW500c | ~15 min | ~$1.90 |
-| SF100 | DW1000c | ~45 min | ~$11.30 |
+Because Dedicated SQL pools round compute billing up to the nearest full hour, any single resume-run-pause session under 60 minutes bills **one full DWU-hour**:
 
-*Assumes pool is paused before/after benchmark.*
+| Scale Factor | Recommended DWU | Est. Active Query Time | Billed Time (1h min) | Est. Billed Cost |
+| --- | --- | --- | --- | --- |
+| SF1 | DW100c | ~5 min | 1 hour | ~$1.51 |
+| SF10 | DW500c | ~15 min | 1 hour | ~$7.55 |
+| SF100 | DW1000c | ~45 min | 1 hour | ~$15.10 |
+
+*Assumes one resume/pause cycle per benchmark session. Group multiple SF1 or SF10 runs inside one active hour rather than pausing between individual runs.*
 
 ### Synapse Serverless SQL Pool
 
-| Scale Factor | Data Size | Est. TB Scanned | Est. Cost |
-|--------------|-----------|-----------------|-----------|
+| Scale Factor | Data Size | Est. TB Scanned | Est. Cost (@ ~$5/TB) |
+| --- | --- | --- | --- |
 | SF1 | ~1 GB | ~0.02 TB | ~$0.10 |
 | SF10 | ~10 GB | ~0.2 TB | ~$1.00 |
 | SF100 | ~100 GB | ~2 TB | ~$10.00 |
 
-*Parquet format with column pruning can reduce scanned data by 50-80%.*
+*Parquet files with column pruning can reduce scanned bytes by 50% to 80%.*
 
 ### Microsoft Fabric
 
-| Scale Factor | Recommended SKU | Est. Query Time | Est. CU Cost |
-|--------------|-----------------|-----------------|--------------|
+| Scale Factor | Recommended SKU | Est. Active Time | Est. CU Cost (@ ~$0.18/CU-hr) |
+| --- | --- | --- | --- |
 | SF1 | F2 | ~10 min | ~$0.06 |
-| SF10 | F4 | ~20 min | ~$0.35 |
-| SF100 | F8-F16 | ~60 min | ~$2-4 |
+| SF10 | F4 | ~20 min | ~$0.24 |
+| SF100 | F8 to F16 | ~60 min | ~$1.44 to $2.88 |
 
-*Fabric costs depend heavily on workload type (SQL, Spark, or Data Pipeline) and CU burst behavior. These estimates assume Fabric Data Warehouse queries on a paused-then-resumed capacity.*
+*Fabric bills per minute (1-minute minimum) and assumes the capacity is suspended immediately after the run.*
 
 ---
 
 ## Limitations
 
-### What pause doesn't cover
+**What pausing does not stop**:
 
-- **Storage costs**: Data warehouse storage continues charging (~$0.02/GB/month)
-- **Snapshot storage**: Beyond 7 days of included snapshots
-- **OneLake storage**: ~$23/TB/month continues when Fabric is paused
+- Synapse Dedicated storage (~$0.02/GB/month) and snapshot storage beyond 7 days
+- Microsoft Fabric OneLake storage (~$23/TB/month)
 
-### Platform limitations
+**Platform caveats**:
 
-| Platform | Limitation |
-|----------|------------|
-| Synapse Dedicated | No auto-pause; **hourly billing minimum** (significant cost impact vs per-second billing) |
-| Synapse Serverless | No per-query byte limit (only aggregate) |
-| Synapse Spark | Keep-alive from Synapse Studio prevents auto-pause |
-| Fabric | No built-in scheduled pause; no hard cost cap from throttling |
-
-### Budget limitations
-
-- Informational only (no native enforcement)
-- Requires Action Group + Logic App for automated response
-- More complex than AWS's native Budget Actions
+| Platform | Key Limitation |
+| --- | --- |
+| Synapse Dedicated | No auto-pause; 1-hour rounded-up billing minimum |
+| Synapse Serverless | Aggregate limits only (no per-query byte cutoff) |
+| Synapse Spark | Open Synapse Studio tabs block auto-pause |
+| Fabric | No built-in auto-pause; throttling does not cap spend |
 
 ---
 
 ## Conclusions
 
-Azure's analytics platforms require more manual intervention than AWS or Snowflake.
+Azure analytics platforms require more explicit lifecycle automation than Snowflake or Redshift Serverless, especially for Dedicated SQL pools and Fabric capacities.
 
 **Key takeaways**:
 
-1. **Synapse Dedicated requires manual pause**: Unlike Snowflake's auto-suspend, you must pause pools explicitly. Automation via Logic Apps is recommended.
+1. **Batch Dedicated SQL pool runs into whole hours** and pause immediately afterward, because every resume bills at least one full DWU-hour.
+2. **Use `sp_set_data_processed_limit`** on Synapse Serverless for native daily, weekly, and monthly TB hard caps.
+3. **Suspend Fabric capacities via CLI or Logic Apps** after every benchmark session; do not mistake throttling for a spending cap.
+4. **Configure Azure Budget notifications and Action Groups** via Azure Portal, Bicep/ARM, or the REST API because `az consumption budget create` does not accept inline notification JSON.
+5. **Close Synapse Studio tabs** so Spark auto-pause can actually trigger.
 
-2. **Synapse Serverless has data processing limits**: Use `sp_set_data_processed_limit` for aggregate daily/weekly/monthly caps.
-
-3. **Fabric capacities can be paused**: But require external automation for scheduling.
-
-4. **Azure Budgets are informational**: Automated enforcement requires Action Groups with Logic Apps or Azure Functions.
-
-5. **Synapse Spark is the exception**: It supports auto-pause, similar to Snowflake's behavior.
-
-**Next in series**: The AWS Free Tier trap, what happens when an account joins an Organization, and why your "free" analytics benchmarks cost money.
+**Next in series**: [The AWS Free Tier trap](06-aws-free-tier-trap.md) covers AWS's $200 / 6-month Free Plan, automatic upgrade to Paid on joining AWS Organizations, and idle resources that bill from day one.
 
 ---
 
 ## References
 
-[^1]: [Azure Synapse Analytics Pricing](https://azure.microsoft.com/en-us/pricing/details/synapse-analytics/), Microsoft Azure. DWU rates and reserved capacity.
+[^1]: [Azure Synapse Analytics Pricing](https://azure.microsoft.com/en-us/pricing/details/synapse-analytics/), Microsoft Azure. DWU hourly rounding, storage rates, and reserved capacity.
 
-[^2]: [Cost management for serverless SQL pool](https://learn.microsoft.com/en-us/azure/synapse-analytics/sql/data-processed), Microsoft Learn. Per-TB pricing and data limits.
+[^2]: [Cost management for serverless SQL pool](https://learn.microsoft.com/en-us/azure/synapse-analytics/sql/data-processed), Microsoft Learn. Per-TB pricing and `sp_set_data_processed_limit`.
 
-[^3]: [Microsoft Fabric Pricing](https://azure.microsoft.com/en-us/pricing/details/microsoft-fabric/), Microsoft Azure. CU rates and reserved discounts.
+[^3]: [Microsoft Fabric Pricing](https://azure.microsoft.com/en-us/pricing/details/microsoft-fabric/), Microsoft Azure. CU rates, per-minute billing, and reserved discounts.
 
 [^4]: [Pause and resume compute in dedicated SQL pool](https://learn.microsoft.com/en-us/azure/synapse-analytics/sql-data-warehouse/pause-and-resume-compute-portal), Microsoft Learn. Pause/resume behavior.
 
@@ -470,17 +394,10 @@ Azure's analytics platforms require more manual intervention than AWS or Snowfla
 
 [^6]: [Workload management](https://learn.microsoft.com/en-us/azure/synapse-analytics/sql-data-warehouse/sql-data-warehouse-workload-management), Microsoft Learn. Workload groups.
 
-[^7]: [Understand your Fabric capacity throttling](https://learn.microsoft.com/en-us/fabric/enterprise/throttling), Microsoft Learn. Throttling behavior.
+[^7]: [Understand your Fabric capacity throttling](https://learn.microsoft.com/en-us/fabric/enterprise/throttling), Microsoft Learn. Bursting, smoothing, and throttling stages.
 
-[^8]: [Create and manage budgets](https://learn.microsoft.com/en-us/azure/cost-management-billing/costs/tutorial-acm-create-budgets), Microsoft Learn. Budget and Action Groups.
-
----
-
-*Questions or feedback? [Open an issue](https://github.com/benchbox/benchbox/issues) or join the discussion.*
+[^8]: [Create and manage budgets](https://learn.microsoft.com/en-us/azure/cost-management-billing/costs/tutorial-acm-create-budgets), Microsoft Learn. Azure Cost Management budgets, CLI arguments, and Action Groups.
 
 ---
 
-**Status**: First Draft
-**Word Count**: 2496
-**Created**: 2026-02-01
-**Series**: Cloud Cost Controls for Benchmarking (Post 5: Azure)
+*Questions or feedback? [Open an issue](https://github.com/BenchBox-dev/BenchBox/issues) or join the discussion.*

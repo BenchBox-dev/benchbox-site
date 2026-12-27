@@ -1,111 +1,104 @@
+---
+blogpost: true
+date: [TODO: set on publication]
+author: Joe Harris
+series: cloud-cost-controls
+post_number: 4
+type: tutorial
+tags:
+  - databricks
+  - spark
+  - cloud-cost-controls
+  - benchmarking
+meta_description: "Databricks benchmark cost controls: cluster policies, Jobs Compute, spot instance pools, and handling dual billing where budgets only alert."
+hold: "Time-sensitive Databricks DBU list rates, tier availability, and serverless policy behavior must be verified against official Databricks pricing and docs before 2027 publication."
+---
+
 # Databricks cost controls for benchmarking
 
 *Part 4 of the Cloud Cost Controls for Benchmarking series*
 
-> Cluster policies, auto-termination, and instance pools for predictable Spark benchmark costs, with the critical caveat that budgets don't stop spending.
+> Cluster policies, auto-termination, and spot instance pools for predictable Spark benchmark costs, with the critical caveat that Databricks budgets cannot stop spending.
 
-**TL;DR**: Databricks is the only platform in this series where budgets are purely informational: they alert but cannot stop spending. Cluster policies with enforced auto-termination become your primary defense. Combine these with Jobs Compute (30-50% cheaper than All-Purpose) and instance pools with spot pricing for the closest approximation to cost control.
+**TL;DR**: Databricks is the only platform in this series where budgets are purely informational: they email alerts (with up to a 24-hour delay) and cannot stop running compute. Enforced cluster policies with hidden auto-termination become your primary defense. Pair policies with Jobs Compute (30% to 50% cheaper per DBU than All-Purpose Compute) and spot instance pools, and monitor your cloud VM bill separately.
 
 *For series methodology, pricing scope, and cross-platform comparison, see the [series introduction](00-series-intro.md).*
 
 ---
 
-## The critical difference: budgets don't stop spending
+## The critical difference: budgets do not stop spending
 
-Databricks stands apart from every other platform we've covered in this series. Unlike Snowflake's resource monitors (which can suspend warehouses), AWS Redshift Serverless usage limits (which can deactivate workgroups), or BigQuery quotas (which reject queries), Databricks budgets are informational only. They alert, but they cannot stop spending.
+Databricks stands apart from every other platform in this series. Snowflake account monitors suspend warehouses, AWS Redshift Serverless usage limits deactivate workgroups, and BigQuery daily custom quotas reject excess queries. Databricks budgets do none of those things: they only send alerts.
 
-| Platform | Can Budget Stop Spending? | Mechanism |
-|----------|--------------------------|-----------|
+| Platform | Native hard stop? | Mechanism |
+| --- | --- | --- |
 | AWS Redshift Serverless | Yes | Usage limit deactivates workgroup |
-| GCP BigQuery | Yes | Quota rejects queries |
+| GCP BigQuery | Yes (via quota; budgets need Pub/Sub) | `QueryUsagePerDay` quota rejects queries; `maximum_bytes_billed` rejects jobs |
 | Snowflake | Yes | Resource monitor suspends warehouse |
-| **Databricks** | **No** | Alerts only, up to 24-hour delay |
+| **Databricks** | **No** | Budgets alert only (up to 24-hour delay); policies cap cluster shape at creation |
 
-A benchmark run that exceeds expectations will continue charging until you notice and intervene. This fundamental difference shapes everything about cost control on Databricks: cluster policies become critical, and active monitoring is required rather than optional.
+A benchmark job that runs longer than expected keeps accruing charges until it hits a timeout or you stop it manually. That single difference shapes everything below: cluster policies are mandatory, and active monitoring is not optional.
 
-**The dual-billing challenge**: Databricks also uses a dual-billing model. You pay Databricks for DBUs (processing power) AND your cloud provider (AWS/Azure/GCP) for underlying infrastructure. Cloud infrastructure costs often equal or exceed DBU charges for compute-heavy workloads, and they're tracked separately.
+**The dual-billing challenge**: Databricks bills DBUs (processing units) on your Databricks invoice, while your cloud provider (AWS, Azure, or GCP) bills the underlying VMs, storage, and network egress separately. For compute-heavy Spark benchmarks, cloud VM charges often equal or exceed DBU charges, and Databricks budgets only track DBU spend.
 
 ---
 
 ## Databricks pricing model
 
-### DBU rates by compute type
+### List price per DBU vs. DBU burn rate
 
-DBU (Databricks Unit) is the unit of processing capability. Rates vary significantly by compute type:
+Two distinct quantities drive your Databricks invoice:
 
-| Compute Type | DBU Rate | Best For | Notes |
-|--------------|----------|----------|-------|
-| Jobs Compute | 0.15-0.50 DBU/hr | Automated benchmarks | 30-50% cheaper |
-| All-Purpose Compute | 0.40-0.75 DBU/hr | Interactive development | Most expensive |
-| SQL Classic | 0.22-0.88 DBU/hr | BI queries | Pro tier: $0.55/DBU |
-| SQL Serverless | 0.70 DBU (fixed) | Variable SQL workloads | Per-second billing |
+- **List price (`$/DBU`)**: What you pay for each DBU, determined by compute type, workspace tier, and cloud provider.
+- **Consumption rate (`DBU/hr`)**: How many DBUs a cluster burns per hour, determined by instance family, node count, and whether Photon is enabled.
 
-The DBU rate ranges above vary by instance type, cloud provider, and whether Photon is enabled. Larger instance families (memory-optimized, GPU) have higher per-hour DBU rates than general-purpose instances. Check the [Databricks pricing calculator](https://www.databricks.com/product/pricing) for your specific configuration.
+**Illustrative `$/DBU` list-price ranges by compute type** *(confirm exact rates for your cloud, tier, and region in the [Databricks pricing calculator](https://www.databricks.com/product/pricing) before budgeting or publishing)*:
 
-**Key insight for benchmarks**: Jobs Compute can cost 30-50% less than All-Purpose Compute for identical workloads. For automated benchmark runs, there's rarely a reason to use All-Purpose.
+| Compute Type | Illustrative Rate (`$/DBU`) | Best For | Notes |
+| --- | --- | --- | --- |
+| Jobs Compute | ~$0.15 to $0.50/DBU | Automated benchmarks | Typically 30% to 50% cheaper than All-Purpose |
+| All-Purpose Compute | ~$0.40 to $0.75/DBU | Interactive debugging | Highest per-DBU list rate |
+| SQL Classic / Pro | ~$0.22 to $0.55/DBU | SQL warehouse queries | Varies by Classic vs. Pro SKU |
+| SQL Serverless | ~$0.70/DBU | Bursty SQL workloads | Per-second billing; includes cloud compute |
 
-### DBU pricing by tier
+Actual `DBU/hr` consumption multiplies the per-node DBU rate of your chosen VM family by the number of driver and worker nodes (for example, a 4-worker cluster burns far more `DBU/hr` than a 2-worker cluster at the same `$/DBU` rate).
 
-| Tier | DBU Rate (approx) | Notes |
-|------|------------------|-------|
-| Standard | $0.15-0.30/DBU | Being phased out on AWS/GCP |
-| Premium | $0.40-0.55/DBU | RBAC, audit logs, serverless SQL |
-| Enterprise | $0.55-0.65/DBU | Unity Catalog, compliance |
+**Key takeaway for benchmarks**: Jobs Compute typically costs 30% to 50% less per DBU than All-Purpose Compute for the same benchmark code. Use All-Purpose only for interactive development, then run automated suites on Jobs Compute.
 
-**Important**: Databricks announced the Standard tier phase-out on AWS and GCP, with existing workspaces upgrading to Premium[^1]. Azure continues to offer both tiers. Check your workspace tier in the Account Console, as your actual DBU rate depends on your current tier.
+### Workspace tiers
+
+| Tier | Illustrative Rate (`$/DBU`) | Notes |
+| --- | --- | --- |
+| Standard | ~$0.15 to $0.30/DBU | Phased out on AWS and GCP; still offered on Azure |
+| Premium | ~$0.40 to $0.55/DBU | RBAC, audit logs, serverless SQL |
+| Enterprise | ~$0.55 to $0.65/DBU | Enhanced security and compliance features |
+
+**Tier update**: Databricks phased out the Standard tier on AWS and GCP in late 2025, migrating existing workspaces to Premium[^1]. Azure continues to offer both tiers. Check your workspace tier in the Account Console before estimating benchmark costs.
 
 ### The Photon question
 
-Photon is Databricks' vectorized query engine. It typically uses different DBU rates than non-Photon compute for the same SKU, and actual economics depend on your workload/runtime mix.
+Photon is Databricks' vectorized query engine. On classic compute, enabling Photon changes the cluster's `DBU/hr` rate depending on SKU and cloud; on SQL warehouses, Photon is built into the warehouse SKU pricing[^2]. For CPU-bound TPC-H queries, faster execution can offset a higher DBU burn rate, whereas I/O-bound workloads may not recover the extra DBU cost. Measure both runtime and total DBU consumption on a small scale factor before enabling Photon across a large suite.
 
-| Platform | Photon DBU Multiplier |
-|----------|----------------------|
-| AWS Jobs Compute | Higher than non-Photon (varies by SKU) |
-| Azure/GCP Jobs Compute | Higher than non-Photon (varies by SKU) |
-| SQL Warehouses | Included in SQL warehouse pricing |
+### Do not forget cloud infrastructure
 
-**When Photon makes sense**: Measure both runtime and DBU consumption for your exact benchmark mix. For CPU-heavy query workloads, Photon often improves latency; for I/O-bound workloads, savings are less predictable. We recommend benchmarking with and without Photon to compare total cost for your own profile[^2].
+A complete Databricks benchmark cost estimate includes both invoices:
 
-### Don't forget cloud infrastructure
-
-A complete cost picture for a Databricks benchmark includes:
-
-| Component | Billed To | Example |
-|-----------|-----------|---------|
-| DBU charges | Databricks | $0.50/DBU × 10 DBU-hours = $5 |
-| VM costs | Cloud provider | m5.xlarge × 2 hours × 2 nodes = $0.76 |
-| Storage | Cloud provider | S3/ADLS rates |
-| Network | Cloud provider | Data transfer fees |
-
-For compute-heavy workloads, cloud VM costs can equal or exceed DBU charges.
+| Component | Billed To | Illustrative Example |
+| --- | --- | --- |
+| DBU charges | Databricks | $0.50/DBU x 10 DBU-hours = $5.00 |
+| VM instances | Cloud provider | `m5.xlarge` x 2 hours x 2 nodes = ~$0.76 |
+| Object storage | Cloud provider | S3 / ADLS / GCS storage rates |
+| Network | Cloud provider | Cross-AZ or egress transfer fees |
 
 ---
 
 ## Layered cost controls
 
-Following the same layered approach from our previous posts, but with a critical adjustment: Layer 3 provides no enforcement.
+Mapping Databricks onto the series three-layer pattern requires shifting primary enforcement down to Layer 2:
 
-```text
-+-----------------------------------------------------------+
-|  Layer 3: Account-level budgets (ALERTS ONLY)              |
-|  - Email at percentage thresholds                          |
-|  - Up to 24-hour notification delay                        |
-|  - NO automatic enforcement                                |
-+-----------------------------------------------------------+
-|  Layer 2: Workspace cluster policies (PRIMARY DEFENSE)     |
-|  - Force auto-termination (15-30 min for benchmarks)       |
-|  - Cap max workers and DBU/hour per cluster                |
-|  - Restrict to approved instance types                     |
-|  - max_clusters_per_user prevents runaway creation         |
-+-----------------------------------------------------------+
-|  Layer 1: Per-cluster configuration                        |
-|  - Use Jobs Compute (not All-Purpose)                      |
-|  - Use pools with spot instances                           |
-|  - Disable Photon for I/O-bound work                       |
-+-----------------------------------------------------------+
-```
-
-**The key difference**: Because Layer 3 can't enforce limits, Layer 2 (cluster policies) becomes your primary defense mechanism.
+- **Layer 1 (Per-cluster compute selection)**: Use Jobs Compute instead of All-Purpose, attach spot instance pools for workers, and test Photon economics before turning it on.
+- **Layer 2 (Workspace cluster policies, primary defense)**: Lock `autotermination_minutes`, cap worker counts and `dbus_per_hour`, allowlist instance types, and cap `max_clusters_per_user`.
+- **Layer 3 (Account budgets, alerts only)**: Set monthly DBU alert thresholds in the Account Console and pair them with separate cloud-provider billing alerts for VM costs.
 
 ---
 
@@ -113,9 +106,7 @@ Following the same layered approach from our previous posts, but with a critical
 
 ### Auto-termination: your first line of defense
 
-**The problem**: Long idle timeouts leave clusters running and accruing DBU and cloud VM charges after work stops. Workspace defaults vary over time, so relying on defaults is risky for benchmark environments.
-
-**The solution**: Enforce via cluster policy with a fixed, hidden value:
+Idle interactive clusters keep billing both DBUs and cloud VMs until terminated. Enforce auto-termination through a cluster policy with `hidden: true` so users cannot raise or disable it:
 
 ```json
 {
@@ -127,13 +118,11 @@ Following the same layered approach from our previous posts, but with a critical
 }
 ```
 
-Setting `hidden: true` prevents users from seeing or modifying this value. The cluster simply terminates after 30 minutes of inactivity.
+For benchmarking, 15 to 30 minutes catches forgotten clusters without interrupting normal gaps between query batches.
 
-**Recommended for benchmarks**: 15-30 minutes. Short enough to catch forgotten clusters, long enough for iteration between query batches.
+### Cluster size and DBU/hour caps
 
-### Cluster size limits
-
-Cap the maximum number of workers:
+Bound worker counts and per-cluster DBU burn rate in the policy definition:
 
 ```json
 {
@@ -144,16 +133,7 @@ Cap the maximum number of workers:
   "autoscale.max_workers": {
     "type": "range",
     "maxValue": 20
-  }
-}
-```
-
-### DBU per hour cap
-
-The `dbus_per_hour` virtual attribute limits DBU consumption per cluster:
-
-```json
-{
+  },
   "dbus_per_hour": {
     "type": "range",
     "maxValue": 25
@@ -161,21 +141,11 @@ The `dbus_per_hour` virtual attribute limits DBU consumption per cluster:
 }
 ```
 
-**Limitation**: This caps per-cluster DBU, not per-user total. A user can still create multiple clusters (unless you also set `max_clusters_per_user`).
-
-### Jobs Compute vs All-Purpose
-
-For automated benchmarks, prefer Jobs Compute:
-
-- 30-50% cheaper DBU rates
-- Designed for non-interactive workloads
-- No notebook UI overhead
-
-All-Purpose Compute makes sense for interactive development and debugging, but once your benchmark is ready to run, switch to Jobs Compute.
+**Limitation**: `dbus_per_hour` caps a single cluster, not a user's aggregate spend across multiple clusters. Pair it with top-level `max_clusters_per_user`.
 
 ### Instance pools with spot pricing
 
-Instance pools provide pre-warmed instances for faster cluster startup, with cost optimization through spot pricing:
+Instance pools speed up cluster startup and cut cloud VM spend through spot instances[^6]:
 
 ```json
 {
@@ -191,33 +161,29 @@ Instance pools provide pre-warmed instances for faster cluster startup, with cos
 ```
 
 | Parameter | Recommended | Rationale |
-|-----------|-------------|-----------|
-| min_idle_instances | 0 | Don't pay for unused instances |
-| max_capacity | Based on peak | Cap maximum cloud VM cost |
-| idle_instance_autotermination_minutes | 10-20 | Balance availability vs cost |
-| Spot instances | Yes (workers only) | 50-70% savings on cloud VMs |
+| --- | --- | --- |
+| `min_idle_instances` | `0` | Avoid paying cloud VM charges for idle pool capacity |
+| `max_capacity` | Sized to peak run | Caps maximum cloud VM exposure |
+| `idle_instance_autotermination_minutes` | `10` to `20` | Balances fast retries against idle VM cost |
+| Spot instances | Workers only | Often cuts worker cloud VM cost by 50% to 70% |
 
-Databricks does NOT charge DBUs while instances are idle in a pool. However, your cloud provider still charges for the VMs until they're terminated. This is why `min_idle_instances: 0` is important for cost control.
+Databricks does not charge DBUs while instances sit idle in a pool, but your cloud provider still bills for the running VMs until they terminate. Keep `min_idle_instances` at `0` for benchmark pools.
 
 ---
 
 ## Cluster policies
 
-Cluster policies are JSON-based definitions that control what users can configure when creating clusters.
+Cluster policies are JSON rules that restrict what users can provision when creating classic compute clusters[^3][^4].
 
-### Policy types
-
-| Type | Use Case | Example |
-|------|----------|---------|
-| fixed | Enforce setting, hide from users | Force auto-termination |
-| allowlist | Limit to approved values | Approved instance types |
-| blocklist | Prohibit specific values | Block expensive instances |
-| range | Set min/max bounds | Cap cluster size |
-| unlimited | Require value | Mandatory cost tags |
+| Policy Type | Use Case | Example |
+| --- | --- | --- |
+| `fixed` | Enforce exact value (optionally hidden) | Force 30-minute auto-termination |
+| `allowlist` | Restrict to approved values | Approved VM families |
+| `blocklist` | Prohibit expensive values | Block GPU or high-memory VMs |
+| `range` | Set min/max numeric bounds | Cap `autoscale.max_workers` and `dbus_per_hour` |
+| `unlimited` | Require presence of a tag or key | Mandatory `cost_center` tag |
 
 ### Complete benchmark policy
-
-Here's a policy that enforces cost controls for benchmark workloads:
 
 ```json
 {
@@ -248,15 +214,7 @@ Here's a policy that enforces cost controls for benchmark workloads:
 }
 ```
 
-Note: `max_clusters_per_user` is a top-level policy attribute, not part of the `definition` block[^3].
-
-This policy:
-- Forces 30-minute auto-termination (users can't change it)
-- Caps clusters at 10 workers maximum
-- Limits instance types to cost-effective options
-- Caps DBU consumption at 25 DBU/hour
-- Requires a cost_center tag
-- Limits each user to 3 clusters
+Note that `max_clusters_per_user` is a top-level attribute outside `definition`[^3].
 
 ### Creating policies via CLI
 
@@ -267,166 +225,136 @@ databricks cluster-policies create --json @benchmark-policy.json
 # List existing policies
 databricks cluster-policies list
 
-# Assign policy to a group
+# Assign policy to a benchmark group
 databricks permissions update cluster-policy \
   --cluster-policy-id <policy-id> \
   --json '[{"group_name": "benchmark-users", "permission_level": "CAN_USE"}]'
 ```
 
-### Policies don't apply to serverless
+### Policies do not apply to serverless compute
 
-**Critical limitation**: Cluster policies only apply to classic compute. Serverless SQL warehouses have separate controls: you can set max scaling limits on the warehouse itself and use workspace-level quotas. However, these don't provide the same granular cost control as cluster policies. If you're using serverless compute, monitor usage closely via the Account Console or set up alerts through your cloud provider's billing tools.
+**Critical limitation**: Classic cluster policies do not govern Serverless SQL Warehouses or Serverless Jobs. For serverless SQL warehouses, set explicit min/max cluster scaling limits and auto-stop timeouts directly on the warehouse, and monitor DBU spend via system tables (`system.billing.usage`) and account budgets.
 
 ---
 
 ## Account-level budgets
 
-### Creating a budget
+Create budgets in the Account Console under **Usage > Budgets**[^5]:
 
-Budgets are created in the Account Console:
+1. Set a monthly USD threshold.
+2. Scope to specific workspaces or custom cost tags.
+3. Add email notification recipients.
 
-1. Navigate to Account Console > Usage > Budgets tab
-2. Set monthly USD amount
-3. Filter by workspace(s) or custom tags
-4. Add email recipients for notifications
+Keep four hard limitations in mind:
 
-### Critical limitations
-
-We can't emphasize this enough:
-
-- **Informational only**: Budgets alert but cannot stop spending
-- **Up to 24-hour delay**: Notifications may arrive after significant overrun
-- **List prices only**: Doesn't reflect negotiated discounts
-- **DBU costs only**: Cloud infrastructure is tracked separately
-
-**Why this matters for benchmarks**: A benchmark that runs away won't be stopped automatically. By the time you receive an alert, you may have already exceeded your budget. Active monitoring during benchmark runs is required.
+- **Informational only**: Budgets never stop clusters or reject queries.
+- **Up to 24-hour delay**: Usage alerts can arrive well after a runaway suite finishes.
+- **List prices only**: Alerts ignore negotiated contract discounts.
+- **DBUs only**: Underlying AWS, Azure, or GCP infrastructure costs are tracked on your cloud provider's bill.
 
 ---
 
-## Comparison with other platforms
+## How Databricks compares to other platforms
 
-| Aspect | Databricks | Snowflake | AWS Redshift | BigQuery |
-|--------|------------|-----------|--------------|----------|
-| Hard spending cap | **No** | Yes (suspend) | Yes (deactivate) | Yes (quota) |
-| Budget enforcement | Alerts only | Suspend action | IAM deny | Pub/Sub automation |
-| Billing model | Dual (DBU + cloud) | Single (credits) | Single (RPU) | Single (TB/slots) |
-| Auto-shutdown | Auto-termination | Auto-suspend | Manual | N/A |
-| Minimum billing | Per-second | 60 seconds | 60 seconds | None |
+For the full five-platform comparison matrix, see the [series introduction](00-series-intro.md). Three Databricks differences shape benchmark operations:
 
-The single-bill simplicity of Snowflake, AWS, and BigQuery doesn't exist on Databricks. You're managing two cost streams (DBU and cloud infrastructure) with different monitoring tools.
+1. **No hard spending cutoff**: Unlike Snowflake monitors, Redshift usage limits, or BigQuery daily quotas, Databricks budgets only send alerts.
+2. **Dual billing**: You must watch both Databricks DBU usage and your cloud provider's VM, storage, and egress alerts.
+3. **Creation-time enforcement**: Cluster policies restrict classic cluster shape before launch, making Jobs Compute and strict auto-termination your strongest levers.
 
 ---
 
 ## Complete setup example
 
-Putting the layers together for benchmark cost control:
-
 ```bash
-# Layer 1: Create instance pool with spot instances
+# Layer 1: Create spot-backed instance pool
 databricks instance-pools create --json @benchmark-pool.json
 
-# Layer 2: Create cluster policy with enforced limits
+# Layer 2: Create and assign cluster policy
 databricks cluster-policies create --json @benchmark-policy.json
-
-# Layer 2b: Assign policy to benchmark users
 databricks permissions update cluster-policy \
   --cluster-policy-id <policy-id> \
   --json '[{"group_name": "benchmark-users", "permission_level": "CAN_USE"}]'
 
-# Layer 3: Create budget via Account Console UI
-# Set monthly limit, add email alerts at 50%, 80%, 100%
+# Layer 3: Create DBU budget in Account Console + cloud VM budget in AWS/Azure/GCP
+```
+
+Preview your BenchBox benchmark configuration locally before running against Databricks, then pass `--acknowledge-billable-platform` for the live run:
+
+```bash
+benchbox run --platform databricks --benchmark tpch --scale 1 --dry-run ./preview
+
+benchbox run --platform databricks --benchmark tpch --scale 1 \
+    --phases load,power --non-interactive --acknowledge-billable-platform
 ```
 
 ### Resulting protection
 
 | Layer | Control | Limit | Enforcement |
-|-------|---------|-------|-------------|
+| --- | --- | --- | --- |
 | 1 | Auto-termination | 30 min idle | Cluster terminates |
-| 1 | Spot instances | Worker nodes | 50-70% cloud savings |
+| 1 | Spot instance pool | Workers only | Lower cloud VM cost |
 | 2 | Max workers | 10 | Policy blocks creation |
 | 2 | Max DBU/hour | 25 | Policy blocks creation |
 | 2 | Max clusters/user | 3 | Policy blocks creation |
-| 3 | Monthly budget | $X | **Email alert only** |
+| 3 | Account budget | Monthly USD | **Email alert only (DBUs)** |
 
 ---
 
 ## Limitations
 
-### What cluster policies don't cover
+**What cluster policies do not cover**:
 
-- **Serverless compute**: Policies don't apply to serverless SQL warehouses
-- **Multiple clusters**: `dbus_per_hour` caps per-cluster, not per-user total
-- **Cloud infrastructure**: Policies control DBU, not VM spending
-- **Existing clusters**: Policies apply at creation only
+- Serverless SQL warehouses and serverless compute
+- Aggregate `dbus_per_hour` across multiple clusters
+- Underlying cloud provider VM and network charges
+- Already-running clusters (policies apply at creation/edit time)
 
-### What budgets don't cover
+**Mitigation habits**:
 
-- **Enforcement**: Alerts only, no automatic action
-- **Real-time**: Up to 24-hour delay in notifications
-- **Cloud costs**: DBU only, not infrastructure
-- **Negotiated pricing**: Uses list prices
-
-### Mitigation strategies
-
-Given these limitations:
-
-- **Active monitoring during benchmark runs**: Don't walk away
-- **Use Jobs Compute**: Automated execution with cheaper DBU rates
-- **Set conservative auto-termination**: 15-30 minutes
-- **Review usage daily**: Not weekly
-- **Set up cloud provider alerts**: For the infrastructure portion
+- Monitor active benchmark runs rather than launching unattended overnight sweeps.
+- Run automated suites on Jobs Compute instead of All-Purpose clusters.
+- Pair Databricks Account budgets with cloud-provider billing alerts for the VM side of the bill.
 
 ---
 
 ## Conclusions
 
-Databricks cost control requires more vigilance than other platforms in this series.
+Databricks requires stricter pre-flight configuration and active monitoring than platforms with native hard spending stops.
 
 **Key takeaways**:
 
-1. **Budgets are informational only**: They cannot stop spending. This is the critical difference from Snowflake, AWS, and GCP.
+1. **Budgets are alerts only**: Never rely on a Databricks budget to stop a runaway benchmark.
+2. **Cluster policies are your primary defense**: Lock `autotermination_minutes`, cap workers and `dbus_per_hour`, and restrict VM families.
+3. **Separate `$/DBU` from `DBU/hr`**: Choose Jobs Compute for lower `$/DBU` and right-size clusters to bound `DBU/hr`.
+4. **Watch both invoices**: Combine Databricks budgets with cloud-provider billing alerts for VMs, storage, and transfer.
 
-2. **Cluster policies are your primary defense**: Enforce auto-termination, cap cluster sizes, restrict instance types.
+**Illustrative planning ranges for TPC-H benchmarks** *(Jobs Compute, Premium tier; modeled rough ranges, not invoice totals)*:
 
-3. **Jobs Compute saves 30-50%**: Use it for automated benchmark execution instead of All-Purpose Compute.
+| Scale Factor | Starting Cluster Size | Est. DBU Cost | Est. Total (incl. cloud VMs) |
+| --- | --- | --- | --- |
+| SF1 | 2 workers (`m5.large`) | $0.25 to $0.50 | $1 to $2 |
+| SF10 | 4 workers (`m5.xlarge`) | $1 to $2 | $3 to $6 |
+| SF100 | 8 workers (`m5.2xlarge`) | $5 to $10 | $15 to $30 |
 
-4. **Instance pools with spot instances**: Reduce cloud VM costs by 50-70%.
-
-5. **Active monitoring is required**: Automated enforcement isn't available.
-
-**Estimated costs for TPC-H benchmarks** (Jobs Compute, Premium tier; modeled ranges, not bill export totals):
-
-| Scale Factor | Cluster Size | Est. DBU Cost | Est. Total (incl. cloud) |
-|--------------|--------------|---------------|--------------------------|
-| SF1 | 2 workers (m5.large) | $0.25-0.50 | $1-2 |
-| SF10 | 4 workers (m5.xlarge) | $1-2 | $3-6 |
-| SF100 | 8 workers (m5.2xlarge) | $5-10 | $15-30 |
-
-**Next in series**: Azure Synapse and Fabric cost controls, where pause/resume replaces auto-suspend and budget enforcement requires Logic App automation.
+**Next in series**: [Azure Synapse and Fabric cost controls](05-azure-synapse-fabric-cost-controls.md) explains hourly billing minimums, manual pause/resume, serverless TB limits, and Logic App budget automation.
 
 ---
 
 ## References
 
-[^1]: [Databricks Pricing](https://www.databricks.com/product/pricing), Databricks. DBU rates by compute type and tier.
+[^1]: [Databricks Pricing](https://www.databricks.com/product/pricing), Databricks. Compute SKU `$/DBU` list rates and tier details.
 
 [^2]: [Databricks Photon overview](https://docs.databricks.com/aws/en/compute/photon), Databricks. Photon behavior and workload fit guidance.
 
-[^3]: [Compute policy reference](https://docs.databricks.com/aws/en/admin/clusters/policy-definition), Databricks. Policy-enforced settings including idle/size constraints.
+[^3]: [Compute policy reference](https://docs.databricks.com/aws/en/admin/clusters/policy-definition), Databricks. Policy-enforced attributes and `max_clusters_per_user`.
 
-[^4]: [Create and manage compute policies](https://docs.databricks.com/aws/en/admin/clusters/policies), Databricks. Policy creation and management.
+[^4]: [Create and manage compute policies](https://docs.databricks.com/aws/en/admin/clusters/policies), Databricks. Policy creation and assignment.
 
-[^5]: [Create and monitor budgets](https://docs.databricks.com/aws/en/admin/account-settings/budgets), Databricks. Budget limitations.
+[^5]: [Create and monitor budgets](https://docs.databricks.com/aws/en/admin/account-settings/budgets), Databricks. Informational-only budget alerts and reporting latency.
 
-[^6]: [Pool best practices](https://docs.databricks.com/aws/en/compute/pool-best-practices), Databricks. Instance pool configuration.
-
----
-
-*Questions or feedback? [Open an issue](https://github.com/benchbox/benchbox/issues) or join the discussion.*
+[^6]: [Pool best practices](https://docs.databricks.com/aws/en/compute/pool-best-practices), Databricks. Instance pool idle termination and spot configuration.
 
 ---
 
-**Status**: First Draft
-**Word Count**: 2443
-**Created**: 2026-02-01
-**Series**: Cloud Cost Controls for Benchmarking (Post 4: Databricks)
+*Questions or feedback? [Open an issue](https://github.com/BenchBox-dev/BenchBox/issues) or join the discussion.*
