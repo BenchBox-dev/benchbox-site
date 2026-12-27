@@ -126,10 +126,11 @@ A GizmoSQL server is shared state. BenchBox keeps its footprint small:
   reusable (on a read-only server it is an error), so the load runs and fails on it. If any table is missing or empty, BenchBox creates what is missing (`CREATE TABLE IF NOT EXISTS`)
   and loads the empty tables. A populated table is reused only when its row count equals the row count of the
   source files; otherwise the load fails with an error naming the table and both counts. BenchBox never deletes
-  a partial or stale table: use `--force-recreate` or a fresh schema. Running the load twice cannot duplicate rows.
+  a partial or stale table: use `--platform-option force_recreate=true` or a fresh schema. Running the load twice cannot duplicate rows.
 - Each table loads in a single transaction on its own session. A failed load rolls back, names the table, and
   leaves the table as it was.
-- `--force-recreate` drops and recreates only the benchmark tables in the selected schema.
+- `--platform-option force_recreate=true` drops and recreates only the benchmark tables in the selected schema.
+  `--force datagen` does the same after regenerating the local data files.
 - BenchBox never changes server-wide DuckDB settings. `session_settings` accepts only session-scoped settings
   and rejects global ones such as `threads` or `memory_limit` before sending anything. Session settings are
   replayed on every session BenchBox opens, including throughput streams, and the effective values are recorded
