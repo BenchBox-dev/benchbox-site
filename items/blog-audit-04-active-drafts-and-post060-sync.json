@@ -6,6 +6,17 @@
     "Draft 23 credits tree_footprint_bytes as Changed and scopes the Nov spill accurately.",
     "npm run lint:blog, lint:guard and hosted CI pass and PRs merge."
   ],
+  "decisions": [
+    {
+      "actor": "mcp:antigravity-client:joe@joe-mac-mini.local:e38f07e2f0f73e7daa921d10",
+      "id": 1,
+      "kind": "decision",
+      "recorded_at": "2026-12-27T01:51:34Z",
+      "session": "6792f0f459c3425787f6fc3068cffeb0",
+      "source": "Owner choice dialogs on 2026-12-26",
+      "text": "Keep Polars PR #340 held on core pvm-current-22-qualify-and-measure so one post covers 1.44 through 2.2.0; align Draft 23's Polars cross-reference to that held study."
+    }
+  ],
   "description": "## Problem\nFive near-ready drafts have concrete factual drift against BenchBox v0.6.0 / origin/develop or missing visuals/provenance:\n- benchbox-in-action/drafts/06: cites reverted PR #4196 (reverted in #4200, replaced by #4264 in v0.6.0), hardcodes date: November 20, 2026, lacks a chart, exceeds meta_description/tag targets, and prints an unlinked internal research path.\n- benchbox-in-action/drafts/08 (on next) + outlines/08,02: claims ef_search cannot be run via benchbox run (now stale after core PR #5317 hnsw_settings and docs/benchmarks/vector-search-tuning.md on next) and omits 10-thread/separate-DB caveats on the 1M DuckDB upgrade test.\n- benchbox-in-action/drafts/11 & 12 (on next): carry draft-filename cross-links between each other; 12 lacks provenance for row-group boundaries (122,308 / 245,475), 53 row groups, and the row_group_pruner optimizer name.\n- building-benchbox/drafts/23: lists physical-footprint memory reading as \"Still open\" even though tree_footprint_bytes (11 GiB stop) shipped in December, and needs Nov-vs-Dec spill scope plus updated Polars post cross-reference.\n\n## Change\n1. Draft 06 (main + next): fix Q21 PR history (#4196 reverted in #4200 -> Spark-safe #4264 in v0.6.0), replace hardcoded date with [TODO: set on publication], update Nov 2026 / v0.5.x tense, add one clean SVG+PNG data chart from verified research numbers (registered in ASSETS.md), trim meta_description <=160 chars and tags <=8, convert internal research path to a public link, and prune obsolete outline lines 51-311.\n2. Draft 08 + outlines/08,02 (next): update ef_search prose to reflect PR #5317 hnsw_settings and link ../benchmarks/vector-search-tuning.md; add 10-thread/separate-DB caveat at line 154; rename v060_vector_width_rows.{svg,png} -> vector_width_rows.{svg,png} (and update ASSETS.md).\n3. Drafts 11 & 12 + outlines/11,12 (next): align release-gate notes (#5152 + #5241), name row_group_pruner in draft 12, verify/record row-group boundary & 53-group provenance in a concise research note (or narrow the sentence to verified docs/advanced/limit-topk-sampling.md facts), align H1 casing with series convention, and document the publish-time link rewrite checklist for 11 <-> 12.\n4. Draft 23 (main + next): move tree_footprint_bytes (11 GiB physical footprint stop) to Changed, scope Polars 2.1.0 0.5 GiB spill explicitly to November runs, and align cross-reference to the held Polars study.\n\n## Decision gates\n- Posts 08, 11, 12 stay in drafts/ on next with requires_release: 0.6.1 until the post-0.6.0 release ships.\n- If row-group boundaries (122,308 / 245,475) in draft 12 cannot be independently reproduced via local DuckDB pragma_storage_info on SF 1 lineitem, remove the unverified exact numbers rather than guessing.\n\n## Verification rubric\n- Every factual claim in 06, 08, 11, 12, 23 matches BenchBox v0.6.0 / origin/develop source and verified research notes.\n- New/renamed PNGs are 2500x1216 (or matching series convention), visually inspected, and recorded in ASSETS.md.\n- npm run lint:blog, lint:guard, and hosted CI pass on both main and next branches.\n\n## Guardrails\n- Target next for unreleased post-0.6.0 drafts (08, 11, 12); target main for released-behavior drafts (06, 23) and merge main -> next.\n- Keep building-benchbox/drafts/28 withheld unchanged.",
   "sessions": [
     {
@@ -14,6 +25,14 @@
       "client": "antigravity-client",
       "op": "create",
       "op_id": "ba040000000000000000000000000001",
+      "session_id": "6792f0f459c3425787f6fc3068cffeb0"
+    },
+    {
+      "actor": "mcp:antigravity-client:joe@joe-mac-mini.local:e38f07e2f0f73e7daa921d10",
+      "at": "2026-12-27T01:51:34Z",
+      "client": "antigravity-client",
+      "op": "decide",
+      "op_id": "ba040000000000000000000000000002",
       "session_id": "6792f0f459c3425787f6fc3068cffeb0"
     }
   ]
