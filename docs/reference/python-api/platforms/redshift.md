@@ -111,7 +111,7 @@ Workload and maintenance:
 | `auto_analyze` | `bool` | `True` | Run `ANALYZE` after each `COPY` load and in `configure_for_benchmark`. |
 | `disable_result_cache` | `bool` | `True` | Sets `enable_result_cache_for_session` to `off`. |
 | `strict_validation` | `bool` | `True` | Raise if the cache setting cannot be confirmed. |
-| `force_recreate` | `bool` | `False` | Drop an existing database when a connection is created. |
+| `force_recreate` | `bool` | `False` | Drop an existing database when a connection is created, unless it holds other tables. |
 
 S3 and credentials:
 
@@ -226,7 +226,7 @@ The values are stored as attributes of the same name (`RedshiftAdapter(host="h",
 #### Connection and database
 
 <span id="benchbox.platforms.redshift.RedshiftAdapter.create_connection"></span>
-**`create_connection(**connection_config) -> Any`**: Returns a Redshift connection (`redshift_connector`, or `psycopg` when that is not installed) with autocommit on. Existing-database handling comes first: with `force_recreate=True` the database is dropped, and otherwise it is validated and reused if it passes. If the target database does not exist, the adapter connects to `admin_database` and runs `CREATE DATABASE`. It then connects with TCP keep-alive, a connection timeout that depends on the cluster state (longer for serverless, paused or resuming clusters), `SET wlm_query_slot_count` when above 1, `SET statement_timeout` when above 0, `SET search_path` to `schema`, and `SELECT version()` to prove the connection works. Network, credential and permission failures raise here, as the driver's exception.
+**`create_connection(**connection_config) -> Any`**: Returns a Redshift connection (`redshift_connector`, or `psycopg` when that is not installed) with autocommit on. Existing-database handling comes first: with `force_recreate=True` the database is dropped, unless it holds other objects, and otherwise it is validated and reused if it passes. See [Existing Databases](../../cli/run.md#existing-databases) for the check and for when BenchBox replaces one that does not pass. If the target database does not exist, the adapter connects to `admin_database` and runs `CREATE DATABASE`. It then connects with TCP keep-alive, a connection timeout that depends on the cluster state (longer for serverless, paused or resuming clusters), `SET wlm_query_slot_count` when above 1, `SET statement_timeout` when above 0, `SET search_path` to `schema`, and `SELECT version()` to prove the connection works. Network, credential and permission failures raise here, as the driver's exception.
 
 <span id="benchbox.platforms.redshift.RedshiftAdapter.close_connection"></span>
 **`close_connection(connection: Any) -> None`**: Closes the connection and returns `None`. `None` is accepted, and an error while closing is logged as a warning, not raised.

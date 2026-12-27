@@ -310,7 +310,8 @@ Error: Schema creation failed
 
 1. Check that the user has `CREATE TABLE` and `CREATE DATABASE` permissions
 2. Verify the database exists or the user has `CREATE DATABASE` privilege
-3. If tables already exist, the adapter will automatically drop and recreate them
+3. BenchBox replaces existing tables only in a database that holds its marker. For one that does not, see
+   [Existing Databases](../reference/cli/run.md#existing-databases)
 4. Review Databend query logs for detailed error messages
 
 ### Slow Data Loading

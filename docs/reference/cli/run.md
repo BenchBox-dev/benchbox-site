@@ -112,7 +112,8 @@ benchbox run [OPTIONS]
 - Universal keys available on all platforms:
   - `driver_version` - pin the Python driver package version (e.g. `1.2.0`)
   - `driver_auto_install` - auto-install the requested driver via uv if missing (`true`/`false`)
-  - `force_recreate` - drop and recreate the benchmark database before loading, reusing the existing data files (`true`/`false`); DataFrame runs ignore it
+  - `force_recreate` - drop and recreate the benchmark database before loading, reusing the existing data files (`true`/`false`); it stops if the database holds other tables (see [Forced Reruns](#forced-reruns)); DataFrame runs ignore it
+  - `drop_unrelated_tables` - let a forced run delete tables that do not belong to the benchmark (`true`/`false`)
 - Athena Spark only: `runtime_version` - record the Spark engine version you expect (e.g. `PySpark engine version 3`); the workgroup sets the version and BenchBox records this value as requested
 
 **Benchmark-Specific Configuration:**
@@ -429,7 +430,88 @@ When the installed driver differs from the requested version and no isolated run
 | `upload` | Untouched | Untouched; data is re-uploaded to remote storage even if a valid copy exists |
 | `all` or `datagen,upload` | As `datagen` | As `datagen`, plus the re-upload |
 
-Deleting the target database means a local database file or directory is deleted. On a remote platform the database is dropped, except Snowflake (drops this benchmark's tables and its tuning metadata and keeps the database) and Databricks (truncates every table in the schema). A platform that cannot drop a database refuses the run instead.
+Deleting the target database means a local database file or directory is deleted. On a remote platform the database is
+dropped, except Snowflake (drops this benchmark's tables, clears its tuning records and keeps the database) and
+Databricks (empties this benchmark's tables, clears its tuning records and keeps the schema).
+
+From BenchBox 0.6.1, a forced run checks the target before it drops anything, on database servers and in local files. If
+the check finds something that does not belong to this benchmark, the run stops, names it and changes nothing. It also
+stops, changing nothing, if BenchBox cannot check whether the database exists or cannot list what it holds. To delete
+everything anyway, add `--platform-option drop_unrelated_tables=true`. Snowflake and Databricks reset only this
+benchmark's tables, so they keep other tables with or without that option. BenchBox's own marker and record tables do
+not count as unrelated.
+
+A local database file that cannot be inspected, because it is corrupt or another process has locked it, is deleted by
+`--force datagen` alone only when it is inside the BenchBox output directory. Anywhere else the run stops and leaves it
+unchanged: delete the file yourself, or add the option.
+
+What the check looks for:
+
+| Target | Checked | Not checked |
+|---|---|---|
+| SQLite file | Tables, views and triggers. Names starting `sqlite_` belong to SQLite. | |
+| DuckDB file | Tables and views in every schema, macros and sequences | Custom types |
+| DuckLake | Tables and views in every schema, and files in the data folder that the catalog does not list. A cloud data folder is never cleared. | Macros |
+| ClickHouse Local directory | Tables and views in every database, and files that BenchBox or chDB did not create at the top of the directory | Functions; files inside the chDB folders |
+| DataFusion and Polars working directory | Everything in the directory. Only this benchmark's Parquet tables are accepted. | |
+| PostgreSQL family, Redshift, Azure Synapse | Tables and views in every schema | Functions, sequences, types |
+| BigQuery dataset | Tables and views | Routines, models |
+| Trino, Presto, StarRocks and other servers | Tables and views in the target database or schema | Functions and other objects |
+
+Objects that are not checked are deleted along with a database, schema or dataset that is dropped.
+
+These platforms never drop anything, so a forced run stops there: Firebolt Cloud and Firebolt Core, TigerData
+(`timescaledb:cloud`), Velox, InfluxDB, MotherDuck, Snowpark Connect, Athena for Apache Spark, Amazon EMR Serverless,
+AWS Glue, Google Dataproc, Google Dataproc Serverless, Fabric Lakehouse, Fabric Spark, Fabric Warehouse, Onehouse
+Quanton and Synapse Spark.
+
+## Existing Databases
+
+A run without `--force` reuses an existing database when it is a complete copy of the data the run needs, also when an
+earlier BenchBox version made it. From BenchBox 0.6.1, BenchBox loads into an empty database, and replaces one that
+holds tables and cannot be reused only if it holds a BenchBox marker:
+
+- On a database server, the marker is a table named `benchbox_database_marker`. BenchBox creates it when it starts
+  loading a database that holds no other tables. The table `benchbox_tuning_metadata` is not a marker.
+- Local DuckDB, SQLite and ClickHouse databases follow the same rule with their own marker.
+
+Without the marker the run stops, names the database and changes nothing. It also stops if BenchBox cannot list the
+tables, or finds unmarked tables with benchmark table names just before loading, including tables that the connected
+role cannot read. So an incomplete or incompatible database, left by an interrupted load or made by an earlier version,
+may need `--force datagen` once. These also need it once:
+
+- TPC-DS, Write Primitives and Metadata Primitives databases in local files from earlier versions, even complete ones.
+- A tuned benchmark that an earlier version loaded into a Snowflake or Databricks schema beside other tables.
+
+On Snowflake and Databricks, a replacement resets only this benchmark's tables. If the schema holds other tables but
+none with this benchmark's names, the run loads beside them and does not mark the schema, so replacing that load needs
+`--force datagen`. BenchBox records tuning and refreshes for each table, so benchmarks that share a schema do not
+affect each other's records unless they use the same tables.
+
+Some platforms differ:
+
+- ClickHouse server: an untuned run never replaces a database that holds tables without `--force datagen`.
+- Athena has no marker, so replacing an incomplete database needs `--force datagen`. BenchBox also cannot store there
+  how a database was tuned: a tuned run needs `--force datagen` every time, and an untuned run reuses a complete
+  database with a warning.
+- Where BenchBox cannot write the marker, such as Azure Synapse with a schema other than `dbo`, it warns, and replacing
+  an incomplete database needs `--force datagen`.
+- Velox and Firebolt cannot drop a database, so BenchBox tells you how to remove it yourself.
+- GizmoSQL, Hardcharger and DuckLake delete loaded data only with `--force`.
+- Fabric Warehouse, QuestDB and Snowpark Connect are not covered. Every run that loads data there replaces the tables
+  that have benchmark table names, without `--force` too.
+
+Do not keep your own tables in a database or schema that holds the marker. BenchBox treats it as its own, so a table you
+add under a benchmark table name can be replaced or dropped without `--force`.
+
+### How These Rules Were Tested
+
+| Rule | Tested on real servers or files | Other platforms |
+|---|---|---|
+| Marker | PostgreSQL; also, during development of the rule, CedarDB, Doris, StarRocks, Databend, Trino, ClickHouse server, and Spark and PySpark SQL with a local Spark | Simulated connections or code review only |
+| Forced run | PostgreSQL 16 and 17, Trino, Presto and StarRocks servers; local SQLite, DuckDB and DuckLake files | Simulated connections only |
+
+Snowflake, Databricks, BigQuery, Redshift and Firebolt Cloud have not been tested on the live services.
 
 ## Run Time Limit
 

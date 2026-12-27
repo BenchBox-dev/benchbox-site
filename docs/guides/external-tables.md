@@ -96,7 +96,9 @@ Scanning S3 can cost extra on Redshift. See [Amazon Redshift pricing](https://aw
 ## What BenchBox Protects
 
 - External mode does not replace a table that may hold data. The run stops and names the table.
-- On platforms that support it, `--force datagen` drops the whole target database, in external mode too. Use it only
+- On platforms that support it, `--force datagen` deletes the target database, in external mode too. It stops if the
+  database holds other tables or views, unless you add `--platform-option drop_unrelated_tables=true`
+  (see [Forced Reruns](../reference/cli/run.md#forced-reruns)). Use it only
   on a database that you can lose.
 - On DuckDB and MotherDuck, external mode replaces a view that has the same name as a benchmark table, such as
   `orders`, even if you created that view. Use a separate database for benchmarks.
