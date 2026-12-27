@@ -416,10 +416,15 @@
       "title": "Turn a core release into a ready docs release pull request without waiting for a person to notice"
     },
     "blog-audit-01-sync-outlines-and-2027-schedule": {
-      "claim": null,
+      "claim": {
+        "expires_at": "2026-12-28T01:52:56Z",
+        "generation": "8a4ba7772a8a43bdb4a725a0b71e1c3a",
+        "renewals": 0,
+        "worker": "mcp:antigravity-client:joe@joe-mac-mini.local:e38f07e2f0f73e7daa921d10"
+      },
       "needs": [],
       "priority": "high",
-      "status": "open",
+      "status": "active",
       "title": "Sync main into next, clean outlines and series plans, and set 2027 schedule"
     },
     "blog-audit-02-free-trial-remediation": {
