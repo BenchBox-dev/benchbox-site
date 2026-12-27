@@ -7,22 +7,20 @@ post_number: 12
 requires_release: 0.6.1
 type: technical-challenge
 tags: [benchmarking, benchbox, top-k, read-primitives, sql, duckdb, bigquery, methodology]
-meta_description: "Two top 100 queries used the same DuckDB operator. One read 4% of the table and the other read all of it. The sort column made the difference."
+meta_description: "Two top-100 queries shared the exact same DuckDB TOP_N operator, yet one scanned 4.1% of the table and the other scanned 100%. Storage order decided it."
 ---
 
 # Two top 100 queries, one operator, 24 times the reading
 
-> Two queries each asked for the top 100 rows of a 6-million-row table. The query plan named the same operator for both. One read 24 times as many rows.
+> Two queries asked for the top 100 rows of a 6-million-row table. DuckDB planned the exact same `TOP_N` operator for both, yet one read 24 times as many rows.
 
-**TL;DR**: A database that sorts for the top 100 can sometimes skip most of the table. On DuckDB, a top 100 in the table's stored order read 4% of the rows. A random top 100 read all of them. The operator name was the same, so check how much a query read, not only how it sorted.
+**TL;DR**: On DuckDB, an ordered top-100 query matching storage order read 4.1% of a 6-million-row table, while a random top-100 query read 100%. Both plans showed `TOP_N`, so check rows or bytes actually scanned, not only the sort operator.
 
 ---
 
 ![Bar chart of rows DuckDB read from a table of 6,001,215 rows. A full scan and a random top 100 each read all of them. An ordered top 100 read 245,760, and LIMIT 100 read 124,928.](../images/topk_rows_read.png)
 
-"Show me the top 100" is one of the most common questions people ask a database. It is written with `ORDER BY` and `LIMIT`, and it is often called a top-K query, where K is the number of rows you keep.
-
-Here are two of them:
+A top-K query uses `ORDER BY` and `LIMIT` to return the top K rows. Here are two of them:
 
 ```sql
 SELECT l_extendedprice, l_returnflag
@@ -36,11 +34,11 @@ ORDER BY RANDOM()
 LIMIT 100;
 ```
 
-The first returns the 100 rows with the lowest order numbers. The second returns 100 random rows. They look like the same amount of work, and the query plan seems to agree.
+The first returns the 100 rows with the lowest order keys; the second returns 100 random rows.
 
-## What we measured
+## Compare plan operators against rows actually scanned
 
-`lineitem` is the largest table in TPC-H, a standard benchmark for analytical databases. Our copy has 6,001,215 rows. We ran both queries on DuckDB, with a full scan and a plain `LIMIT 100` for comparison, and saved the plan for each:
+We ran both queries on DuckDB against TPC-H `lineitem` (6,001,215 rows), alongside a full scan and plain `LIMIT 100`, and captured each execution plan:
 
 | Query | Operator in the plan | Rows read | Share of table |
 | --- | --- | ---: | ---: |
@@ -49,27 +47,24 @@ The first returns the 100 rows with the lowest order numbers. The second returns
 | Ordered top 100 | `TOP_N` | 245,760 | 4.1% |
 | `LIMIT 100` | `STREAMING_LIMIT` | 124,928 | 2.1% |
 
-Both top 100 queries used `TOP_N`. That operator doesn't sort the whole table. It keeps the best 100 rows found so far and throws the rest away, which saves memory and sorting time.
+Both top-100 queries used `TOP_N`, which keeps only the best 100 rows seen so far to save memory and sorting work. `TOP_N` by itself does not skip input rows.
 
-It doesn't, by itself, save any reading. Something else did that.
+## Prune row groups using min/max bounds
 
-## How DuckDB skipped most of the table
+DuckDB stores tables in chunks of up to 122,880 rows (row groups) and records each column's min and max value per chunk. Our 6-million-row table spans 53 partially filled chunks.
 
-DuckDB stores a table in chunks of up to 122,880 rows, called row groups. For each one, it records the lowest and highest value in every column. Our table has 53.
+Those bounds skip work in two places:
 
-That helps in two ways.
+- **During scanning**, `TOP_N` pushes the 100th-best value seen so far into the scan as a filter[^dynamic]. Any chunk whose minimum order key exceeds that threshold is skipped.
+- **Before scanning**, DuckDB's pre-scan chunk pruner (`row_group_pruner`) rules out chunks using stored bounds[^pruner]. Because `lineitem` is stored in `l_orderkey` order, chunk 1 ends at order key 122,308 and chunk 3 starts at 245,475; chunk 1 already holds more than 100 rows, so chunks 3 through 53 cannot qualify.
 
-**While reading,** the query keeps its best 100 rows so far. The worst of them sets a bar, and DuckDB passes that bar to the scan as a filter[^dynamic]. If a chunk's lowest order number is above the bar, no row inside can qualify, and the scan skips it.
+DuckDB read two chunks and skipped 51. Disabling `row_group_pruner` left 1-thread execution at 1 chunk, while 8 threads read 8 chunks because every thread began scanning before the threshold arrived.
 
-**Before reading,** DuckDB can use the same stored values to rule chunks out[^pruner]. Our table is stored in order-number order. The first chunk ends at order 122,308 and the third starts at 245,475. The first chunk alone holds more than 100 rows, so nothing from the third chunk onward can make the top 100.
+The random query cannot prune anything: `RANDOM()` computes fresh values at runtime with no stored min/max bounds, so DuckDB scans every row.
 
-DuckDB read two chunks and skipped the other 51. To see what each step added, we turned off DuckDB's `row_group_pruner` optimizer and ran the query again. With one thread, DuckDB still read a single chunk. With eight threads it read eight, most likely because each thread had started a chunk before the bar was set.
+## Align your sort column with physical storage order
 
-The random query can't do this. `RANDOM()` gives each row a new value when the query runs, so there is no stored lowest or highest value to check. Any row might win, and DuckDB has to read them all.
-
-## When sorting by a column doesn't help
-
-Our ordered query was the best case, because the table was already stored in the order we asked for. So we tried a column that has nothing to do with storage order, and asked for the 100 highest prices:
+To test a column unrelated to storage order, we asked for the 100 highest prices:
 
 ```sql
 SELECT l_extendedprice
@@ -78,35 +73,29 @@ ORDER BY l_extendedprice DESC
 LIMIT 100;
 ```
 
-With one thread, DuckDB read 4,825,261 rows, or 80% of the table. With 4, 8 or 10 threads, it read all of it.
+At 1 thread, DuckDB read 4,825,261 rows (80% of the table). At 4, 8, or 10 threads, it read 100%. Because high prices appear across nearly every chunk, min/max bounds ruled almost nothing out.
 
-The operator and the filter were still there. But nearly every chunk contains some high prices, so few chunks could be ruled out.
+**Storage order drives the saving, not the query alone.** A table stored by event time answers "latest 100 events" cheaply; the same table stored by customer forces a full scan.
 
-**The saving comes from how the table is stored, not from the query alone.** If you often ask for the latest 100 events, a table stored by event time can answer by reading a small part. The same table stored by customer might need a full read.
+## Count billed columns on columnar cloud warehouses
 
-## Reading less is not the same as paying less
+On an unclustered 6-million-row BigQuery table with on-demand pricing, the random top 100 billed 109 MiB (`114,294,784` bytes), matching a full scan. The ordered top 100 billed 201 MiB (`210,763,776` bytes), or 1.84x as much.
 
-On a service that charges for the data a query reads, the ordered query can cost more.
+BigQuery bills every column a query reads[^bq-pricing]. The random query read two columns (`l_extendedprice`, `l_returnflag`), whereas the ordered query also read the two sort columns (`l_orderkey`, `l_linenumber`). We measured rows on DuckDB and bytes billed on BigQuery to show that one query can be cheap by one metric and expensive by another.
 
-On December 23, 2026, we ran the same queries on BigQuery with on-demand pricing. We didn't cluster the table, which means we didn't ask BigQuery to store similar rows together. The random top 100 was billed 114,294,784 bytes, the same as the full scan. The ordered top 100 was billed 210,763,776 bytes, or 1.84 times as much.
+## Check five query and storage habits
 
-The reason is columns, not rows. BigQuery charges for each column a query uses[^bq-pricing]. The random query used two: price and return flag. The ordered query also had to read the two columns it sorted by.
+- **Inspect rows or bytes scanned, not only the operator.** In DuckDB, run `EXPLAIN (ANALYZE, FORMAT json)` and check `total_rows_scanned`; plain text `EXPLAIN ANALYZE` shows rows emitted after filtering, which can be far smaller.
+- **Align sort columns with storage order.** Store or cluster tables by the primary sort column behind frequent top-K queries.
+- **Select only required columns.** Columnar engines skip unread columns, cutting cloud scan bills immediately.
+- **Avoid random top-K as a fast sample.** It reads the entire table; our companion post ("LIMIT is not sampling: what you save and what you lose") compares sampling options that can skip blocks.
+- **Test on tables large enough to prune.** At 60,175 rows, `lineitem` fits inside one DuckDB row group, leaving nothing to skip.
 
-This isn't a comparison of the two databases. We measured rows on one and bytes billed on the other. It shows that a query can be cheap by one measure and expensive by another.
+See [How databases optimize LIMIT, top-K and sampling queries](../advanced/limit-topk-sampling.md) for what ten platforms document across these behaviors.
 
-## What to check in your own queries
+## Run the top-100 plan check yourself
 
-- **Look at rows or bytes read, not only the operator.** In DuckDB, run `EXPLAIN (ANALYZE, FORMAT json)` and look for `total_rows_scanned`. The row count in the normal text output is what a scan passed on, which can be far smaller. Other databases report this in a query profile or a history table.
-- **Compare the sort column with the storage order.** A top 100 is cheapest when they match. If one top 100 matters a lot, consider storing or clustering the table by its sort column.
-- **Name only the columns you need.** This helps on any database that stores columns separately, and it lowers the bill on services that charge for bytes read.
-- **Don't use a random top 100 to save work.** It is a fair way to pick 100 rows, but it reads the whole table. Our companion post ("LIMIT is not sampling: what you save and what you lose") compares other ways to sample, including one that can read less.
-- **Test on a table big enough to skip.** At 60,175 rows, `lineitem` fits in one DuckDB row group, so there is nothing to leave out.
-
-The guide on [how databases optimize LIMIT, top-K and sampling queries](../advanced/limit-topk-sampling.md) lists what ten platforms document about each of these.
-
-## Try it yourself
-
-With BenchBox 0.6.1 or later, this runs the four queries and saves their plans:
+With BenchBox 0.6.1 or later, run BenchBox's `read_primitives` micro-benchmark on DuckDB and capture plans:
 
 ```bash
 benchbox run --platform duckdb --benchmark read_primitives \
@@ -115,17 +104,14 @@ benchbox run --platform duckdb --benchmark read_primitives \
   --queries sampling_full_scan,sampling_limit,sampling_random_topn,sampling_topn
 ```
 
-The [worked example](../advanced/limit-topk-sampling.md#a-worked-example-on-duckdb) shows how to print the report from the saved result.
+Follow the [worked example](../advanced/limit-topk-sampling.md#a-worked-example-on-duckdb) to print the row-count report from the saved result.
 
-## How we tested
+## Review the test setup and thread effects
 
-- **Machine:** Apple M4 with 16 GB of memory.
-- **Software:** DuckDB 2.0.1 with 8 threads.
-- **Data:** TPC-H `lineitem` at scale factor 1, generated with seed 42.
-- **Queries:** BenchBox wraps each query in a one-row summary, so the result is small and easy to check. The row counts come from the saved plans. We ran the price query and the test with one step turned off separately, with `EXPLAIN (ANALYZE, FORMAT json)`.
-- **Threads matter:** the ordered query read one row group with one thread, and one or two with ten. With one, the random query reads about 49 times as much, not 24.
-- **BigQuery:** the same scale, in the US region, with the result cache off and no clustering or partitioning. Each query had one warm-up and three measured runs, and its billed bytes never changed. The [guide](../advanced/limit-topk-sampling.md#does-limit-cost-a-full-scan-on-bigquery) has the command.
-- **Not compared:** we leave out run times, because this post is about how much each query read.
+- **Environment**: Apple M4 (16 GB RAM), DuckDB 2.0.1 (8 threads), TPC-H `lineitem` at scale factor 1 (6,001,215 rows, seed 42).
+- **Plan capture**: BenchBox wraps each query in a one-row summary for easy verification; row counts come from saved JSON plans, and the price query and `row_group_pruner` toggle ran directly via `EXPLAIN (ANALYZE, FORMAT json)`.
+- **Thread sensitivity**: the ordered query read 1 chunk on 1 thread (a 49x gap vs random) and 1 to 2 chunks on 10 threads.
+- **BigQuery (December 23, 2026)**: same SF 1 table, US region, unclustered, result cache off, 1 warm-up and 3 timed runs (billed bytes never changed; see [BigQuery command](../advanced/limit-topk-sampling.md#does-limit-cost-a-full-scan-on-bigquery)). Run times are omitted because this post measures data read.
 
 ## Sources
 
