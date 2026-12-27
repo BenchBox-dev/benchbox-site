@@ -13,7 +13,7 @@ meta_description: "Three memory checks in a benchmark runner each measured somet
 
 > Our Polars version runner had rules for memory, swap and disk spill. Each rule produced a number on every run, and each number described something other than the benchmark process.
 
-**TL;DR**: A benchmark runner we wrote for a 16 GiB Mac checked three things on every run: peak memory, swap, and spill to disk. The memory limit never fired, because resident memory on macOS leaves out swapped pages. The swap limit read a counter for the whole machine. The spill check watched a directory Polars does not write to, and reported zero for 120 runs. We fixed the spill check; the other two still limit what we can claim.
+**TL;DR**: A benchmark runner we wrote for a 16 GiB Mac checked three things on every run: peak memory, swap, and spill to disk. The memory limit never fired, because resident memory on macOS leaves out swapped pages. The swap limit read a counter for the whole machine. The spill check watched a directory Polars does not write to, and reported zero for 120 runs. We fixed the spill check in November and replaced the unreachable RSS gate with macOS physical-footprint sampling in December; host-wide swap attribution still limits what we can claim.
 
 ---
 
@@ -21,7 +21,7 @@ meta_description: "Three memory checks in a benchmark runner each measured somet
 
 To compare Polars releases, we wrote a runner that executes TPC-H, TPC-DS, SSB and ClickBench on each release and engine setting, three rounds each. The machine is an Apple M4 with 16 GiB of RAM, and TPC-DS at scale factor 10 does not always fit. So the runner carried rules to keep memory-starved runs out of the results.
 
-The rules looked reasonable and every one produced a clean number. It took a second pass over our own published analysis to see that three of them were measuring something else. This post describes each one, how we found it, and what we changed. The benchmark results themselves are in a separate post on upgrading to Polars 2.x.
+The rules looked reasonable and every one produced a clean number. It took a second pass over our own published analysis to see that three of them were measuring something else. This post describes each one, how we found it, and what we changed. The benchmark results themselves live in a separate Polars 2.x upgrade study (covering 1.44 through 2.2.0, held until the 2.2.0 SF 10 matrix finishes).
 
 ## The rules as written
 
@@ -43,7 +43,7 @@ Across three full runs of the matrix, 432 benchmark runs in all, the largest RSS
 
 RSS counts pages that are resident in physical memory. On macOS, pages that have been swapped out or compressed are not resident, so they drop out of the reading at exactly the moment a process is under memory pressure. The harder a run pressed against the machine's memory, the less of it RSS showed. A 14 GiB RSS limit on a 16 GiB machine was a rule that could not be reached.
 
-We now describe that limit as "never exceeded" and no longer cite it as evidence that a run fit in memory.
+We stopped citing the 14 GiB RSS limit as evidence that a run fit in memory, and in December 2026 we replaced it with process-tree physical-footprint sampling (`tree_footprint_bytes`, described below).
 
 ## Check 2: a swap limit that measured the machine
 
@@ -77,7 +77,7 @@ We confirmed it with a small test. We pointed `POLARS_TEMP_DIR` and `TMPDIR` at 
 
 Our measurement had been watching an empty directory. We withdrew the claim, then [changed the runner](https://github.com/BenchBox-dev/BenchBox/pull/4204): each run now gets its own `TMPDIR` as well, the recorded spill is the Polars temp directory plus the `polars-*/spill` directory under it, and spill is sampled every second, because spill files exist only while a query runs.
 
-The later runs gave an answer the first could not. Polars 2.0.0 did not spill on TPC-DS at scale factor 10 on this machine. Polars 2.1.0 spilled about 0.5 GiB in every default and streaming round, in both runs.
+The later November 2026 runs gave an answer the first could not. In those November runs, Polars 2.0.0 did not spill on TPC-DS at scale factor 10 on this machine, while Polars 2.1.0 spilled about 0.5 GiB in every default and streaming round across both runs.
 
 ## A fourth, smaller one: a stop rule that sampled slowly
 
@@ -101,15 +101,15 @@ The second lesson is to describe each rule by what it reads. "Swap limit, 1 GiB"
 
 Changed:
 
-- **Spill** is measured in the directory the engine writes to, with a unit test for the path and a check against real Polars on three releases.
+- **Spill** is measured in the directory the engine writes to, with a unit test for the path and a check against real Polars on three releases ([PR #4204](https://github.com/BenchBox-dev/BenchBox/pull/4204)).
+- **Physical memory footprint** replaces the unreachable 14 GiB RSS gate: in December 2026 ([PR #4668](https://github.com/BenchBox-dev/BenchBox/pull/4668)), the matrix runner switched to sampling `tree_footprint_bytes` once a second (including compressed and swapped pages on macOS) and stopping any configuration that passes the heavy-work budget minus 1 GiB of headroom (11 GiB on a 16 GiB host). Stopped runs are recorded as `resource-policy-exceeded` with `memory_limit_abort` set, and the rest of the matrix keeps running.
 - **The methodology and findings pages** describe each rule as the runner applies it, name the results decided by the host-wide swap counter, and no longer claim that any run did not spill on the strength of the old measurement.
 - **Unreported results** are labelled as such, with the reason, instead of being called failures.
 
 Still open:
 
 - **Swap attributed to the benchmark process.** Until we have it, a result discarded by the swap rule says that the machine was swapping, not that the benchmark caused it.
-- **A memory reading that includes swapped and compressed pages.** Without it, the memory limit cannot distinguish a run that fit from one that was pushed out to swap.
-- **A stop rule that checks every sample.**
+- **A stop rule that checks swap and pressure every sample.** While `tree_footprint_bytes` now samples once per second, the separate host swap-growth and pressure checks still run on a slower cadence.
 - **A host we can vouch for.** We checked that the machine was quiet before the third run started. We did not monitor it during the run, and with a host-wide counter any other work becomes part of the result.
 
 ## Conclusions
