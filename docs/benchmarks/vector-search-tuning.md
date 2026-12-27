@@ -35,6 +35,8 @@ The last column matters for your own database. There, you can change
 `ef_search` for a session and keep the index, but `m` and `ef_construction`
 are fixed when the index is created. BenchBox builds a new temporary index in
 every run, so a run that changes only `ef_search` still pays the setup cost.
+It does not reload the data: when only `hnsw_settings` change between runs,
+BenchBox keeps the loaded database.
 
 Set only the values you want to change. The engine keeps its default for the
 rest. Without `hnsw_settings`, all three stay at the engine defaults:
@@ -216,6 +218,8 @@ BenchBox rejects a bad setting before it runs any query, and exits 1:
 | `ef_construction` too low for `m` | `'hnsw_settings' ef_construction=64 must be at least twice m=64 on postgresql` |
 | Another platform | `'hnsw_settings' cannot be applied on platform 'clickhouse-local': only duckdb and postgresql have a verified Vector Search Q5 index` |
 | Another benchmark | `'hnsw_settings' apply only to Vector Search Q5, not to benchmark 'tpch'` |
+
+A refused run leaves an already loaded database as it was.
 
 The `ef_construction` rule also counts defaults. On PostgreSQL, setting only
 `m: 64` fails because `ef_construction` stays at 64.
