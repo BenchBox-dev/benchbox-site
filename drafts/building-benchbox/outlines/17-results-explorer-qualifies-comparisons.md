@@ -3,7 +3,7 @@ title: "How the Results Explorer qualifies comparisons"
 series: building-benchbox
 post_number: 17
 type: architecture-design
-tags: [benchbox, results-explorer, benchmarking, comparability, validation, duckdb-wasm]
+tags: [benchbox, results-explorer, benchmarking, comparability, validation]
 status: DRAFTED
 ---
 
@@ -11,105 +11,94 @@ status: DRAFTED
 
 ## Purpose
 
-Explain the engineering behind the Results Explorer preview named in v0.4.0.
-Show how the site separates display, comparison, and ranking, and how recorded
-differences stay inspectable. Companion to the v0.4.0 release overview; this
-post is the eligibility and comparability deep dive, not a product tour.
+Explain how the live BenchBox Results Explorer separates display, comparison,
+and ranking, suppresses unsupported winner claims, and exposes recorded run
+differences under **Comparison checks**. Companion to published Post 16
+(`2026-09-15-results-explorer-introduction.html`), which covers the Explorer
+tour, DuckDB-WASM architecture, and PR submission workflow.
 
 ## Audience
 
 - Data engineers reading public benchmark comparisons.
 - Maintainers designing transparent results sites.
-- BenchBox users who want to audit the published snapshot.
+- BenchBox users who want to audit the published DuckDB snapshot.
 
 ## Thesis
 
-The Results Explorer decides what may be displayed, compared, and ranked, and
-it leaves recorded differences visible. Two timings still have to earn a
-comparison.
+Displaying a timing, comparing two runs, and ranking a leaderboard are separate
+decisions. The Results Explorer enforces matching cohorts, shared timing bases,
+and query overlap before naming a winner, and surfaces every remaining
+difference beside the numbers.
 
 ## Evidence boundary
 
-- UI and eligibility behavior: `refs/tags/v0.4.0` source.
-- Corpus corrections: tagged `results-data/CORPUS_NOTES.md`.
-- Current figures: deployed snapshot read on August 28, 2026, captured as SHA-256
-  `83cf3c7ffe56ad6f89c53944e66d9c18aa794d3985c89ae87588fb57a2398863`.
-- Architecture: released static build and public DuckDB snapshot.
-- Avoid calling warnings hard comparability gates. Benchmark, scale, phase, and timing coverage
-  suppress winner claims; version, environment, validation, tuning, and cost differences are
-  visible warnings.
-- Discuss only the shipped preview and current pull-request contribution path.
+- UI and eligibility logic: `benchbox-site` commit `fa8111b65b2a84b8228a2090d62ec5b4ef10bc37`
+  (`Compare.tsx`, `ComparabilityReceipt.tsx`, `compareCohort.ts`,
+  `displayEligibility.ts`, `compareExclusionReasons.ts`, `compareSummary.ts`).
+- Corpus corrections: historical August 2026 audit in BenchBox `v0.4.0`
+  `results-data/CORPUS_NOTES.md`.
+- Snapshot figures: deployed `results.duckdb` inspected December 25, 2026
+  (654 admitted, 654 displayable, 652 comparable, 423 rankable). Note that live
+  counts grow after December 25, 2026.
+- Live Compare pairs: `48148fd6,4f21aafa` (TPC-H SF 0.1 power, DataFusion
+  55.0.0 SQL vs Polars 2.1.0 DataFrame) and `ae5b321a,aab3af23` (DuckDB 1.5.5
+  TPC-DS SF 1 vs SF 10).
+- Keep warnings distinct from hard gates: benchmark, scale factor, phase,
+  stream count, shared valid query coverage, and rank safety suppress winner
+  claims; versions, execution mode, tuning, validation, and hardware differences
+  appear as visible warnings.
 
 ## Structure and word budget
 
-Target: 1,800-2,200 words. Series beats from
-`series-plan.md`. H2s need not use the
-template labels.
+Target: 1,300-1,500 body words. Every section header is an imperative
+instruction to the reader.
 
-### 1. The problem - Which numbers belong together (~180 words)
+### 1. Keep workload metadata attached to every timing (~160 words)
 
-- Open with two plausible timings (12s vs 31s) and the questions they omit.
-- The Explorer keeps benchmark, scale, phase, shared valid timings, completion,
-  and SQL vs DataFrame attached to the numbers.
-- Concrete case: TPC-H SF1 power, DataFusion SQL vs Polars DataFrame, both
-  ranking-eligible on the August 28 snapshot.
+- Open with two bare timings (12 ms vs 31 ms) and why metadata must stay
+  attached.
+- Introduce the live TPC-H SF 0.1 pair (DataFusion 55.0.0 SQL vs Polars 2.1.0
+  DataFrame, December 17, 2026).
 
-### 2. What we tried (~220 words)
+### 2. Separate comparison warnings from hard gates (~320 words)
 
-- Two static architectures: pre-rendered JSON and static DuckDB in the
-  browser. We shipped the second.
-- Pre-rendered JSON starts with fewer moving parts; DuckDB adds a SQL
-  workbench over the same public data. The curated preview and pull-request
-  contribution path need no backend.
-- Vanity ranking was tempting; ranking stays, with ineligible rows visible and
-  named.
-- Environment as a hard gate would empty the August 28 snapshot (11 of 138
-  complete environments; no driver versions). Date that count where it is used.
+- Walk through the mixed-mode pair (`48148fd6,4f21aafa`) with screenshots of
+  **Before you compare**, Hardware boundary, and **Comparison checks**
+  (including `Not recorded` staying outside the warning count).
+- Contrast with the DuckDB 1.5.5 TPC-DS SF 1 vs SF 10 scale-mismatch pair
+  (`ae5b321a,aab3af23`) where winner claims are suppressed.
+- Summarize rules in a compact 6-row table.
 
-### 3. What we built (~900 words, three H2s)
+### 3. Split qualification into display, comparison, and ranking (~360 words)
 
-- Winner language with warnings, then a suppressed claim: live Compare
-  walkthroughs (`e3aaa125` vs `9187e38f`; DuckDB TPC-DS SF1 vs SF10).
-  Execution mode is a warning; scale factor is a hard gate. Screenshots and
-  receipt table.
-- Display, comparison, and ranking are separate decisions: admission, display,
-  comparison coverage floor, ranking policy. Include the TypeScript excerpt and
-  August 28 layer counts (138 / 134 / 105 / 55).
-- A database in the browser: 8,400,896-byte DuckDB snapshot, JSON bundles,
-  architecture diagram, CI thresholds as test budgets. A failed attach is an
-  error, not an empty table.
+- Four-stage ASCII flow: admission -> display / comparison / ranking.
+- Explain six-field cohort and timing-basis locking plus shared valid query
+  coverage (>= 2 shared valid queries and >= 50% per-run coverage) in plain
+  English without dumping 16 internal enum keys or incomplete TypeScript.
+- Report December 25, 2026 layer counts (654 / 654 / 652 / 423) and top
+  ranking-exclusion causes.
 
-### 4. What we learned - A validation pass on zero queries is a non-measurement (~360 words)
+### 4. Require proof of execution at admission (~160 words)
 
-- August 24: withdraw 60 zero-query DataFrame non-measurements, then 17
-  truthful SQL bundles to keep the three-platform group floor.
-- List the exact affected scales. Lower-scale groups remain.
-- August 25: 52 retained bundles with passed/partial summaries and `NOT_RUN`
-  validation phase, normalized to `not_run`.
-- Admission now requires proof of execution. After corrections: 56 passed, 30
-  partial, 52 not run, 55 ranking-eligible.
+- Concise two-paragraph postmortem of the August 2026 corpus corrections (60
+  zero-query DataFrame bundles + 17 SQL bundles withdrawn for the 3-platform
+  floor; 52 `NOT_RUN` validation summaries reclassified).
 
-### 5. Try it yourself - Query the same table the pages use (~200 words)
+### 5. Query the same qualification rules in Find runs (~180 words)
 
-- Start at the Explorer root and open Query.
-- SQL for the TPC-H SF1 power ranking split and for validation/ranking counts.
-- Open Compare URLs or a result detail; download the JSON bundle.
-- Direct imperative: run a local copy for independent corroboration.
-- Closing snapshot section: 138 maintainer-run rows, uneven platform coverage,
-  dated August 28. Disclose the conflicting contribution surfaces.
+- Two executable SQL queries for `/results/query` (TPC-H SF 0.1 cohort split
+  and snapshot-wide `ranking_exclusion_reason` counts), noting that live counts
+  grow after December 25, 2026.
+
+### 6. Surface every difference instead of hiding runs (~60 words)
+
+- Short two-sentence wrap-up tying cohort locks and visible warnings back to
+  transparent comparisons.
 
 ## Editorial risks
 
-- Do not use "reliable" as an unqualified property of the results.
-- Do not say the Results Explorer launches, goes live, or is new in v0.4.0.
-  The site has been reachable since April 2026; this release names the preview.
-- Do not turn receipt warnings into eligibility gates.
-- Do not call 34 inventory benchmark-scale groups ranking cohorts.
-- Do not describe the static architecture as a security guarantee.
-- Do not claim the 17 cohort-floor withdrawals were invalid.
-- Do not infer an exact implementation root cause for the zero-query validation issue.
-- Do not describe the public instructions as closed. Describe the conflicting submission surfaces
-  and avoid promising that a submission automatically enters the Explorer.
-- Satisfy negative bounds by omission or by stating the affirmative scope once.
-  Do not render them as "This is Y. This is not X." Keep news-negation that is
-  the finding (title, zero-query non-measurement, missing evidence).
+- Verify live Compare URLs (`48148fd6,4f21aafa`, `ae5b321a,aab3af23`) still
+  resolve cleanly right before lifting `hold:`.
+- Do not turn receipt warnings into hard eligibility gates.
+- Do not claim the 17 cohort-floor SQL withdrawals were invalid.
+- Avoid redundant `"X is Y, not Z"` denials and internal raw enum dumps.
