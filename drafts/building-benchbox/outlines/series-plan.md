@@ -38,7 +38,7 @@ Location is the one maintained copy: published posts link their `blog/` canonica
 | 8   | BenchBox v0.2.0: Alpha to Beta | [Article](../../../blog/2026-04-01-v0-2-0-release-summary.md) | Beta promotion: cloud platform hardening, on-demand answer downloads, 80% coverage, Redshift reliability |
 | 9   | BenchBox v0.2.1: MPP wave, vector search, and harmonized scale factors | [Article](../../../blog/2026-04-26-v0-2-1-release-summary.md) | 6 new platforms (Doris, CedarDB, StarRocks, SingleStore, QuestDB, Gluten+Velox), Vector Search and FlightData benchmarks, NYC Taxi expansion, ClickHouse split into 3 deployment modes |
 | 10  | One SF, one gigabyte: harmonizing scale factors across BenchBox | [Article](../../../blog/2026-04-26-scale-factor-harmonization.md) | Backwards-incompatible by intent: 7 adjustable benchmarks now target ~1 GB at SF=1; spec-locked benchmarks unchanged; covers second-order constraints (TSBS quadratic growth, NYC Taxi/FlightData corpus ceilings) |
-| 11  | What we built on top of SQLGlot (and why transpilation isn't enough) | [Draft](../drafts/11-what-we-built-on-top-of-sqlglot.md) | Withheld for 2027 review (pre-v0.5.0 upstream SQLGlot framing predates published Post 20's `benchbox-sqlglot` fork) |
+| 11  | What we built on top of SQLGlot (and why transpilation isn't enough) | [Archived](../archived/11-what-we-built-on-top-of-sqlglot.md) | Retired 2026-12-27; pre-v0.5.0 upstream SQLGlot framing was superseded by published Post 20 (`benchbox-sqlglot` fork) |
 | 12  | Splitting approximate analytics across BenchBox read and write benchmarks | [Article](../../../blog/2026-05-18-sketch-functions-databricks-response.md) | Approximate analytics is split across `read_primitives` one-shot aggregate queries and `write_primitives` persisted sketch-state workflows |
 | 13  | BenchBox v0.3.0: JoinOrder fix, approximate analytics, and agent prompt composer | [Article](../../../blog/2026-05-18-v0-3-0-release-overview.md) | Release announcement: `/prompts/`, the JoinOrder data-contract fix, and deeper approximate/sketch coverage |
 | 14  | Reworking JoinOrder around the IMDb 2013 dataset | [Article](../../../blog/2026-05-18-joinorder-imdb-2013-dataset.md) | A user-raised benchmark bug drives the post: `joinorder` now means the full IMDb 2013 JOB dataset at SF=1, with 113 query IDs, manifest-backed data identity, provenance notes, and generated data renamed |
@@ -79,4 +79,4 @@ Location is the one maintained copy: published posts link their `blog/` canonica
 ---
 
 *Series created: 2026-02-13*
-*Last updated: 2026-12-26 (fixed #3/#4 numbering, added published #4 v0.1.4 summary, noted skipped #18, split unnumbered backlog ideas, noted Draft 11 2027 hold)*
+*Last updated: 2026-12-27 (retired Draft 11 into archived/ after Post 20 superseded its pre-v0.5.0 SQLGlot framing)*

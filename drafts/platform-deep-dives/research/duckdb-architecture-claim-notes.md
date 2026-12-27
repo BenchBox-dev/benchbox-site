@@ -1,15 +1,6 @@
----
-blogpost: true
-date: [TODO: set on publication]
-author: Joe Harris
-series: platform-deep-dives
-type: architecture-design
-tags: duckdb, architecture, benchmarking, tpc-h, methodology
-meta_description: "Measured M4 Mac mini TPC-H SF10 wall-time claim notes for the planned DuckDB architecture deep dive."
-hold: "Withheld for 2027 editorial review; supporting claim notes only, not yet shaped into a full post draft."
----
-
 # DuckDB Architecture: Updated Performance Claim Notes
+
+> Supporting internal claim notes (moved from `drafts/` to `research/` on 2026-12-27; not a blog post draft).
 
 ## Updated Claim (TPC-H SF10)
 
@@ -44,4 +35,4 @@ Run it 3 times and report median wall time (`real`). Also capture the BenchBox r
 
 - These measurements reused an existing SF10 DuckDB database when available.
 - If schema/data must be recreated, runtime can increase significantly due to load/setup work.
-- Full evidence and logs: `../research/duckdb-architecture-verification-2026-02-20.md`
+- Full evidence and logs: `./duckdb-architecture-verification-2026-02-20.md`
