@@ -40,7 +40,7 @@ BenchBox checks each translation. If a target dialect would drop or change the s
 | Polars, pandas | SQLite's five, plus `sampling_bernoulli` |
 | PySpark DataFrames | `sampling_full_scan`, `sampling_limit`, `sampling_topn` |
 
-We ran these queries on DuckDB, SQLite, PostgreSQL, ClickHouse, Spark, Polars, pandas and BigQuery. For Snowflake, Redshift, Databricks and Firebolt, we checked the generated SQL but didn't run it on a live warehouse.
+We ran these queries on DuckDB, SQLite, PostgreSQL, ClickHouse, Spark, Polars, pandas, BigQuery and Databricks. For Snowflake, Redshift and Firebolt, we checked the generated SQL but didn't run it on a live warehouse.
 
 BenchBox does not add a ClickHouse sampling key to the tables it loads, so `sampling_key` runs only on a table you created with `SAMPLE BY`. The Polars and pandas implementations of `sampling_random_filter` and `sampling_bernoulli` use the same row filter, so compare them as one method on those platforms.
 
