@@ -70,7 +70,7 @@ parquet_file.parquet
 - **Memory**: Larger row groups = more memory during processing
 - **Statistics**: Min/max values per row group enable predicate pushdown
 
-**BenchBox default**: 1 million rows per row group (Parquet default)
+**BenchBox default**: 122,880 rows per row group (`DEFAULT_ROW_GROUP_SIZE` / `PARQUET_ROW_GROUP_ROWS`)
 
 ### Column chunks
 
@@ -127,31 +127,24 @@ Parquet stores statistics in the file footer:
 
 ### Default settings
 
-BenchBox uses sensible defaults for benchmark reproducibility:
+BenchBox uses consistent Parquet row-group defaults (`DEFAULT_ROW_GROUP_SIZE = 122_880`) and codec selection via `--table-format` or `benchbox convert`:
 
-```python
-PARQUET_DEFAULTS = {
-    "compression": "zstd",
-    "compression_level": 3,  # Balance of speed and ratio
-    "row_group_size": 1_000_000,
-    "page_size": 1_048_576,  # 1MB
-}
+```bash
+# Default table format conversion
+benchbox convert --input ./benchmark_runs/datagen/tpch_sf1 --format parquet --compression zstd
 ```
 
 ### Compression options
 
 ```bash
-# Default (Zstd level 3)
-benchbox run --platform duckdb --benchmark tpch --scale 1
+# Zstd compression
+benchbox run --platform duckdb --benchmark tpch --scale 1 --table-format parquet:zstd
 
-# Higher compression (smaller files, slower write)
-benchbox run --platform duckdb --benchmark tpch --scale 1 --compression zstd:9
-
-# Faster compression (larger files, faster write)
-benchbox run --platform duckdb --benchmark tpch --scale 1 --compression snappy
+# Snappy compression (faster write/decompression, larger files)
+benchbox run --platform duckdb --benchmark tpch --scale 1 --table-format parquet:snappy
 
 # No compression (debugging, baseline)
-benchbox run --platform duckdb --benchmark tpch --scale 1 --compression none
+benchbox run --platform duckdb --benchmark tpch --scale 1 --table-format parquet:none
 ```
 
 ### When to adjust row group size
@@ -247,13 +240,13 @@ Expected findings based on Parquet characteristics:
 
 ```bash
 # Standard benchmark (reproducible, efficient)
-benchbox run --platform duckdb --benchmark tpch --scale 10 --compression zstd:3
+benchbox run --platform duckdb --benchmark tpch --scale 10 --table-format parquet:zstd
 
-# Storage-focused comparison
-benchbox run --platform duckdb --benchmark tpch --scale 10 --compression zstd:9
+# Fast decompression (larger files)
+benchbox run --platform duckdb --benchmark tpch --scale 10 --table-format parquet:snappy
 
 # Performance baseline (no compression overhead)
-benchbox run --platform duckdb --benchmark tpch --scale 10 --compression none
+benchbox run --platform duckdb --benchmark tpch --scale 10 --table-format parquet:none
 ```
 
 ### When to adjust row group size

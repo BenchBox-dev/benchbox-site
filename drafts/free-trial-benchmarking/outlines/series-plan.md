@@ -13,7 +13,7 @@
 
 **Length**: 1,500-2,500 words per post (Tutorial/How-To type)
 
-**Cadence**: Weekly during series launch (8 posts over 2 months), then as platforms update their free offerings.
+**Cadence**: Scheduled for 2027 review (11 posts total: intro + 10 platforms, held pending live vendor verification and real BenchBox runs).
 
 ---
 
@@ -120,7 +120,7 @@ Location is the one maintained copy: published posts link their `blog/` canonica
 ### Structure
 
 **1. The Landscape** (~400 words)
-- 9 commercial platforms with meaningful free trials
+- 10 commercial platforms with free trials or free-plan credits (9 dedicated trials/free tiers plus Amazon Athena via AWS Free Plan credits)
 - Three constraint models: credit-limited, capacity-limited, hybrid
 - Why benchmarking during trials matters (validate before committing)
 
@@ -136,7 +136,8 @@ Location is the one maintained copy: published posts link their `blog/` canonica
 | Redshift Serverless | $300 | 90 days | Credit | AWS integration, methodical evaluation |
 | Firebolt | $200 | 30 days | Credit | Sub-second analytics, gaming/adtech |
 | Microsoft Fabric | 64 CU | 60 days | Capacity | Microsoft ecosystem, Power BI |
-| MotherDuck | 10 CU-hrs/mo | Ongoing | Capacity | DuckDB cloud, local+cloud hybrid |
+| MotherDuck | 10 Pulse hrs/mo (Lite) / 7-day Business trial | Ongoing / 7 days | Capacity | DuckDB cloud, local+cloud hybrid |
+| Amazon Athena | Up to $200 (AWS Free Plan) | 6 months | Credit | Serverless S3 SQL queries |
 
 **3. The BenchBox Approach** (~400 words)
 - Start small (SF0.01), validate setup, then scale
@@ -186,7 +187,7 @@ meta_description: "One-sentence summary of the post."
 Time is the real constraint. Most trials give you 14-30 days, but learning curves eat into that window. BenchBox accelerates the setup phase:
 - **Automated data generation**: No manual CSV wrangling or schema creation
 - **Platform tuning applied automatically**: Common optimizations (sort keys, clustering, partitioning) built into each platform adapter
-- **MCP exploration**: Use `dry_run` and `validate_config` to preview runs before spending credits
+- **MCP exploration**: Use `list_available`, `check_dependencies`, and `run_benchmark` (with `dry_run=true`) to preview runs before spending credits
 - **Day 1 to benchmarks**: Account setup → first results in hours, not days
 
 ### 2. Start Small, Then Scale Up
@@ -203,7 +204,7 @@ Don't burn credits on failed runs. The BenchBox workflow:
 BenchBox result files are the unit of reproducibility:
 - **JSON result files**: Every run produces a complete record (config, timings, validation)
 - **Working directory**: Keep `benchmark_runs/results/` organized by platform and date
-- **MCP analysis**: Use `get_results` to inspect any previous run, `compare_results` to diff runs
+- **MCP analysis**: Use `get_results` to inspect any previous run, `analyze_results` to diff runs
 - **Share for collaboration**: Result files are self-contained; others can reproduce your findings
 
 ### 4. Platform-Neutral, Single-Platform Focus
@@ -376,5 +377,5 @@ This series avoids platform-vs-platform opinions, vendor criticism, and "which s
 ---
 
 *Series created: 2026-01-30*
-*Last updated: 2026-10-19 (locations replace the status matrix; queue lives in `drafts/PUBLICATION_SCHEDULE.md`)*
+*Last updated: 2026-12-26 (synced 10-platform count including Athena, updated MCP tool names, marked for 2027 schedule hold)*
 *Research completed: 2026-01-31*

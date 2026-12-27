@@ -1,5 +1,6 @@
 # Outline: Validating data platforms in CI/CD with BenchBox
 
+**Published:** [blog/2026-12-26-validating-data-platforms-in-ci-cd-with-benchbox.md](../../../blog/2026-12-26-validating-data-platforms-in-ci-cd-with-benchbox.md)
 **Audience:** Data engineers and platform teams automating benchmark checks in CI/CD.
 **Format:** BenchBox in Action, post 10 (`tutorial`, 1,000-1,500 words).
 **Requires release:** 0.6.0.
