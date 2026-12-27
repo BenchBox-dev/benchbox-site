@@ -111,7 +111,7 @@ For the baseline, use another database name and leave out `--tuning`.
 The end of each run prints the recall and the settings that produced it:
 
 ```text
-Q5 recall@10: 93.5% over 100 probes (duckdb-hnsw-ef_construction-200-ef_search-512-m-32)
+Q5 recall@10: 93.5% (duckdb-hnsw-ef_construction-200-ef_search-512-m-32)
 ```
 
 The name in brackets is the Q5 revision. The main result file has it in
