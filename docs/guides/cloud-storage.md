@@ -409,7 +409,7 @@ remote storage (e.g., Databricks UC Volumes), BenchBox performs a pre‑upload v
   reuses the existing data and skips uploading.
 - If validation fails (missing/changed data), BenchBox uploads the manifest and data files.
 
-Use `--force-upload` to bypass validation and force a re‑upload, even when the remote data is
+Use `--force upload` to bypass validation and force a re‑upload, even when the remote data is
 valid. This is helpful for debugging or refreshing remote data.
 
 Troubleshooting tips:

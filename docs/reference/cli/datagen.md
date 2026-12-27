@@ -29,7 +29,7 @@ benchbox datagen --benchmark <name> --scale <sf> [OPTIONS]
 
 - `--output PATH`: Output directory for generated data
 - `--format [parquet|csv|json|delta|iceberg]`: Data format. Omit it for the generator's delimited output. In BenchBox 0.6.0 this option has no effect.
-  - `parquet`: Writes Parquet. TPC-H, TPC-DS, SSB, TPC-H Skew, H2ODB, Vector Search, CoffeeShop, ClickBench, synthetic Join Order, AMPLab, TSBS DevOps, synthetic NYC Taxi and FlightData, Read Primitives, TPC-H Havoc and AI Primitives write it directly, without delimited files.
+  - `parquet`: Writes Parquet. TPC-H, TPC-DS, SSB, TPC-H Skew, H2ODB, Vector Search, CoffeeShop, ClickBench, synthetic Join Order, AMPLab, TSBS DevOps, synthetic NYC Taxi and FlightData, Read Primitives, Write Primitives, Transaction Primitives, Data Vault, TPC-H Havoc and AI Primitives write it directly, without delimited files. Write Primitives and Transaction Primitives also write the small CSV files that their bulk-load tests read.
   - `delta`, `iceberg`: Require `--datagen-part`. See [Generate selected parts](#generate-selected-parts).
   - `csv`, `json`: No effect. BenchBox prints a note and writes the default delimited output.
 - `--compression CODEC`: Parquet codec with `--format parquet`, `delta` or `iceberg` (`snappy`, `gzip`, `zstd`, `none`; default `zstd`). Otherwise it sets the compression of delimited files.
@@ -53,7 +53,7 @@ The commands generate TPC-H data at scale factor 0.1, TPC-DS data with a specifi
 
 ## Generate selected parts
 
-This feature is not in BenchBox 0.6.0. Check `benchbox datagen --help` for `--datagen-part` before starting.
+This feature needs BenchBox 0.6.1 or later.
 Install the same BenchBox build and `benchbox-datagen` version on every worker (generator 0.4.9 or later in the 0.4 series).
 
 Use this workflow when you would otherwise assign a child number to each `dbgen` or `dsdgen` process.
@@ -100,7 +100,11 @@ requested parts. Do not delete stamps or overwrite unrelated files. Verify again
   split all tables. Only the last two accept `--seed`. FlightData requires scale below 0.1.
 
 See the [generator's split rules](../../datagen/distributed-generation.md#splitting-into-parts).
-Use native generation, default benchmark settings and uncompressed delimited files. Part mode requires
+Parts are uncompressed delimited files. To write them for Delta Lake or Iceberg instead, add `--format delta` or
+`--format iceberg` to every command that generates parts, and load with the same `--table-format`. Those parts must be
+written to one shared directory. You cannot copy them together, move the verified dataset or use `replace-part-set` on it.
+
+Use native generation and default benchmark settings. Part mode requires
 `--output`. It does not support the legacy generator, TPC-DI, TPC-DS OBT, downloads, dry runs or phases
 other than generation.
 

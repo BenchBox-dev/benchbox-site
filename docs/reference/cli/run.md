@@ -319,12 +319,13 @@ The examples, in order:
 
 **File Layout:**
 
-This option is not in BenchBox 0.6.0. Check `benchbox run --help-topic all` for `--file-layout` before using it.
+This option needs BenchBox 0.6.1 or later.
 
 - `--file-layout TEXT`: Files of generated data. Separate settings with commas.
   - `partition=TABLE.COLUMN`: One directory per value of the column. Repeatable.
   - `parts=N`: Files of at most rows/N. Needs `--presort`, a tuning file with file ordering, or `partition=`.
   - `max-partitions=N`: Partition limit (default 1024). Needs `partition=`.
+  - `sort=TABLE.COLUMN`, `cluster=TABLE.COLUMN` (two or more columns): TPC-DI source files only.
 
 ```bash
 benchbox run --platform duckdb --benchmark tpch --scale 0.01 --phases generate \
@@ -431,8 +432,9 @@ When the installed driver differs from the requested version and no isolated run
 | `all` or `datagen,upload` | As `datagen` | As `datagen`, plus the re-upload |
 
 Deleting the target database means a local database file or directory is deleted. On a remote platform the database is
-dropped, except Snowflake (drops this benchmark's tables, clears its tuning records and keeps the database) and
-Databricks (empties this benchmark's tables, clears its tuning records and keeps the schema).
+dropped, except Snowflake (drops this benchmark's tables, clears its tuning records and keeps the database),
+Databricks (empties this benchmark's tables, clears its tuning records and keeps the schema), and GizmoSQL and
+Hardcharger (drop this benchmark's tables and keep everything else in the schema).
 
 From BenchBox 0.6.1, a forced run checks the target before it drops anything, on database servers and in local files. If
 the check finds something that does not belong to this benchmark, the run stops, names it and changes nothing. It also
@@ -497,7 +499,9 @@ Some platforms differ:
 - Where BenchBox cannot write the marker, such as Azure Synapse with a schema other than `dbo`, it warns, and replacing
   an incomplete database needs `--force datagen`.
 - Velox and Firebolt cannot drop a database, so BenchBox tells you how to remove it yourself.
-- GizmoSQL, Hardcharger and DuckLake delete loaded data only with `--force`.
+- GizmoSQL, Hardcharger and DuckLake delete loaded data only with `--force`. GizmoSQL and Hardcharger stop when a
+  loaded table is incomplete. DuckLake does not check: it reuses an existing catalog as it is, so after an interrupted
+  load, rebuild the catalog with `--force`.
 - Fabric Warehouse, QuestDB and Snowpark Connect are not covered. Every run that loads data there replaces the tables
   that have benchmark table names, without `--force` too.
 
@@ -509,7 +513,7 @@ add under a benchmark table name can be replaced or dropped without `--force`.
 | Rule | Tested on real servers or files | Other platforms |
 |---|---|---|
 | Marker | PostgreSQL; also, during development of the rule, CedarDB, Doris, StarRocks, Databend, Trino, ClickHouse server, and Spark and PySpark SQL with a local Spark | Simulated connections or code review only |
-| Forced run | PostgreSQL 16 and 17, Trino, Presto and StarRocks servers; local SQLite, DuckDB and DuckLake files | Simulated connections only |
+| Forced run | PostgreSQL 16 and 17, Trino, Presto and StarRocks servers; local SQLite, DuckDB, DuckLake and ClickHouse Local files | Simulated connections only |
 
 Snowflake, Databricks, BigQuery, Redshift and Firebolt Cloud have not been tested on the live services.
 

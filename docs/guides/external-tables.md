@@ -34,6 +34,7 @@ service. Check row counts and a few answers before you rely on those figures.
 |----------|--------------|-------------------|-----------------------------|--------|
 | DuckDB, DataFusion, Polars | Local files | Nothing | BenchBox generates them | Runs locally |
 | MotherDuck | Files that DuckDB can read | MotherDuck credentials | BenchBox generates them | Not verified live |
+| Hardcharger | Parquet, Delta, Iceberg, DuckLake or delimited text | Connection options; the server must be able to read the files. See [Hardcharger](../platforms/hardcharger.md#table-formats-and-table-modes) | BenchBox generates them | Tested on a local server |
 | Redshift | Parquet, Delta or Iceberg | See [Redshift](#redshift) | You, or BenchBox with `external_table_action=create` | Not verified live |
 | Athena | Parquet | `s3_bucket` or `staging_root` | BenchBox uploads them | Not verified live |
 | BigQuery | Parquet; Delta and Iceberg also need `biglake_connection` | `storage_bucket` or `staging_root` | BenchBox uploads them | Not verified live |
@@ -100,8 +101,8 @@ Scanning S3 can cost extra on Redshift. See [Amazon Redshift pricing](https://aw
   database holds other tables or views, unless you add `--platform-option drop_unrelated_tables=true`
   (see [Forced Reruns](../reference/cli/run.md#forced-reruns)). Use it only
   on a database that you can lose.
-- On DuckDB and MotherDuck, external mode replaces a view that has the same name as a benchmark table, such as
-  `orders`, even if you created that view. Use a separate database for benchmarks.
+- On DuckDB, MotherDuck and Hardcharger, external mode replaces a view that has the same name as a benchmark table,
+  such as `orders`, even if you created that view. Use a separate database or schema for benchmarks.
 
 ## Compare External and Native Results
 
@@ -118,7 +119,7 @@ network all differ between the two modes. State the table mode whenever you publ
 ## List and Delete Uploads
 
 When BenchBox uploads files, each dataset gets its own folder, `<root>/<fingerprint>/`, with a `_benchbox.json` file
-that lists its contents. A later run uses the same folder again if the file names and sizes still match. BenchBox never
+that lists its contents. A later run uses the same folder again if none of its files changed. BenchBox never
 removes these folders by itself, so you pay to store them until you delete them.
 
 List the uploaded datasets, then delete one by its fingerprint:
@@ -134,6 +135,7 @@ add `datasets` to your staging location. The managed Spark platforms use the sta
 - Nothing is deleted without `--delete`, which takes one fingerprint and can be repeated.
 - BenchBox asks you to confirm. Scripts must pass `--yes`.
 - Only the files listed in `_benchbox.json` are deleted. Other files are reported and left in place.
+- If a listed file changed after the upload, nothing in that folder is deleted.
 - If a delete stops part way, run the same command again to finish it.
 
 External tables that use a deleted folder stop working, so drop them or point them at other files yourself. Do not delete a dataset
@@ -146,8 +148,9 @@ folder can then return too few rows until the next load uploads the data again.
 
 ## Known Limits
 
-- Before BenchBox uses an upload again, it compares file names and sizes, not contents. If you change a file but keep
-  its size, use `--force upload`.
+- Before BenchBox uses an upload again, it compares each file's size and the version mark that the storage service
+  keeps: the ETag on Amazon S3 and Azure, the generation on Google Cloud Storage. DBFS and Databricks volumes have only
+  a modification time, so a change that keeps both the size and that time is missed. Use `--force upload` there.
 - Snowflake reads the column names from the first Parquet file of each table. Give every file of a table the same
   columns.
 - All Redshift external tables that BenchBox creates in one run must use the same format.
