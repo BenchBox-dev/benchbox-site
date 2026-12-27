@@ -159,7 +159,7 @@ The three commands generate 1,000,000, 198,656 and 163,770 vectors respectively.
 
 | Option       | Default | Description                    |
 | ------------ | ------: | ------------------------------ |
-| `dimensions` | 128 | Positive embedding width, up to 65,536. A larger width fails when data is generated. |
+| `dimensions` | 128 | Positive embedding width, up to 65,536. A larger width fails when data is generated. PostgreSQL has [lower limits](#postgresql-limits). |
 
 Each width other than 128 has its own ranking, trend and Results Explorer
 group, and its label ends with the width, for example
@@ -191,8 +191,22 @@ BenchBox does not enable `pgvector`. Run `CREATE EXTENSION vector` in an empty
 target database first. If BenchBox creates the database, or replaces it with
 `--force datagen`, run it in `template1` instead.
 PostgreSQL reports recall only when the plan uses the cosine HNSW index.
+On a small table, PostgreSQL may choose a table scan instead, and then Q5 is
+skipped.
 Schema 2.15 distinguishes PostgreSQL evidence from DuckDB VSS evidence.
 Compare Q5 results only within the same index backend and vector width.
+
+### PostgreSQL limits
+
+BenchBox skips Q5 above 2,000 dimensions, because a `pgvector` HNSW index
+supports no more. The exact queries still run.
+
+BenchBox refuses these runs before it generates data:
+
+- More than 16,000 dimensions, the limit of the `pgvector` `vector` type.
+- More than 2,000 dimensions when Q5 is the only query requested.
+- `--table-format`, `--presort`, `--file-layout` or a file layout in a tuning
+  file, because BenchBox cannot load vectors into PostgreSQL from Parquet.
 
 ## Scenario cookbook
 
