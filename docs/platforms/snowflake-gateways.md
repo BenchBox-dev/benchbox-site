@@ -200,7 +200,8 @@ BenchBox enforces these runtime restrictions:
 
 - **Generate and load phases** raise `ConfigurationError`. Pass explicit query phases (for example
   `--phases power,throughput`) after loading natively. Query-only runs also refuse automatic database recreation or
-  loading when the database is missing, empty, or incompatible. `--force-recreate` fails before database management.
+  loading when the database is missing, empty, or incompatible. A forced recreation
+  (`--platform-option force_recreate=true` or `--force datagen`) fails before database management.
   The SQL adapter checks before database reset/drop, fresh setup, schema creation, and data loading, so a missing or
   stale replica cannot trigger writes as a side effect of a query-only run. Fix the native dataset and wait for CDC
   quiescence rather than recreating it through the gateway.
