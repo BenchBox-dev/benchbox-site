@@ -104,10 +104,10 @@ PLATFORM_FORMAT_PREFERENCES = {
 
 ```bash
 # Use specific format
-benchbox run --platform duckdb --benchmark tpch --format vortex
+benchbox run --platform duckdb --benchmark tpch --table-format vortex
 
-# With compression
-benchbox run --platform duckdb --benchmark tpch --format parquet --compression zstd:9
+# With Parquet compression
+benchbox run --platform duckdb --benchmark tpch --table-format parquet:zstd
 ```
 
 ### Format-specific considerations
@@ -126,7 +126,7 @@ BenchBox handles format conversion during data generation:
 
 ```bash
 # Generate TPC-H data in Vortex format
-benchbox run --platform duckdb --benchmark tpch --scale 1 --format vortex
+benchbox run --platform duckdb --benchmark tpch --scale 1 --table-format vortex
 
 # Conversion happens automatically:
 # 1. Generate TBL files
@@ -227,9 +227,9 @@ benchbox run --platform duckdb --benchmark tpch --scale 1 --format vortex
 
 **For format comparison benchmarks**: Run both
 ```bash
-benchbox run --platform duckdb --benchmark tpch --format parquet
-benchbox run --platform duckdb --benchmark tpch --format vortex
-benchbox compare-results parquet-results.json vortex-results.json
+benchbox run --platform duckdb --benchmark tpch --table-format parquet
+benchbox run --platform duckdb --benchmark tpch --table-format vortex
+benchbox compare parquet-results.json vortex-results.json
 ```
 
 ---

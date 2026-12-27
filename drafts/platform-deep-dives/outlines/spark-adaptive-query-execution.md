@@ -158,36 +158,40 @@ foothold. Survey order groups by mechanism, not by vendor ranking.
 
 First-party section, all file:line citations, no external footnotes.
 
-- BenchBox's Spark adapter enables all three AQE features by default
-  (`benchbox/platforms/spark.py:439-443`), matching upstream defaults.
+- BenchBox's Spark adapter leaves `self.adaptive_enabled` as `None` when not
+  explicitly set (`benchbox/platforms/spark.py:216`) so untuned runs defer to
+  Spark's own default, while tuned runs (`tuning_enabled=True`) explicitly emit
+  all three AQE properties via `spark_session_tuning_conf_entries()` and
+  `spark_aqe_conf_entries()` (`benchbox/platforms/_spark_helpers.py:52-74`,
+  wired at `spark.py:414-416`).
 - Honest harness findings from this research (stated as limitations discovered
   and resolved during research, in the technical-challenge voice):
   - The `--adaptive-enabled` CLI flag was originally declared
-    `action="store_true", default=True` (`spark.py:300`), which could enable
-    AQE but never disable it. This was resolved in PR #956 (`spark.py:306-310`)
-    by adding `argparse.BooleanOptionalAction` for `--adaptive-enabled` and
-    `--no-adaptive-enabled`.
+    `action="store_true", default=True`, which could enable AQE but never
+    disable it. This was resolved in PR #956 (`spark.py:279-284`) by adding
+    `argparse.BooleanOptionalAction` (`default=None` after PR #4815) for
+    `--adaptive-enabled` and `--no-adaptive-enabled`.
   - In initial adapter versions, `configure_for_benchmark` re-enabled AQE on
-    the live session for OLAP benchmarks before queries ran (`spark.py:653-669`).
-    PR #956 resolved this by honoring user overrides and setting `aqe_value`
-    based on `self.adaptive_enabled` (`spark.py:451-454`), making clean
-    AQE-off runs through `benchbox run` fully supported.
+    the live session for OLAP benchmarks before queries ran. PR #956 and
+    subsequent session-tuning helpers (`spark.py:558-578`,
+    `_spark_helpers.py:62-74,520-525`) honor explicit `self.adaptive_enabled`
+    overrides, making clean AQE-off runs through `benchbox run` supported.
   - With both resolved, the prerequisite for running the AQE on/off comparison
     in the measurement plan below is met.
 - The asset side: the TPC-H Skew benchmark generates Zipfian skew with
-  presets `none` through `extreme` (z=0.2 to z=1.0)
-  (`benchbox/core/tpch_skew/skew_config.py:29-37`), selectable via
-  `--benchmark-option skew_preset=heavy`, and its join-skew knobs target
-  exactly the relationships skew-join splitting exists for
-  (`skew_config.py:74-100`). The Spark adapter is plan-capture eligible
-  (`spark.py:199`), so a static plan is capturable for both AQE on/off runs --
-  but `get_query_plan()` delegates to `get_spark_query_plan()`
-  (`_spark_helpers.py:113`), which runs a fresh `EXPLAIN EXTENDED <query>`
+  presets `none` through `extreme` (`SkewPreset` in
+  `benchbox/core/tpch_skew/skew_config.py`), selectable via
+  `--benchmark-option skew_preset=heavy`, and its `JoinSkewConfig` knobs
+  (`skew_config.py:50-65`) target exactly the relationships skew-join splitting
+  exists for. The Spark adapter is plan-capture eligible (`spark.py:183`), so a
+  static plan is capturable for both AQE on/off runs, but `get_query_plan()`
+  (`spark.py:596-597`) delegates to `get_spark_query_plan()`
+  (`_spark_helpers.py:190`), which runs a fresh `EXPLAIN EXTENDED <query>`
   after measurement, not the measured query's actual executed/adaptive plan.
   That captures the pre-adaptive plan shape, not runtime AQE decisions
-  (switched join strategy, coalesced partition counts) -- those require
-  Spark's final/executed-plan or event-log capture, which BenchBox does not
-  currently do. Correct this in section 6's deliverable framing.
+  (switched join strategy, coalesced partition counts); those require Spark's
+  final/executed-plan or event-log capture, which BenchBox does not currently
+  do. Correct this in section 6's deliverable framing.
 
 ## 6. Planned methodology: measuring AQE with BenchBox (300-400 words)
 

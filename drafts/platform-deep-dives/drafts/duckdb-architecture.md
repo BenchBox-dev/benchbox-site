@@ -1,3 +1,14 @@
+---
+blogpost: true
+date: [TODO: set on publication]
+author: Joe Harris
+series: platform-deep-dives
+type: architecture-design
+tags: duckdb, architecture, benchmarking, tpc-h, methodology
+meta_description: "Measured M4 Mac mini TPC-H SF10 wall-time claim notes for the planned DuckDB architecture deep dive."
+hold: "Withheld for 2027 editorial review; supporting claim notes only, not yet shaped into a full post draft."
+---
+
 # DuckDB Architecture: Updated Performance Claim Notes
 
 ## Updated Claim (TPC-H SF10)

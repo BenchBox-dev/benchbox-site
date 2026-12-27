@@ -6,7 +6,7 @@
 
 **Concept**: Practical cost management strategies for running database benchmarks and experiments on cloud platforms
 **Audience**: Data engineers, database developers, researchers running benchmarks on AWS/GCP/Azure
-**Tone**: Direct, data-grounded, educational with concrete dollar amounts (per BenchBox Blog Style Guide v2.0)
+**Tone**: Direct, data-grounded, educational with concrete dollar amounts (per BenchBox Blog Style Guide v2.2)
 **Length**: 1,500-2,500 words
 **Cadence**: Bi-weekly during series launch, then as-needed
 
@@ -70,7 +70,7 @@ Location is the one maintained copy: published posts link their `blog/` canonica
 | 3   | Snowflake credit controls for testing         | [Draft](../drafts/03-snowflake-credit-controls.md) | Resource monitors with suspend actions; 60s auto-suspend minimum |
 | 4   | Databricks cost controls for benchmarking     | [Draft](../drafts/04-databricks-cost-controls.md) | Cluster policies, DBU limits; budgets don't stop spending (critical gap) |
 | 5   | Azure Synapse and Fabric cost controls        | [Draft](../drafts/05-azure-synapse-fabric-cost-controls.md) | DWU caps, Fabric CU, pause/resume; budgets need automation |
-| 6   | The AWS Free Tier trap                        | [Draft](../drafts/06-aws-free-tier-trap.md) | Organizations aggregate Free Tier; no analytics Free Tier |
+| 6   | The AWS Free Tier trap                        | [Draft](../drafts/06-aws-free-tier-trap.md) | AWS $200 / 6-month Free plan, Organizations auto-upgrade to Paid, and zero analytics Free Tier |
 | 7   | Budget Actions: the emergency brake you need  | Idea, no file yet | IAM deny policies on budget threshold are the nuclear option |
 | 8   | Existing tools: what works and what doesn't   | Idea, no file yet | Tool comparison for cost control |
 | 9   | Multi-cloud cost governance patterns          | Idea, no file yet | Series synthesis |
@@ -196,7 +196,7 @@ This series directly supports BenchBox users:
 ## Research sources
 
 ### Primary Research (Our Experience)
-- AWS account 189864065035 setup and cost analysis
+- Dedicated AWS benchmark account setup and cost analysis
 - Building and testing aws_cost_limits.py
 - AWS Health notification on Free Tier expiration
 
@@ -219,4 +219,4 @@ This series directly supports BenchBox users:
 Series plan created 2026-01-22. Posts 1-6 researched, outlined, drafted, critiqued, and revised through 2026-02-01; series intro added with a second critique pass 2026-03-02. The publication queue lives in `drafts/PUBLICATION_SCHEDULE.md`.
 
 *Series created: 2026-01-22*
-*Last updated: 2026-10-19 (locations replace the status matrix; queue lives in `drafts/PUBLICATION_SCHEDULE.md`)*
+*Last updated: 2026-12-26 (redacted account identifier, updated Post 6 Free plan scope, aligned with Style Guide v2.2)*
