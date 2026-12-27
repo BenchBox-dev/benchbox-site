@@ -67,7 +67,7 @@ where available; otherwise the generator baseline.
   [Linux measurements by width](vector-search.md#scale-factors) used the
   native delimited writer and totalled 1,341,069,479 bytes at width 128.
   That run does not replace the 1,342,083,621-byte calibration above.
-  BenchBox 0.6.0 limits generation to 65,536 dimensions. Regenerate older caches.
+  BenchBox limits generation to 65,536 dimensions. Regenerate older caches.
 - TPC-H, TPC-DS, SSB, and DataVault follow external spec or derived
   semantics and were never harmonization targets.
 - `read_primitives` and `ai_primitives` reuse TPC-H source data, so they

@@ -12,7 +12,7 @@ A data model keeps only quantities above 10. A report built on it asks for quant
 
 [Install BenchBox](../usage/installation.md) with the `duckdb` extra. Use the `dataframe-polars` extra for the Polars comparison below. The examples use a small local dataset to inspect behavior, not to rank engines.
 
-With BenchBox 0.6.0, use the individual `benchbox run` commands in this guide. The optional [script that runs all four examples](https://github.com/BenchBox-dev/benchbox/blob/4e85df70010f13b4ae1ebf9ce555cbcb36745323/examples/use_cases/where_simplification.sh) was added **after 0.6.0**. To use it, run this command from a checkout that includes the script, with Bash and `jq` installed:
+You can use the individual `benchbox run` commands in this guide. The optional [script that runs all four examples](https://github.com/BenchBox-dev/benchbox/blob/4e85df70010f13b4ae1ebf9ce555cbcb36745323/examples/use_cases/where_simplification.sh) needs a checkout of BenchBox **0.6.1 or later**. Run this command from the checkout, with Bash and `jq` installed:
 
 ```bash
 uv run --extra duckdb --extra dataframe-polars -- bash examples/use_cases/where_simplification.sh

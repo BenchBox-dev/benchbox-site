@@ -23,7 +23,7 @@ Organized output changes the physical layout that you measure. Do not compare a 
 
 ## Before you start
 
-- This page describes BenchBox releases after 0.6.0. BenchBox 0.6.0 does not have `--file-layout`.
+- This page needs BenchBox 0.6.1 or later. BenchBox 0.6.0 does not have `--file-layout`.
 - Organized output needs the native data generator, which is the default.
 - Use `benchbox run`. The `benchbox datagen` command has no sorting or layout options.
 - `--phases generate` creates data without running queries. Remove it, or name more phases, to load and query the data.
@@ -194,7 +194,7 @@ For TPC-DI, a layout changes a copy of the source files that the load reads. It 
 
 Hive-partitioned Parquet keeps the partition values only in folder names. BenchBox accepts it for `duckdb`, `polars`, `polars-df`, `pandas` and `pandas-df`. Delta Lake and Iceberg partitions are recorded in table metadata, so that limit does not apply to them. The platform must still support the format. See [table format guides](../guides/table-formats/index.md). Managed Spark staging also refuses Hive-partitioned Parquet.
 
-DataFrame runs on Polars, pandas and PySpark refuse sorted or organized data that has decimal columns, such as TPC-H data, so use a SQL platform or remove the layout option to run queries.
+DataFrame runs on Polars and pandas refuse sorted or organized data that has decimal columns, such as TPC-H data, so use a SQL platform or remove the layout option to run queries.
 
 ### Refused combinations
 

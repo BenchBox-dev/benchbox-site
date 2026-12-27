@@ -10,7 +10,7 @@ Q5 in the [Vector Search benchmark](vector-search.md) searches an HNSW index.
 A tuning file can set three index values for it on DuckDB and on PostgreSQL
 with `pgvector`. This guide shows how to set them and how to judge the result.
 
-BenchBox 0.6.0 and earlier do not have these settings.
+These settings need BenchBox 0.6.1 or later.
 
 > [!IMPORTANT]
 > Check recall before latency. A faster search that misses the true neighbors

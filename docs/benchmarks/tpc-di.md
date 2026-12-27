@@ -83,7 +83,8 @@ Scale limits and memory:
 - **PostgreSQL**: pass `--platform-option username=benchbox --platform-option
   password=benchbox` for the bundled `docker/postgresql/docker-compose.yml`. At
   scale factor 3 and above PostgreSQL needs more shared memory than Docker's 64 MB
-  default; start your own container with `--shm-size=1g`. CedarDB takes the same
+  default. That file already sets it; start your own container with
+  `--shm-size=1g`. CedarDB takes the same
   kind of options.
 - **StarRocks**: for the bundled `docker/starrocks/docker-compose.yml`, pass
   `--platform-option port=19030 --platform-option http_port=18040`.
@@ -103,8 +104,9 @@ Scale limits and memory:
   table_format=delta` on Java 17 or 21, with the Delta Lake jar on Spark's
   classpath, for example `PYSPARK_SUBMIT_ARGS="--packages
   io.delta:delta-spark_4.2_2.13:4.5.0 pyspark-shell"`. It is tested with Delta
-  Lake 4.5.0. Other table formats are refused. PySpark DataFrame mode also needs
-  Java 17 or 21.
+  Lake 4.5.0. Other table formats are refused. A fault in Spark 4.2.0 can, very
+  rarely, make a run fail with `Block ... does not exist`. BenchBox then reports
+  the run as invalid; run it again. PySpark DataFrame mode also needs Java 17 or 21.
 - **Databend**: for a server you run yourself, use
   `--platform databend:self-hosted` with `--platform-option host=...` and its
   user and password (add `--platform-option ssl=false` for plain HTTP). A server
@@ -159,7 +161,7 @@ The [TPC-DI generator reference](../datagen/generators/tpc-di.md) explains how t
 
 TPC-DI source data comes only from `benchbox-datagen` (pre-built wheels that install with BenchBox). It needs no Java and no download from the TPC. BenchBox does not run the TPC's DIGen. The backend selector cannot switch TPC-DI to DIGen. `benchbox-datagen` reproduces DIGen 1.1.0: its staging data files match DIGen byte for byte at scale factors 3 and 5, and BenchBox core pins those digests in integration tests.
 
-The legacy Python generator has been removed: `--datagen-backend legacy` is refused for TPC-DI. TPC-DI staging data cannot be sorted, partitioned, or clustered; requesting data organization options fails explicitly instead of silently falling back.
+The legacy Python generator has been removed: `--datagen-backend legacy` is refused for TPC-DI. TPC-DI warehouse tables cannot be sorted, partitioned or clustered. For evaluation, `--file-layout` can sort, cluster or split the source files on some engines; such a run is not a standard result. See [TPC-DI input files](../usage/organized-data-generation.md#tpc-di-input-files).
 
 ## Metric and Audit Gate
 

@@ -159,7 +159,7 @@ The three commands generate 1,000,000, 198,656 and 163,770 vectors respectively.
 
 | Option       | Default | Description                    |
 | ------------ | ------: | ------------------------------ |
-| `dimensions` | 128 | Positive embedding width, up to 65,536. A larger width fails when data is generated. PostgreSQL has [lower limits](#postgresql-limits). |
+| `dimensions` | 128 | Positive embedding width, up to 65,536. BenchBox refuses a larger width. PostgreSQL has [lower limits](#postgresql-limits). |
 
 Each width other than 128 has its own ranking, trend and Results Explorer
 group, and its label ends with the width, for example
@@ -176,12 +176,16 @@ and run all six queries. For known restrictions, see the
 [compatibility matrix](../compat/capability-matrix.md).
 
 BenchBox refuses a platform only when it has a known Vector Search failure, and
-the message gives the reason. BigQuery, CedarDB, DataFusion SQL, QuestDB,
-Redshift, SQLite and Snowflake are refused. BigQuery cannot load repeated vector
-fields from CSV, CedarDB cannot create a vector extension, and Snowflake cannot
-`COPY INTO` a `VECTOR` column directly. Other SQL platforms can start a run, but
-that is not a claim that BenchBox has tested them.
-StarRocks versions before 3.4 skip Q2 because they lack `l2_distance`.
+the message gives the reason. BigQuery, CedarDB, DataFusion SQL, DuckLake,
+LakeSail, pg_duckdb, pg_mooncake, QuestDB, Redshift, Snowflake, SQLite and
+TimescaleDB are refused. For example, BigQuery cannot load repeated vector
+fields from CSV, CedarDB cannot create a vector extension, DuckLake cannot store
+fixed-size arrays, and Snowflake cannot `COPY INTO` a `VECTOR` column directly.
+Other SQL platforms can start a run, but that is not a claim that BenchBox has
+tested them.
+StarRocks versions before 3.4 skip Q2 because they lack `l2_distance`. On
+StarRocks, BenchBox 0.6.0 and earlier reported the squared Q2 distance. The
+neighbors and their order were correct.
 
 In DataFrame mode, pandas, Polars and PySpark run the five exact queries
 (Q1–Q4 and Q6). They do not provide an indexed Q5 measurement.
