@@ -1,340 +1,76 @@
-# Post #2: Delta Lake - ACID transactions meet benchmarking
+# Post #2: Delta Lake - Benchmarking transaction logs and readers
 
 ## Metadata
 
 ```yaml
-title: "Delta Lake: ACID transactions meet benchmarking"
+title: "Benchmarking Delta Lake against Parquet locally"
 series: table-formats
 post_number: 2
 date: YYYY-MM-DD
-tags: [benchmarking, benchbox, table-formats, delta-lake, databricks, acid, spark]
+tags: [benchmarking, benchbox, table-formats, delta-lake, parquet, duckdb, polars, spark]
 ```
 
 ## Thesis
 
-> Delta Lake adds transaction logs and ACID semantics on top of Parquet. Here's how to benchmark with Delta Lake using BenchBox and what the transaction overhead means for performance.
+> On BenchBox 0.6.0 at TPC-H SF 1, Delta Lake (`zstd`) stored 12% fewer bytes than standalone Parquet (`230.7` vs `262.6 MiB`), yet DuckDB's `delta_scan` extension ran 1.8x to 2.0x slower than direct `read_parquet` (`1,171.7` to `1,273.8 ms` vs `645.0 ms`). Here is how Delta Lake's transaction log and reader implementations affect benchmark numbers across local engines.
+
+**Scope decision (local-first, runnable now):** Target engines runnable locally without a paid Databricks workspace (**DuckDB 2.0.1 `delta_scan`, Polars native Delta, and local PySpark Delta**) at SF 1 and SF 10. Do not commit to Databricks DBR or `OPTIMIZE` numbers unless a live workspace run is budgeted.
 
 ---
 
-## 1. What is Delta Lake? (~350 words)
+## 1. Inspect how Delta Lake wraps Parquet in a transaction log (~220 words)
 
-### Parquet with superpowers
+- Explain `_delta_log/` JSON commits, 10-commit checkpoints, and Parquet data files concisely (skip database-101 ACID definitions).
+- Distinguish three implementations readers encounter: **Delta Lake OSS** (Linux Foundation, Spark), **delta-rs** (Rust implementation used by Polars and DuckDB's read-only `delta` extension), and **Databricks Delta** (adds Photon and managed maintenance).
+- Cover current **Delta Lake 3.x / 4.x** concepts alongside Z-ORDER: file compaction (`OPTIMIZE`), **Liquid Clustering**, **Deletion Vectors**, and safe `VACUUM` cleanup (explicitly warn that `VACUUM RETAIN 0 HOURS` requires disabling Delta's 7-day retention safety check and can corrupt concurrent readers).
 
-Delta Lake is a table format that stores data in Parquet files plus a transaction log. The transaction log tracks:
-- Which Parquet files belong to the table
-- Schema and table metadata
-- Transaction history (time travel)
+## 2. Convert and query Delta Lake tables in BenchBox 0.6.0 (~220 words)
 
-```
-delta_table/
-├── _delta_log/
-│   ├── 00000000000000000000.json  # Transaction 0
-│   ├── 00000000000000000001.json  # Transaction 1
-│   └── 00000000000000000002.json  # Transaction 2
-├── part-00000-xxxx.parquet
-├── part-00001-xxxx.parquet
-└── part-00002-xxxx.parquet
-```
+Sync engine support with `format_capabilities.py` and Post 00:
+- **DuckDB:** Extension (`delta_scan`, read-only external scans after `benchbox convert`)
+- **Polars:** Native (`deltalake` / `delta-rs`)
+- **Spark / DataFusion:** Extension
+- **Databricks:** Native
 
-### ACID guarantees
-
-| Property | What it means | Why it matters for benchmarks |
-|----------|---------------|-------------------------------|
-| Atomicity | Writes succeed or fail completely | No partial data during load |
-| Consistency | Schema enforced | No type mismatches |
-| Isolation | Concurrent reads/writes don't conflict | Reproducible during multi-phase benchmarks |
-| Durability | Committed data persists | Results survive crashes |
-
-### Delta Lake ecosystem
-
-| Variant | Maintainer | Features |
-|---------|------------|----------|
-| Delta Lake OSS | Linux Foundation | Core features, open protocol |
-| Databricks Delta | Databricks | Photon optimization, Unity Catalog |
-| delta-rs | Delta Lake project | Rust implementation, DuckDB/Polars support |
-
-BenchBox supports Delta Lake through:
-- Native Databricks integration
-- delta-rs for DuckDB (extension)
-- Spark with open-source Delta Lake
-
----
-
-## 2. Delta Lake for benchmarking (~400 words)
-
-### Transaction log overhead
-
-The transaction log adds overhead for reads:
-1. Read transaction log to identify valid files
-2. Filter to relevant Parquet files
-3. Read Parquet files
-
-**Overhead characteristics:**
-- Small for few transactions (~10ms for 100 transactions)
-- Grows with transaction count (compaction helps)
-- Mitigated by checkpoints (every 10 transactions by default)
-
-### OPTIMIZE and Z-ORDER
-
-**OPTIMIZE** compacts small files into larger ones:
-```sql
-OPTIMIZE my_table;
-```
-
-**Z-ORDER** clusters data by specified columns:
-```sql
-OPTIMIZE my_table ZORDER BY (customer_id, order_date);
-```
-
-**Benchmark implications:**
-- OPTIMIZE after data load improves query performance
-- Z-ORDER benefits queries filtering on those columns
-- Both add write-time overhead
-
-### Version compatibility
-
-| Delta Lake Version | Protocol Version | Key Features |
-|-------------------|------------------|--------------|
-| 2.0+ | 2,5 | Change data feed, column mapping |
-| 1.0-1.2 | 1,2 | Basic features |
-| 0.x | 1,1 | Legacy |
-
-BenchBox uses Delta Lake 2.0+ features when available, with fallback for older readers.
-
-### Vacuum and maintenance
-
-```sql
--- Remove old files (default: 7 day retention)
-VACUUM my_table;
-
--- Aggressive cleanup for benchmarks
-VACUUM my_table RETAIN 0 HOURS;
-```
-
-**For benchmarks**: Run VACUUM after data load to remove small files and transaction cruft.
-
----
-
-## 3. BenchBox Delta Lake configuration (~400 words)
-
-### Supported platforms
-
-| Platform | Support Level | Delta Implementation |
-|----------|--------------|---------------------|
-| Databricks | Native | Databricks Delta (optimized) |
-| Spark | Native | Open-source Delta Lake |
-| DuckDB | Extension | delta-rs (`INSTALL delta;`) |
-| Polars | Experimental | delta-rs |
-
-### Databricks setup
+Show the exact working BenchBox 0.6.0 CLI sequence (never omit `benchbox convert` or `--table-mode external` on DuckDB):
 
 ```bash
-# Run TPC-H on Databricks with Delta Lake
-benchbox run --platform databricks --benchmark tpch --scale 10 --table-format delta
-
-# BenchBox automatically:
-# 1. Creates Delta tables in Unity Catalog
-# 2. Loads data with COPY INTO
-# 3. Executes benchmark queries
+benchbox run --platform duckdb --benchmark tpch --scale 1 --phases generate --non-interactive
+benchbox convert --input ./benchmark_runs/datagen/tpch_sf1__backend_native --format delta --compression zstd
+benchbox run --platform duckdb --benchmark tpch --scale 1 --phases load,power \
+  --table-mode external --table-format delta --iterations 3 --non-interactive
 ```
 
-### DuckDB setup
+## 3. Compare measured Delta Lake and Parquet storage and scan speed (~380 words)
 
-```bash
-# Install delta extension (once)
-duckdb -c "INSTALL delta; LOAD delta;"
+Anchor on real measurements (starting from our `2026-12-27` SF 1 receipt in `research/format-measurements-v060-2026-12-27.md`, expanded with SF 10 and Polars/PySpark local runs before drafting):
 
-# Run with Delta Lake format
-benchbox run --platform duckdb --benchmark tpch --scale 1 --table-format delta
-```
+- **SF 1 baseline already measured (DuckDB 2.0.1, `deltalake` 1.7.0):**
+  - Storage: Delta (`zstd`) `230.7 MiB` (`4.45 s` convert) vs Parquet (`zstd`) `262.6 MiB` (`2.40 s` convert), 12% smaller because `deltalake` writes larger row groups than BenchBox's 122,880-row PyArrow default.
+  - Query median (22 TPC-H queries): `delta_scan` took `1,171.7 ms` (`snappy`) to `1,273.8 ms` (`zstd`) vs `645.0 ms` (`read_parquet zstd`), **1.8x to 2.0x slower**.
+- **Required new measurements before drafting:** Run TPC-H SF 1 and SF 10 on DuckDB `delta_scan`, Polars native Delta, and local PySpark Delta (same `deltalake` files, separate convert vs query timings, verified scanner, TPC non-official disclaimer). Explain where overhead comes from without guessing unprofiled mechanisms.
 
-**Note**: DuckDB delta-rs support is read-only. BenchBox generates Delta tables using PyArrow/deltalake, then queries with DuckDB.
+## 4. Separate Delta format behavior from engine readers (~200 words)
 
-### Spark setup
+- Contrast how `delta_scan` (DuckDB extension), Polars' Rust reader, and Spark's JVM reader handle transaction logs, row-group pruning, and metadata overhead.
+- Note what local runs do not test: Databricks Photon, Predictive I/O, and managed auto-compaction / Liquid Clustering.
 
-```bash
-# Spark with open-source Delta Lake
-benchbox run --platform spark --benchmark tpch --scale 10 --table-format delta
+## 5. Decide between Delta Lake and Parquet for benchmarks (~200 words)
 
-# Requires Spark with Delta Lake JARs configured on the cluster
-```
+One compact decision table (`Use Delta Lake` vs `Stay with Parquet`) plus three practical rules: hold codec (`zstd`) and compaction state constant, report conversion/compaction time separately from query time, and check protocol/reader versions across engines.
 
-### Configuration options
+## 6. Verify test setup, limits, and references (~180 words)
 
-Convert generated data to Delta Lake explicitly with `benchbox convert`, or pass platform-specific tuning configs via `--tuning <profile.yaml>` (note: `benchbox run` has no `--optimize` or `--zorder` CLI flags; Delta `OPTIMIZE` / `ZORDER` maintenance is configured via platform tuning YAML or SQL).
-
-```bash
-# Convert generated TPC-H data to Delta Lake
-benchbox convert --input ./benchmark_runs/datagen/tpch_sf1 --format delta --compression zstd
-```
+- Hardware, OS, BenchBox version, `deltalake` / DuckDB / Polars / PySpark versions, TPC-H derived-data disclaimer, and local-SSD limits.
+- References: Delta Lake docs, delta-rs GitHub, DuckDB Delta extension docs, BenchBox format conversion docs.
 
 ---
 
-## 4. Benchmark results (~500 words)
+## Research checklist before drafting
 
-### Test configuration
+- [x] Verify BenchBox 0.6.0 DuckDB SF 1 Delta vs Parquet numbers (`2026-12-27` receipt).
+- [ ] Run SF 10 on DuckDB (`delta_scan` vs `read_parquet`).
+- [ ] Run SF 1 and SF 10 on Polars native Delta and local PySpark Delta against the same Delta tables.
+- [ ] Profile or break down per-query `delta_scan` overhead vs `read_parquet` on DuckDB 2.0.1.
 
-- **Platforms**: Databricks (DBR 14.3 LTS), DuckDB
-- **Benchmark**: TPC-H
-- **Scale factors**: SF1, SF10
-- **Comparison**: Delta Lake vs raw Parquet
-
-### Databricks results
-
-#### Storage size
-
-| Format | SF10 Size | vs Parquet | Notes |
-|--------|-----------|------------|-------|
-| Parquet (zstd) | [TBD] | 1.0x | Baseline |
-| Delta Lake | [TBD] | [TBD] | Includes _delta_log |
-| Delta + OPTIMIZE | [TBD] | [TBD] | After compaction |
-
-*[Benchmarks to be run and filled in]*
-
-#### Query performance
-
-| Scenario | SF10 Total | Geometric Mean | Notes |
-|----------|------------|----------------|-------|
-| Parquet (baseline) | [TBD] | [TBD] | Raw Parquet files |
-| Delta Lake (raw) | [TBD] | [TBD] | After load, no OPTIMIZE |
-| Delta + OPTIMIZE | [TBD] | [TBD] | After OPTIMIZE |
-| Delta + Z-ORDER | [TBD] | [TBD] | Z-ORDER on l_shipdate |
-
-*[Benchmarks to be run and filled in]*
-
-### DuckDB results
-
-| Format | SF10 Total | Notes |
-|--------|------------|-------|
-| Parquet (zstd) | [TBD] | Native DuckDB |
-| Delta Lake | [TBD] | Via delta-rs extension |
-
-*[Benchmarks to be run and filled in]*
-
-### OPTIMIZE impact
-
-#### Queries most affected by OPTIMIZE
-
-*[To be filled after benchmarks]*
-
-Expected patterns:
-- Queries scanning large tables (Q1, Q6) benefit from file consolidation
-- Selective queries benefit less (I/O already minimal)
-
-#### Z-ORDER impact on specific queries
-
-| Query | Without Z-ORDER | With Z-ORDER (l_shipdate) | Improvement |
-|-------|-----------------|---------------------------|-------------|
-| Q1 | [TBD] | [TBD] | [TBD] |
-| Q4 | [TBD] | [TBD] | [TBD] |
-| Q6 | [TBD] | [TBD] | [TBD] |
-
-*[Benchmarks to be run and filled in]*
-
-### Key findings
-
-*[To be filled after benchmarks]*
-
-Expected findings:
-- Delta overhead is minimal after OPTIMIZE (~1-5%)
-- Z-ORDER benefits date-filtered queries significantly
-- Transaction log overhead grows with table history
-
----
-
-## 5. Platform-specific considerations (~300 words)
-
-### Databricks optimizations
-
-Databricks Delta includes proprietary optimizations:
-- **Photon engine**: Vectorized execution for Delta tables
-- **Predictive I/O**: Prefetches data based on query patterns
-- **Auto-compaction**: Background OPTIMIZE for streaming tables
-
-**For benchmarks**: Disable auto-compaction to measure baseline, or enable to measure production-like behavior.
-
-### Open-source Delta Lake vs Databricks Delta
-
-| Aspect | OSS Delta Lake | Databricks Delta |
-|--------|----------------|------------------|
-| OPTIMIZE | Manual | Auto-compact option |
-| Z-ORDER | Supported | Enhanced |
-| Caching | Standard | Photon acceleration |
-| Protocol | Same | Same |
-
-BenchBox results are comparable across implementations when using the same Delta protocol version.
-
-### DuckDB delta-rs support status
-
-As of 2026, DuckDB's delta-rs support:
-- Read-only (writes require external tools)
-- Supports Delta Lake protocol v1 and v2
-- May have version compatibility issues with latest Delta features
-
-**Recommendation**: Use DuckDB for Delta read benchmarks, but generate Delta tables with PyArrow/deltalake or Spark.
-
----
-
-## 6. When to use Delta Lake for benchmarks (~250 words)
-
-### Best-fit scenarios
-
-| Scenario | Reason |
-|----------|--------|
-| Databricks benchmarks | Native support, optimized |
-| Multi-phase benchmarks | ACID ensures consistency |
-| Load + query workloads | Measure end-to-end |
-| Time travel testing | Benchmark historical queries |
-
-### When to stay with Parquet
-
-| Scenario | Reason |
-|----------|--------|
-| Cross-platform comparison | Parquet has universal support |
-| Maximum simplicity | No transaction log overhead |
-| Storage efficiency focus | Delta adds metadata overhead |
-| Non-Spark/Databricks | Limited Delta support |
-
-### Benchmark design considerations
-
-1. **Include OPTIMIZE in load phase**: Measure realistic query performance
-2. **Measure with and without Z-ORDER**: Quantify the benefit for your queries
-3. **Track transaction log size**: Grows with table history
-4. **Use VACUUM before benchmarks**: Remove old versions for clean baseline
-
----
-
-## 7. Conclusion (~150 words)
-
-Delta Lake adds valuable features for production lakehouses, and those features have benchmarking implications:
-
-- **Transaction log overhead**: Minimal after OPTIMIZE (~1-5%)
-- **OPTIMIZE impact**: Significant for large table scans
-- **Z-ORDER benefit**: Query-dependent, measure for your workload
-- **Platform support**: Best on Databricks, growing elsewhere
-
-For BenchBox users benchmarking on Databricks, Delta Lake is the natural choice. For cross-platform comparisons, Parquet remains the common denominator.
-
-In the next post, we'll explore Apache Iceberg, which offers similar table format capabilities with a focus on multi-engine support.
-
----
-
-## Research Needed
-
-- [ ] Run TPC-H on Databricks with Delta Lake (SF1, SF10)
-- [ ] Compare Delta vs Parquet query performance
-- [ ] Measure OPTIMIZE impact on query performance
-- [ ] Test Z-ORDER on date-filtered queries
-- [ ] Verify DuckDB delta-rs extension status
-
-## References
-
-- [Delta Lake Documentation](https://docs.delta.io/)
-- [Databricks Delta Lake Guide](https://docs.databricks.com/delta/index.html)
-- [delta-rs GitHub](https://github.com/delta-io/delta-rs)
-- [DuckDB Delta Extension](https://duckdb.org/docs/extensions/delta)
-
----
-
-*Outline created: 2026-01-31*
-*Status: OUTLINE - NEEDS BENCHMARKS*
+*Status: OUTLINE - NEEDS SF 10 AND MULTI-READER RUNS*
