@@ -1,22 +1,24 @@
 ---
 blogpost: true
-date: November 20, 2026
+date: [TODO: set on publication]
 author: Joe Harris
 series: benchbox-in-action
 post_number: 7
 requires_release: 0.5.1
 type: technical-challenge
-tags: benchmarking, benchbox, polars, duckdb, datafusion, pyspark, tpc-ds, dataframe, query-optimization
-meta_description: "In February two DataFrame patterns had opposite winners on Polars and DataFusion. Rerun on current releases and TPC-DS data, a third pattern is fastest in 39 of 40 tests across four engines."
+tags: benchmarking, benchbox, polars, duckdb, datafusion, pyspark, tpc-ds, dataframe
+meta_description: "Two DataFrame patterns split Polars and DataFusion in February. Rerun on current releases and TPC-DS data, a third min/max pattern won 39 of 40 tests."
 ---
 
 # BenchBox in action: when the same query needs different code
 
 > In February, two ways of writing one TPC-DS step had opposite winners on Polars and DataFusion, and we added a platform branch to BenchBox to use a different one on each. The branch never ran: a letter-case mismatch kept it false on every platform. We reran the test in November on old and new engine releases. The February result reproduces, but only on the data shape and versions we tested then.
 
-**TL;DR**: In February the self-join was 2-5x faster on DataFusion 51 and the distinct count 2-4x faster on Polars 1.37 for one step of TPC-DS Q16 and Q95, so we added a platform branch to BenchBox. The branch never ran: it compared against a lower-case platform name that DataFusion reports with capitals, so every platform used the distinct count. Rerun on an Apple M4 in November, the split reproduces on those versions with synthetic data, reverses on TPC-DS data for DataFusion 51, and is gone on DataFusion 55. A third pattern, comparing the minimum and maximum warehouse per order, was fastest in 39 of 40 tests on the current releases of Polars, DuckDB, DataFusion and PySpark. BenchBox 0.5.1 uses it for Q16, Q94 and Q95 on every platform, and on Polars, DataFusion and PySpark the complete queries run 8-51% faster than on 0.5.0 at SF1.
+**TL;DR**: In February the self-join was 2-5x faster on DataFusion 51 and the distinct count 2-4x faster on Polars 1.37 for one step of TPC-DS Q16 and Q95, so we added a platform branch to BenchBox. The branch never ran: it compared against a lower-case platform name that DataFusion reports with capitals, so every platform used the distinct count. Rerun on an Apple M4 in November 2026, the split reproduces on those versions with synthetic data, reverses on TPC-DS data for DataFusion 51, and is gone on DataFusion 55. A third pattern, comparing the minimum and maximum warehouse per order, was fastest in 39 of 40 tests on the newer releases of Polars, DuckDB, DataFusion and PySpark. BenchBox 0.5.1 shipped it for Q16, Q94 and Q95 on every platform (carried forward in 0.6.0), and on Polars, DataFusion and PySpark the complete queries ran 8-51% faster than on 0.5.0 at SF1.
 
 ---
+
+![Two-panel bar chart comparing multi-warehouse detection patterns on TPC-DS SF 10 catalog_sales (left: min/max is 2.7x to 4.7x faster than distinct count across Polars 2.1.0, DuckDB 2.0.0, DataFusion 55.0.0, and PySpark 4.3.0) and complete SF 1 TPC-DS Q16, Q94, and Q95 median wall-time reductions from BenchBox 0.5.0 to 0.5.1 (right: 8% to 51% faster across all three DataFrame engines).](../images/multi_warehouse_patterns.png)
 
 ## Introduction
 
@@ -129,7 +131,7 @@ The comparison was false on every platform in every release from v0.1.1 to v0.5.
 | DataFusion (Python) | 51.0.0 | 55.0.0 |
 | PySpark | 4.1.1 | 4.3.0 |
 
-We also ran Polars 1.44.2 and DuckDB 1.5.6, the last 1.x releases. BenchBox 0.5.0, the release current when we ran the test, accepts DuckDB 1.5 and not 2.0. BenchBox 0.5.1 accepts DuckDB 2.0.
+We also ran Polars 1.44.2 and DuckDB 1.5.6, the last 1.x releases. BenchBox 0.5.0, the release current when we began the November rerun, accepted DuckDB 1.5 and not 2.0; BenchBox 0.5.1 (and 0.6.0) accept DuckDB 2.0.
 
 **Data.** Two shapes. The first is the February synthetic design at the same six sizes. The second is the order number and warehouse columns of the TPC-DS `catalog_sales` and `web_sales` tables at scale factor 1 and 10 (SF, the TPC-DS size setting, about 1 GB and 10 GB of raw data), generated with DuckDB's `tpcds` extension.
 
@@ -241,7 +243,7 @@ The platform branch was in every BenchBox release through 0.5.0. As shown above,
 
 The same code had two NULL defects. On Polars, `n_unique()` counts NULL, so Q95 treated an order with one real warehouse and one NULL warehouse as a multi-warehouse order. The pandas implementations of Q94 and Q95 made the same error, and Q94 kept sales rows whose own warehouse is NULL, which the SQL excludes. We know of no published answer that this changed.
 
-BenchBox [pull request 4169](https://github.com/BenchBox-dev/BenchBox/pull/4169), shipped in 0.5.1, removed the dead branches, fixed the NULL handling, and moved Q16, Q94 and Q95 to the minimum and maximum rule on every platform. A second change, [pull request 4196](https://github.com/BenchBox-dev/BenchBox/pull/4196), covers TPC-H Q21, which has the same kind of step. There, carrying the minimum and maximum through the joins was about 10% slower on DataFusion than two distinct counts, and filtering before the joins brought it level.
+BenchBox [pull request 4169](https://github.com/BenchBox-dev/BenchBox/pull/4169), shipped in 0.5.1, removed the dead branches, fixed the NULL handling, and moved Q16, Q94 and Q95 to the minimum and maximum rule on every platform. A follow-up for TPC-H Q21, which has the same multi-supplier check, landed in [pull request 4196](https://github.com/BenchBox-dev/BenchBox/pull/4196), was reverted before 0.5.1 in [pull request 4200](https://github.com/BenchBox-dev/BenchBox/pull/4200) after it exploded the PySpark plan, and was replaced by the Spark-safe implementation in [pull request 4264](https://github.com/BenchBox-dev/BenchBox/pull/4264) (shipped in BenchBox 0.6.0).
 
 We timed the complete queries on both sides of that change. The test ran the complete DataFrame Q16, Q94 and Q95 through `benchbox run` from the published BenchBox 0.5.0 and 0.5.1, with the same engine releases on both: Polars 2.1.0, DataFusion 55.0.0 and PySpark 4.3.0. The data was TPC-DS at scale factor 1. Each side had 15 timed runs, in three rounds that alternated which release ran first. "Before" (0.5.0) ran the distinct count for Q16 and Q95 and the self-join for Q94 on every engine; "after" (0.5.1) ran min/max for all three. Median times in milliseconds:
 
@@ -283,7 +285,7 @@ Two things this test did not cover. Scale factor 10 did not run, because BenchBo
 - **Software**: Python 3.12; Polars 1.37.1, 1.44.2 and 2.1.0; DuckDB 1.4.4, 1.5.6 and 2.0.0; DataFusion 51.0.0 and 55.0.0; PySpark 4.1.1 and 4.3.0 on OpenJDK 21; BenchBox 0.5.0 and 0.5.1. Default settings and thread counts; Spark in `local[*]` mode.
 - **Data**: the February synthetic design at six sizes, and TPC-DS `catalog_sales` and `web_sales` at SF1 and SF10 from DuckDB's `tpcds` extension, order number and warehouse columns only. The complete queries used full TPC-DS data at SF1 (DataFrame) and SF1 and SF10 (DuckDB SQL).
 - **Method**: for the isolated step, data in memory, two warm-up iterations, at least nine timed iterations with the patterns interleaved, best wall time reported, two full passes. For the complete queries, two warm-up and nine timed runs per DuckDB version, and three runs of one warm-up and five timed passes per BenchBox release and DataFrame engine.
-- **Evidence**: the harness, every timing, the medians and the query plans are in `drafts/benchbox-in-action/research/multi-warehouse-patterns-remeasured-2026-11-11.md` in the site repository.
+- **Evidence**: the harness, every timing, the medians and the query plans are recorded in [`multi-warehouse-patterns-remeasured-2026-11-11.md`](https://github.com/BenchBox-dev/benchbox-site/blob/main/drafts/benchbox-in-action/research/multi-warehouse-patterns-remeasured-2026-11-11.md).
 
 ## Limitations
 

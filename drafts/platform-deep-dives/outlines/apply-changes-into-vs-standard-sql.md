@@ -55,16 +55,24 @@ em-dashes or en-dashes, define terms, footnote external facts.
   Databricks/serverless pipelines, never on other engines, and not a standalone
   statement (A3, with the 2026 correction, stated carefully).
 - The portable form runs unchanged on standard-DML engines: DuckDB, PostgreSQL,
-  Snowflake, BigQuery. ClickHouse is the exception (no standard UPDATE; only the
-  insert-only op is portable there, the close-old step needs a mutation rewrite),
-  and DataFusion is marked unsupported in the catalog. Concrete proof: DuckDB
-  rejects MERGE INTO entirely, yet runs the portable UPDATE+INSERT SCD2 op (C1).
+  Snowflake, BigQuery (with validation-query `platform_overrides` for SingleStore and
+  BigQuery in `operations.yaml`). ClickHouse has no standard correlated UPDATE, so
+  BenchBox's ClickHouse execution filter (`clickhouse_write_primitives.py`) excludes
+  `merge_scd_type2_basic` and `merge_scd_type2_no_change` while allowing the
+  insert-only op (`merge_scd_type2_new_keys_only`). DataFusion is marked unsupported
+  in the catalog (`datafusion: null`). DuckDB 2.0.1 runs both native `MERGE INTO` and
+  portable `UPDATE` + `INSERT` SCD2 directly via `benchbox run` in BenchBox 0.6.0;
+  portable SCD2 still uses two statements because each changed key needs two row
+  events (close old + open new).
 
-## 5. What we measured (results, BenchBox, portable form only)
-- Methodology: DuckDB 1.3.2, Apple M4, real TPC-H via dbgen, operation API (explain
-  why not `benchbox run`: the DuckDB MERGE-category skip, C1).
-- SF0.01 and SF0.1 tables (C3). The change-batch-bound observation (10x data, ~1.7x
-  time).
+## 5. What we measured (results, BenchBox 0.6.0, portable form + native MERGE ref)
+- Methodology: BenchBox 0.6.0, DuckDB 2.0.1, Apple M4, real TPC-H via dbgen. First
+  verify all 4 ops run cleanly via `benchbox run --platform duckdb --benchmark
+  write_primitives`, then measure pure write time via `WritePrimitives.execute_operation`
+  with resets between runs.
+- SF 0.01, SF 0.1, and SF 1.0 tables (Part E3) plus `scd2_duckdb_scaling.png` chart.
+  Include `merge_simple_upsert_small` (native `MERGE INTO`) for reference. Note 1.54x
+  scaling over 100x dimension growth (`2.890 ms` to `4.440 ms`).
 - Explicit non-measurement: we did not run AUTO CDC (no workspace); no declarative
   timing or cost is claimed.
 
@@ -88,4 +96,4 @@ em-dashes or en-dashes, define terms, footnote external facts.
 
 ## References (footnotes)
 - Databricks AUTO CDC / CDC docs, SQL ref, standalone streaming tables, where-is-dlt,
-  delta/merge, the "Stop hand-coding CDC" blog. All accessed 2026-06-29.
+  delta/merge, the "Stop hand-coding CDC" blog. Re-verified HTTP 200 on 2026-12-27.
