@@ -2,7 +2,7 @@
 
 > The BenchBox blog publication queue: one row per unpublished
 > actionable article.
-> **Last updated:** 2026-12-26
+> **Last updated:** 2026-12-27
 
 ## How this queue works
 
@@ -72,8 +72,6 @@
 | Free trial benchmarking: Firebolt | [Draft](free-trial-benchmarking/drafts/09-firebolt.md) | Low | 2027 Q2 - Cloud & Trials | Joe / author | Verify live regional $/FBU rates, record real BenchBox v0.6.0+ runs, and release hold before 2027 publication | never | Publication withheld. Time-sensitive: trial terms change; verify before publish |
 | Free trial benchmarking: Athena | [Draft](free-trial-benchmarking/drafts/10-athena.md) | Low | 2027 Q2 - Cloud & Trials | Joe / author | Verify Free Plan service limits, record real BenchBox v0.6.0+ runs, and release hold before 2027 publication | never | Publication withheld. Time-sensitive: trial terms change; verify before publish (AWS $200 / 6-month Free Plan verified 2026-12-20; Free Plan service limits and Athena rates unverified) |
 | Parquet VARIANT benchmark, built on Ramona C. Truta's study | [Draft](building-benchbox/drafts/28-parquet-variant-benchmark.md) | Low | 2027 Review - Withheld | Joe / author | Capture real SF 1+ measurements on DuckDB (and optional Spark 4/DataFusion), rewrite around findings, and release hold for v0.6.1 | 2026-12-18 | Publication withheld; targeted for v0.6.1. Time-sensitive: carries `requires_release: 0.6.1`. Core PR 5073 and site PR 384 merged (experimental in 0.6.0). Not reviewed or endorsed by Ramona C. Truta. Outline: [outline](building-benchbox/outlines/28-parquet-variant-benchmark.md) |
-| What we built on top of SQLGlot | [Draft](building-benchbox/drafts/11-what-we-built-on-top-of-sqlglot.md) | Low | 2027 Review - Withheld | Joe / author | Review in 2027 whether to reframe around `benchbox-sqlglot` or retire | - | Publication withheld for 2027 editorial review; pre-v0.5.0 upstream SQLGlot framing predates published Post 20 |
-| DuckDB architecture claim notes | [Claim notes](platform-deep-dives/drafts/duckdb-architecture.md) | Low | 2027 Review - Withheld | Joe / author | Review in 2027 whether to shape into a post draft or move to research notes | - | Publication withheld for 2027 editorial review; supporting claim notes only; evidence in [verification notes](platform-deep-dives/research/duckdb-architecture-verification-2026-02-20.md) |
 
 ---
 
