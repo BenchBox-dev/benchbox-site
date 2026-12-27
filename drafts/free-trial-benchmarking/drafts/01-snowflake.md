@@ -1,274 +1,173 @@
+---
+blogpost: true
+date: [TODO: set on publication]
+author: Joe Harris
+series: free-trial-benchmarking
+post_number: 1
+type: tutorial
+tags: benchmarking, benchbox, tutorial, snowflake, free-trial, cloud
+meta_description: "How to configure BenchBox v0.6.0 for Snowflake's free trial, set 60-second auto-suspend, validate at SF 0.01, and scale warehouses without wasting credits."
+hold: "Pending live vendor verification and real BenchBox runs (2027 schedule)"
+---
+
 # Free trial benchmarking: Snowflake
 
-> Snowflake's $400 trial gives you 30 days to evaluate one of the most popular cloud data platforms. Here's how to run meaningful TPC-H benchmarks without burning through credits on failed runs.
+> Snowflake's free trial provides $400 in credits over 30 days. Configure auto-suspend first, start with an X-Small warehouse at SF 0.01, and preview every run before spending credits.
 
-**TL;DR**: Snowflake's trial gives $400 in credits over 30 days. Auto-suspend is your best friend. Start with X-Small warehouses (1 credit/hour), validate at SF0.01, then scale up. BenchBox handles schema creation, data loading, and warehouse tuning automatically.
+**TL;DR**: Snowflake's free trial grants $400 in credits over 30 days (verify current terms before sign-up). Set `AUTO_SUSPEND = 60` immediately, validate connectivity at SF 0.01 on an X-Small warehouse (1 credit/hour), and scale up only after all 22 TPC-H queries pass validation.
+
+> [!NOTE]
+> Trial credits, edition credit rates, and feature limits below are planning figures that require live verification on Snowflake's documentation before publication. Measured BenchBox v0.6.0 timings will be added once live runs are executed.
 
 ---
 
 ## What you get
 
-**Trial details:**
-- **Credits**: $400 (roughly 100-200 warehouse-hours depending on size)
+**Trial details (verify current terms on Snowflake docs[^1]):**
+
+- **Credits**: $400 (planning figure; total credit-hours depend on selected edition's per-credit rate[^2])
 - **Duration**: 30 days
-- **Credit card**: Not required
-- **Support**: Community only (no enterprise support)
+- **Credit card**: Not required to start a trial
+- **Support**: Community resources (no enterprise support SLA)
 
-**Key limitations during trial:**
-- Cortex AI features capped at ~1 credit/day
-- No external network access (outbound connections)
-- No hybrid tables
-- Some Public Preview features disabled
-- Trial accounts cannot be canceled via UI (must contact support)
+**Common trial limitations to verify at sign-up[^1]:**
 
-**What happens when trial ends:**
-Trial converts to on-demand billing if you add a credit card. Otherwise, account suspends but data is preserved for 30 days.
+- Cortex AI features capped per day
+- Restricted outbound external network access
+- No hybrid tables and some preview features disabled
+
+**When the trial ends[^1]:**
+
+Accounts convert to on-demand billing if you add a payment method; otherwise the account suspends while retaining data for a limited grace window.
 
 ---
 
 ## Explore with MCP
 
-Before spending credits, use the MCP server to preview your benchmark runs. Connect BenchBox's MCP server to your AI assistant, then ask:
+Before spending credits, connect `benchbox-mcp` to your AI assistant to verify drivers and preview the execution plan:
 
-**Validate BenchBox can reach Snowflake:**
-
-> "Can I run TPC-H on Snowflake with my current setup?"
-
-The assistant calls `validate_config(platform="snowflake", benchmark="tpch")` and reports any missing dependencies or configuration issues.
-
-**Preview resource consumption:**
-
-> "What would a TPC-H SF1 run on Snowflake look like?"
-
-```
-# Example MCP dry_run response
-Platform: Snowflake
-Benchmark: TPC-H SF1
-Estimated data size: ~1 GB
-Tables: 8 (nation, region, part, supplier, partsupp, customer, orders, lineitem)
-Queries: 22
-Phases: load, power
-
-Notes:
-- Data generation: ~30 seconds
-- Load phase: Creates tables, loads data
-- Power phase: Runs all 22 queries sequentially
-```
-
-**Check what benchmarks are available:**
-
-> "What benchmarks can I run on Snowflake?"
-
-BenchBox supports TPC-H, TPC-DS, SSB, and ClickBench on Snowflake. For trial evaluation, we recommend starting with TPC-H (22 queries, well-understood workload).
+1. **Check installed drivers:** Ask your assistant to run `check_dependencies(platform="snowflake")` to confirm `snowflake-connector-python` and cloud staging packages are available.
+2. **Inspect benchmark scope:** Call `get_benchmark_info(benchmark="tpch")` to inspect the 22 TPC-H queries, 8 tables, and supported scale factors.
+3. **Preview without spending credits:** Call `run_benchmark(platform="snowflake", benchmark="tpch", scale_factor=0.01, dry_run=true)` or run `--dry-run ./preview` from the CLI to inspect the generated SQL and phases before connecting to a billable warehouse.
 
 ---
 
 ## The game plan
 
-### Credit budget planning
+### Warehouse sizing and credit burn
 
-With $400 in credits and ~$2-4 per credit (varies by edition), you have roughly 100-200 credit-hours to work with. Here's how to allocate them:
+Snowflake bills virtual warehouses per second with a 60-second minimum on each resume[^2][^3]. Larger warehouses double credits per hour at each step:
 
-| Phase         | Warehouse | Duration | Credits | Purpose                      |
-| ------------- | --------- | -------- | ------- | ---------------------------- |
-| Validate      | X-Small   | 30 min   | 0.5     | Confirm setup works          |
-| Baseline SF1  | X-Small   | 1 hour   | 1       | First meaningful benchmark   |
-| Scale compute | Small     | 1 hour   | 2       | Test warehouse sizing impact |
-| Scale data    | X-Small   | 4 hours  | 4       | SF10 benchmark               |
-| Buffer        | -         | -        | ~50     | Learning, experimentation    |
+| Warehouse size | Credits/hour[^2] | Suggested trial role           |
+| -------------- | ---------------- | ------------------------------ |
+| X-Small        | 1                | SF 0.01 validation and SF 1 baseline |
+| Small          | 2                | SF 1 warehouse-scaling check   |
+| Medium         | 4                | SF 10 scaling check            |
+| Large          | 8                | Reserve for large-scale tests only |
 
-This leaves substantial credits for exploration while ensuring you get benchmark data at multiple configurations.
+Standard warehouses make credit math predictable. If Gen2 warehouses are enabled in your account, verify their credit multiplier on Snowflake's pricing sheet before comparing runs.
 
-### Warehouse sizing and costs
+### Scaling progression
 
-| Size    | Credits/Hour | Typical Use                   |
-| ------- | ------------ | ----------------------------- |
-| X-Small | 1            | Development, small benchmarks |
-| Small   | 2            | SF1-SF10 benchmarks           |
-| Medium  | 4            | SF10-SF100 benchmarks         |
-| Large   | 8            | Production-scale testing      |
-| X-Large | 16           | High-concurrency testing      |
-
-**Gen2 warehouses** (if available in your trial) use 1.25-1.35x credits but run queries faster. For benchmarking, standard warehouses give more predictable credit consumption.
-
-### The scaling progression
-
-1. **SF0.01 on X-Small**: Validate connectivity, schema creation, and query execution (5-10 minutes, ~0.1 credits)
-2. **SF1 on X-Small**: First meaningful benchmark data (30-60 minutes, ~0.5-1 credit)
-3. **SF1 on Small**: Compare warehouse scaling impact (30-60 minutes, ~1-2 credits)
-4. **SF10 on X-Small**: Longer run, more data-volume-sensitive results (2-4 hours, ~2-4 credits)
+1. **SF 0.01 on X-Small**: Confirm credentials, staging, schema creation, and 22/22 query validation.
+2. **SF 1 on X-Small**: Record a baseline full-run JSON result file.
+3. **SF 1 on Small**: Isolate warehouse-sizing speedup while holding dataset size constant.
+4. **SF 10 on X-Small or Small**: Measure larger-data behavior if your remaining trial credits comfortably cover the load and query runtime.
 
 ---
 
 ## BenchBox setup
 
-### Install dependencies
+### Install the Snowflake extra
 
 ```bash
-uv add snowflake-connector-python
+uv add "benchbox[snowflake]"
 ```
 
-### Configuration
+### Configure credentials
 
-BenchBox reads Snowflake credentials from environment variables:
+Run the interactive setup wizard:
+
+```bash
+uv run benchbox setup --platform snowflake
+```
+
+Or export the environment variables BenchBox reads in `v0.6.0`:
 
 ```bash
 export SNOWFLAKE_ACCOUNT="your-account-identifier"
-export SNOWFLAKE_USER="your-username"
+export SNOWFLAKE_USERNAME="your-username"
 export SNOWFLAKE_PASSWORD="your-password"
 export SNOWFLAKE_WAREHOUSE="COMPUTE_WH"
 export SNOWFLAKE_DATABASE="BENCHBOX_DB"
 export SNOWFLAKE_SCHEMA="PUBLIC"
+export SNOWFLAKE_ROLE="SYSADMIN"
 ```
 
-**Finding your account identifier:**
-Your account identifier appears in the URL when you log in: `https://<account-identifier>.snowflakecomputing.com`. For example, if your URL is `https://xy12345.us-east-1.snowflakecomputing.com`, your account identifier is `xy12345.us-east-1`.
+Note the exact variable name: BenchBox reads `SNOWFLAKE_USERNAME` (not `SNOWFLAKE_USER`).
 
-**Authentication options:**
-- **Username/password** (shown above): Simplest for trials
-- **Browser SSO**: Set `SNOWFLAKE_AUTHENTICATOR=externalbrowser`
-- **Key pair**: Set `SNOWFLAKE_AUTHENTICATOR=SNOWFLAKE_JWT` with `SNOWFLAKE_PRIVATE_KEY_PATH`
-
-### Verify connection
-
-```bash
-# Quick connectivity test
-uv run python -c "
-import snowflake.connector
-import os
-
-conn = snowflake.connector.connect(
-    account=os.environ['SNOWFLAKE_ACCOUNT'],
-    user=os.environ['SNOWFLAKE_USER'],
-    password=os.environ['SNOWFLAKE_PASSWORD'],
-    warehouse=os.environ['SNOWFLAKE_WAREHOUSE']
-)
-print('Connected to Snowflake:', conn.get_query_status_throw_if_error(conn.execute_string('SELECT CURRENT_ACCOUNT()')[0].sfqid))
-conn.close()
-"
-```
+Your account identifier appears in your login URL (`https://<account-identifier>.snowflakecomputing.com`). For browser SSO or key-pair authentication[^4], configure the matching authenticator options in Snowflake and pass them via `benchbox setup --platform snowflake` or `--platform-option`.
 
 ---
 
 ## Running the benchmarks
 
-### Step 1: Validate with SF0.01
+### Step 1: Set auto-suspend before running anything
+
+Run this in a Snowflake worksheet before launching BenchBox:
+
+```sql
+ALTER WAREHOUSE COMPUTE_WH SET AUTO_SUSPEND = 60 AUTO_RESUME = TRUE;
+```
+
+### Step 2: Dry run locally
 
 ```bash
-benchbox run --platform snowflake --benchmark tpch --scale 0.01
+uv run benchbox run --platform snowflake --benchmark tpch --scale 0.01 --dry-run ./preview
 ```
 
-Expected output:
-```
-BenchBox v0.2.0
-Platform: Snowflake (COMPUTE_WH)
-Benchmark: TPC-H SF0.01
-
-[INFO] Generating data...
-[INFO] Creating schema and loading data...
-[INFO] Running power phase (22 queries)...
-[SUCCESS] Completed in 5m 23s
-
-Results saved to: benchmark_runs/results/tpch_sf001_snowflake_20260131_143022.json
-```
-
-**What BenchBox does automatically:**
-- Creates the benchmark database and schema
-- Generates TPC-H data using the built-in generator
-- Creates tables with appropriate clustering keys
-- Loads data efficiently
-- Runs all 22 TPC-H queries
-- Validates results against reference answers
-
-### Step 2: Baseline at SF1
+### Step 3: Validate with SF 0.01
 
 ```bash
-benchbox run --platform snowflake --benchmark tpch --scale 1
+uv run benchbox run --platform snowflake --benchmark tpch --scale 0.01 \
+  --acknowledge-billable-platform --output ./benchmark_runs/snowflake-sf001
 ```
 
-This takes 30-60 minutes on an X-Small warehouse. The result file contains per-query timings you can analyze later.
+BenchBox creates the schema, loads the generated TPC-H data, executes all 22 power-phase queries, validates row counts and answers, and writes a timestamped JSON result file under `./benchmark_runs/snowflake-sf001`.
 
-### Step 3: Scale up
-
-Once you have baseline data, experiment with warehouse sizing:
+### Step 4: Baseline at SF 1 and compare warehouse sizes
 
 ```bash
-# Temporarily resize warehouse (in Snowflake console or via SQL)
+# Baseline on X-Small
+uv run benchbox run --platform snowflake --benchmark tpch --scale 1 \
+  --acknowledge-billable-platform --output ./benchmark_runs/snowflake-sf1-xs
+
+# After resizing the warehouse in Snowflake:
 # ALTER WAREHOUSE COMPUTE_WH SET WAREHOUSE_SIZE = 'SMALL';
-
-benchbox run --platform snowflake --benchmark tpch --scale 1
+uv run benchbox run --platform snowflake --benchmark tpch --scale 1 \
+  --acknowledge-billable-platform --output ./benchmark_runs/snowflake-sf1-s
 ```
 
-Or scale data:
+To inspect specific queries while debugging, pass `--queries`:
 
 ```bash
-benchbox run --platform snowflake --benchmark tpch --scale 10
-```
-
-### Running specific queries
-
-To focus on particular queries (useful for debugging or targeted analysis):
-
-```bash
-# Run only Q1, Q6, and Q17
-benchbox run --platform snowflake --benchmark tpch --scale 1 --queries Q1,Q6,Q17
+uv run benchbox run --platform snowflake --benchmark tpch --scale 1 \
+  --queries Q1,Q6,Q17 --acknowledge-billable-platform
 ```
 
 ---
 
 ## Reproducing and comparing
 
-### Find your previous runs
-
-Using the MCP server:
-
-> "Show me my recent Snowflake benchmark runs"
-
-Or via CLI:
+Compare saved runs from the CLI:
 
 ```bash
-ls -la benchmark_runs/results/ | grep snowflake
+uv run benchbox compare \
+  ./benchmark_runs/snowflake-sf1-xs/<result>.json \
+  ./benchmark_runs/snowflake-sf1-s/<result>.json
 ```
 
-### Analyze results
-
-> "What were the results of my last TPC-H run on Snowflake?"
-
-The MCP server loads the result file and presents a summary:
-
-```
-TPC-H SF1 on Snowflake (COMPUTE_WH X-Small)
-Total time: 42m 17s
-Queries passed: 22/22
-
-Slowest queries:
-- Q21: 8m 32s (suppliers who kept orders waiting)
-- Q18: 6m 47s (large volume customer)
-- Q9: 4m 23s (product type profit measure)
-
-Fastest queries:
-- Q6: 12s (forecasting revenue change)
-- Q1: 18s (pricing summary report)
-- Q14: 23s (promotion effect)
-```
-
-### Compare runs
-
-> "Compare my X-Small and Small warehouse runs on Snowflake"
-
-```
-Comparison: X-Small vs Small warehouse
-
-Overall:
-- X-Small total: 42m 17s
-- Small total: 23m 45s
-- Speedup: 1.78x
-
-Notable differences (>50% change):
-- Q21: 8m 32s → 4m 12s (1.8x faster)
-- Q18: 6m 47s → 3m 01s (2.2x faster)
-- Q6: 12s → 11s (minimal change, already fast)
-```
+Or inspect them through the MCP server with `get_results` and `analyze_results`. Measured Snowflake SF 0.01, SF 1, and SF 10 timings and credit consumption will be recorded here once verified live runs are completed before publication.
 
 ---
 
@@ -276,74 +175,45 @@ Notable differences (>50% change):
 
 ### 1. Leaving warehouses running
 
-**The trap**: Snowflake warehouses consume credits while running, even when idle. An X-Small warehouse left running overnight costs 8 credits (~$16-32).
+**The trap**: Idle warehouses continue burning credits until `AUTO_SUSPEND` triggers. An X-Small warehouse left running for 8 hours consumes 8 credits.
 
-**The fix**: Configure auto-suspend immediately:
+**The fix**: Set `AUTO_SUSPEND = 60` and verify warehouse status in Snowsight at the end of every session.
 
-```sql
-ALTER WAREHOUSE COMPUTE_WH SET AUTO_SUSPEND = 60;  -- Suspend after 60 seconds idle
-```
+### 2. Jumping straight to large scale factors or warehouses
 
-For benchmarking, consider even shorter timeouts (30-60 seconds) since BenchBox runs queries back-to-back.
+**The trap**: Running SF 100 or a Large warehouse on your first attempt and burning credits before discovering a staging or permissions error.
 
-### 2. Starting too big
+**The fix**: Always complete `--dry-run ./preview` and a passing SF 0.01 run on X-Small first.
 
-**The trap**: Jumping straight to SF100 or Large warehouses, then discovering configuration issues after burning 50+ credits.
+### 3. Triggering repeated 60-second minimums
 
-**The fix**: Always start with SF0.01 on X-Small. Validate that everything works, then scale incrementally.
+**The trap**: Each warehouse resume incurs a 60-second minimum credit charge[^2]. Short manual queries separated by 2-minute pauses pay repeated minimums.
 
-### 3. Forgetting the 60-second minimum
+**The fix**: Let BenchBox execute all queries in a single contiguous run, then rely on `AUTO_SUSPEND = 60` after the run finishes.
 
-**The trap**: Snowflake bills in per-second increments but with a 60-second minimum per warehouse startup. Frequent suspends and resumes accumulate minimums.
+### 4. Mixing unrelated features into benchmark budgets
 
-**The fix**: For benchmark runs, let the warehouse stay active during the full run. Auto-suspend between runs, not between queries.
+**The trap**: Testing Cortex AI or large experimental warehouses in the same trial account obscures benchmark credit spend.
 
-### 4. Cortex AI experimentation
+**The fix**: Track credit usage per warehouse in `SNOWFLAKE.ACCOUNT_USAGE.WAREHOUSE_METERING_HISTORY` or the Snowsight Usage view.
 
-**The trap**: Cortex AI features (LLMs, ML functions) consume credits quickly and are capped at ~1 credit/day during trial. Easy to burn through daily allowance accidentally.
+### Cleanup checklist before the trial ends
 
-**The fix**: If evaluating Cortex, do it separately from benchmarking. Don't mix AI experiments with TPC-H runs.
-
-### 5. Large warehouse "just to see"
-
-**The trap**: Spinning up a 2X-Large warehouse "just to see how fast it is" costs 32 credits per hour (~$64-128).
-
-**The fix**: Scale methodically. X-Small → Small → Medium. You'll get useful scaling data without the credit shock.
-
-### Cleanup checklist before trial ends
-
-- [ ] Download result files from `benchmark_runs/results/`
-- [ ] Export any analysis or charts you've created
-- [ ] Note warehouse configurations that worked well
-- [ ] Document any platform-specific learnings
-- [ ] Decide: add credit card to continue, or let trial expire
-
----
-
-## Credit consumption reference
-
-Based on our testing with X-Small warehouses:
-
-| Scale Factor | Load Time | Query Time | Total Time | Est. Credits |
-| ------------ | --------- | ---------- | ---------- | ------------ |
-| SF0.01       | ~2 min    | ~3 min     | ~5 min     | 0.1          |
-| SF1          | ~10 min   | ~30 min    | ~40 min    | 0.7          |
-| SF10         | ~30 min   | ~3 hours   | ~3.5 hours | 3.5          |
-
-Your mileage may vary based on warehouse size, network conditions, and Snowflake load. These estimates are conservative; actual credit consumption may be lower.
+- [ ] Copy all JSON result files from your `--output` directory to versioned storage
+- [ ] Export warehouse metering totals for each scale factor and warehouse size
+- [ ] Suspend active warehouses and drop temporary benchmark databases if continuing on a paid account
+- [ ] Decide whether to add billing or let the trial account expire
 
 ---
 
 ## Summary
 
-Snowflake's $400 trial provides ample room for thorough TPC-H evaluation. The keys to success:
+To get reproducible TPC-H data out of a Snowflake trial:
 
-1. **Configure auto-suspend immediately** (60 seconds or less)
-2. **Start small** (SF0.01 on X-Small) to validate setup
-3. **Scale methodically** to build understanding
-4. **Keep result files** for later analysis and comparison
-
-BenchBox handles the tedious parts: schema creation, data loading, warehouse tuning, and result validation. You focus on evaluating the platform.
+1. Configure `AUTO_SUSPEND = 60` on your benchmark warehouse before the first query.
+2. Install `benchbox[snowflake]` and verify credentials with `benchbox setup --platform snowflake` and `--dry-run ./preview`.
+3. Validate at SF 0.01 on X-Small before scaling warehouse size or scale factor.
+4. Keep every JSON result file so you can run `benchbox compare` across warehouse sizes.
 
 ---
 
@@ -352,15 +222,8 @@ BenchBox handles the tedious parts: schema creation, data loading, warehouse tun
 [^1]: [Snowflake Trial Accounts](https://docs.snowflake.com/en/user-guide/admin-trial-account) - Snowflake Documentation
 [^2]: [Snowflake Compute Cost](https://docs.snowflake.com/en/user-guide/cost-understanding-compute) - Snowflake Documentation
 [^3]: [Snowflake Warehouse Considerations](https://docs.snowflake.com/en/user-guide/warehouses-considerations) - Snowflake Documentation
-[^4]: [Snowflake Authentication](https://docs.snowflake.com/en/developer-guide/node-js/nodejs-driver-authenticate) - Snowflake Documentation
+[^4]: [Key-Pair Authentication](https://docs.snowflake.com/en/user-guide/key-pair-auth) - Snowflake Documentation
 
 ---
 
-*Questions or feedback? [Open an issue](https://github.com/oxbow-analytics/benchbox/issues) or join the discussion.*
-
----
-
-**Status**: First Draft
-**Word Count**: ~1,800
-**Series**: free-trial-benchmarking
-**Post Number**: 1
+*Questions or feedback? [Open an issue](https://github.com/BenchBox-dev/BenchBox/issues) or join the discussion.*
