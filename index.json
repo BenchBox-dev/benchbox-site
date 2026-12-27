@@ -459,12 +459,17 @@
       "title": "Rework Draft 17 around current Explorer comparison-qualification design"
     },
     "blog-audit-06-table-formats-and-scd2-remeasure": {
-      "claim": null,
+      "claim": {
+        "expires_at": "2026-12-28T05:40:36Z",
+        "generation": "991bb45769bd47af8e68605b01f4b1f8",
+        "renewals": 0,
+        "worker": "mcp:antigravity-client:joe@joe-mac-mini.local:e38f07e2f0f73e7daa921d10"
+      },
       "needs": [
         "blog-audit-01-sync-outlines-and-2027-schedule"
       ],
       "priority": "medium-high",
-      "status": "open",
+      "status": "active",
       "title": "Fix and locally re-measure table-formats (00, 01) and apply-changes-into on BenchBox v0.6.0"
     },
     "blog-audit-07-lint-blog-hardening": {
