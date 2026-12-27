@@ -422,6 +422,15 @@
       "status": "open",
       "title": "Sync main into next, clean outlines and series plans, and set 2027 schedule"
     },
+    "blog-audit-02-free-trial-remediation": {
+      "claim": null,
+      "needs": [
+        "blog-audit-01-sync-outlines-and-2027-schedule"
+      ],
+      "priority": "high",
+      "status": "open",
+      "title": "Remediate all 11 free-trial-benchmarking drafts for v0.6.0 and 2027 hold"
+    },
     "blog-draft-byte-sha-of-snapshot-stale-20261029": {
       "claim": null,
       "needs": [],

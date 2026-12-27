@@ -1,0 +1,20 @@
+{
+  "acceptance": [
+    "All 11 free-trial drafts carry compliant frontmatter with hold:, matching PUBLICATION_SCHEDULE.md 2027 entries.",
+    "All fabricated benchmark outputs, broken math, and raw TODO prose are removed.",
+    "All CLI, MCP, extra, platform-selector, and env-var instructions match BenchBox v0.6.0.",
+    "Zero oxbow-analytics URLs, untagged code fences, uncited footnote blocks, banned style phrases, or em/en dashes remain.",
+    "npm run lint:blog, lint:guard and hosted CI pass and PR merges."
+  ],
+  "description": "## Problem\nAll 11 drafts in drafts/free-trial-benchmarking/drafts/ (00-10) lack YAML frontmatter, contain fabricated \"Based on our testing...\" benchmark timings with identical 20260131_143022.json timestamps and impossible math (BigQuery 1 TB at SF 1, DuckDB 28m at SF 1, Athena 1,000x MB/TB error, invented $/credit and $/FBU rates), leave raw editorial TODOs in 04-motherduck.md, teach broken BenchBox v0.6.0 CLI/MCP/platform/env-var steps, link retired oxbow-analytics/benchbox, and have 39 untagged code fences plus 0 inline footnote citations.\n\n## Change\nKeep all 11 drafts (per owner decision) and remediate them in drafts/free-trial-benchmarking/drafts/ (plus sync series-plan.md and platform-research.md):\n1. Add compliant YAML frontmatter (blogpost: true, author, series, post_number, type, tags, meta_description, date: [TODO: set on publication], hold: \"Pending live vendor verification and real BenchBox runs (2027 schedule)\") and remove legacy **Status** footers; mark matching rows Publication withheld in PUBLICATION_SCHEDULE.md.\n2. Strip every fabricated benchmark timing, fake BenchBox v0.2.0 transcript, and \"Based on our testing\" claim; fix broken math/units in 03-bigquery, 04-motherduck, 06-starburst-galaxy, 09-firebolt, and 10-athena; remove raw editorial TODOs in 04-motherduck.md and reconcile Lite/Pulse contradictions.\n3. Fix all BenchBox v0.6.0 CLI, install, MCP, platform, and env-var instructions: benchbox-mcp (benchbox[mcp]), real MCP tool names (list_available, check_dependencies, run_benchmark, get_results, analyze_results), benchbox[<extra>] installs, benchbox setup --platform <name>, --acknowledge-billable-platform, --platform clickhouse-cloud, --platform firebolt:cloud, --output (not --data-dir), verified env var names, and DuckDB >=1.5 compatibility note on MotherDuck.\n4. Fix 9-vs-10 platform drift in 00-series-intro.md and series-plan.md, replace oxbow-analytics/benchbox with BenchBox-dev/BenchBox, tag all bare code fences, wire inline [^n] citations (or convert References to plain links), and strip banned style anti-patterns (\"Your mileage may vary\", \"each platform has different strengths\", \"killer feature\", \"seamless\").\n\n## Decision gates\n- Do NOT fabricate or guess replacement vendor prices or benchmark timings; leave unverified pricing explicitly flagged as requiring live verification before hold removal.\n- Confirm every CLI command, extra, and env var against BenchBox v0.6.0 source before committing.\n\n## Verification rubric\n- All 11 drafts parse valid YAML frontmatter with hold: and zero forbidden status/title keys.\n- Zero occurrences of 20260131_143022, oxbow-analytics, \"benchbox mcp\", \"--data-dir\", \"--platform clickhouse \" (for cloud), bare code fences, em/en dashes, or raw editorial TODO prose.\n- npm run lint:blog, lint:guard, and hosted CI pass and PR merges to main (and syncs to next).\n\n## Guardrails\n- Never invent cloud pricing or unrun benchmark results.\n- Do not run billable live cloud benchmarks without explicit owner spend approval.\n- Human Git identity only; no BenchBox core edits.",
+  "sessions": [
+    {
+      "actor": "mcp:antigravity-client:joe@joe-mac-mini.local:e38f07e2f0f73e7daa921d10",
+      "at": "2026-12-27T01:50:31Z",
+      "client": "antigravity-client",
+      "op": "create",
+      "op_id": "ba020000000000000000000000000001",
+      "session_id": "6792f0f459c3425787f6fc3068cffeb0"
+    }
+  ]
+}
