@@ -506,14 +506,19 @@
       "title": "Wave C: Fix CLI/math bugs and slim all 7 cloud-cost and 11 free-trial drafts in place"
     },
     "blog-critique-04-outlines-and-draft28-cleanup": {
-      "claim": null,
+      "claim": {
+        "expires_at": "2026-12-28T15:55:25Z",
+        "generation": "a4040c86f727400582fad81a1e2f7c8f",
+        "renewals": 0,
+        "worker": "mcp:antigravity-client:joe@joe-mac-mini.local:684be51606ed59c3c95d5f48"
+      },
       "needs": [
         "blog-critique-01-style-guide-and-retirements",
         "blog-critique-02-q1-drafts-zinsser-rewrite",
         "blog-critique-03-cloud-and-free-trial-slimming"
       ],
       "priority": "medium",
-      "status": "open",
+      "status": "active",
       "title": "Wave D: Fix and tighten 6 standalone outlines, free-trial series plan, and Draft 28 preview"
     },
     "blog-draft-byte-sha-of-snapshot-stale-20261029": {
