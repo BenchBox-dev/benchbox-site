@@ -85,7 +85,9 @@ In result bundles from schema 2.15, `benchmark.vector_search` reports:
 BenchBox scores recall after the timed queries, so scoring does not change the
 timings. If any probe cannot be scored through the index, Q5 fails. Results
 from schemas 2.13 and 2.14 hold recall for probe 1 only. Do not compare that
-recall with the 100-probe mean.
+recall with the 100-probe mean. The run summary and `benchbox compare` name the
+number of probes, and `compare` reports recall as not comparable when the two
+results used different numbers.
 
 Latency is still a serial rate for repeated searches with **one probe**, not
 concurrent serving throughput. Results from before schema 2.13 repeated Q1 for
@@ -159,6 +161,11 @@ The three commands generate 1,000,000, 198,656 and 163,770 vectors respectively.
 | ------------ | ------: | ------------------------------ |
 | `dimensions` | 128 | Positive embedding width, up to 65,536. A larger width fails when data is generated. |
 
+Each width other than 128 has its own ranking, trend and Results Explorer
+group, and its label ends with the width, for example
+`vector-count-scaled-1536`. Stored results of such a width that did not record
+it are left out of rankings, trends and regression checks.
+
 ## Platform Support
 
 DuckDB is the reference platform for the end-to-end examples above. BenchBox
@@ -185,7 +192,7 @@ target database first. If BenchBox creates the database, or replaces it with
 `--force datagen`, run it in `template1` instead.
 PostgreSQL reports recall only when the plan uses the cosine HNSW index.
 Schema 2.15 distinguishes PostgreSQL evidence from DuckDB VSS evidence.
-Compare Q5 results only within the same index backend.
+Compare Q5 results only within the same index backend and vector width.
 
 ## Scenario cookbook
 
