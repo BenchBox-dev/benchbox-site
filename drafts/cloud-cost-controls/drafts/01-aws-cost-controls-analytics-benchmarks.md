@@ -12,7 +12,7 @@ tags:
   - athena
   - emr
   - benchmarking
-meta_description: "Layered AWS cost controls for Redshift Serverless, Athena, and EMR Serverless using usage-limit APIs, Budget notifications, and IAM deny actions."
+meta_description: "Cap AWS analytics benchmark costs across Redshift Serverless, Athena, and EMR Serverless using native usage-limit APIs, Budget alerts, and IAM deny actions."
 hold: "Time-sensitive AWS pricing and usage-limit terms must be verified against live AWS documentation before 2027 publication."
 ---
 
@@ -22,74 +22,48 @@ hold: "Time-sensitive AWS pricing and usage-limit terms must be verified against
 
 > Layered cost guardrails for Redshift Serverless, Athena, and EMR Serverless using service-specific APIs that general cost tools do not cover.
 
-**TL;DR**: AWS analytics services expose usage-limit APIs that general cloud cost tools do not wrap. Combining Redshift Serverless usage limits, Athena workgroup byte caps, and EMR Serverless maximum capacity with AWS Budget notifications and Budget Actions creates layered protection for bursty benchmark workloads. We walk through the exact CLI commands and a companion automation script.
+**TL;DR**: Pair each AWS analytics service's native hard cap (Redshift Serverless RPU limits, Athena per-query byte cutoffs, EMR Serverless max capacity) with AWS Budget email alerts and an IAM permission deny action. Below are the exact AWS CLI commands and BenchBox flags to lock down a $50/month benchmark account.
 
-*For series methodology, pricing scope, and cross-platform comparison, see the [series introduction](00-series-intro.md).*
+*For the three-layer model and cross-cloud matrix, see the [series introduction](00-series-intro.md). Opening a new AWS account? Check [Post 6 (The AWS Free Tier trap)](06-aws-free-tier-trap.md) first for Free Plan and Organizations rules.*
+
+**Permissions split**:
+- **Solo developer (Layer 1)**: Needs service permissions (`redshift-serverless:CreateUsageLimit`, `athena:UpdateWorkGroup`, `emr-serverless:UpdateApplication`).
+- **Account admin (Layers 2-3)**: Needs `budgets:ModifyBudget`, `iam:CreatePolicy`, and a Budgets IAM execution role for Budget Actions.
 
 ---
 
-## Why analytics benchmarks need different cost controls
+## Match your guardrails to each AWS billing unit
 
-Running TPC-H against AWS analytics services means navigating three different pricing models at once:
+AWS analytics services bill by three different units, and none of them has an EC2 instance you can stop at night:
 
-| Service | Pricing model | Illustrative US list unit | Example cost |
+| Service | Pricing model | Illustrative US East list unit | Example cost |
 | --- | --- | --- | --- |
-| Redshift Serverless | Per-second billing (60s minimum) | RPU-hours | 8 RPU base accumulates charges whenever queries run[^1] |
-| Athena | Per-query scan volume (10 MB minimum) | $5/TB scanned | `SELECT *` on 100 GB = $0.50 per query[^2] |
-| EMR Serverless | Per-worker-second (1-minute minimum) | $0.052624/vCPU-hour | 100 workers at 4 vCPU = ~$21/hour[^3] |
+| Redshift Serverless | Per-second (60s minimum) | ~$0.375/RPU-hour (Redshift Processing Unit)[^1] | 8 RPU active for 1 hour = ~$3.00 |
+| Athena | Per-query scan (10 MB minimum) | $5/TB scanned[^2] | `SELECT *` on 100 GB = $0.50/query |
+| EMR Serverless | Per-worker-second (1-min min) | $0.052624/vCPU-hour + $0.0057785/GB-hour[^3] | 100 workers x 4 vCPU = ~$21/hour |
 
-Traditional cost advice ("turn off instances at night") does not apply here. These services are serverless: they charge per use, scale automatically, and have no EC2 instance to stop. A debug loop of 100 Athena queries can reach $50 before you notice. An active benchmark loop against Redshift Serverless accumulates RPU-hours continuously until queries stop.
+A 100-query Athena debug loop hits $50 before a reactive budget email arrives. Set hard limits on each service before running BenchBox.
 
-Standard AWS budget alerts alone do not protect benchmark runs either. By the time a notification email arrives, the spend has already occurred. Budget alerts are reactive; benchmark workloads need preventive service caps.
+## Skip general cost tools for serverless caps
 
-We need controls that match how each service actually meters usage, applied before queries run.
+Existing cost-control tools miss AWS analytics usage limits:
 
-**A note on AWS Organizations and Free Plan credits**: New AWS accounts choose a Free Plan (up to $200 in credits over 6 months: $100 at sign-up plus up to $100 for completing qualifying activities) or a Paid Plan, and joining an AWS Organization automatically upgrades a Free Plan account to a Paid Plan[^4]. We cover this in detail in [Post 6 (The AWS Free Tier trap)](06-aws-free-tier-trap.md).
-
----
-
-## What we evaluated
-
-We checked existing cost-control tools to see whether any wrapped AWS analytics usage limits:
-
-| Tool | Source | What it covers | Gap for analytics benchmarks |
+| Tool | Source | Covers | Gap for analytics benchmarks |
 | --- | --- | --- | --- |
 | Budget Controls for AWS[^5] | AWS Labs | EC2, RDS Aurora, SageMaker, OpenSearch | No Redshift Serverless, Athena, or EMR Serverless |
-| Cloud Custodian[^6] | CNCF | 200+ resource types, off-hours policies | No service-specific usage limits (RPU-hours, bytes scanned) |
-| cloud-nuke[^7] | Gruntwork | Bulk-delete resources in test accounts | All-or-nothing cleanup; no granular per-service caps |
+| Cloud Custodian[^6] | CNCF | 200+ resource types, off-hours policies | No per-service RPU-hour or byte caps |
+| cloud-nuke[^7] | Gruntwork | Bulk resource deletion in sandboxes | All-or-nothing teardown; no runtime caps |
 | AWS Budgets (native) | AWS | Account-wide spend alerts and IAM actions | No hard caps on individual analytics services |
 
-The gap is clear. Each AWS analytics service exposes its own usage-limit API: Redshift Serverless has `create-usage-limit`[^8], Athena has `BytesScannedCutoffPerQuery`[^9], and EMR Serverless has `maximumCapacity`. General cost tools skip these APIs, even though they provide the exact preventive caps that budget alerts lack.
-
-IAM deny policies alone are not enough either. A deny policy blocks creation of *new* resources, but an existing Redshift workgroup or running EMR job continues accumulating charges until it finishes or hits a service-level limit. Service limits and IAM backstops must work together.
+Each AWS analytics service exposes its own preventive usage-limit API (`create-usage-limit`[^8], `BytesScannedCutoffPerQuery`[^9], `maximumCapacity`). Apply those first (Layer 1), then layer AWS Budget alerts (Layer 2) and an IAM deny action (Layer 3) to block unrelated spend.
 
 ---
 
-## Layered cost controls
+## Set hard caps on each AWS analytics service
 
-Our setup uses three layers, each addressing a different failure mode:
+### Cap daily RPU-hours on Redshift Serverless
 
-![Three-layer cloud cost controls showing AWS usage-limit APIs, budget notifications, and Budget Actions](../images/layered_cost_controls.png)
-
-- **Layer 1 (Service-specific hard caps)**: Bounds cost per service. Redshift deactivates its workgroup at the daily RPU-hour cap, Athena cancels queries exceeding its per-query byte cutoff, and EMR Serverless refuses to scale past its vCPU and memory ceiling.
-- **Layer 2 (Budget notifications)**: Provides early warning via email at 50% and 80% of monthly spend, plus forecasted-spend alerts.
-- **Layer 3 (Budget Actions backstop)**: Attaches an IAM deny policy when actual spend crosses a threshold, blocking new expensive resources outside your analytics services.
-
-This three-layer pattern carries across the entire series. GCP, Snowflake, Databricks, and Azure each map onto these layers differently, as the remaining posts show.
-
----
-
-## Service-specific limits
-
-### Redshift Serverless
-
-**Pricing model**: Per-second billing with a 60-second minimum[^1]. Base capacity starts at 8 RPU. Redshift Serverless pauses compute automatically when idle, so charges accrue while queries run and during the 60-second minimum window.
-
-**Control**: The usage limits API offers three breach actions[^8]:
-
-- `log`: Record the breach to `SYS_QUERY_HISTORY` (default, no enforcement).
-- `emit-metric`: Send a CloudWatch metric for alerting.
-- `deactivate`: Deactivate the workgroup so further queries cannot run.
+Redshift Serverless starts at 8 Redshift Processing Units (RPUs) and pauses automatically when idle[^1]. Create a daily `deactivate` limit so runaway loops halt automatically (`log` records only; `emit-metric` alerts only)[^8]:
 
 ```bash
 aws redshift-serverless create-usage-limit \
@@ -100,15 +74,11 @@ aws redshift-serverless create-usage-limit \
     --breach-action deactivate
 ```
 
-**Behavior**: When daily RPU-hour consumption reaches the limit, the workgroup deactivates. Subsequent queries fail until the next daily period resets the counter or you raise the limit manually.
+At ~$0.375/RPU-hour (confirm your regional rate[^1]), 13 RPU-hours caps daily spend near $5. Once reached, the workgroup deactivates until the daily counter resets or you raise the limit. Size the cap above a single benchmark session (for example, leave headroom for multiple TPC-H SF 10 runs as a planning estimate) so a valid run is not cut off mid-flight.
 
-**Trade-off for benchmarking**: A long benchmark run can be interrupted mid-execution if the cap is too tight. Size the limit above your expected workload. As a planning baseline, a single TPC-H SF10 power run on an 8-RPU workgroup typically consumes 2 to 4 RPU-hours. A 13 RPU-hour daily cap leaves headroom for multiple runs and debugging without leaving the workgroup uncapped.
+### Set a per-query byte cutoff on an Athena workgroup
 
-### Athena
-
-**Pricing model**: $5 per TB scanned, with a **10 MB minimum charge per query** for both standard S3 queries and federated queries[^2]. Athena has no native daily aggregate spending limit; workgroup data usage controls apply per query only.
-
-**Control**: Workgroup configuration with `BytesScannedCutoffPerQuery`[^9]:
+Athena charges $5/TB scanned with a 10 MB minimum per query for both S3 and federated queries (queries against external databases)[^2], and has no native daily aggregate limit. Cap per-query scan volume on a dedicated `benchmarks` workgroup (`53,687,091,200` bytes = **50 GiB**)[^9]:
 
 ```bash
 aws athena update-work-group \
@@ -119,17 +89,11 @@ aws athena update-work-group \
     }'
 ```
 
-This sets a 50 GB per-query scan limit (`53,687,091,200` bytes). Setting `EnforceWorkGroupConfiguration` to `true` prevents individual clients from overriding the workgroup cap.
+`EnforceWorkGroupConfiguration: true` blocks clients from overriding the cap. Queries that cross 50 GiB cancel mid-flight and still bill for bytes scanned before cancellation[^9]. Store datasets in partitioned Parquet rather than CSV (AWS reports up to 75% smaller scans[^2]).
 
-**Behavior**: Queries that exceed 50 GB of scanned data are canceled mid-flight. Canceled queries are still billed for the bytes scanned *before* cancellation[^9]. The cutoff stops runaway scans, but hitting it is not free.
+### Cap maximum vCPU and memory on EMR Serverless
 
-**Trade-off for benchmarking**: Large unpartitioned table scans will fail against a tight cutoff. Storing TPC-H data in columnar Parquet format with appropriate partition keys reduces scan volume sharply; AWS reports up to 75% cost reduction compared to CSV[^2]. Create a dedicated `benchmarks` workgroup rather than editing the default workgroup.
-
-### EMR Serverless
-
-**Pricing model**: Auto-scales by default. Illustrative US East rates are $0.052624 per vCPU-hour plus $0.0057785 per GB-hour for memory[^3], with a 1-minute minimum per worker. At full scale, 100 workers at 4 vCPU each cost roughly $21 per hour.
-
-**Control**: Application maximum capacity:
+EMR Serverless auto-scales by default[^3]. Set an explicit ceiling on the application:
 
 ```bash
 aws emr-serverless update-application \
@@ -137,13 +101,11 @@ aws emr-serverless update-application \
     --maximum-capacity '{"cpu": "8 vCPU", "memory": "32 GB"}'
 ```
 
-**Behavior**: The application will not provision workers beyond the cap. Jobs requesting more capacity queue until resources free up or fail if their single-task requirements exceed the ceiling.
+Jobs requesting more than 8 vCPU / 32 GB queue or fail instead of scaling up to 100 workers.
 
-**Trade-off for benchmarking**: Jobs that need wider parallelism will run slower or fail to schedule. Size the cap to the benchmark scale factor you are testing; for TPC-H at moderate scale factors, 8 vCPU is usually enough for sequential query runs.
+### Reserve concurrency on benchmark Lambda functions
 
-### Lambda (supplementary)
-
-If your benchmark orchestration invokes AWS Lambda functions:
+If an AWS Lambda orchestrator triggers benchmark jobs, cap concurrent executions so retry loops return HTTP 429 throttle errors (too many requests) rather than scaling unboundedly (Lambda bills ~$0.0000166667/GB-second[^10]):
 
 ```bash
 aws lambda put-function-concurrency \
@@ -151,21 +113,11 @@ aws lambda put-function-concurrency \
     --reserved-concurrent-executions 10
 ```
 
-This caps concurrent executions at 10 and returns 429 throttle errors above that limit. Per-invocation pricing is low ($0.0000166667/GB-second), but unbounded retry loops can still accumulate charges quickly.
-
 ---
 
-## Budget actions as account-wide backstop
+## Add an AWS Budget and IAM deny backstop
 
-Service-specific limits cover Redshift Serverless, Athena, and EMR Serverless, but they do not cover:
-
-- EC2 instances (no native spending limit API)
-- Services without usage-limit APIs (DynamoDB on-demand, AWS Glue jobs, and others)
-- Unexpected charges from services outside your benchmark scope
-
-AWS Budgets with notifications and Budget Actions fill that gap by alerting early and attaching an IAM deny policy automatically when spend reaches a threshold.
-
-**Creating the budget with notifications**:
+Service caps do not cover EC2, DynamoDB on-demand, or Glue jobs. Create a monthly AWS Budget with email alerts (include `--notifications-with-subscribers`, otherwise `create-budget` creates a silent budget; duplicate the notification block for 50% and 80% thresholds):
 
 ```bash
 aws budgets create-budget \
@@ -176,35 +128,18 @@ aws budgets create-budget \
       "BudgetType": "COST",
       "TimeUnit": "MONTHLY"
     }' \
-    --notifications-with-subscribers '[
-      {
-        "Notification": {
-          "NotificationType": "ACTUAL",
-          "ComparisonOperator": "GREATER_THAN",
-          "Threshold": 50,
-          "ThresholdType": "PERCENTAGE"
-        },
-        "Subscribers": [
-          {"SubscriptionType": "EMAIL", "Address": "you@example.com"}
-        ]
+    --notifications-with-subscribers '[{
+      "Notification": {
+        "NotificationType": "ACTUAL",
+        "ComparisonOperator": "GREATER_THAN",
+        "Threshold": 80,
+        "ThresholdType": "PERCENTAGE"
       },
-      {
-        "Notification": {
-          "NotificationType": "ACTUAL",
-          "ComparisonOperator": "GREATER_THAN",
-          "Threshold": 80,
-          "ThresholdType": "PERCENTAGE"
-        },
-        "Subscribers": [
-          {"SubscriptionType": "EMAIL", "Address": "you@example.com"}
-        ]
-      }
-    ]'
+      "Subscribers": [{"SubscriptionType": "EMAIL", "Address": "you@example.com"}]
+    }]'
 ```
 
-Passing `--notifications-with-subscribers` is essential: calling `create-budget` without it creates a silent budget that never emails anyone.
-
-**The deny policy** (attached automatically at threshold):
+Next, create an AWS Identity and Access Management (IAM) deny policy (`BenchmarkDenyNewCompute`) blocking new expensive resources while keeping read and cleanup access intact:
 
 ```json
 {
@@ -223,123 +158,75 @@ Passing `--notifications-with-subscribers` is essential: calling `create-budget`
 }
 ```
 
-After creating the budget and IAM policy, wire them together with a budget action:
+Attach it automatically at 80% actual spend with `create-budget-action` (using an IAM execution role trusted by `budgets.amazonaws.com`):
 
-- Create the deny policy in IAM.
-- Create a budget action (`aws budgets create-budget-action`) that attaches the policy to your benchmark IAM user or role when actual spend reaches 80% of the monthly budget.
-- The policy blocks creation of new expensive resources while leaving read-only and cleanup permissions intact.
+```bash
+aws budgets create-budget-action \
+    --account-id "$ACCOUNT_ID" \
+    --budget-name BenchmarkBudget \
+    --notification-type ACTUAL \
+    --action-type APPLY_IAM_POLICY \
+    --action-threshold '{"ActionThresholdValue": 80, "ActionThresholdType": "PERCENTAGE"}' \
+    --definition "{\"IamActionDefinition\": {\"PolicyArn\": \"arn:aws:iam::${ACCOUNT_ID}:policy/BenchmarkDenyNewCompute\", \"Roles\": [\"BenchmarkRunnerRole\"]}}" \
+    --execution-role-arn "arn:aws:iam::${ACCOUNT_ID}:role/BudgetsExecutionRole" \
+    --approval-model AUTOMATIC \
+    --subscribers '[{"SubscriptionType": "EMAIL", "Address": "you@example.com"}]'
+```
 
-**Important limitation**: An IAM deny policy does not stop existing resources from billing. An already-active Redshift workgroup or running EMR job keeps charging even after the deny policy attaches. That is why Layer 1 (service-specific limits) is your primary control; Budget Actions act as the account-wide backstop for everything else.
+An IAM deny policy blocks *new* resources only; already-running Redshift or EMR compute keeps billing until it hits your Layer 1 cap.
 
 ---
 
-## Putting it together
+## Automate all three layers and run BenchBox
 
-With all three layers configured, a complete $50/month benchmark setup looks like this:
-
-```bash
-# Layer 1: Service-specific limits
-python scripts/aws_cost_limits.py --all --daily-spend 5
-
-# Layer 2: Budget with email alerts at 50% and 80%
-python scripts/aws_cost_limits.py --budget \
-    --monthly-limit 50 \
-    --email you@example.com
-
-# Layer 3: IAM deny policy at 80% of budget
-python scripts/aws_cost_limits.py --budget \
-    --action deny-policy \
-    --threshold 80
-```
-
-The companion script ([`scripts/aws_cost_limits.py`](https://github.com/BenchBox-dev/BenchBox/blob/v0.6.0/scripts/aws_cost_limits.py)) automates those AWS CLI calls for Redshift Serverless, Athena, EMR Serverless, and Lambda.
-
-**Resulting protection**:
-
-| Service | Limit | Enforcement |
-| --- | --- | --- |
-| Redshift Serverless | Daily RPU-hour cap | Workgroup deactivates |
-| Athena | Per-query byte cap (50 GB) | Query canceled |
-| EMR Serverless | Max vCPU and memory | Scaling blocked beyond cap |
-| Lambda | Reserved concurrency cap | Throttled (429) |
-| **Account-wide** | **$50/month** | **Email at 50%/80%, IAM deny at 80%** |
-
-Apply these controls before running benchmarks. Preview the generated BenchBox run plan locally first, then execute with explicit billable-platform acknowledgment:
+Once your workgroup caps and budget actions are active, preview locally and point BenchBox at your guarded resources (for example, passing Athena's `benchmarks` workgroup explicitly):
 
 ```bash
-benchbox run --platform redshift --benchmark tpch --scale 1 --dry-run ./preview
+# Preview locally at $0 cost
+benchbox run --platform athena --benchmark tpch --scale 1 \
+    --platform-option workgroup=benchmarks --dry-run ./preview
 
+# Execute live against the guarded workgroup
+benchbox run --platform athena --benchmark tpch --scale 1 \
+    --platform-option workgroup=benchmarks \
+    --phases load,power --non-interactive --acknowledge-billable-platform
+
+# Or run against your capped Redshift Serverless workgroup
 benchbox run --platform redshift --benchmark tpch --scale 1 \
     --phases load,power --non-interactive --acknowledge-billable-platform
 ```
 
 ---
 
-## Limitations
+## Account for unguarded charges and Org rules
 
-**What these controls do not cover**:
-
-- **Data transfer**: Outbound transfer charges accumulate separately and have no usage-limit API.
-- **S3 storage**: No per-bucket spending cap exists. Benchmark data stays billed until deleted or expired by lifecycle rules.
-- **Services without limit APIs**: DynamoDB on-demand, AWS Glue jobs, and others lack configurable usage caps.
-- **Root user actions**: The AWS account root user bypasses IAM policies and SCPs.
-
-**AWS Organizations considerations**:
-
-- Service Control Policies (SCPs) do not apply to the Organization *management* account. Only IAM policies on individual users or roles apply there.
-- Use a dedicated *member* account for benchmark workloads so both IAM policies and SCPs provide defense in depth.
-
-**When to use different approaches**:
-
-| Scenario | Recommended approach |
-| --- | --- |
-| Individual benchmarking | Service-specific limits + Budget Actions (this post) |
-| Team sandbox accounts | Budget Controls for AWS[^5] + SCPs |
-| Production benchmark environments | Cloud Custodian[^6] + organizational governance |
+- **Outbound data transfer and S3 storage** have no usage-limit API; delete benchmark datasets or set S3 lifecycle expiration rules.
+- **Services without limit APIs** (Glue jobs, DynamoDB on-demand) rely on your Budget Action and manual cleanup.
+- **Root user and AWS Organizations**: The root user bypasses IAM policies and Service Control Policies (SCPs), and SCPs do not apply to the Organization management account. Run benchmarks inside a dedicated member account (see [Post 6](06-aws-free-tier-trap.md) for Free Plan and Organizations rules).
 
 ---
 
-## Conclusions
+## Run this pre-flight checklist before benchmarking
 
-AWS analytics services charge per use (RPU-hours, terabytes scanned, vCPU-hours), not per idle VM instance. Standard cost advice and general-purpose tools skip their native usage-limit APIs.
+- Verify your Layer 1 cap is active (`create-usage-limit`, `BytesScannedCutoffPerQuery`, or `maximumCapacity`) and point BenchBox at that workgroup.
+- Confirm your AWS Budget includes `--notifications-with-subscribers` and a `create-budget-action` IAM backstop.
+- Preview with `--dry-run ./preview` before passing `--acknowledge-billable-platform`.
 
-**Key takeaways**:
-
-1. Each AWS analytics service exposes its own usage-limit API. Because general cost tools do not wrap them, you need targeted CLI commands or lightweight automation.
-2. Layered defense (service limits, budget alerts, Budget Actions) pairs per-service precision with an account-wide backstop.
-3. Service-specific limits are the primary control because they halt operations proactively. Budget Actions are reactive and cannot stop already-running compute.
-4. Always pass `--notifications-with-subscribers` when creating budgets via the AWS CLI so alerts are actually delivered.
-5. The companion script [`scripts/aws_cost_limits.py`](https://github.com/BenchBox-dev/BenchBox/blob/v0.6.0/scripts/aws_cost_limits.py) automates setup for Redshift Serverless, Athena, EMR Serverless, and Lambda.
-
-**Next steps**:
-
-- Review current service limits with `python scripts/aws_cost_limits.py --list`.
-- Configure limits sized to your scale factor before your next benchmark run.
-- Share additional AWS services you want covered by [opening an issue](https://github.com/BenchBox-dev/BenchBox/issues).
-
-**Next in series**: [GCP cost controls for BigQuery benchmarking](02-gcp-bigquery-cost-controls.md) covers `maximum_bytes_billed`, daily custom quotas, and BigQuery Editions for predictable benchmark costs.
+**Next in series**: [GCP cost controls for BigQuery benchmarking](02-gcp-bigquery-cost-controls.md) covers `maximum_bytes_billed`, daily Cloud Quotas, and BigQuery Editions.
 
 ---
 
 ## References
 
 [^1]: [Amazon Redshift Pricing](https://aws.amazon.com/redshift/pricing/), AWS. RPU-hour pricing, per-second billing with 60-second minimum.
-
 [^2]: [Amazon Athena Pricing](https://aws.amazon.com/athena/pricing/), AWS. $5/TB scanned, 10 MB minimum per query (standard and federated), Parquet scan savings up to 75%.
-
 [^3]: [Amazon EMR Pricing](https://aws.amazon.com/emr/pricing/), AWS. EMR Serverless illustrative US East rates: $0.052624/vCPU-hour, $0.0057785/GB-hour, 1-minute minimum.
-
-[^4]: [Choosing an AWS Free Tier plan](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier-plans.html), AWS. Free Plan ($200 credits over 6 months: $100 sign-up + up to $100 activities) automatically upgrades to Paid Plan on joining an AWS Organization.
-
 [^5]: [Budget Controls for AWS](https://github.com/awslabs/budget-controls-for-aws), AWS Labs. Supports EC2, RDS Aurora, SageMaker, and OpenSearch.
-
 [^6]: [Cloud Custodian](https://cloudcustodian.io/), CNCF. Policy engine for 200+ AWS resource types.
-
 [^7]: [cloud-nuke](https://github.com/gruntwork-io/cloud-nuke), Gruntwork. CLI tool for bulk-deleting resources in test accounts.
-
 [^8]: [create-usage-limit, AWS CLI](https://docs.aws.amazon.com/cli/latest/reference/redshift-serverless/create-usage-limit.html), AWS. Breach action options: `log`, `emit-metric`, `deactivate`.
-
 [^9]: [Configure data usage controls, Amazon Athena](https://docs.aws.amazon.com/athena/latest/ug/workgroups-setting-control-limits-cloudwatch.html), AWS. `BytesScannedCutoffPerQuery` per-query cutoff, 10 MB minimum.
+[^10]: [AWS Lambda Pricing](https://aws.amazon.com/lambda/pricing/), AWS. Illustrative x86 compute rate ($0.0000166667/GB-second) and reserved concurrency.
 
 ---
 
