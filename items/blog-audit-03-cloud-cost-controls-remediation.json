@@ -6,6 +6,17 @@
     "Zero retired GitHub org URLs or broken comma splices remain; layered-defense SVG+PNG diagram added and registered in ASSETS.md.",
     "npm run lint:blog, lint:guard and hosted CI pass and PR merges."
   ],
+  "decisions": [
+    {
+      "actor": "mcp:antigravity-client:joe@joe-mac-mini.local:e38f07e2f0f73e7daa921d10",
+      "id": 1,
+      "kind": "decision",
+      "recorded_at": "2026-12-27T01:51:31Z",
+      "session": "6792f0f459c3425787f6fc3068cffeb0",
+      "source": "Owner choice dialogs on 2026-12-26",
+      "text": "Fix technical/CLI/SQL/math/frontmatter/URL bugs across cloud-cost-controls 00-05; add hold: on 01-06 until live pricing verification; rewrite 06-aws-free-tier-trap.md around AWS's $200 / 6-month Free plan and Organizations behavior with hold:."
+    }
+  ],
   "description": "## Problem\nAll 7 cloud-cost-controls drafts (00-06) lack YAML frontmatter, link retired github.com/benchbox/benchbox, have Facts verified: never, and contain hard technical bugs (bare --dry-run, invalid BigQuery SELECT ... OPTIONS SQL, Databricks $/DBU mislabeled as DBU/hr, Synapse hourly-rounding math contradiction, silent aws/az budget commands, cross-post contradictions, broken comma splices). Post 6 (06-aws-free-tier-trap.md) rests on AWS's obsolete 12-month Free Tier premise and lacks hold: frontmatter.\n\n## Change\n1. Add compliant YAML frontmatter (with hold: on time-sensitive posts 01-06 pending live vendor pricing verification) and remove trailing **Status**/**Word Count** footers; update PUBLICATION_SCHEDULE.md with Publication withheld and 2027 schedule notes.\n2. Fix hard technical bugs across 00-05:\n   - 00: --dry-run ./preview, reconcile cross-platform table (Redshift Serverless auto-pause, BigQuery budgets).\n   - 01: Athena 10 MB minimum for standard and federated queries, add --notifications-with-subscribers to aws budgets create-budget, update Organizations/Free Tier footnote, fix comma splices.\n   - 02: replace invalid SELECT ... OPTIONS (maximum_bytes_billed = ...) with bq query --maximum_bytes_billed / QueryJobConfig, remove false Athena daily aggregate claim, align subtitle with Editions.\n   - 03: reconcile daily resource monitor contradiction, add Snowflake Budgets note for serverless/storage, flag 3rd-party edition rates for live official verification.\n   - 04: fix $/DBU vs DBU/hr table, fix BigQuery row, update Oct 2025 Standard tier phase-out to past tense.\n   - 05: fix Synapse Dedicated cost table to honor hourly rounding, fix az consumption budget create flags.\n   - Add one concrete BenchBox --dry-run ./preview + --acknowledge-billable-platform example per platform post (02-05) and trim redundant cross-platform comparison tables.\n3. Rewrite 06-aws-free-tier-trap.md around AWS's current $200 / 6-month Free plan ($100 signup + $100 activities, automatic upgrade to Paid on joining Organizations, zero Free Tier for Athena/EMR/Glue, and hidden NAT/EIP/EBS/CloudWatch charges), removing all internal 12-month contradictions and adding --notifications-with-subscribers to its budget command.\n4. Replace all github.com/benchbox/benchbox and joeharris76/BenchBox URLs with BenchBox-dev/BenchBox, and add at least one clean SVG+PNG layered-defense hero diagram (recorded in drafts/ASSETS.md) replacing raw ASCII boxes where appropriate.\n\n## Decision gates\n- Keep time-sensitive pricing drafts 01-06 held (hold: frontmatter) until live vendor pricing is verified right before 2027 publication; do not guess current vendor prices.\n- Validate every BenchBox CLI flag against v0.6.0.\n\n## Verification rubric\n- All 7 drafts have compliant YAML frontmatter, zero em/en dashes, zero retired GitHub org URLs, and zero invalid BigQuery OPTIONS SQL or DBU/hr mislabeling.\n- 06-aws-free-tier-trap.md has a consistent $200 / 6-month Free plan narrative with zero 12-month contradictions.\n- npm run lint:blog, lint:guard, and hosted CI pass and PR merges.\n\n## Guardrails\n- No unverified price inventions; no live cloud spend; no BenchBox core edits.",
   "sessions": [
     {
@@ -14,6 +25,14 @@
       "client": "antigravity-client",
       "op": "create",
       "op_id": "ba030000000000000000000000000001",
+      "session_id": "6792f0f459c3425787f6fc3068cffeb0"
+    },
+    {
+      "actor": "mcp:antigravity-client:joe@joe-mac-mini.local:e38f07e2f0f73e7daa921d10",
+      "at": "2026-12-27T01:51:31Z",
+      "client": "antigravity-client",
+      "op": "decide",
+      "op_id": "ba030000000000000000000000000002",
       "session_id": "6792f0f459c3425787f6fc3068cffeb0"
     }
   ]
