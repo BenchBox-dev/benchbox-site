@@ -293,3 +293,92 @@ dimension-size-bound, though not perfectly flat.
 - Line counts compare one concrete portable implementation (the BenchBox operation)
   to one documented declarative example; both are "basic Type 2" and exclude the
   production hardening that the 40-200+ range covers.
+
+---
+
+## Part E: BenchBox v0.6.0 / DuckDB 2.0.1 re-measurement and catalog verification (2026-12-27)
+
+### E1. Environment Snapshot (2026-12-27 rerun)
+
+- Timestamp (UTC): `2026-12-27T05:42:45Z`
+- OS: macOS 27.0.1 (`arm64`)
+- Device / chip: Apple M4, 10 cores, 16 GB RAM
+- Python: `3.12.15`
+- BenchBox: `0.6.0` (published release via `uvx --from 'benchbox[table-formats]==0.6.0' --with 'duckdb==2.0.1'`)
+- DuckDB: `2.0.1`
+- Execution mode: In-memory DuckDB (`:memory:`), real TPC-H tables via DuckDB `dbgen`, 2 warmup calls per operation before timed runs.
+
+### E2. Catalog and execution-filter verification on BenchBox v0.6.0
+
+Inspected BenchBox `v0.6.0` directly:
+
+1. **DuckDB MERGE skip removed (PR #4073):** `benchbox/sql_compat/rules/execution_filter/duckdb_write_primitives.py` no longer exists in `v0.6.0`. DuckDB 2.0.1 natively supports `MERGE INTO` and runs both portable SCD Type 2 operations and native `MERGE INTO` operations directly via `benchbox run`.
+2. **CLI verification on `v0.6.0`:**
+   ```bash
+   benchbox run --platform duckdb --benchmark write_primitives --scale 0.01 \
+     --phases generate,load,power \
+     --queries merge_scd_type2_basic,merge_scd_type2_no_change,merge_scd_type2_new_keys_only,merge_simple_upsert_small \
+     --non-interactive
+   ```
+   - Exit status: `0` (elapsed `6.024 s`, load `381.1 ms`, `161,980` rows loaded).
+   - Queries: `12` passed, `0` failed (`3` measurement iterations per operation after `1` warmup iteration; `22.5 ms` total, `1.9 ms` avg, `1.7 ms` geometric mean).
+   - Measurement timings from result JSON (`write_primitives_sf001_duckdb_sql_20261227_004822_7cb4ea0f.json`):
+     - `merge_scd_type2_basic`: `3.15 ms`, `3.00 ms`, `3.20 ms` (median `3.15 ms`)
+     - `merge_scd_type2_no_change`: `2.21 ms`, `1.71 ms`, `1.91 ms` (median `1.91 ms`)
+     - `merge_scd_type2_new_keys_only`: `1.37 ms`, `1.18 ms`, `1.24 ms` (median `1.24 ms`)
+     - `merge_simple_upsert_small` (native `MERGE INTO`): `1.30 ms`, `1.11 ms`, `1.15 ms` (median `1.15 ms`)
+3. **ClickHouse execution filter (`v0.6.0:benchbox/sql_compat/rules/execution_filter/clickhouse_write_primitives.py`):**
+   - Explicitly excludes `merge_scd_type2_basic` and `merge_scd_type2_no_change` under `_NO_CORRELATED_MUTATION` (ClickHouse lacks standard correlated `UPDATE` mutations).
+   - Does **not** exclude `merge_scd_type2_new_keys_only` (the insert-only path remains runnable).
+   - Earlier draft text claiming BenchBox did not yet special-case ClickHouse is now obsolete and corrected.
+4. **Catalog `platform_overrides` (`v0.6.0:benchbox/core/write_primitives/catalog/operations.yaml`):**
+   - `datafusion: null` remains on all three SCD Type 2 operations (`merge_scd_type2_basic`, `merge_scd_type2_no_change`, `merge_scd_type2_new_keys_only`).
+   - Validation queries carry `platform_overrides` for `singlestore` (`SELECT 1 FROM DUAL WHERE NOT EXISTS (...)`) and `bigquery` (`SELECT 1 FROM (SELECT 1 AS _one) AS _t WHERE NOT EXISTS (...)`) because those dialects require a `FROM` clause on filtered scalar `SELECT` queries.
+
+### E3. Operation API scale measurements (DuckDB 2.0.1, BenchBox v0.6.0)
+
+Executed via `WritePrimitives.execute_operation` in one process with `wp.setup(con, force=True)` and `wp.reset(con)` between runs (2 warmup calls + timed runs). Fixed change batch at every scale: 20 changed, 20 unchanged, and 20 new business keys. Native `MERGE INTO` (`merge_simple_upsert_small`) was measured alongside the three portable SCD Type 2 operations for reference (note: `merge_simple_upsert_small` performs a single-statement upsert without historical version rows).
+
+**SF 0.01** (dimension = `1,500` current rows; `n = 30`):
+
+| Operation | median (ms) | min (ms) | p90 (ms) | validation |
+| --- | ---: | ---: | ---: | --- |
+| `merge_scd_type2_basic` | 2.890 | 2.468 | 3.291 | passed (30/30) |
+| `merge_scd_type2_no_change` | 1.749 | 1.333 | 2.213 | passed (30/30) |
+| `merge_scd_type2_new_keys_only` | 1.090 | 0.899 | 1.704 | passed (30/30) |
+| `merge_simple_upsert_small` (native `MERGE INTO`) | 0.869 | 0.746 | 1.039 | passed (30/30) |
+
+**SF 0.1** (dimension = `15,000` current rows, 10x larger; `n = 15`):
+
+| Operation | median (ms) | min (ms) | p90 (ms) | validation |
+| --- | ---: | ---: | ---: | --- |
+| `merge_scd_type2_basic` | 3.198 | 2.948 | 3.371 | passed (15/15) |
+| `merge_scd_type2_no_change` | 1.841 | 1.790 | 2.089 | passed (15/15) |
+| `merge_scd_type2_new_keys_only` | 1.180 | 1.074 | 1.257 | passed (15/15) |
+| `merge_simple_upsert_small` (native `MERGE INTO`) | 0.912 | 0.752 | 1.016 | passed (15/15) |
+
+**SF 1.0** (dimension = `150,000` current rows, 100x larger; `n = 15`):
+
+| Operation | median (ms) | min (ms) | p90 (ms) | validation |
+| --- | ---: | ---: | ---: | --- |
+| `merge_scd_type2_basic` | 4.440 | 3.928 | 5.667 | passed (15/15) |
+| `merge_scd_type2_no_change` | 2.822 | 2.685 | 3.286 | passed (15/15) |
+| `merge_scd_type2_new_keys_only` | 2.703 | 2.381 | 2.955 | passed (15/15) |
+| `merge_simple_upsert_small` (native `MERGE INTO`) | 1.119 | 0.911 | 1.536 | passed (15/15) |
+
+Observations on DuckDB 2.0.1 vs earlier runs:
+- Across 100x dimension growth (`1,500` to `150,000` rows), `merge_scd_type2_basic` rose only `1.54x` (`2.890 ms` to `4.440 ms`), down from `5.0x` (`2.160 ms` to `10.774 ms`) on DuckDB 1.5.5.
+- `merge_scd_type2_no_change` rose `1.61x` (`1.749 ms` to `2.822 ms`).
+- `merge_scd_type2_new_keys_only` rose `2.48x` (`1.090 ms` to `2.703 ms`) as the `NOT EXISTS` anti-join against the dimension grows with dimension size.
+- Native `MERGE INTO` (`merge_simple_upsert_small`) rose `1.29x` (`0.869 ms` to `1.119 ms`), illustrating that a single-statement upsert costs less than a two-statement SCD Type 2 history write, while solving a different problem (overwriting instead of closing and opening versions).
+
+### E4. Live Databricks documentation link verification (2026-12-27)
+
+All seven cited Databricks URLs returned HTTP `200` on `2026-12-27`:
+- `https://docs.databricks.com/aws/en/ldp/cdc` (HTTP 200)
+- `https://docs.databricks.com/aws/en/ldp/concepts/where-is-dlt` (HTTP 200)
+- `https://docs.databricks.com/aws/en/ldp/developer/ldp-sql-ref-apply-changes-into` (HTTP 200)
+- `https://docs.databricks.com/aws/en/ldp/what-is-change-data-capture` (HTTP 200)
+- `https://www.databricks.com/blog/stop-hand-coding-change-data-capture-pipelines` (HTTP 200)
+- `https://docs.databricks.com/aws/en/delta/merge` (HTTP 200)
+- `https://docs.databricks.com/aws/en/ldp/dbsql/streaming` (HTTP 200)

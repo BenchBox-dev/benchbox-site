@@ -6,24 +6,24 @@ series: table-formats
 post_number: 1
 type: methodology-guide
 tags: benchbox, benchmarking, methodology, table-formats, parquet, compression, columnar
-meta_description: "Parquet compression affects benchmark storage cost and reproducibility. What benchmarkers need to know about codecs, row groups, and when tuning matters."
+meta_description: "Parquet compression shapes benchmark storage and query speed. Learn how row groups (122,880 rows), codecs, and statistics work in BenchBox 0.6.0."
 ---
 
-# Parquet basics: The foundation of modern analytics
+# Parquet basics: the foundation of modern analytics
 
-> At TPC-H SF1, uncompressed Parquet is already 40% smaller than raw pipe-delimited source files. Understanding why, and how to go further, determines whether your benchmark is measuring the database or the format.
+> At TPC-H SF 1, uncompressed Parquet is already 40% smaller than raw pipe-delimited source files. Understanding why, and how compression codecs behave when DuckDB scans them, determines whether your benchmark is measuring the database or the file layout.
 
-**TL;DR**: Parquet's columnar layout enables efficient analytical queries through column pruning and predicate pushdown. BenchBox defaults to Zstd compression (230 MB at SF1 vs 604 MB uncompressed). Row group size rarely needs adjustment. Parquet's universal support makes it the right default for cross-platform benchmarks.
+**TL;DR**: Parquet's columnar layout enables efficient analytical queries through column pruning and predicate pushdown. On BenchBox 0.6.0 and DuckDB 2.0.1 at TPC-H SF 1, Parquet with Zstd compression cuts storage to 262.6 MiB (versus 626.0 MiB uncompressed and 1,041.5 MiB raw TBL) while matching uncompressed Parquet's query runtime (645.0 ms vs 644.5 ms across all 22 queries). BenchBox writes 122,880 rows per row group by default and recommends specifying `--compression zstd` explicitly for reproducible cross-platform benchmarks.
 
 ---
 
 ## Introduction
 
-Apache Parquet has become the universal language of analytical data.[^1] Created in 2013 as a collaboration between Twitter and Cloudera, it's now an Apache top-level project with support across virtually every analytics platform.
+Apache Parquet has become the universal language of analytical data.[^1] Created in 2013 as a collaboration between Twitter and Cloudera, it is now an Apache top-level project with native support across virtually every analytics platform.
 
-We made Parquet the default format in BenchBox because it's the one format we can count on everywhere. DuckDB, Spark, Snowflake, BigQuery, Polars, DataFusion: they all read Parquet natively. This universality matters when you're running the same benchmark across platforms.
+We treat Parquet as the cross-platform baseline in BenchBox because it is the one columnar format we can count on everywhere. DuckDB, Spark, Snowflake, BigQuery, Polars, DataFusion, Trino, and ClickHouse all read Parquet natively. That universality matters when you run the same benchmark across engines.
 
-But using Parquet effectively requires understanding a few core concepts. This post covers what benchmarkers need to know: row groups, column chunks, compression options, and when (rarely) to tune these settings.
+Using Parquet fairly still requires understanding a few core concepts: row groups, column chunks, encodings, compression codecs, and how BenchBox's CLI actually writes and scans Parquet files.
 
 ---
 
@@ -34,14 +34,14 @@ Before diving into Parquet specifics, here is why columnar storage helps analyti
 ### Row vs. columnar storage
 
 | Storage Type | Data Layout | Best For |
-|--------------|-------------|----------|
+| --- | --- | --- |
 | Row-oriented | All columns for row 1, then all columns for row 2... | OLTP, full-row access |
 | Columnar | All values for column 1, then all values for column 2... | OLAP, analytical queries |
 
 Analytical queries typically read few columns but many rows:
 
 ```sql
--- Only needs 'revenue' column, but all 6M rows
+-- Only needs 'l_extendedprice', across all 6M rows
 SELECT SUM(l_extendedprice) FROM lineitem;
 
 -- Only needs 4 columns out of 16
@@ -50,19 +50,19 @@ FROM lineitem
 GROUP BY l_returnflag, l_linestatus;
 ```
 
-With row storage, the query reads entire rows, including columns it doesn't need. With columnar storage, it reads only the columns requested.
+With row storage, the query reads entire rows, including columns it does not need. With columnar storage, it reads only the columns requested.
 
-### Parquet vs. CSV for benchmarking
+### Parquet vs. TBL/CSV for benchmarking
 
-| Aspect | CSV | Parquet |
-|--------|-----|---------|
-| File size | Large (text encoding) | 3-5x smaller (binary + compression) |
-| Parsing | Required (expensive) | Native types (fast) |
-| Column pruning | No (read all columns) | Yes (read only needed) |
-| Predicate pushdown | No | Yes (skip irrelevant data) |
-| Schema | External | Embedded in file |
+| Aspect | Delimited Text (TBL / CSV) | Parquet |
+| --- | --- | --- |
+| File size (TPC-H SF 1) | 1,041.5 MiB (text encoding) | 246.8 to 341.7 MiB compressed (3x to 4.2x smaller) |
+| Parsing | Text parsing on every query | Binary native types |
+| Column pruning | No (read full lines) | Yes (read only projected columns) |
+| Predicate pushdown | No | Yes (skip row groups via min/max stats) |
+| Schema | External | Embedded in file footer |
 
-BenchBox generates TPC-H data in TBL format (pipe-delimited text), then loads it into the target platform's native storage. For Parquet-based workflows, the `benchbox convert` command exports to Parquet explicitly. The numbers below come from exporting to each codec from the same DuckDB source database.
+BenchBox generates TPC-H data in TBL format (pipe-delimited text), then either loads it into a platform's native storage or converts it to Parquet via `benchbox convert`. All measurements below come from BenchBox 0.6.0 converting the identical TPC-H SF 1 dataset and querying it with DuckDB 2.0.1.[^5]
 
 ---
 
@@ -70,243 +70,197 @@ BenchBox generates TPC-H data in TBL format (pipe-delimited text), then loads it
 
 ### Row groups
 
-Parquet files are divided into row groups, chunks of rows stored together. Each row group is independently readable, enabling parallel processing.
+Parquet files are divided into row groups: horizontal chunks of rows stored together. Each row group is independently readable, enabling parallel scans.
 
-```
-lineitem.parquet
-├── Row Group 0 (rows 0-999,999)
+```text
+lineitem.parquet (6,001,215 rows -> 49 row groups)
+├── Row Group 0 (rows 0 to 122,879)
 │   ├── Column: l_orderkey (INT64, compressed)
 │   ├── Column: l_quantity (DECIMAL, compressed)
 │   └── Column: l_extendedprice (DECIMAL, compressed)
-├── Row Group 1 (rows 1,000,000-1,999,999)
+├── Row Group 1 (rows 122,880 to 245,759)
 │   └── ...
-└── Footer (schema, statistics, offsets)
+└── Footer (schema, min/max statistics, byte offsets)
 ```
 
 **Why row groups matter for benchmarks:**
 
-**Parallelism**: Each row group can be processed independently. More row groups enable more parallel tasks, up to a point.
+- **Parallelism**: Each row group can be scanned independently across CPU cores.
+- **Memory**: Larger row groups buffer more column data per worker thread; smaller row groups reduce peak memory.
+- **Statistics**: Parquet stores min/max values per column per row group. Queries with selective range filters skip entire row groups without reading them.
 
-**Memory**: Larger row groups require more memory to process. For memory-constrained environments, smaller row groups help.
-
-**Statistics**: Parquet stores min/max values per column per row group. Queries with range filters can skip row groups entirely.
-
-**BenchBox default**: 1 million rows per row group (the Parquet default[^2]). This works well for most benchmark scenarios.
+**BenchBox default**: **122,880 rows per row group** (`DEFAULT_ROW_GROUP_SIZE = 122_880` in `benchbox/utils/format_converters/base.py`, matching DuckDB's standard 122,880-row vector-aligned row group size). On TPC-H SF 1 `lineitem` (`6,001,215` rows), `benchbox convert` writes 49 row groups (48 full groups of 122,880 rows plus one trailing group of 102,975 rows), verified directly via PyArrow metadata.[^5]
 
 ### Column chunks
 
-Within each row group, data is stored by column. This is where columnar benefits appear.
+Within each row group, data is stored by column. This is where columnar benefits appear:
 
-**Column pruning**: A query selecting 4 columns from a 16-column table reads 25% of the data.
-
-**Better compression**: Similar values group together. A column of dates compresses better than mixed-type rows.
-
-**Vectorized processing**: Modern query engines process columns in batches (vectors), exploiting CPU SIMD instructions.
+- **Column pruning**: A query selecting 4 columns from a 16-column table skips the other 12 column chunks completely.
+- **Better compression**: Similar values sit side by side. A column of dates or low-cardinality flags compresses far better than mixed-type rows.
+- **Vectorized processing**: Modern engines decode column chunks straight into SIMD-friendly vectors.
 
 ### Encodings
 
-Before compression, Parquet *encodes* values to reduce their size based on data patterns. The most important encoding for benchmarking is dictionary encoding: Parquet builds a lookup table of unique values and stores compact integer indices instead of repeated values. For TPC-H's `l_returnflag` column (3 distinct values across millions of rows), this reduces storage dramatically. When a column has too many unique values (like `l_comment`), dictionary encoding falls back to PLAIN (raw values back-to-back).
+Before compression runs, Parquet *encodes* values to shrink repeated patterns.[^2] The most important encoding for TPC-H is dictionary encoding: Parquet builds a lookup table of unique values and stores compact integer indices instead of repeating strings. For `l_returnflag` (3 distinct values across 6 million rows), dictionary encoding alone eliminates most of the column's size. High-cardinality text columns like `l_comment` fall back to PLAIN encoding.
 
-Other encodings are applied automatically by PyArrow based on data type: RLE for booleans, delta encoding for sorted integers and strings, and byte stream split for floating-point data. These encodings compound with compression: a well-encoded column compresses even further. PyArrow (which BenchBox uses for Parquet writes)[^3] enables dictionary encoding by default (`use_dictionary=True`) and exposes `dictionary_columns` and `skip_dictionary_columns` for per-column control.
+PyArrow (which BenchBox uses to write Parquet files)[^3] enables dictionary encoding by default (`use_dictionary=True`) alongside RLE/bit-packing and type-specific encodings. Combined with binary types, encodings explain why uncompressed Parquet (`626.0 MiB`) is already 40% smaller than raw TBL (`1,041.5 MiB`) before any codec runs.
 
 ### Compression options
 
-Parquet supports several compression algorithms:
+`benchbox convert --compression` exposes four codecs in BenchBox 0.6.0:
 
-| Algorithm | Speed | Ratio | When to use |
-|-----------|-------|-------|-------------|
-| Snappy | Fastest | Good | Low-latency queries, interactive workloads |
-| LZ4 | Fast | Good | Balance of speed and compression |
-| Zstd | Medium | Best | Storage efficiency, batch workloads |
-| Gzip | Slow | Good | Compatibility with older tools |
-
-**BenchBox recommendation**: Zstd for most benchmarks. It provides the best compression ratio with acceptable decompression speed. At scale factor 10 and above, smaller files mean less I/O, which often outweighs the decompression cost.
+| Algorithm | Convert Speed (SF 1) | SF 1 Size | DuckDB 2.0.1 Query Median | When to Use |
+| --- | ---: | ---: | ---: | --- |
+| `none` | 2.54 s | 626.0 MiB | 644.5 ms | Debugging, decompression-overhead baseline |
+| `snappy` | 2.44 s | 341.7 MiB | 953.8 ms | Legacy compatibility (`convert` default in v0.6.0) |
+| `zstd` | 2.40 s | 262.6 MiB | 645.0 ms | Default recommendation: compact and fast to scan |
+| `gzip` | 4.02 s | 246.8 MiB | 1,235.0 ms | Maximum compatibility with older tools |
 
 ### Statistics
 
-Parquet stores statistics in the file footer:
+Parquet stores per-row-group statistics in the file footer:
 
 - **Min/max values** per column per row group
 - **Null counts**
-- **Distinct counts** (optional)
-- **Bloom filters** (optional, for string lookups)
-
-**How statistics affect benchmarks:**
+- **Distinct counts** and **Bloom filters** (optional)
 
 ```sql
 -- Query with range filter
 SELECT * FROM lineitem WHERE l_shipdate > '1998-01-01';
 ```
 
-If a row group's max l_shipdate is '1997-12-31', the query engine skips that entire row group. This predicate pushdown happens automatically based on statistics.
-
-Statistics overhead is minimal (less than 1% of file size) but the query optimization benefits can be substantial.
+If a row group's maximum `l_shipdate` is `'1997-12-31'`, the query engine skips that entire row group without decompressing its column chunks. Statistics add negligible footer overhead while accelerating selective filters.
 
 ---
 
-## BenchBox Parquet configuration
+## BenchBox Parquet workflow
 
-### Default settings
+### Actual BenchBox 0.6.0 defaults
 
-BenchBox uses sensible defaults optimized for benchmark reproducibility:
+In BenchBox 0.6.0:
 
-```python
-PARQUET_DEFAULTS = {
-    "compression": "zstd",
-    "compression_level": 3,  # Balance of speed and ratio
-    "row_group_size": 1_000_000,  # 1M rows
-    "page_size": 1_048_576,  # 1MB
-}
-```
+- **Row group size**: `DEFAULT_ROW_GROUP_SIZE = 122_880` (`benchbox/utils/format_converters/base.py`)
+- **`benchbox convert` default compression**: `snappy` in `0.6.0` (switching to `zstd` on `develop` for upcoming releases)
+- **PyArrow metadata**: format version `1.0` with dictionary encoding enabled by default
 
-These defaults work well for TPC-H at scale factors 1-100. You rarely need to change them.
+Because the `convert` default shifts from `snappy` to `zstd` after 0.6.0, always pass `--compression` explicitly in scripts and published commands.
 
-### Compression options
+### Running Parquet benchmarks via CLI
+
+Note a common CLI trap: on `benchbox run`, `--compression` configures compressed delimited datagen files (`zstd`, `zstd:9`, `gzip:6`, `none`), **not** Parquet conversion. To convert generated data to Parquet with a chosen codec and query it in DuckDB external mode, run `benchbox convert` followed by `benchbox run --table-mode external --table-format parquet`:
 
 ```bash
-# Default (Zstd level 3)
-benchbox run --platform duckdb --benchmark tpch --scale 1
+# Step 1: generate TPC-H SF 1 source data
+benchbox run --platform duckdb --benchmark tpch --scale 1 --phases generate --non-interactive
 
-# Higher compression (smaller files, slower write)
-benchbox run --platform duckdb --benchmark tpch --compression zstd:9
+# Step 2: convert to Parquet with explicit compression (updates _datagen_manifest.json)
+benchbox convert --input ./benchmark_runs/datagen/tpch_sf1__backend_native \
+  --format parquet --compression zstd
 
-# Faster compression (larger files, faster write)
-benchbox run --platform duckdb --benchmark tpch --compression snappy
-
-# No compression (debugging, baseline)
-benchbox run --platform duckdb --benchmark tpch --compression none
+# Step 3: query the Parquet files directly in DuckDB external mode
+benchbox run --platform duckdb --benchmark tpch --scale 1 --phases load,power \
+  --table-mode external --table-format parquet --iterations 3 --non-interactive
 ```
 
-### When to adjust compression
+To compare codecs (`none`, `snappy`, `gzip`, `zstd`), re-run Step 2 with each `--compression` value (or convert into separate directories) before running Step 3.
 
-| Priority | Recommended | Reason |
-|----------|-------------|--------|
-| Storage cost | Zstd:9 | Smallest files |
-| Query speed | Snappy | Fastest decompression |
-| Balanced | Zstd:3 | BenchBox default |
-| Debugging | None | No decompression overhead |
+### Platform-specific Parquet readers
 
-For most benchmarks, the default Zstd:3 works well. Higher compression levels (Zstd:9) save storage but add write time. Snappy trades ~20% larger files for faster decompression.
-
-### Platform-specific implementations
-
-Each platform has its own Parquet reader:
+Each platform uses its own Parquet reader:
 
 | Platform | Implementation | Notes |
-|----------|----------------|-------|
-| DuckDB | Native | Fast, feature-complete |
-| Polars | Native (Rust) | Excellent performance |
-| Spark | Hadoop Parquet | Mature, widely tested |
-| DataFusion | Arrow Parquet | Good performance |
-| Snowflake | Proprietary | Optimized for internal use |
+| --- | --- | --- |
+| DuckDB | Native C++ (`read_parquet`) | Parallel row-group scans and filter pushdown[^4] |
+| Polars | Native Rust | Fast columnar scans with streaming support |
+| DataFusion | Arrow Rust Parquet | Tight Arrow zero-copy integration |
+| Spark | Hadoop / vectorized Parquet | Mature distributed reader |
+| Snowflake / BigQuery | Native cloud readers | Optimized for object-storage I/O |
 
-BenchBox generates Parquet files using PyArrow, which produces standard-compliant files readable by all platforms. We've verified that the same Parquet file produces identical results on DuckDB[^4], Polars, and Spark.
-
-### Format versions
-
-Parquet has two version concepts worth knowing about. The *file format version* controls which logical types are available (BenchBox uses version 2.6, the PyArrow default, which supports all modern types including high-precision decimals). The *data page version* controls how values are serialized within pages. Version 1.0 (the default) stores definition/repetition levels alongside values in a single compressed block. Version 2.0 separates them, enabling page-level skipping without decompression.
-
-BenchBox inherits PyArrow's defaults (file version 2.6, data page version 1.0) without setting them explicitly. These defaults prioritize compatibility across all supported platforms. For standard TPC-H and TPC-DS benchmarks, the defaults work well.
+Because BenchBox writes standard Parquet files through PyArrow, the same converted directory can be read consistently across platforms.
 
 ---
 
-## Compression comparison
+## Compression comparison (BenchBox 0.6.0 / DuckDB 2.0.1)
 
-We exported TPC-H SF1 from DuckDB to Parquet with each compression codec and measured output file size.
+We converted the same TPC-H SF 1 source dataset (`1,041.5 MiB` raw TBL, `8,661,245` rows) to Parquet with all four `benchbox convert` codecs and ran all 22 TPC-H queries on DuckDB 2.0.1 (3 measurement iterations after 1 warmup, `read_parquet` views verified via `duckdb_views()`).[^5]
 
-### Storage size
+![TPC-H SF 1 on-disk storage size and DuckDB 2.0.1 22-query median runtime across formats and codecs](../images/tpch_sf1_format_storage_and_query.png)
 
-| Compression | SF1 Size | Ratio vs None |
-|-------------|----------|---------------|
-| None | 604 MB | 1.0x |
-| Snappy | 319 MB | 0.53x |
-| LZ4 | 329 MB | 0.54x |
-| Zstd:3 | 230 MB | 0.38x |
-| Zstd:9 | 230 MB | 0.38x |
+### Storage size, conversion time, and query runtime
 
-Zstd provides the best compression ratio. At SF1, Zstd:3 and Zstd:9 produce identical file sizes because the dataset is small enough that the extra compression work runs out of entropy to exploit. LZ4 runs slightly larger than Snappy (329 vs 319 MB); the two are generally comparable, with results varying by row group configuration and data characteristics.
+| Compression | SF 1 Size (MiB) | Ratio vs None | Ratio vs TBL | Convert Time | DuckDB 2.0.1 Median (22 Queries) | Per-Query Geomean |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `none` | 626.0 MiB | 1.00x | 0.60x | 2.54 s | **644.5 ms** | 23.3 ms |
+| `snappy` | 341.7 MiB | 0.55x | 0.33x | 2.44 s | **953.8 ms** | 37.2 ms |
+| `zstd` | 262.6 MiB | 0.42x | 0.25x | 2.40 s | **645.0 ms** | 25.6 ms |
+| `gzip` | 246.8 MiB | 0.39x | 0.24x | 4.02 s | **1,235.0 ms** | 49.3 ms |
 
-Note: uncompressed Parquet at 604 MB is already 40% smaller than the raw TBL pipe-delimited source (~1 GB). The columnar layout and dictionary encoding account for that reduction before any compression is applied.
+Three results stand out even at local SF 1:
 
-At SF1, the differences in query time are minimal since the data fits in memory.
+1. **Zstd matches uncompressed Parquet in query speed.** At 645.0 ms vs 644.5 ms, Parquet `zstd` runs at the exact same 22-query pace as uncompressed Parquet while occupying 58% less disk space (`262.6 MiB` vs `626.0 MiB`) and converting just as fast (`2.40 s` vs `2.54 s`).
+2. **Snappy was slower than Zstd in DuckDB 2.0.1 scans.** Despite Snappy's reputation for fast decompression, DuckDB 2.0.1 completed the 22-query pass faster on Zstd (645.0 ms) than on Snappy (953.8 ms) because Zstd reads 23% fewer bytes (`262.6 MiB` vs `341.7 MiB`) and DuckDB decodes Zstd pages efficiently across 8 threads.
+3. **Gzip trades too much CPU for 15.8 MiB of savings.** Gzip shrinks the dataset only 6% further than Zstd (`246.8 MiB` vs `262.6 MiB`), but takes 1.68x longer to convert (`4.02 s`) and 1.91x longer to query (`1,235.0 ms`).
 
-### Query performance
-
-At SF1, compression differences are within measurement noise because data fits in cache. At larger scale factors (SF10+), compression matters more:
-
-- I/O-bound queries benefit from smaller files
-- CPU-bound queries see slight overhead from decompression
-- The net effect depends on your storage speed (SSD vs. cloud storage)
-
-**Key finding**: For local SSD benchmarks at SF1-10, compression choice matters less than you might expect. For cloud storage benchmarks, smaller files (Zstd) usually win because network latency dominates.
+(Note: `benchbox convert` does not expose `lz4` or explicit numeric levels such as `zstd:9` on the CLI; if you need custom PyArrow writer options, call `pyarrow.parquet.write_table` directly.)
 
 ---
 
 ## Best practices
 
-### Recommended settings for benchmarking
+### Recommended commands for reproducible Parquet benchmarks
 
 ```bash
-# Standard benchmark (reproducible, efficient)
-benchbox run --platform duckdb --benchmark tpch --scale 10 --compression zstd:3
+# Standard cross-platform baseline (explicit zstd)
+benchbox run --platform duckdb --benchmark tpch --scale 10 --phases generate --non-interactive
+benchbox convert --input ./benchmark_runs/datagen/tpch_sf10__backend_native \
+  --format parquet --compression zstd
+benchbox run --platform duckdb --benchmark tpch --scale 10 --phases load,power \
+  --table-mode external --table-format parquet --iterations 3 --non-interactive
 
-# Storage-focused comparison
-benchbox run --platform duckdb --benchmark tpch --scale 10 --compression zstd:9
-
-# Performance baseline (measure decompression impact)
-benchbox run --platform duckdb --benchmark tpch --scale 10 --compression none
+# Decompression-overhead baseline (explicit none)
+benchbox convert --input ./benchmark_runs/datagen/tpch_sf10__backend_native \
+  --format parquet --compression none --output ./converted/tpch_sf10_none
 ```
 
 ### When to adjust row group size
 
-**Increase row group size when:**
-- Running at SF100+ (reduce footer overhead)
-- Using cloud storage (fewer S3/GCS GET requests)
-- Memory is not constrained
+BenchBox's 122,880-row default aligns cleanly with DuckDB's vectorized execution engine and works well across SF 1 to SF 100. Only consider custom PyArrow row group sizes when:
 
-**Decrease row group size when:**
-- Maximizing parallelism on many-core systems
-- Running in memory-constrained environments
-- Debugging query execution patterns
-
-BenchBox uses the 1M row default, which works for most scenarios. Custom row group sizes require manual data generation with PyArrow.
+- **Increasing row group size**: Running at SF 100+ on cloud object storage (S3/GCS) where fewer large GET requests reduce per-request latency and footer size.
+- **Keeping or decreasing row group size**: Running on memory-constrained hosts or maximizing row-group parallelism across many CPU cores at smaller scale factors.
 
 ### Common mistakes to avoid
 
-**1. Using CSV for benchmarks**
+**1. Querying raw TBL/CSV in external mode by mistake.**
+In BenchBox 0.6.0, running `--phases generate,load,power --table-mode external` without running `benchbox convert` first binds DuckDB external views to `read_csv('*.tbl.*')`, which slows TPC-H SF 1 from ~0.65 s to ~10 s per pass. Convert first, then run `--phases load,power --table-mode external --table-format parquet`.
 
-CSV parsing adds overhead that skews results. A "fast" platform might just be a better CSV parser, not a better query engine.
+**2. Relying on implicit compression defaults.**
+Different tools (and different BenchBox releases) default to Snappy or Zstd. Always pass `--compression zstd` (or `none` / `snappy` / `gzip`) explicitly so every run is reproducible.
 
-**2. Ignoring compression settings**
+**3. Comparing across formats unintentionally.**
+Parquet vs. TBL or native materialized tables vs. external Parquet measures storage layout alongside engine performance. Hold table mode, format, and codec constant when comparing engines.
 
-Different tools use different defaults. DuckDB might generate Snappy, while Spark uses Zstd. Specify compression explicitly for reproducible comparisons.
-
-**3. Comparing across formats**
-
-Parquet vs. CSV isn't a fair comparison. If you're evaluating formats, compare Parquet to Parquet with different settings, or to other columnar formats like ORC (or Vortex, when it becomes available).
-
-**4. Forgetting about statistics**
-
-Queries that filter on columns with good min/max separation benefit from predicate pushdown. If your benchmark doesn't include filtering queries, you're missing a key Parquet optimization.
+**4. Forgetting about row-group statistics.**
+Queries with selective range predicates benefit heavily from min/max pruning. Check whether your benchmark queries actually filter on sorted or clustered columns before attributing a speedup solely to compression.
 
 ---
 
 ## Conclusion
 
-The right compression choice depends on your storage medium and scale factor, not the algorithm's reputation. At SF1 on local SSD, the differences between codecs are within measurement noise; at SF10+ on cloud storage, Zstd's smaller file sizes reduce I/O meaningfully. The BenchBox default (Zstd:3) lands in the right place for most runs.
+At TPC-H SF 1 on BenchBox 0.6.0 and DuckDB 2.0.1, Parquet with Zstd is the clear default: 262.6 MiB on disk (4x smaller than raw TBL), 2.40 s to convert, and 645.0 ms across all 22 TPC-H queries, matching uncompressed Parquet while beating both Snappy and Gzip.
 
-More important than codec choice is consistency: if two platforms use different compression defaults, you're no longer comparing query engines. The overhead that matters most in cross-platform benchmarks isn't file size; it's whether format and compression settings are identical across every platform you're comparing.
+More important than any single codec is consistency. Hold format, row-group layout, and compression identical across every engine in a comparison, and separate conversion time from query time so your benchmark measures what you intend to measure.
 
 ---
 
 ## References
 
-[^1]: [Apache Parquet Documentation](https://parquet.apache.org/docs/) - Apache Software Foundation
-[^2]: [Parquet Format Specification](https://github.com/apache/parquet-format) - GitHub
-[^3]: [PyArrow Parquet Documentation](https://arrow.apache.org/docs/python/parquet.html) - Apache Arrow
-[^4]: [DuckDB Parquet Support](https://duckdb.org/docs/data/parquet) - DuckDB Documentation
-[^5]: TPC-H SF1 exported from DuckDB 1.4.3 to Parquet via PyArrow. Apple Silicon, 16 GB RAM, local SSD. Storage measurements are deterministic single exports. March 2026.
+[^1]: [Apache Parquet Documentation](https://parquet.apache.org/docs/), Apache Software Foundation.
+[^2]: [Parquet Format Specification](https://github.com/apache/parquet-format), Apache Parquet on GitHub.
+[^3]: [PyArrow Parquet Documentation](https://arrow.apache.org/docs/python/parquet.html), Apache Arrow.
+[^4]: [DuckDB Parquet Support](https://duckdb.org/docs/data/parquet), DuckDB Documentation.
+[^5]: BenchBox 0.6.0 and DuckDB 2.0.1 TPC-H SF 1 measurements (PyArrow 24.0.0, Apple M4, 10 cores, 16 GB RAM, local SSD, 2026-12-27): see `drafts/table-formats/research/format-measurements-v060-2026-12-27.md` in [benchbox-site](https://github.com/BenchBox-dev/benchbox-site).
 
 ---
 
-*Questions or feedback? [Open an issue](https://github.com/joeharris76/BenchBox/issues) or join the discussion.*
+*Questions or feedback? [Open an issue](https://github.com/BenchBox-dev/BenchBox/issues) or join the discussion.*
