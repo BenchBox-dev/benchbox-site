@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { checkPublication, compareVersions, documentedBlogImageExceptions, draftFilenameLinkFindings, draftFrontMatterFindings, draftLinkFindings, draftReleaseFindings, isoFromPostDate, linkFindings, mutableDevelopLinkFindings, orphanBlogImageFindings, pinnedVersion, planFindings, postFindings, prereleaseFindings, releaseFindings, retiredOrgUrlFindings, seriesFindings } from "./check-blog-publication.mjs";
+import { checkPublication, compareVersions, documentedBlogImageExceptions, draftFilenameLinkFindings, draftFrontMatterFindings, draftLinkFindings, draftReleaseFindings, isoFromPostDate, linkFindings, loadDocContracts, mutableDevelopLinkFindings, orphanBlogImageFindings, pinnedVersion, planFindings, platformOptionFindings, postFindings, prereleaseFindings, releaseFindings, retiredOrgUrlFindings, seriesFindings } from "./check-blog-publication.mjs";
 
 const NOW = Date.parse("2026-10-20");
 
@@ -686,4 +686,103 @@ test("orphaned blog/images files fail while referenced images and narrow ASSETS.
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+test("unnumbered draft links, reference/HTML images, negated public URLs, Not withheld, invalid/future dates, query org URLs, missing H1, and CLI platform options are handled accurately", () => {
+  assert.deepEqual(
+    draftFilenameLinkFindings(
+      "blog/2026-12-27-post.md",
+      `${post()}\nSee [SCD2](apply-changes-into-vs-standard-sql.md).\n`,
+      { draftFiles: ["drafts/platform-deep-dives/drafts/apply-changes-into-vs-standard-sql.md"] },
+    ),
+    ["blog/2026-12-27-post.md:10: link apply-changes-into-vs-standard-sql.md targets a draft filename that breaks on publication"],
+  );
+
+  const refAndHtmlPost = [
+    post(),
+    "![Ref chart][ref-img]",
+    '<img src="images/html-img.png" alt="HTML chart">',
+    "",
+    "[ref-img]: images/ref-img.png",
+  ].join("\n");
+  assert.deepEqual(
+    orphanBlogImageFindings({
+      blogImages: ["ref-img.png", "html-img.png", "unused.png"],
+      posts: [{ name: "2026-10-07-a.md", source: refAndHtmlPost }],
+    }),
+    ["blog/images/unused.png: image is not referenced by any published post in blog/"],
+  );
+
+  const negatedAssets = [
+    "| Path | Decision | Reason |",
+    "|---|---|---|",
+    "| `s/images/x.png` | keep | Not a public URL; copy `blog/images/x.png` should not be exempted. |",
+  ].join("\n");
+  assert.deepEqual([...documentedBlogImageExceptions(negatedAssets)], []);
+
+  assert.deepEqual(
+    retiredOrgUrlFindings("drafts/s/drafts/01-a.md", "See https://github.com/oxbow-analytics/benchbox?tab=readme\n"),
+    ["drafts/s/drafts/01-a.md:1: link https://github.com/oxbow-analytics/benchbox uses retired GitHub org; use BenchBox-dev/BenchBox"],
+  );
+
+  assert.deepEqual(
+    draftFrontMatterFindings([{ file: "drafts/s/drafts/no-h1.md", source: draft({}, "Just body text without a heading.\n") }]),
+    ["drafts/s/drafts/no-h1.md: draft must include an H1 (# Title) heading"],
+  );
+
+  const root = fixture({
+    "blog/index.md": index(),
+    "drafts/PUBLICATION_SCHEDULE.md": schedule(
+      row("open-draft", "2026-10-15", "Not withheld; ready for review"),
+      row("bad-cal", "2026-02-30", "Time-sensitive"),
+      row("impossible", "2026-99-99", "Time-sensitive"),
+      row("future", "2026-12-31", "Time-sensitive"),
+    ),
+    "drafts/s/drafts/open-draft.md": draft(),
+    "drafts/s/drafts/bad-cal.md": draft(),
+    "drafts/s/drafts/impossible.md": draft(),
+    "drafts/s/drafts/future.md": draft(),
+  });
+  try {
+    assert.deepEqual(checkPublication(root, NOW).findings.sort(), [
+      'queue row "bad-cal": Facts verified date 2026-02-30 is not a valid calendar date',
+      'queue row "future": Facts verified date 2026-12-31 is in the future',
+      'queue row "impossible": Facts verified date 2026-99-99 is not a valid calendar date',
+    ]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+
+  const contracts = {
+    platform_manifest: { aliases: {} },
+    execution: {
+      deployment_selector_platforms: ["firebolt"],
+      removed_options: [{ platform: "athena", key: "workgroup", replacement: "'compute_resource'" }],
+    },
+    platform_options: {
+      alias_index: { athena: {}, bigquery: {} },
+      platforms: {
+        athena: {
+          compute_resource: { value_kind: "string", choices: null, default: null },
+          s3_staging_dir: { value_kind: "string", choices: null, default: null },
+        },
+        bigquery: {
+          storage_bucket: { value_kind: "string", choices: null, default: null },
+        },
+      },
+    },
+  };
+  const cliDraft = [
+    draft(),
+    "```bash",
+    "benchbox run --platform athena --platform-option compute_resource=benchmarks",
+    "benchbox run --platform athena --platform-option workgroup=benchmarks",
+    "benchbox run --platform bigquery --platform-option maximum_bytes_billed=107374182400",
+    "```",
+  ].join("\n");
+  assert.deepEqual(platformOptionFindings("drafts/s/drafts/01-a.md", cliDraft, contracts), [
+    "drafts/s/drafts/01-a.md:13: option 'workgroup' for platform 'athena' was removed or deprecated",
+    "drafts/s/drafts/01-a.md:14: unknown --platform-option 'maximum_bytes_billed' for platform 'bigquery'",
+  ]);
+  assert.equal(loadDocContracts(os.tmpdir(), {}), null);
 });

@@ -1,66 +1,40 @@
-# Post #3: Apache Iceberg - Multi-engine lakehouse benchmarking
+# Outline: Benchmarking Apache Iceberg across multiple engines
 
-## Metadata
+**Series:** `table-formats` (Post #3) · **Title (50 chars):** `Benchmarking Apache Iceberg across multiple engines`
+**Tags:** `[benchmarking, benchbox, table-formats, iceberg, multi-engine, spark, trino, datafusion]`
+**Status:** Outline (blocked until a feasible shared-catalog workflow is verified against current BenchBox CLI/adapter docs: `docs/platforms/spark.md`, `docs/guides/external-tables.md`).
 
-```yaml
-title: "Benchmarking Apache Iceberg across multiple engines"
-series: table-formats
-post_number: 3
-date: YYYY-MM-DD
-tags: [benchmarking, benchbox, table-formats, iceberg, multi-engine, spark, trino, datafusion]
-```
+**Thesis:** Apache Iceberg lets multiple query engines read identical table metadata and Parquet files through a shared catalog. This post documents a reproducible local multi-engine Iceberg setup, measures catalog and manifest overhead against standalone Parquet, and marks where BenchBox's current engine support stops.
 
-## Thesis
+## Verify a runnable shared-catalog path before drafting
 
-> Apache Iceberg lets different query engines read the exact same table metadata and Parquet files through a shared catalog. Here is how to run an apples-to-apples multi-engine Iceberg benchmark locally with BenchBox, what catalog and manifest overhead cost, and where engine support stops.
+Do **not** assume generic `--platform-option` catalog flags exist across Spark, Trino, and DataFusion:
+- `benchbox convert --format iceberg --compression zstd` writes a local SQLite-backed Iceberg catalog (`pyiceberg[sql-sqlite]`, `236.2 MiB` at TPC-H SF 1 in the `2026-12-27` receipt).
+- In BenchBox 0.6.0, DuckDB external mode rejects `--table-format iceberg`.
+- Verify exact supported catalog configuration for Spark (`docs/platforms/spark.md`), Trino, and DataFusion (`docs/guides/external-tables.md`) against a local Iceberg REST catalog container (or Python adapter API if CLI options are absent) before drafting any multi-engine commands.
 
-**Scope decision (locally reproducible multi-engine setup):** Target engines with working Iceberg scan support runnable locally via Docker/CLI (**PySpark + Trino + DataFusion** sharing a local REST catalog) at TPC-H SF 1 and SF 10. Drop AWS Athena unless a cloud budget is explicitly scheduled.
+## Proposed article sections
 
----
+### 1. Trace how Iceberg separates metadata from query engines (~200 words)
+Explain Iceberg's read path concisely: catalog pointer -> metadata JSON -> manifest list -> manifest files -> Parquet data files (glossing `manifest list`, `manifest file`, and `hidden partitioning` on first use).
 
-## 1. Understand how Iceberg separates metadata from engines (~220 words)
+### 2. Check BenchBox catalog mechanics and engine support (~220 words)
+Summarize verified BenchBox 0.6.0 capabilities (`format_capabilities.py`): Spark/Trino/DataFusion (`Extension`), Databricks/Snowflake/BigQuery (`Supported`), and DuckDB (`benchbox convert` only in 0.6.0). Document the exact verified shared-catalog configuration method.
 
-- Explain Iceberg's three-layer read path concisely: catalog pointer -> metadata JSON -> manifest list -> manifest files -> Parquet data files (glossing `manifest list`, `manifest file`, `hidden partitioning`, and `partition evolution` on first use).
-- Contrast Iceberg and Delta Lake neutrally (no partisan lock-in claims): both are open specifications with cross-engine readers, modern catalogs (REST / Apache Polaris, Glue, Unity Catalog), interoperability layers (Databricks UniForm, XTable), and modern partitioning/clustering (Iceberg hidden partitioning and v3 specs vs Delta Liquid Clustering).
+### 3. Load once into a shared catalog and query across engines (~220 words)
+Show only commands actually executed and verified: load TPC-H Iceberg tables once into the shared local catalog, run `--phases power` from each verified engine against that snapshot, and verify matching answers via `benchbox compare`.
 
-## 2. Account for catalogs, manifests, and engine support in BenchBox (~260 words)
+### 4. Compare measured Iceberg storage, metadata, and query times (~380 words)
+- Anchor on the `2026-12-27` SF 1 conversion baseline: Iceberg `snappy` (`307.2 MiB`, `5.34 s`), Iceberg `zstd` (`236.2 MiB`, `5.23 s`), vs Parquet `zstd` (`262.6 MiB`, `2.40 s`).
+- Report new SF 1 and SF 10 measurements: single-engine Spark Iceberg vs plain Parquet, plus cross-engine runs reading the exact same Iceberg snapshot (timings, manifest counts, answer parity).
 
-Sync engine support accurately with `format_capabilities.py` and Post 00:
-- **Spark / Trino / DataFusion:** Extension (full Iceberg scan support via catalog `--platform-option` keys).
-- **Databricks / Snowflake / BigQuery:** Supported.
-- **DuckDB:** **Convert only in BenchBox 0.6.0.** `benchbox convert --format iceberg --compression zstd` builds local SQLite-backed Iceberg tables via `pyiceberg[sql-sqlite]` (`236.2 MiB` at TPC-H SF 1), while `benchbox run --platform duckdb --table-mode external --table-format iceberg` exits with an error (`Platform 'DuckDB' does not support table format 'iceberg'`). Verify whether newer BenchBox releases add DuckDB Iceberg scan support before drafting.
+### 5. Decide between Iceberg and Parquet for benchmarks (~160 words)
+One compact decision table (`Use Iceberg` for shared-catalog multi-engine tests vs `Stay with Parquet` for single-engine or DuckDB baselines) plus operational rules: expire old snapshots before timing and confirm identical snapshot IDs across engines.
 
-Clarify catalog behavior accurately: `benchbox convert --format iceberg` uses `pyiceberg[sql-sqlite]` locally, whereas multi-engine query benchmarks require a shared catalog (such as a local Iceberg REST catalog container) configured via each engine's verified `--platform-option` keys (there is no generic `--catalog` CLI flag).
+### 6. Verify test setup, limits, and references (~140 words)
+Hardware, BenchBox/engine/catalog versions, TPC-H derived-data disclaimer, local-machine limits, and primary links (Apache Iceberg spec, PyIceberg, Spark/Trino Iceberg docs).
 
-## 3. Convert or load once, then query across engines (~240 words)
-
-Show the verified commands to load TPC-H Iceberg tables once into a shared local REST catalog (for example via PySpark), then execute `--phases power` against the exact same catalog from Trino and DataFusion, validating identical answers via `benchbox compare`.
-
-## 4. Compare measured Iceberg storage, metadata, and query performance (~420 words)
-
-Populate from real runs (zero pre-baked conclusions):
-- **Storage and conversion baseline (already measured at SF 1 on BenchBox 0.6.0):** Iceberg (`snappy`) `307.2 MiB` (`5.34 s`), Iceberg (`zstd`) `236.2 MiB` (`5.23 s`), compared against Parquet (`zstd`) `262.6 MiB` (`2.40 s`).
-- **Required new measurements before drafting:**
-  - Single-engine overhead: Spark reading Iceberg vs plain Parquet at SF 1 and SF 10.
-  - Cross-engine parity: Spark vs Trino vs DataFusion reading the exact same Iceberg tables (query timings, file/manifest counts, answer validation diffs).
-  - Optional partitioning check: unpartitioned vs `month(l_shipdate)` hidden partitioning on Q1 and Q6.
-
-## 5. Decide between Iceberg and Parquet for benchmarks (~180 words)
-
-One compact decision table (`Pick Iceberg` for shared-catalog multi-engine lakehouse tests vs `Stay with Parquet` for single-engine or DuckDB baselines) plus three operational rules: expire old snapshots (`expire_snapshots`) before timing, verify each engine reads the same catalog snapshot, and note engine-specific caching and statistics gaps.
-
-## 6. Verify test setup, limits, and references (~150 words)
-
-- Hardware, BenchBox version, Spark/Trino/DataFusion/PyIceberg/REST-catalog versions, TPC-H derived-data disclaimer, and local-machine limits.
-- References: Apache Iceberg specification and docs, PyIceberg, Trino Iceberg connector, Spark Iceberg docs.
-
----
-
-## Research checklist before drafting
-
+## Complete required checks before drafting
 - [x] Verify BenchBox 0.6.0 SF 1 Iceberg conversion sizes and DuckDB rejection (`2026-12-27` receipt).
-- [ ] Spin up a local Iceberg REST catalog and verify exact `--platform-option` keys for Spark, Trino, and DataFusion.
-- [ ] Run TPC-H SF 1 and SF 10 across Spark, Trino, and DataFusion against identical Iceberg tables.
-- [ ] Verify answer parity and record manifest counts and optional `month(l_shipdate)` pruning impact.
-
-*Status: OUTLINE - NEEDS MULTI-ENGINE REST CATALOG RUNS*
+- [ ] Verify a working shared-catalog config path for Spark, Trino, and DataFusion against current BenchBox docs (`docs/platforms/spark.md`, `docs/guides/external-tables.md`).
+- [ ] Run TPC-H SF 1 and SF 10 across verified engines against identical Iceberg tables and record answer parity and manifest counts.

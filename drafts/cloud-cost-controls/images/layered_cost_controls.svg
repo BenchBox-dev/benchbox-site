@@ -1,197 +1,122 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1250" height="608" viewBox="0 0 1250 608">
-<defs>
-<style>
-@font-face{font-family:"Martian Mono";src:local("Martian Mono") format("woff2");font-weight:400;font-stretch:75% 112.5%}
-@font-face{font-family:"Instrument Sans";src:local("Instrument Sans") format("woff2");font-weight:400 700}
-.h{font-family:"Martian Mono",monospace;font-stretch:87.5%;fill:#5c1a2e}
-.h-inv{font-family:"Martian Mono",monospace;font-stretch:87.5%;fill:#f9f0e7}
-.t{font-family:"Instrument Sans",sans-serif;fill:#4b2c3a}
-.m{font-family:"Instrument Sans",sans-serif;fill:#7d4656}
-.mono{font-family:"Martian Mono",monospace;font-stretch:87.5%;fill:#4b2c3a}
-.mono-inv{font-family:"Martian Mono",monospace;font-stretch:87.5%;fill:#f9f0e7}
-.layer-card{fill:#f2e1d4;stroke:#d7bca8;stroke-width:1.5}
-.layer-core{fill:#5c1a2e;stroke:#5c1a2e}
-.cell{fill:#f9f0e7;stroke:#d7bca8;stroke-width:1.2}
-.pill-hard{fill:#5c1a2e}
-.pill-custom{fill:#a7c6ed}
-.pill-alert{fill:#e8c5b8;stroke:#b3372f;stroke-width:1.2}
-.legend-text{font-family:"Instrument Sans",sans-serif;font-size:12px;fill:#4b2c3a}
-</style>
-</defs>
-<rect width="1250" height="608" fill="#f9f0e7"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1250 608" width="1250" height="608">
+  <defs>
+    <style>
+      .title { font-family: "Instrument Sans", -apple-system, BlinkMacSystemFont, sans-serif; font-size: 26px; font-weight: 700; fill: #0f172a; }
+      .subtitle { font-family: "Instrument Sans", -apple-system, BlinkMacSystemFont, sans-serif; font-size: 15px; font-weight: 500; fill: #475569; }
+      .col-head { font-family: "Instrument Sans", -apple-system, BlinkMacSystemFont, sans-serif; font-size: 16px; font-weight: 700; fill: #ffffff; }
+      .col-sub { font-family: "Instrument Sans", -apple-system, BlinkMacSystemFont, sans-serif; font-size: 12.5px; font-weight: 500; fill: #e2e8f0; }
+      .plat { font-family: "Instrument Sans", -apple-system, BlinkMacSystemFont, sans-serif; font-size: 16px; font-weight: 700; fill: #0f172a; }
+      .cell { font-family: "Instrument Sans", -apple-system, BlinkMacSystemFont, sans-serif; font-size: 14px; font-weight: 500; fill: #1e293b; }
+      .cell-sub { font-family: "Instrument Sans", -apple-system, BlinkMacSystemFont, sans-serif; font-size: 12.5px; font-weight: 500; fill: #475569; }
+      .mono { font-family: "Martian Mono", ui-monospace, SFMono-Regular, monospace; font-size: 12.5px; font-weight: 600; fill: #0f172a; }
+      .badge-yes { font-family: "Instrument Sans", -apple-system, BlinkMacSystemFont, sans-serif; font-size: 12.5px; font-weight: 700; fill: #166534; }
+      .badge-warn { font-family: "Instrument Sans", -apple-system, BlinkMacSystemFont, sans-serif; font-size: 12.5px; font-weight: 700; fill: #9a3412; }
+      .badge-no { font-family: "Instrument Sans", -apple-system, BlinkMacSystemFont, sans-serif; font-size: 12.5px; font-weight: 700; fill: #991b1b; }
+      .foot { font-family: "Instrument Sans", -apple-system, BlinkMacSystemFont, sans-serif; font-size: 13px; font-weight: 500; fill: #64748b; }
+    </style>
+  </defs>
 
-<!-- title -->
-<text x="44" y="50" class="h" font-size="24">Layered cost controls for cloud benchmarks</text>
-<text x="44" y="75" class="m" font-size="14.5">Service-level hard caps stop runaway queries first; budget alerts warn early; account backstops vary sharply by provider</text>
+  <rect width="1250" height="608" fill="#f8fafc" />
 
-<!-- legend -->
-<g transform="translate(808,34)">
-  <rect class="pill-hard" x="0" y="0" width="12" height="12" rx="3"/>
-  <text x="18" y="10" class="legend-text">Native hard stop</text>
-  <rect class="pill-custom" x="132" y="0" width="12" height="12" rx="3"/>
-  <text x="150" y="10" class="legend-text">Custom automation</text>
-  <rect class="pill-alert" x="282" y="0" width="12" height="12" rx="3"/>
-  <text x="300" y="10" class="legend-text">Alerts only</text>
-</g>
+  <text x="36" y="44" class="title">Cloud analytics cost controls: three questions before you run</text>
+  <text x="36" y="68" class="subtitle">Verify what bills, what actually stops new work, and what keeps billing after queries finish</text>
 
-<!-- column headers -->
-<g transform="translate(248,98)">
-  <text x="92" y="16" class="h" font-size="13" text-anchor="middle">AWS Analytics</text>
-  <text x="288" y="16" class="h" font-size="13" text-anchor="middle">GCP BigQuery</text>
-  <text x="484" y="16" class="h" font-size="13" text-anchor="middle">Snowflake</text>
-  <text x="680" y="16" class="h" font-size="13" text-anchor="middle">Databricks</text>
-  <text x="864" y="16" class="h" font-size="12" text-anchor="middle">Azure Synapse / Fabric</text>
-</g>
+  <!-- Header bar -->
+  <rect x="36" y="88" width="194" height="54" rx="8" fill="#1e293b" />
+  <text x="52" y="113" class="col-head">Platform</text>
+  <text x="52" y="132" class="col-sub">Analytics service</text>
 
-<!-- LAYER 3: Account-wide backstop -->
-<g transform="translate(44,126)">
-  <rect class="layer-card" x="0" y="0" width="1162" height="126" rx="12"/>
-  <rect class="layer-core" x="14" y="14" width="176" height="98" rx="8"/>
-  <text x="28" y="42" class="h-inv" font-size="14">Layer 3</text>
-  <text x="28" y="64" class="t" font-size="13" font-weight="600" style="fill:#f2e1d4">Account backstop</text>
-  <text x="28" y="84" class="t" font-size="11.5" style="fill:#dfc6b4">Catches spend outside</text>
-  <text x="28" y="100" class="t" font-size="11.5" style="fill:#dfc6b4">controlled services</text>
+  <rect x="238" y="88" width="286" height="54" rx="8" fill="#0369a1" />
+  <text x="254" y="113" class="col-head">1. What bills?</text>
+  <text x="254" y="132" class="col-sub">Primary compute or scan meter</text>
 
-  <!-- AWS -->
-  <rect class="cell" x="204" y="14" width="184" height="98" rx="8"/>
-  <rect class="pill-hard" x="216" y="24" width="118" height="22" rx="11"/>
-  <text x="275" y="39" class="mono-inv" font-size="10.5" text-anchor="middle">Native IAM deny</text>
-  <text x="216" y="64" class="t" font-size="12.5" font-weight="600">Budget Actions</text>
-  <text x="216" y="82" class="m" font-size="11.5">Blocks new resources;</text>
-  <text x="216" y="98" class="m" font-size="11.5">running jobs keep billing</text>
+  <rect x="532" y="88" width="356" height="54" rx="8" fill="#0f766e" />
+  <text x="548" y="113" class="col-head">2. What stops new work?</text>
+  <text x="548" y="132" class="col-sub">Native service cap vs delayed alert</text>
 
-  <!-- BigQuery -->
-  <rect class="cell" x="400" y="14" width="184" height="98" rx="8"/>
-  <rect class="pill-custom" x="412" y="24" width="128" height="22" rx="11"/>
-  <text x="476" y="39" class="mono" font-size="10.5" text-anchor="middle">Pub/Sub + Function</text>
-  <text x="412" y="64" class="t" font-size="12.5" font-weight="600">Billing budgets</text>
-  <text x="412" y="82" class="m" font-size="11.5">Informational by default;</text>
-  <text x="412" y="98" class="m" font-size="11.5">custom code stops billing</text>
+  <rect x="896" y="88" width="318" height="54" rx="8" fill="#b45309" />
+  <text x="912" y="113" class="col-head">3. What keeps billing?</text>
+  <text x="912" y="132" class="col-sub">Running work, idle infra, storage</text>
 
-  <!-- Snowflake -->
-  <rect class="cell" x="596" y="14" width="184" height="98" rx="8"/>
-  <rect class="pill-hard" x="608" y="24" width="118" height="22" rx="11"/>
-  <text x="667" y="39" class="mono-inv" font-size="10.5" text-anchor="middle">Native suspend</text>
-  <text x="608" y="64" class="t" font-size="12.5" font-weight="600">Account monitor</text>
-  <text x="608" y="82" class="m" font-size="11.5">Suspends all warehouses</text>
-  <text x="608" y="98" class="m" font-size="11.5">at credit quota</text>
+  <!-- Row 1: AWS -->
+  <rect x="36" y="152" width="1178" height="78" rx="8" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5" />
+  <text x="52" y="185" class="plat">AWS Analytics</text>
+  <text x="52" y="206" class="cell-sub">Redshift · Athena · EMR</text>
 
-  <!-- Databricks -->
-  <rect class="cell" x="792" y="14" width="184" height="98" rx="8"/>
-  <rect class="pill-alert" x="804" y="24" width="102" height="22" rx="11"/>
-  <text x="855" y="39" class="mono" font-size="10.5" text-anchor="middle" style="fill:#7d1f19">Alerts only</text>
-  <text x="804" y="64" class="t" font-size="12.5" font-weight="600">Account budgets</text>
-  <text x="804" y="82" class="m" font-size="11.5">Cannot stop spending;</text>
-  <text x="804" y="98" class="m" font-size="11.5">up to 24h delay, DBU only</text>
+  <text x="254" y="183" class="cell">RPU-hr (60s min) · $5/TB scan</text>
+  <text x="254" y="205" class="cell-sub">EMR vCPU + GB-hr (1-min min)</text>
 
-  <!-- Azure -->
-  <rect class="cell" x="988" y="14" width="160" height="98" rx="8"/>
-  <rect class="pill-custom" x="1000" y="24" width="136" height="22" rx="11"/>
-  <text x="1068" y="39" class="mono" font-size="10.5" text-anchor="middle">Action Group + App</text>
-  <text x="1000" y="64" class="t" font-size="12.5" font-weight="600">Cost budgets</text>
-  <text x="1000" y="82" class="m" font-size="11.5">Alerts by default; Logic</text>
-  <text x="1000" y="98" class="m" font-size="11.5">App pauses pools</text>
-</g>
+  <rect x="548" y="164" width="128" height="22" rx="11" fill="#dcfce7" />
+  <text x="560" y="180" class="badge-yes">Native per-service</text>
+  <text x="548" y="205" class="cell">Redshift deactivate · Athena byte cap</text>
+  <text x="548" y="222" class="cell-sub">EMR maxCapacity · Budget IAM deny (delayed)</text>
 
-<!-- LAYER 2: Aggregate quotas & alerts -->
-<g transform="translate(44,268)">
-  <rect class="layer-card" x="0" y="0" width="1162" height="126" rx="12"/>
-  <rect class="layer-core" x="14" y="14" width="176" height="98" rx="8"/>
-  <text x="28" y="42" class="h-inv" font-size="14">Layer 2</text>
-  <text x="28" y="64" class="t" font-size="13" font-weight="600" style="fill:#f2e1d4">Aggregate guardrails</text>
-  <text x="28" y="84" class="t" font-size="11.5" style="fill:#dfc6b4">Daily quotas, policies,</text>
-  <text x="28" y="100" class="t" font-size="11.5" style="fill:#dfc6b4">and early-warning alerts</text>
+  <text x="912" y="183" class="cell">Active EMR/Redshift jobs</text>
+  <text x="912" y="205" class="cell-sub">S3, EBS, NAT Gateways, public IPv4</text>
 
-  <!-- AWS -->
-  <rect class="cell" x="204" y="14" width="184" height="98" rx="8"/>
-  <text x="216" y="36" class="t" font-size="12.5" font-weight="600">Budget notifications</text>
-  <text x="216" y="56" class="m" font-size="11.5">50% and 80% spend emails</text>
-  <text x="216" y="74" class="m" font-size="11.5">plus forecasted alerts via</text>
-  <text x="216" y="92" class="mono" font-size="10.5">aws budgets</text>
+  <!-- Row 2: BigQuery -->
+  <rect x="36" y="238" width="1178" height="78" rx="8" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5" />
+  <text x="52" y="271" class="plat">GCP BigQuery</text>
+  <text x="52" y="292" class="cell-sub">On-Demand · Editions</text>
 
-  <!-- BigQuery -->
-  <rect class="cell" x="400" y="14" width="184" height="98" rx="8"/>
-  <rect class="pill-hard" x="412" y="24" width="112" height="22" rx="11"/>
-  <text x="468" y="39" class="mono-inv" font-size="10.5" text-anchor="middle">Daily TB quota</text>
-  <text x="412" y="64" class="t" font-size="12.5" font-weight="600">Custom quotas</text>
-  <text x="412" y="82" class="m" font-size="11.5">QueryUsagePerDay rejects</text>
-  <text x="412" y="98" class="m" font-size="11.5">excess queries per project</text>
+  <text x="254" y="269" class="cell">Logical TiB scanned ($6.25/TiB)</text>
+  <text x="254" y="291" class="cell-sub">10 MB min/table &amp; query · Slot-hours</text>
 
-  <!-- Snowflake -->
-  <rect class="cell" x="596" y="14" width="184" height="98" rx="8"/>
-  <text x="608" y="36" class="t" font-size="12.5" font-weight="600">Warehouse monitor</text>
-  <text x="608" y="56" class="m" font-size="11.5">Per-warehouse credit cap</text>
-  <text x="608" y="74" class="m" font-size="11.5">plus Snowflake Budgets</text>
-  <text x="608" y="92" class="m" font-size="11.5">for serverless &amp; storage</text>
+  <rect x="548" y="250" width="134" height="22" rx="11" fill="#dcfce7" />
+  <text x="560" y="266" class="badge-yes">Job &amp; daily quota</text>
+  <text x="548" y="291" class="cell">maximum_bytes_billed (bq / Python)</text>
+  <text x="548" y="308" class="cell-sub">QueryUsagePerDay quota (alerts do not stop)</text>
 
-  <!-- Databricks -->
-  <rect class="cell" x="792" y="14" width="184" height="98" rx="8"/>
-  <rect class="pill-hard" x="804" y="24" width="124" height="22" rx="11"/>
-  <text x="866" y="39" class="mono-inv" font-size="10.5" text-anchor="middle">Primary defense</text>
-  <text x="804" y="64" class="t" font-size="12.5" font-weight="600">Cluster policies</text>
-  <text x="804" y="82" class="m" font-size="11.5">Fixed auto-termination,</text>
-  <text x="804" y="98" class="m" font-size="11.5">max workers &amp; DBU/hr cap</text>
+  <text x="912" y="269" class="cell">Storage, BI Engine, egress</text>
+  <text x="912" y="291" class="cell-sub">Committed Editions baseline slots</text>
 
-  <!-- Azure -->
-  <rect class="cell" x="988" y="14" width="160" height="98" rx="8"/>
-  <text x="1000" y="36" class="t" font-size="12.5" font-weight="600">Workload limits</text>
-  <text x="1000" y="56" class="m" font-size="11.5">Synapse workload groups;</text>
-  <text x="1000" y="74" class="m" font-size="11.5">Fabric throttling delays</text>
-  <text x="1000" y="92" class="m" font-size="11.5">requests (not a cost cap)</text>
-</g>
+  <!-- Row 3: Snowflake -->
+  <rect x="36" y="324" width="1178" height="78" rx="8" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5" />
+  <text x="52" y="357" class="plat">Snowflake</text>
+  <text x="52" y="378" class="cell-sub">Virtual Warehouses</text>
 
-<!-- LAYER 1: Service-specific hard limits -->
-<g transform="translate(44,410)">
-  <rect class="layer-card" x="0" y="0" width="1162" height="148" rx="12"/>
-  <rect class="layer-core" x="14" y="14" width="176" height="120" rx="8"/>
-  <text x="28" y="42" class="h-inv" font-size="14">Layer 1</text>
-  <text x="28" y="64" class="t" font-size="13" font-weight="600" style="fill:#f2e1d4">Service hard caps</text>
-  <text x="28" y="86" class="t" font-size="11.5" style="fill:#dfc6b4">Prevent runaway spend</text>
-  <text x="28" y="102" class="t" font-size="11.5" style="fill:#dfc6b4">before charges accrue;</text>
-  <text x="28" y="118" class="t" font-size="11.5" style="fill:#dfc6b4">always validate dry-run</text>
+  <text x="254" y="355" class="cell">Credits/sec by warehouse size</text>
+  <text x="254" y="377" class="cell-sub">60s minimum charge per resume</text>
 
-  <!-- AWS -->
-  <rect class="cell" x="204" y="14" width="184" height="120" rx="8"/>
-  <text x="216" y="36" class="t" font-size="12.5" font-weight="600">Usage-limit APIs</text>
-  <text x="216" y="56" class="mono" font-size="10.5">Redshift: RPU cap</text>
-  <text x="216" y="74" class="mono" font-size="10.5">Athena: byte cutoff</text>
-  <text x="216" y="92" class="mono" font-size="10.5">EMR: max vCPU/GB</text>
-  <text x="216" y="114" class="m" font-size="11">Halts queries or scaling</text>
+  <rect x="548" y="336" width="134" height="22" rx="11" fill="#dcfce7" />
+  <text x="560" y="352" class="badge-yes">Native hard stop</text>
+  <text x="548" y="377" class="cell">Resource monitors (SUSPEND)</text>
+  <text x="548" y="394" class="cell-sub">AUTO_SUSPEND = 60 · Budgets alert only</text>
 
-  <!-- BigQuery -->
-  <rect class="cell" x="400" y="14" width="184" height="120" rx="8"/>
-  <text x="412" y="36" class="t" font-size="12.5" font-weight="600">Job-config byte cap</text>
-  <text x="412" y="56" class="mono" font-size="10">maximum_bytes_billed</text>
-  <text x="412" y="74" class="mono" font-size="10">bq query --dry_run</text>
-  <text x="412" y="96" class="m" font-size="11">Rejects oversized scans</text>
-  <text x="412" y="114" class="m" font-size="11">before execution ($0)</text>
+  <text x="912" y="355" class="cell">In-flight queries (on SUSPEND)</text>
+  <text x="912" y="377" class="cell-sub">Storage, serverless tasks, cloud services</text>
 
-  <!-- Snowflake -->
-  <rect class="cell" x="596" y="14" width="184" height="120" rx="8"/>
-  <text x="608" y="36" class="t" font-size="12.5" font-weight="600">Warehouse settings</text>
-  <text x="608" y="56" class="mono" font-size="10.5">AUTO_SUSPEND = 60</text>
-  <text x="608" y="74" class="mono" font-size="10">STATEMENT_TIMEOUT</text>
-  <text x="608" y="96" class="m" font-size="11">Right-size warehouse;</text>
-  <text x="608" y="114" class="m" font-size="11">60s minimum per resume</text>
+  <!-- Row 4: Databricks -->
+  <rect x="36" y="410" width="1178" height="78" rx="8" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5" />
+  <text x="52" y="443" class="plat">Databricks</text>
+  <text x="52" y="464" class="cell-sub">SQL Warehouse · Spark</text>
 
-  <!-- Databricks -->
-  <rect class="cell" x="792" y="14" width="184" height="120" rx="8"/>
-  <text x="804" y="36" class="t" font-size="12.5" font-weight="600">Compute selection</text>
-  <text x="804" y="56" class="mono" font-size="10.5">Jobs Compute</text>
-  <text x="804" y="74" class="mono" font-size="10.5">Spot instance pools</text>
-  <text x="804" y="96" class="m" font-size="11">Lower $/DBU + VM cost;</text>
-  <text x="804" y="114" class="m" font-size="11">dual bill (DBU + cloud)</text>
+  <text x="254" y="441" class="cell">DBUs (+ separate cloud VMs</text>
+  <text x="254" y="463" class="cell-sub">on classic Spark; bundled on Serverless)</text>
 
-  <!-- Azure -->
-  <rect class="cell" x="988" y="14" width="160" height="120" rx="8"/>
-  <text x="1000" y="36" class="t" font-size="12.5" font-weight="600">Pool &amp; data caps</text>
-  <text x="1000" y="56" class="mono" font-size="10">Serverless: TB limit</text>
-  <text x="1000" y="74" class="mono" font-size="10">Dedicated: pause</text>
-  <text x="1000" y="96" class="m" font-size="11">Dedicated bills 1h min;</text>
-  <text x="1000" y="114" class="m" font-size="11">Spark has auto-pause</text>
-</g>
+  <rect x="548" y="422" width="142" height="22" rx="11" fill="#fee2e2" />
+  <text x="560" y="438" class="badge-no">No budget hard stop</text>
+  <text x="548" y="463" class="cell">Warehouse auto-stop · Cluster policy</text>
+  <text x="548" y="480" class="cell-sub">Account budgets alert only (up to 24h lag)</text>
 
-<!-- footer -->
-<text x="44" y="586" class="m" font-size="11.5">Run benchbox run --dry-run ./preview before passing --acknowledge-billable-platform</text>
-<text x="1206" y="586" class="m" font-size="11" text-anchor="end">benchbox.dev</text>
+  <text x="912" y="441" class="cell">Already-running clusters</text>
+  <text x="912" y="463" class="cell-sub">Idle pool VMs, cloud storage, egress</text>
+
+  <!-- Row 5: Azure -->
+  <rect x="36" y="496" width="1178" height="78" rx="8" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5" />
+  <text x="52" y="529" class="plat">Azure Analytics</text>
+  <text x="52" y="550" class="cell-sub">Synapse · Fabric</text>
+
+  <text x="254" y="527" class="cell">DWU-hr (1h min) · $5/TB scan</text>
+  <text x="254" y="549" class="cell-sub">Fabric CU-hr (1m min) · Spark vCore</text>
+
+  <rect x="548" y="508" width="144" height="22" rx="11" fill="#ffedd5" />
+  <text x="560" y="524" class="badge-warn">Scripted pause / TB</text>
+  <text x="548" y="549" class="cell">Serverless TB cap · Scripted pause</text>
+  <text x="548" y="566" class="cell-sub">Budgets need Action Group + Logic App</text>
+
+  <text x="912" y="527" class="cell">Unpaused Dedicated SQL &amp; Fabric</text>
+  <text x="912" y="549" class="cell-sub">Open Studio tabs (Spark), OneLake storage</text>
+
+  <text x="36" y="596" class="foot">BenchBox default power phase runs 1 warm-up + 3 measured passes (up to 88 TPC-H executions). Always preview with --dry-run first.</text>
 </svg>
