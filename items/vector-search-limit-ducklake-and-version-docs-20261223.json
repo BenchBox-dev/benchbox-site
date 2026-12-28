@@ -17,6 +17,7 @@
     "Fail: a page says that 0.6.0 already has the new limit or refusal, calls Velox proven as the executing engine, or changes the 1,048,576 limit in the data generator's own page.",
     "Guardrails: publish through a pull request into next, not main. Add no figure that is not on the named BenchBox items. docs:check and lint:docs pass."
   ],
+  "closing_note": "Merged site #554 into next (2d0364a56832). Completed the two remaining corrections: compare warns or notes incomplete evidence without refusing, and Q5 supports PostgreSQL pgvector as well as DuckDB VSS. Verified against BenchBox 8ad17e63b9: next-bundle docs:check in blocking mode and lint:docs passed; all ten hosted checks passed including browser and visual acceptance. Default release pin has unrelated drift. No production publication.",
   "context": "BenchBox #5268, #5270, #5279: constructor width limit 65,536, DuckLake refusal and StarRocks Q2 distance correction (not neighbors or order). Do not change the independent datagen limit. The DuckDB comparison uses vector-search-duckdb-2-latency-recheck-20261223; Velox answer checks do not prove native execution. BenchBox #5317 / #5313 and site #497: HNSW settings, query revisions, schema 2.16 and comparison warnings. Keep the historical PostgreSQL minimum until the new floor merges.\n\n2026-12-27, checked against next 2ae039da. This replaces the \"Still to do\" list of 2026-12-26.\nDone since then: the width limit on both pages, DuckLake in the refusal list, the StarRocks Q2 note, and the 0.6.1 fixes (#515, #520, #521).\nStill to do:\n- docs/reference/cli/results.md, compare section: does not describe the warning for different or unrecorded tuning (BenchBox PR #5313).\n- docs/reference/python-api/benchmarks/vector-search.md, query table: says Q5 uses DuckDB VSS. It also runs on PostgreSQL with pgvector.\nDecision gate: check both lines on current next first; if both are already right, close this item with the commit.\nLater, each only when its BenchBox item merges: vector-search-pgvector-ef-search-floor-20261226 (PostgreSQL ef_search range), vector-search-remove-unused-shared-candidate-20261227 (the PostgreSQL index build time includes ANALYZE, the DuckDB one does not), pgvector-inherited-ef-search-not-recorded-20261227 (what an untuned run uses), duckdb-external-vector-search-queries-fail-20261227 (external mode). Do not keep this item open for them: the BenchBox items must tell this tracker.",
   "description": "Four facts about the next BenchBox release are still missing or wrong on `next`: the width limit in the API reference and the guide's options table, the DuckLake refusal, the StarRocks Q2 distance fix, and the tuning warning in `benchbox compare`. The DuckDB 1,000,000-vector comparison, the HNSW settings and result schema 2.16 are already documented. Outcome: the guide, API reference and compare section match the next BenchBox release.",
   "links": [
@@ -96,6 +97,15 @@
       "client": "omp-coding-agent",
       "op": "update",
       "op_id": "b608b6fbce4f4d08b7f5a6c916598d99",
+      "session_id": "ae4feb12297c4eae9fcad50e0bf4d105"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:2b7f46213ab92471fc966a42",
+      "at": "2026-12-28T01:05:54Z",
+      "client": "omp-coding-agent",
+      "generation": "5e7fa699250e4108ac12a18cf6c2850a",
+      "op": "finish",
+      "op_id": "1e216a21e32a4c7aa7f6db999a41a931",
       "session_id": "ae4feb12297c4eae9fcad50e0bf4d105"
     }
   ]
