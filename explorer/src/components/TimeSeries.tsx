@@ -5,6 +5,7 @@ import { assignRunColorSlots, paletteColor } from "@/lib/chartTheme";
 import { primaryMetricHigherIsBetter, primaryMetricLabel, primaryMetricValue, type PrimaryMetric } from "@/lib/displayEligibility";
 import { formatTuningMode } from "@/lib/displayLabels";
 import { median } from "@/lib/measurementBasis";
+import { moneyStorageLabel } from "@/lib/moneyArithmetic";
 import { formatLatencyMs, formatScoreMetric, formatLatencyAxisLabels } from "@/lib/metricFormatters";
 import { formatRunDateWithAge } from "@/lib/runAge";
 import { resultIdentityAriaLabel, resultReceiptHref, visibleResultIdForRow } from "@/lib/resultLinks";
@@ -53,11 +54,23 @@ export function TimeSeries({ entries, primaryMetric }: Props) {
     if (value === null) continue;
     const identity = corpusLabels.labels.get(entry.result_id)?.comparisonIdentity;
     const tuningMode = entry.tuning_mode ?? "notuning";
-    const key = `${identity ?? entry.platform_id}\u0000${tuningMode}`;
+    const key = JSON.stringify([
+      identity ?? entry.platform_id,
+      tuningMode,
+      entry.storage_format ?? null,
+      entry.money_arithmetic ?? null,
+      entry.money_float_exceptions ?? null,
+    ]);
     let series = byIdentity.get(key);
     if (!series) {
       const baseLabel = identity ?? entry.platform;
-      const label = tuningMode === "notuning" ? baseLabel : `${baseLabel} · ${formatTuningMode(tuningMode)}`;
+      const label = [
+        baseLabel,
+        tuningMode === "notuning" ? null : formatTuningMode(tuningMode),
+        entry.storage_format,
+        moneyStorageLabel(entry.money_arithmetic),
+        entry.money_float_exceptions ? `Floating-point exceptions: ${entry.money_float_exceptions}` : null,
+      ].filter(Boolean).join(" · ");
       series = { label, platformId: entry.platform_id, runs: 0, days: new Map() };
       byIdentity.set(key, series);
     }

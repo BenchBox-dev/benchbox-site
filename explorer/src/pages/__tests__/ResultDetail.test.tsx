@@ -137,6 +137,19 @@ describe("ResultDetail - median-first contract", () => {
     expect(screen.getAllByText("Q2").length).toBeGreaterThanOrEqual(1);
   });
 
+  it("marks only the recorded float exception in otherwise exact money storage", async () => {
+    vi.mocked(getDetailResult).mockResolvedValue(makeDetail({
+      queries: [],
+      money_arithmetic: "exact",
+      money_float_exceptions: "1, Q12",
+    }));
+    render(<ResultDetail resultId="r1" />);
+    expect(await screen.findByText("Exact money storage")).toBeVisible();
+    const marked = screen.getByText("Floating-point exception").closest("tr");
+    expect(marked).toHaveTextContent("Q1");
+    expect(marked).not.toHaveTextContent("Q2");
+  });
+
   it("shows the run age beside the result date and in the receipt", async () => {
     render(<ResultDetail resultId="r1" />);
     await waitFor(() => expect(screen.queryByText("Loading result...")).toBeNull());

@@ -4,6 +4,7 @@ import type { RoutableProps } from "preact-router";
 import { route } from "preact-router";
 import type { BenchmarkSummary, PlatformRow, SortDirection, SortState } from "@/types";
 import type { ResultRow } from "@/lib/duckdbQueries";
+import { moneyStorageLabel } from "@/lib/moneyArithmetic";
 import {
   getBenchmarkSummaryFromDuckDB,
   listBenchmarksWithPublicResults,
@@ -672,7 +673,10 @@ export function BenchmarkIndex({ benchmark = "" }: BenchmarkIndexProps) {
       }
     : null;
   const excludedRows = filteredSummary?.platforms.filter((row) => !isTimingDisplayable(row)) ?? [];
-  const rankGateReason = filteredSummary ? formatCohortExclusion(filteredSummary) : null;
+  const rankingCohorts = new Set(filteredSummary?.platforms.flatMap((row) => row.cohort_key ? [row.cohort_key] : []));
+  const rankGateReason = rankingCohorts.size > 1
+    ? "These results belong to separate published ranking cohorts. Ranks are only comparable within a cohort."
+    : filteredSummary ? formatCohortExclusion(filteredSummary) : null;
   const compareEligibilityByResultId = new Map(
     (filteredSummary?.platforms ?? []).map((row) => [row.result_id, row] as const),
   );
@@ -1604,6 +1608,15 @@ function BenchmarkRow({
           testId={`benchmark-list-corpus-labels-${entry.result_id}`}
           class="mt-1"
         />
+        {entry.money_arithmetic && (
+          <div class="mt-1 text-xs">{moneyStorageLabel(entry.money_arithmetic)}</div>
+        )}
+        {entry.money_float_exceptions && (
+          <div class="text-xs">Floating-point exceptions: {entry.money_float_exceptions}</div>
+        )}
+        {compareRow?.cohort_key && compareRow.rank != null && (
+          <div class="text-xs">Published cohort rank: {compareRow.rank}</div>
+        )}
         <ListCompareDisabledReason id={reasonId} copy={disabledCopy} />
       </td>
       <td class="table-td">SF {entry.scale_factor}</td>

@@ -1,4 +1,5 @@
 import { queryRows } from "@/db";
+import type { MoneyArithmeticFields } from "@/lib/moneyArithmetic";
 import { isSpecSequenceCohortKey, withSpecSequenceLabel, type PowerSequence } from "@/lib/powerSequence";
 import type { BuiltQuery } from "@/lib/queryFilters";
 import { canonicalPhaseSql, type FacetWhereClause } from "@/lib/facetModel";
@@ -108,7 +109,7 @@ function normalizeResultSearch(searchText: string): string {
   return searchText.trim();
 }
 
-export interface ResultRow extends CostDeploymentFields, HardwareFields {
+export interface ResultRow extends CostDeploymentFields, HardwareFields, MoneyArithmeticFields {
   result_id: string;
   benchmark: string;
   scale_factor: number;
@@ -236,7 +237,8 @@ export interface BenchmarkMatrixCellRow {
   workload_revision?: string | null;
 }
 
-export interface BenchmarkRankingRow extends CostDeploymentFields {
+export interface BenchmarkRankingRow extends CostDeploymentFields, MoneyArithmeticFields {
+  cohort_key?: string;
   benchmark: string;
   scale_factor: number;
   phase: string;
@@ -289,7 +291,8 @@ export interface BenchmarkRankingRow extends CostDeploymentFields {
   speedup_vs_slowest_in_cohort: number | null;
 }
 
-export interface PlatformIndexRowRow extends CostDeploymentFields {
+export interface PlatformIndexRowRow extends CostDeploymentFields, MoneyArithmeticFields {
+  cohort_key?: string | null;
   result_id: string;
   short_id: string;
   benchmark: string;
@@ -336,7 +339,7 @@ export interface PlatformIndexRowRow extends CostDeploymentFields {
   memory_gb?: number | null;
 }
 
-export interface CohortMetadataRow {
+export interface CohortMetadataRow extends MoneyArithmeticFields {
   cohort_key: string;
   benchmark: string;
   scale_factor: number;
@@ -680,6 +683,7 @@ export function clearDuckdbQueryCachesForTests() {
   combinedColumnsAvailable = null;
   hardwareColumnsAvailable = null;
   workloadRevisionColumnAvailable = null;
+  moneyColumnsAvailable = null;
   powerSequenceAvailable = null;
 }
 
@@ -688,6 +692,7 @@ const WORKLOAD_REVISION_COLUMN = "workload_revision";
 let combinedColumnsAvailable: boolean | null = null;
 let workloadRevisionColumnAvailable: boolean | null = null;
 let hardwareColumnsAvailable: boolean | null = null;
+let moneyColumnsAvailable: boolean | null = null;
 
 function combinedColumnList(prefix: string): string {
   return COMBINED_COLUMN_NAMES.map((column) => `${prefix}${column}`).join(", ");
@@ -712,25 +717,31 @@ async function runQuery<T>(query: { sql: string; params?: readonly unknown[] }):
   return query.params && query.params.length > 0 ? queryRows<T>(query.sql, [...query.params]) : queryRows<T>(query.sql);
 }
 
-type OptionalColumns = { combined: boolean; workloadRevision: boolean; hardware: boolean };
+type OptionalColumns = { combined: boolean; workloadRevision: boolean; hardware: boolean; money: boolean };
 
 async function queryWithOptionalColumns<T>(
   options: Partial<OptionalColumns>,
   build: (columns: OptionalColumns) => { sql: string; params?: readonly unknown[] } | null,
 ): Promise<T[]> {
-  for (let attempt = 0; attempt < 4; attempt += 1) {
+  for (let attempt = 0; attempt < 5; attempt += 1) {
     const combined = options.combined === true && combinedColumnsAvailable !== false;
     const workloadRevision = options.workloadRevision === true && workloadRevisionColumnAvailable !== false;
     const hardware = options.hardware === true && hardwareColumnsAvailable !== false;
-    const built = build({ combined, workloadRevision, hardware });
+    const money = options.money === true && moneyColumnsAvailable !== false;
+    const built = build({ combined, workloadRevision, hardware, money });
     if (built === null) return [];
     try {
       const rows = await runQuery<T>(built);
       if (combined) combinedColumnsAvailable = true;
       if (workloadRevision) workloadRevisionColumnAvailable = true;
       if (hardware) hardwareColumnsAvailable = true;
+      if (money) moneyColumnsAvailable = true;
       return rows;
     } catch (error) {
+      if (money && /Binder Error.*(?:money_arithmetic|money_float_exceptions)/is.test(String(error))) {
+        moneyColumnsAvailable = false;
+        continue;
+      }
       if (workloadRevision && isMissingWorkloadRevisionColumnError(error)) {
         workloadRevisionColumnAvailable = false;
         continue;
@@ -746,7 +757,7 @@ async function queryWithOptionalColumns<T>(
       throw error;
     }
   }
-  const fallback = build({ combined: false, workloadRevision: false, hardware: false });
+  const fallback = build({ combined: false, workloadRevision: false, hardware: false, money: false });
   return fallback === null ? [] : runQuery<T>(fallback);
 }
 
@@ -768,6 +779,8 @@ export function memoizedSnapshotQueryRows<T>(
   );
 }
 
+const MONEY_COLUMNS = ", money_arithmetic, money_float_exceptions";
+
 export async function listResults(
   where: FacetWhereClause = { sql: "", params: [] },
   options: { includeHardware?: boolean } = {},
@@ -777,16 +790,16 @@ export async function listResults(
   const source = needsHardware
     ? "(SELECT r.*, d.arch, d.cpu_family, d.memory_gb FROM bench.results r LEFT JOIN bench.result_detail_metrics d USING (result_id))"
     : "bench.results";
-  const build = ({ combined, workloadRevision, hardware }: OptionalColumns) => ({
+  const build = ({ combined, workloadRevision, hardware, money }: OptionalColumns) => ({
     sql:
-      `SELECT ${columns}${hardware ? `, ${HARDWARE_COLUMN_NAMES.join(", ")}` : ""}${combined ? `, ${combinedColumnList("")}` : ""}` +
+      `SELECT ${columns}${money ? MONEY_COLUMNS : ""}${hardware ? `, ${HARDWARE_COLUMN_NAMES.join(", ")}` : ""}${combined ? `, ${combinedColumnList("")}` : ""}` +
       `${workloadRevision ? ", workload_revision" : ""} FROM ${source} ${where.sql} ORDER BY run_date DESC`,
     params: where.params,
   });
   return memoizedSnapshotQuery(
-    `rows:list-results\u0000${build({ combined: false, workloadRevision: false, hardware: false }).sql}\u0000${JSON.stringify(where.params)}`,
+    `rows:list-results\u0000${build({ combined: false, workloadRevision: false, hardware: false, money: false }).sql}\u0000${JSON.stringify(where.params)}`,
     async () => {
-      const rows = await queryWithOptionalColumns<ResultRow>({ combined: true, workloadRevision: true, hardware: true }, build);
+      const rows = await queryWithOptionalColumns<ResultRow>({ combined: true, workloadRevision: true, hardware: true, money: true }, build);
       if (!rows.some((row) => isTpcDiBenchmark(row.benchmark))) return rows;
       const scores = await getTpcDiScores();
       return rows.map((row) => (isTpcDiBenchmark(row.benchmark) ? { ...row, tpc_di_rps: scores.get(row.result_id) ?? null } : row));
@@ -810,8 +823,8 @@ export async function listBenchmarksWithPublicResults(): Promise<string[]> {
 }
 
 export async function getResultDetailMetrics(resultId: string): Promise<ResultDetailMetricsRow | null> {
-  const rows = await queryWithOptionalColumns<ResultDetailMetricsRow>({ combined: true }, ({ combined }) => ({
-    sql: `SELECT ${RESULT_DETAIL_METRICS_COLUMNS}${combined ? ", qphh_at_size, qphds_at_size" : ""}` +
+  const rows = await queryWithOptionalColumns<ResultDetailMetricsRow>({ combined: true, money: true }, ({ combined, money }) => ({
+    sql: `SELECT ${RESULT_DETAIL_METRICS_COLUMNS}${money ? MONEY_COLUMNS : ""}${combined ? ", qphh_at_size, qphds_at_size" : ""}` +
       " FROM bench.result_detail_metrics" +
       (combined ? " LEFT JOIN (SELECT result_id, qphh_at_size, qphds_at_size FROM bench.results) USING (result_id)" : "") +
       " WHERE result_id = ?",
@@ -901,10 +914,10 @@ export async function getCohortBasisDetails(
   if (resultIds.length === 0) return new Map();
   const placeholders = resultIds.map(() => "?").join(",");
   const [wideRows, timingRows, executionRows] = await Promise.all([
-    queryRows<ResultDetailMetricsRow>(
-      `SELECT ${RESULT_DETAIL_METRICS_COLUMNS} FROM bench.result_detail_metrics WHERE result_id IN (${placeholders})`,
-      [...resultIds],
-    ),
+    queryWithOptionalColumns<ResultDetailMetricsRow>({ money: true }, ({ money }) => ({
+      sql: `SELECT ${RESULT_DETAIL_METRICS_COLUMNS}${money ? MONEY_COLUMNS : ""} FROM bench.result_detail_metrics WHERE result_id IN (${placeholders})`,
+      params: resultIds,
+    })),
     getQueryDisplayTimings(resultIds),
     getQueryExecutions(resultIds),
   ]);
@@ -1141,6 +1154,8 @@ export function detailResultFromWideRow(
     node_count: wide.node_count,
     cluster_size: wide.cluster_size,
     storage_format: wide.storage_format,
+    money_arithmetic: wide.money_arithmetic,
+    money_float_exceptions: wide.money_float_exceptions,
     storage_tier: wide.storage_tier,
     physical_mechanisms:
       wide.physical_mechanisms === null || wide.physical_mechanisms === undefined
@@ -1375,15 +1390,15 @@ export async function getBenchmarkRanking(
   return withPowerSequence(sequence, (available) => {
     const seq = powerSequenceClause("br.power_sequence", sequence, available);
     return queryWithOptionalColumns<BenchmarkRankingRow>(
-      { combined: true, workloadRevision: true },
-      ({ combined, workloadRevision: hasWorkloadRevision }) => {
+      { combined: true, workloadRevision: true, money: true },
+      ({ combined, workloadRevision: hasWorkloadRevision, money }) => {
         if (!hasWorkloadRevision && normalizedRevision !== null) return null;
         const revision = hasWorkloadRevision
           ? workloadRevisionClause("br.workload_revision", normalizedRevision)
           : { sql: "", params: [] };
         return {
           sql:
-            `SELECT ${BENCHMARK_RANKING_COLUMNS}${combined ? `, ${combinedColumnList("br.")}` : ""}${hasWorkloadRevision ? ", br.workload_revision" : ""},` +
+            `SELECT ${BENCHMARK_RANKING_COLUMNS}${money ? ", br.money_arithmetic, br.money_float_exceptions, br.cohort_key" : ""}${combined ? `, ${combinedColumnList("br.")}` : ""}${hasWorkloadRevision ? ", br.workload_revision" : ""},` +
             " r.platform_version, r.validation_status, r.override_rules," +
             " r.normalized_cost_usd, r.cost_model_version, r.cost_model_source," +
             " r.cost_scope, r.cost_status, r.billing_unit, r.pricing_region," +
@@ -1537,6 +1552,10 @@ async function loadBenchmarkSummaryFromDuckDB(
       cloud_region: row.cloud_region,
       instance_or_warehouse: row.instance_or_warehouse,
       storage_format: row.storage_format,
+      money_arithmetic: row.money_arithmetic,
+      money_float_exceptions: row.money_float_exceptions,
+      cohort_key: row.cohort_key,
+      rank: row.rank,
       percentile_stats: percentileStats,
       phase_durations: phaseDurationsByResult.get(row.result_id) ?? null,
       timings,
@@ -1583,7 +1602,7 @@ function hasPlatformIndexData(rows: PlatformIndexRowRow[]): boolean {
   return rows.length > 0;
 }
 
-function platformIndexSql(withCombined: boolean, withWorkloadRevision: boolean): string {
+function platformIndexSql(withCombined: boolean, withWorkloadRevision: boolean, withMoney: boolean): string {
   return (
     "SELECT" +
     " r.result_id," +
@@ -1639,6 +1658,7 @@ function platformIndexSql(withCombined: boolean, withWorkloadRevision: boolean):
     " r.cloud_region," +
     " r.instance_or_warehouse," +
     " r.storage_format," +
+    (withMoney ? " r.money_arithmetic, r.money_float_exceptions, br.cohort_key," : "") +
     (withCombined ? ` ${combinedColumnList("r.")},` : "") +
     " e.arch," +
     " e.cpu_family," +
@@ -1655,9 +1675,9 @@ function platformIndexSql(withCombined: boolean, withWorkloadRevision: boolean):
 
 function loadPlatformIndexRows(platformId?: string): Promise<PlatformIndexRowRow[]> {
   return queryWithOptionalColumns<PlatformIndexRowRow>(
-    { combined: true, workloadRevision: true },
-    ({ combined, workloadRevision }) => {
-      const sql = platformIndexSql(combined, workloadRevision);
+    { combined: true, workloadRevision: true, money: true },
+    ({ combined, workloadRevision, money }) => {
+      const sql = platformIndexSql(combined, workloadRevision, money);
       return platformId === undefined
         ? { sql: `${sql} ORDER BY r.run_date DESC` }
         : { sql: `${sql} WHERE r.platform_id = ? ORDER BY r.run_date DESC`, params: [platformId] };
@@ -1669,12 +1689,12 @@ export async function getCohort(cohortKey: string): Promise<CohortMetadataRow[]>
   return memoizedSnapshotQuery(
     `cohort:${cohortKey}`,
     () =>
-      queryRows<CohortMetadataRow>(
-        `SELECT ${COHORT_METADATA_COLUMNS} FROM bench.cohort_metadata` +
+      queryWithOptionalColumns<CohortMetadataRow>({ money: true }, ({ money }) => ({
+        sql: `SELECT ${COHORT_METADATA_COLUMNS}${money ? MONEY_COLUMNS : ""} FROM bench.cohort_metadata` +
           " WHERE cohort_key = ?" +
           " ORDER BY rank NULLS LAST, platform_id, result_id",
-        [cohortKey],
-      ),
+        params: [cohortKey],
+      })),
   );
 }
 
@@ -1701,11 +1721,11 @@ async function loadMetaLeaderboardData(): Promise<MetaLeaderboard | null> {
         " FROM bench.meta_leaderboard" +
         " ORDER BY avg_rank NULLS LAST, variant_id",
     ),
-    queryRows<CohortMetadataRow>(
-      `SELECT ${COHORT_METADATA_COLUMNS} FROM bench.cohort_metadata` +
+    queryWithOptionalColumns<CohortMetadataRow>({ money: true }, ({ money }) => ({
+      sql: `SELECT ${COHORT_METADATA_COLUMNS}${money ? MONEY_COLUMNS : ""} FROM bench.cohort_metadata` +
         " WHERE platform_count >= 2" +
         " ORDER BY benchmark, scale_factor, phase, rank NULLS LAST, platform_id, result_id",
-    ),
+    })),
   ]);
 
   if (cohortRows.length === 0) return null;
@@ -1740,6 +1760,8 @@ async function loadMetaLeaderboardData(): Promise<MetaLeaderboard | null> {
       platform: row.platform,
       result_id: row.result_id,
       rank: row.rank,
+      money_arithmetic: row.money_arithmetic,
+      money_float_exceptions: row.money_float_exceptions,
       metric_value: row.metric_value,
       speedup_vs_best: row.speedup_vs_best,
       primary_metric: row.primary_metric,
