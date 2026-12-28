@@ -10,7 +10,8 @@
     "Decision gate: verify the merged BenchBox head and actual release target first. Block if CLI and implementation differ or the fix has not merged. Do not claim the old wheel contains the fix.",
     "State the PostgreSQL range 10 to 1,000 and why ten neighbors matter. Verify CLI behavior, including exit stage, for 5, 9 and 10 on pgvector. Leave DuckDB at 1 to 10,000. Distinguish the old low-effort observations from current admission.",
     "Describe default vs explicit effort on DuckDB and PostgreSQL, session restoration and what the temporary-index receipt verifies. Check the behavior against actual results and note that only explicitly configured values appear in the revision.",
-    "Guardrails: retain the historical recall measurements and their versions, avoid performance or default recommendations and do not rewrite old results. No production publish or pin changes."
+    "Guardrails: retain the historical recall measurements and their versions, avoid performance or default recommendations and do not rewrite old results. No production publish or pin changes.",
+    "Run the site docs checks against the matching input bundle, verify links, and merge with passing CI."
   ],
   "context": "BenchBox PR #5511 head fb19db29d73eeedcb6d34faf33bb63a74b4e0893. PostgreSQL ef_search 5 and 9 exit 1 at configuration validation without data generation. At 10 the live CLI exits 0 with 100-probe recall and revision postgresql-pgvector-hnsw-ef_search-10. Hosted proof 52313215082 includes inherited 200, explicit override, both autocommit modes and restoration after failure. Receipt entries for explicit settings remain corroborated on reuse, but the run cannot infer that the persistent layout is verified. Wait for actual merge before describing the upcoming release.\n\nMerged #5511 in BenchBox at de48dc1cab72175d8e6f14683799ecaf149538db. Upcoming changes belong on next, not the 0.6.0 site.\n\nPR #565 at 21f4a19805. The guide distinguishes 5 and 9 refusing before generation from a successful 10, preserves the old 5 observation, covers inherited versus explicit search effort, receipt limits and separate ANALYZE timing. Local docs:check and lint:docs passed on next, as did all 11 hosted checks including site and Explorer browsers. Awaiting the bundle built from #5511 trunk before merging.",
   "description": "The HNSW guide describes PostgreSQL ef_search 1–1,000, inherited settings and the historical Q5 error at 5. BenchBox vector-search-q5-run-evidence-20261228 changes all three. Correct docs/benchmarks/vector-search-tuning.md and any conflicting Vector Search reference text on next after the behavior lands.",
@@ -62,6 +63,14 @@
       "client": "omp-coding-agent",
       "op": "update",
       "op_id": "2e8ed22277c04d79b52cac3e5a210d8e",
+      "session_id": "ae4feb12297c4eae9fcad50e0bf4d105"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:2b7f46213ab92471fc966a42",
+      "at": "2026-12-28T15:39:25Z",
+      "client": "omp-coding-agent",
+      "op": "update",
+      "op_id": "ba733a7fb8fc496b89ec004905a83fce",
       "session_id": "ae4feb12297c4eae9fcad50e0bf4d105"
     }
   ]
