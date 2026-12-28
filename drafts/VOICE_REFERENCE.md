@@ -20,7 +20,7 @@ Write clear sentences, then apply voice and identity.
 2. Give each sentence a main point. A bound that makes the claim accurate belongs in that sentence. Cut empty openers ("Let's look at", "It is important to note").
 3. Place a bound where it keeps a claim accurate: beside a number, in the TL;DR, in Methodology, or in Limitations. Repeat it when a skimming reader has a new job. Keep negative scope when it carries the news, a legal boundary, or a necessary condition. Drop any denial that only echoes an adjacent affirmation (even a single "X is Y. X is not Z" pair).
 4. Use direct imperatives for concrete steps such as "Run `benchbox …`" and "Open Query", in any post type. Describe methodology through what we did.
-5. Write `##` and `###` section headers as imperative instructions to the reader (e.g., `## Cap bytes billed on every BigQuery job`, `## Replace self-joins with min/max bounds`), not passive labels like `## Overview`, `## Key findings`, or `## Conclusions`.
+5. Write reader-facing `##` and `###` section headers as imperative instructions to the reader (e.g., `## Cap bytes billed on every BigQuery job`, `## Replace self-joins with min/max bounds`), not passive labels like `## Overview`, `## Key findings`, or `## Conclusions`. `## References` and `## Sources` are the only standard exceptions.
 6. Apply the necessity test (Zinsser): cut any paragraph, bullet, table, or sentence that does not carry a new finding, mechanism, or actionable step. Keep posts lightweight, jargon-free, and easy to skim; skip repetitive `## Introduction` and `## Conclusions` boilerplate when the opening and closing already state the point.
 
 This matches the global writing standard: plain language; simplicity, brevity, clarity, humanity.
@@ -104,7 +104,7 @@ Before each section, ask:
 4. Would a tool maintainer say this out loud? If not, rewrite.
 5. Did I define new terms on first use and strip unnecessary jargon?
 6. Does each negative sentence add a fact, legal boundary, or scope condition? Remove any denial that only echoes the preceding point.
-7. Is every `##`/`###` header an imperative instruction to the reader, and is every paragraph, bullet, and sentence strictly necessary?
+7. Is every reader-facing `##`/`###` header an imperative instruction to the reader (`References` and `Sources` excepted), and is every paragraph, bullet, and sentence strictly necessary?
 
 ---
 
