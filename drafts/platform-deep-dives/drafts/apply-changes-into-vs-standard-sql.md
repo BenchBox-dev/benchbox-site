@@ -39,7 +39,7 @@ COLUMNS * EXCEPT (operation, sequenceNum)
 STORED AS SCD TYPE 2;
 ```
 
-That is two statements and eight lines. Databricks renamed `APPLY CHANGES INTO` to `AUTO CDC` with identical syntax inside Lakeflow Spark Declarative Pipelines (formerly Delta Live Tables).[^cdc][^dlt]
+That is two statements formatted across eight lines. Databricks renamed `APPLY CHANGES INTO` to `AUTO CDC` with identical syntax inside Lakeflow Spark Declarative Pipelines (formerly Delta Live Tables).[^cdc][^dlt]
 
 ### Inspect the portable UPDATE and INSERT pair
 
@@ -71,7 +71,7 @@ WHERE (s.change_type = 'new'
                   WHERE d2.c_custkey = s.c_custkey AND d2.is_current = true);
 ```
 
-This SQL uses standard correlated `UPDATE` and `INSERT` syntax targeting SQL warehouses and databases (we executed and validated it on DuckDB 2.0.1; engines without correlated updates have explicit limits in BenchBox 0.6.0, with DataFusion skipping all three SCD Type 2 operations and ClickHouse running only the insert-only path).[^op][^chfilter]
+This SQL uses standard correlated `UPDATE` and `INSERT` syntax targeting SQL warehouses and databases (we executed and validated it on DuckDB 2.0.1; engines with DML limits carry explicit exclusions in BenchBox 0.6.0, with DataFusion skipping all three SCD Type 2 operations, ClickHouse running only the insert-only path, and QuestDB skipping `DELETE` and `INSERT ... ON CONFLICT` write primitives).[^op][^chfilter]
 
 ### Count the write SQL, then add staging
 
@@ -92,7 +92,7 @@ BenchBox's portable operation assumes one pre-classified, ordered batch with no 
 
 ## Weigh declarative pipeline scope against SQL portability
 
-On Databricks, `AUTO CDC` requires a streaming source and runs on Lakeflow Spark Declarative Pipelines configured for **serverless, Pro, or Advanced** pipeline editions.[^cdc] Standalone streaming tables can also be created and refreshed from a Databricks SQL warehouse via an auto-provisioned serverless pipeline.[^standalone] Open-source **Apache Spark 4.3** also added `AUTO CDC` SCD Type 2 support on suitable declarative targets (`SPARK-58321`, `SPARK-58261`).[^spark43]
+On Databricks, `AUTO CDC` requires a streaming source and runs on Lakeflow Spark Declarative Pipelines configured for **serverless, Pro, or Advanced** pipeline editions.[^cdc] Standalone streaming tables can also be created and refreshed from a Databricks SQL warehouse via an auto-provisioned serverless pipeline.[^standalone] Open-source **Apache Spark 4.3** also added `AUTO CDC` SCD Type 2 support on targets supporting row-level operations such as Apache Iceberg (`SPARK-58321`, `SPARK-58261`).[^spark43]
 
 Outside declarative Spark pipelines, plain `UPDATE` plus `INSERT` remains the portable pattern for engines that support standard SQL DML without a streaming pipeline runtime.
 
@@ -119,7 +119,7 @@ Median write times in milliseconds (30 runs at SF 0.01; 15 runs each at SF 0.1 a
 | `merge_scd_type2_no_change` (re-run, no changes) | 1.749 | 1.841 | 2.822 | 1.61x |
 | `merge_scd_type2_new_keys_only` (insert only) | 1.090 | 1.180 | 2.703 | 2.48x |
 
-Expanding the customer dimension 100x from 1,500 to 150,000 rows raised `merge_scd_type2_basic` by only 1.54x (2.890 ms to 4.440 ms). Because the change batch stays fixed at 60 rows, batch overhead dominates at SF 0.01 and SF 0.1 while dimension scans in the close-old filter and `NOT EXISTS` guard begin to register at SF 1.0. (An equivalent 60-row customer upsert control is not yet in the benchmark, so we do not quote an upsert-vs-history ratio.)
+Expanding the customer dimension 100x from 1,500 to 150,000 rows raised `merge_scd_type2_basic` by 1.54x (2.890 ms to 4.440 ms). We did not profile the time split between batch overhead and dimension scans, so treat the sub-linear growth as an empirical result on this 60-row batch rather than a general scaling law.
 
 ## Match the SQL pattern to your primary constraint
 

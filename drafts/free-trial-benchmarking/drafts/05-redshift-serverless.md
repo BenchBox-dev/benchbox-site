@@ -43,9 +43,9 @@ Check your workgroup's initial base capacity in the console (defaults vary by re
 
 ## Install BenchBox and configure Redshift and S3
 
-Create a dedicated S3 bucket in the **same AWS region** as your workgroup (`aws s3 mb s3://your-benchmark-bucket --region us-east-1`, picking a lower-rate region such as US East unless residency requires another) and attach an IAM role (`RedshiftS3Access`, granting read access on that bucket for Redshift's bulk `COPY` loader) to your Redshift Serverless namespace.
+Confirm that your Redshift Serverless workgroup is reachable from your runner (public accessibility or VPC/security-group inbound rule on port `5439`) and that you have a database username and password (BenchBox connects with username and password rather than IAM database authentication). Create a dedicated S3 bucket in the **same AWS region** as your workgroup (`aws s3 mb s3://your-benchmark-bucket --region us-east-1`, picking a lower-rate region such as US East unless residency requires another) and attach an IAM role (`RedshiftS3Access`, granting read access on that bucket for Redshift's bulk `COPY` loader) to your Redshift Serverless namespace.
 
-Install the Redshift extra and run `benchbox setup --platform redshift` to save your workgroup host, database credentials, S3 staging bucket, and IAM role ARN in `~/.benchbox/credentials.yaml`:
+Install the Redshift extra and run `benchbox setup --platform redshift` to save your workgroup host, database username and password, S3 staging bucket, and IAM role ARN in `~/.benchbox/credentials.yaml`:
 
 ```bash
 uv add "benchbox[redshift]"
@@ -113,10 +113,10 @@ uv run benchbox compare \
 
 ### Export results, clear the benchmark prefix, and delete the workgroup
 
-Save your JSON result files and RPU-hour dashboard totals, remove only your dedicated benchmark prefix in S3 (never recursively wipe a shared bucket):
+Save your JSON result files and RPU-hour dashboard totals, check the staging prefix configured for your run (BenchBox defaults to `benchbox-data/` when no custom `staging_root` path is set), and remove only that dedicated prefix in S3 (never recursively wipe a shared bucket):
 
 ```bash
-aws s3 rm s3://your-benchmark-bucket/benchbox-staging/ --recursive
+aws s3 rm s3://your-benchmark-bucket/benchbox-data/ --recursive
 ```
 
 Then delete the Redshift Serverless workgroup and namespace before day 90 if not continuing on paid billing.

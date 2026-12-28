@@ -40,7 +40,7 @@ BenchBox runs **one warm-up and three measured passes by default**. For 22-query
 
 ### Compare slot-hours with billed TiB
 
-BigQuery Editions (Standard, Enterprise, Enterprise Plus) bill by **slot-hours** (virtual CPUs dedicated to query execution) rather than bytes scanned[^6]. Autoscaling reservations scale in 50-slot increments on a pay-as-you-go basis (illustrative list rates around $0.04/slot-hour Standard and $0.06/slot-hour Enterprise; confirm regional rates[^6]), while capacity commitments start at 100 slots on 1- or 3-year terms. Use on-demand with strict byte caps for sporadic runs; evaluate Editions only when recurring suites make slot ceilings cheaper than per-TiB scans.
+BigQuery Editions (Standard, Enterprise, Enterprise Plus) bill by **slot-hours** rather than bytes scanned[^6]. Use on-demand with strict byte caps for sporadic runs; evaluate autoscaling Editions reservations only when recurring suites make slot ceilings cheaper than per-TiB scans.
 
 ---
 
@@ -133,7 +133,7 @@ benchbox run --platform bigquery --benchmark tpch --scale 1 \
   --phases load,power --non-interactive --acknowledge-billable-platform
 ```
 
-- **Python adapter** enforces per-job `maximum_bytes_billed` directly on every query:
+- **Python adapter** enforces per-job `maximum_bytes_billed` directly on every query. Call `benchmark.generate_data()` before `run_with_platform(adapter)` (without it, tables are created empty) and configure Application Default Credentials (or `credentials_path`) plus a GCS staging bucket in the matching `location`:
 
 ```python
 from benchbox import TPCH
@@ -141,10 +141,15 @@ from benchbox.platforms.bigquery import BigQueryAdapter
 
 adapter = BigQueryAdapter(
     project_id="your-project-id",
+    dataset_id="benchbox_tpch",
+    location="US",
+    staging_root="gs://your-staging-bucket/benchbox-data",
     query_cache=False,
     maximum_bytes_billed=107_374_182_400,
 )
-results = TPCH(scale_factor=1.0).run_with_platform(adapter)
+benchmark = TPCH(scale_factor=1.0)
+benchmark.generate_data()
+results = benchmark.run_with_platform(adapter)
 ```
 
 ---

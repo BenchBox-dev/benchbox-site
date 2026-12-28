@@ -18,8 +18,8 @@ const DEVELOP_BRANCH_URL = /https?:\/\/github\.com\/BenchBox-dev\/[^/\s)]+\/(?:b
 const RETIRED_ORG_URL = /(?:https?:\/\/)?github\.com\/(oxbow-analytics\/benchbox|benchbox\/benchbox|joeharris76\/benchbox)(?:\.git)?(?=[/\s?#)"'`]|$)/gi;
 const PERSONAL_REPO_MIGRATION_DATE = "2026-08-31";
 const V060_RELEASE_DATE = "2026-12-19";
-const WITHHELD_NOTE = /\bpublication\s+withheld\b|(?<!\bnot\s+)\bwithheld\b/i;
-const INFORMAL_HOLD_NOTE = /(?:^|[.;]\s*)held\b|\b(?:publication|draft|post|article)\s+(?:is\s+)?held\b|\bon\s+hold\b/i;
+const WITHHELD_NOTE = /\bpublication\s+withheld\b|(?:^|[.;]\s*)(?!not\s+)withheld\b|\b(?:draft|post|article)\s+(?:is\s+)?withheld\b/i;
+const INFORMAL_HOLD_NOTE = /(?:^|[.;]\s*)held\b|\b(?:publication|draft|post|article)\s+(?:is\s+)?held\b|(?<!\bnot\s+)\bon\s+hold\b/i;
 const DRAFT_FILENAME_LINK = /^(?:\.\/)?\d{2}-[^/]+\.md$/;
 const DRAFT_SUBPATH_LINK = /(?:^|\/)drafts\/\d{2}-[^/]+\.md$/;
 const ARCHIVED_PATH = /(?:^|\/)archived(?:\/|$)/;
@@ -28,7 +28,8 @@ const RETAINED_ASSET_REASON = /\b(?:no draft links|public URL|unreferenced|retai
 const NEGATED_PUBLIC_URL = /\b(?:not|no)\s+(?:a\s+)?public\s+URL\b/i;
 const ASSETS_BLOG_IMAGE = /`blog\/images\/([^`\s/]+)`/g;
 const REF_DEF_LINE = /^\s{0,3}\[(?!\^)([^\]]+)\]:\s*<?([^\s>]+)>?/;
-const HTML_IMG_SRC = /<img\b[^>]*\bsrc\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))/gi;
+const HTML_IMG_TAG = /<img\b[\s\S]*?>/gi;
+const HTML_IMG_SRC_ATTR = /\bsrc\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))/i;
 const INLINE_PLATFORM_OPTION = /`([^`\n]*--platform-option[^`\n]*)`/g;
 const OPTION_PLACEHOLDER = /[<>{}]|\.\.\./;
 const OPTION_PLACEHOLDER_KEY = /^[A-Z_]+$/;
@@ -177,6 +178,8 @@ export function queueFindings({ scheduleSource, draftFiles, readDraft, today }) 
   if ([article, source, notes, verified].some((index) => index < 0)) {
     return { findings: ["drafts/PUBLICATION_SCHEDULE.md: queue needs Article, Source, Facts verified and Blockers / notes columns"], warnings };
   }
+  const todayDate = new Date(today);
+  const todayUtcMs = Date.UTC(todayDate.getUTCFullYear(), todayDate.getUTCMonth(), todayDate.getUTCDate());
   const linked = new Map();
   let unverified = 0;
   for (const row of table.body) {
@@ -227,7 +230,7 @@ export function queueFindings({ scheduleSource, draftFiles, readDraft, today }) 
         findings.push(`queue row "${label}": Facts verified date ${factsVerified} is not a valid calendar date`);
         continue;
       }
-      if (verifiedMs > today + 86400000) {
+      if (verifiedMs > todayUtcMs) {
         findings.push(`queue row "${label}": Facts verified date ${factsVerified} is in the future`);
         continue;
       }
@@ -285,7 +288,11 @@ export function draftFrontMatterFindings(drafts) {
       continue;
     }
     if (front.blogpost !== true) findings.push(`${file}: front matter needs blogpost: true`);
+    if (!Object.hasOwn(front, "date") || front.date === null || String(front.date).trim() === "") {
+      findings.push(`${file}: front matter needs date`);
+    }
     if (typeof front.author !== "string" || !front.author.trim()) findings.push(`${file}: front matter needs author`);
+    if (typeof front.type !== "string" || !front.type.trim()) findings.push(`${file}: front matter needs type`);
     if (!hasTags(front.tags)) findings.push(`${file}: front matter needs tags`);
     if (typeof front.meta_description !== "string" || !front.meta_description.trim()) {
       findings.push(`${file}: front matter needs non-empty meta_description`);
@@ -424,12 +431,28 @@ function scanLineTargets(line, number, includeImages, refDefs, results) {
     }
     index += 1;
   }
-  if (includeImages && line.includes("<img")) {
+}
+
+function scanHtmlImages(lines, results) {
+  if (lines.length === 0) return;
+  const spans = [];
+  let joined = "";
+  for (const { line, number } of lines) {
+    const start = joined.length;
     const visible = stripInlineCode(line);
-    for (const match of visible.matchAll(HTML_IMG_SRC)) {
-      const rawTarget = match[1] ?? match[2] ?? match[3];
-      if (rawTarget) results.push({ rawTarget, target: rawTarget.split("#")[0], number });
-    }
+    joined += `${visible}\n`;
+    spans.push({ start, end: joined.length, number });
+  }
+  if (!joined.includes("<img")) return;
+  for (const match of joined.matchAll(HTML_IMG_TAG)) {
+    const srcMatch = HTML_IMG_SRC_ATTR.exec(match[0]);
+    if (!srcMatch) continue;
+    const rawTarget = srcMatch[1] ?? srcMatch[2] ?? srcMatch[3];
+    if (!rawTarget) continue;
+    const offset = match.index ?? 0;
+    const span = spans.find((entry) => offset >= entry.start && offset < entry.end);
+    const number = span ? span.number : lines[0].number;
+    results.push({ rawTarget, target: rawTarget.split("#")[0], number });
   }
 }
 
@@ -446,10 +469,13 @@ function extractMarkdownTargets(source, { includeImages = true } = {}) {
     const defMatch = REF_DEF_LINE.exec(line);
     if (defMatch) refDefs.set(normalizeRefLabel(defMatch[1]), defMatch[2]);
   }
-  for (const { line, number } of lines) {
-    if (REF_DEF_LINE.test(line)) continue;
-    scanLineTargets(line, number, includeImages, refDefs, results);
+  const contentLines = [];
+  for (const entry of lines) {
+    if (REF_DEF_LINE.test(entry.line)) continue;
+    contentLines.push(entry);
+    scanLineTargets(entry.line, entry.number, includeImages, refDefs, results);
   }
+  if (includeImages) scanHtmlImages(contentLines, results);
   return results;
 }
 
@@ -758,7 +784,7 @@ function parseOptionCommand(command) {
       pairs = pairs.concat(optionAlternatives(token.slice("--platform-option=".length)));
     }
   }
-  pairs = pairs.filter(([key, value]) => !(OPTION_PLACEHOLDER_KEY.test(key) || OPTION_PLACEHOLDER.test(key + value)));
+  pairs = pairs.filter(([key]) => !(OPTION_PLACEHOLDER_KEY.test(key) || OPTION_PLACEHOLDER.test(key)));
   if (platform !== null && OPTION_PLACEHOLDER.test(platform)) platform = null;
   return pairs.length === 0 ? null : { platform, pairs };
 }
@@ -897,6 +923,7 @@ export function platformOptionFindings(file, source, contracts) {
       if (!(canonical in specs)) {
         return `unknown --platform-option '${typed}' for platform '${platform}'`;
       }
+      if (OPTION_PLACEHOLDER.test(rawValue)) continue;
       let value = rawValue;
       if (value.includes("$")) {
         const sample = OPTION_SHELL_SAMPLES.find((candidate) => optionValueValid(specs[canonical], candidate).ok);

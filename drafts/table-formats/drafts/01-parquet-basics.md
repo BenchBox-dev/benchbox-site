@@ -64,7 +64,7 @@ The Parquet footer records per-column min/max values and null counts for every r
 
 Watch two CLI rules in BenchBox 0.6.0:
 
-1. **Pin `--compression` on `benchbox convert`**: 0.6.0 defaults `benchbox convert` to `snappy` (later releases switch to `zstd`) with PyArrow's default file format version `1.0` and 122,880 rows per group. Always pass `--compression zstd` explicitly.
+1. **Pin `--compression` on `benchbox convert`**: BenchBox 0.6.0 defaults `benchbox convert` to `snappy` (later releases switch to `zstd`) and writes 122,880 rows per group. Pass `--compression zstd` explicitly to reproduce this comparison.
 2. **Convert in place before querying**: on `benchbox run`, `--compression` compresses delimited datagen files, **not** Parquet output. Convert the datagen directory in place so `_datagen_manifest.json` records the Parquet files, then run external mode (`--phases load,power`):
 
 ```bash
@@ -97,11 +97,9 @@ We converted the identical TPC-H SF 1 dataset (`1,041.5 MiB` raw `.tbl`, `8,661,
 | `snappy` | 341.7 MiB | 0.33x | 2.44 s | **953.8 ms** | 37.2 ms |
 | `gzip` | 246.8 MiB | 0.24x | 4.02 s | **1,235.0 ms** | 49.3 ms |
 
-Three findings stand out:
-
-1. **Zstd cuts storage 58% with nearly identical 22-query total time.** Parquet `zstd` totaled 645.0 ms versus 644.5 ms for `none` while shrinking files from 626.0 to 262.6 MiB in 2.40 s, though its per-query geometric mean was 10% higher (25.6 vs 23.3 ms).
-2. **Snappy lagged both Zstd and uncompressed Parquet on DuckDB 2.0.1.** At 953.8 ms, Snappy trailed both `zstd` and `none`. Because uncompressed Parquet read 83% more bytes yet finished faster in local page cache, file size alone does not explain the gap; profiling DuckDB's Snappy decode path is needed to isolate the cause.
-3. **Gzip trades steep CPU cost for 15.8 MiB of savings.** Gzip shrank files only 6% past Zstd (`246.8` vs `262.6 MiB`), while taking 1.68x longer to convert (`4.02 s`) and 1.91x longer to query (`1,235.0 ms`).
+- **Zstd vs uncompressed**: 58% smaller files with nearly identical 22-query total time, though a 10% higher per-query geometric mean.
+- **Snappy vs Zstd and uncompressed**: uncompressed Parquet read 83% more bytes yet finished faster in local page cache, so file size alone does not explain why Snappy trailed both; profiling DuckDB's Snappy decode path is needed to isolate the cause.
+- **Gzip trade-off**: only 6% smaller than Zstd (15.8 MiB saved) at 1.68x longer convert time and 1.91x slower queries.
 
 ---
 

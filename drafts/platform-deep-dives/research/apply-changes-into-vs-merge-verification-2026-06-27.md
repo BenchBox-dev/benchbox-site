@@ -370,7 +370,7 @@ Observations on DuckDB 2.0.1 vs earlier runs:
 - Across 100x dimension growth (`1,500` to `150,000` rows), `merge_scd_type2_basic` rose only `1.54x` (`2.890 ms` to `4.440 ms`), down from `5.0x` (`2.160 ms` to `10.774 ms`) on DuckDB 1.5.5.
 - `merge_scd_type2_no_change` rose `1.61x` (`1.749 ms` to `2.822 ms`).
 - `merge_scd_type2_new_keys_only` rose `2.48x` (`1.090 ms` to `2.703 ms`) as the `NOT EXISTS` anti-join against the dimension grows with dimension size.
-- Native `MERGE INTO` (`merge_simple_upsert_small`) rose `1.29x` (`0.869 ms` to `1.119 ms`), illustrating that a single-statement upsert costs less than a two-statement SCD Type 2 history write, while solving a different problem (overwriting instead of closing and opening versions).
+- **Superseded inference (do not cite as an SCD2 control):** Native `MERGE INTO` (`merge_simple_upsert_small`) rose `1.29x` (`0.869 ms` to `1.119 ms`), but it operates on `orders` keys 1-10 rather than the 60-row customer dimension batch used by the SCD2 operations. Do not quote a ratio between `merge_simple_upsert_small` and `merge_scd_type2_basic` as the cost of preserving history.
 
 ### E4. Live Databricks documentation link verification (2026-12-27)
 

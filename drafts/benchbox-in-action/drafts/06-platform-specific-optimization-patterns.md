@@ -12,9 +12,9 @@ meta_description: "Two DataFrame patterns split Polars and DataFusion in Februar
 
 # Why one min/max query replaced our platform branch
 
-We added a platform-specific optimization that never ran. When we finally tested it on real TPC-DS data and current engine releases, one simpler `min != max` query beat both original patterns in 39 of 40 tests.
+We added a platform-specific optimization that never ran. When we retested it on real TPC-DS data, one simpler `min != max` query won all 16 comparisons. It also won 23 of 24 synthetic tests.
 
-**TL;DR**: A February test split Polars and DataFusion on a TPC-DS multi-warehouse step, so we added a platform branch to BenchBox. A letter-case bug kept that branch dead through 0.5.0. Retested in November 2026 on real TPC-DS tables and current releases (with Polars on its default streaming engine), `min != max` won 39 of 40 tests and cut complete Q16, Q94, and Q95 runtimes by 8-51% in BenchBox 0.5.1.
+**TL;DR**: A February test split Polars and DataFusion on a TPC-DS multi-warehouse step, so we added a platform branch to BenchBox. A letter-case bug kept that branch dead through 0.5.0. Retested in November 2026 on current releases (with Polars on its default streaming engine), `min != max` won all 16 real TPC-DS comparisons and 23 of 24 synthetic tests (39 of 40 combined), cutting complete Q16, Q94, and Q95 runtimes by 8-51% in BenchBox 0.5.1.
 
 ---
 
@@ -80,13 +80,13 @@ Before publishing, we reran February 2026 releases beside November 20, 2026 rele
 
 A synthetic order averages 1.2 lines. A TPC-DS order averages 9 to 12 lines across 4 to 7 distinct warehouses, so nearly every order qualifies.
 
-Each engine ran in its own process with data in memory and all patterns interleaved. Each of two passes used two warm-ups and at least nine timed iterations. For the best-time ratios shown here, 87% agreed within 5% between passes and all agreed within 21% ([measurement notes](../research/multi-warehouse-patterns-remeasured-2026-11-11.md)).
+Each engine ran in its own process with data in memory and all patterns interleaved. Each of two passes used two warm-ups and at least nine timed iterations. For the best-time ratios shown here, 87% agreed within 5% between passes and all agreed within 21%.
 
 ---
 
 ## Test with the benchmark's actual data distribution
 
-On February releases and synthetic data, the Apple M4 reproduced the M1 split: Polars 1.37.1 ran distinct count 2.3-2.9x faster, PySpark 4.1.1 ran distinct count 1.2-1.5x faster, and DataFusion 51.0.0 ran self-join 2.3-6.7x faster.
+On February releases and synthetic data, the Apple M4 reproduced the M1 split: Polars 1.37.1 ran distinct count 2.3-3.2x faster, PySpark 4.1.1 ran distinct count 1.2-1.5x faster, and DataFusion 51.0.0 ran self-join 2.3-6.7x faster.
 
 Switch the same February releases to real TPC-DS tables, and self-join time divided by distinct-count time flips (values above 1 mean distinct count is faster):
 
@@ -120,7 +120,7 @@ Upgrading DataFusion from 51.0.0 to 55.0.0 flipped distinct count ahead of self-
 
 ### Use min/max to beat both original patterns
 
-Pattern C (`min != max`) won 39 of 40 combinations of current release and dataset with Polars using its default streaming engine (the lone exception was DuckDB 2.0.0 at 100K synthetic orders, where distinct count led by 16%, or 0.6 ms). On SF 10 data, min/max beat distinct count by 2.7-2.8x on Polars 2.1.0, 3.6x on DuckDB 2.0.0, 3.6-4.6x on DataFusion 55.0.0, and 4.1-4.7x on PySpark 4.3.0.
+Pattern C (`min != max`) won all 16 real TPC-DS comparisons and 23 of 24 synthetic tests (39 of 40 combined across current releases, with Polars using its default streaming engine; the lone exception was DuckDB 2.0.0 at 100K synthetic orders, where distinct count led by 16%, or 0.6 ms). On SF 10 data, min/max beat distinct count by 2.7-2.8x on Polars 2.1.0, 3.6x on DuckDB 2.0.0, 3.6-4.6x on DataFusion 55.0.0, and 4.1-4.7x on PySpark 4.3.0.
 
 ### Judge regressions on complete queries, not isolated steps
 
@@ -161,7 +161,7 @@ Complete SF 1 DataFrame median runtimes in milliseconds via `benchbox run` (15 t
 ## Keep a platform branch only if complete queries improve
 
 1. **Pin versions and data shapes beside every tuning** and retest after major engine upgrades.
-2. **Match synthetic cardinality to real queries**: self-join work scales quadratically with distinct warehouses per order (4 to 7 in TPC-DS vs 1 to 2 in our sparse generator).
+2. **Match synthetic cardinality to real queries**: self-join work scales quadratically with distinct warehouses per order (4 to 7 in TPC-DS vs about 1.2 distinct warehouses per order on average in our sparse generator).
 3. **Look outside the initial two candidates**: framing the test as self-join vs distinct count hid `min != max`.
 4. **Verify complete queries and unit-test branch selection**: a single test asserting DataFusion hit its intended branch would have caught the case bug on day one.
 
@@ -170,14 +170,18 @@ Complete SF 1 DataFrame median runtimes in milliseconds via `benchbox run` (15 t
 ## Reproduce the benchmark and check limitations
 
 - **Hardware and versions**: Apple M4 (10 cores, 16 GB RAM, macOS 27.0.1, idle host), Python 3.12, OpenJDK 21; Polars 1.37.1 / 1.44.2 / 2.1.0, DuckDB 1.4.4 / 1.5.6 / 2.0.0, DataFusion 51.0.0 / 55.0.0, PySpark 4.1.1 / 4.3.0 (`local[*]`); BenchBox 0.5.0 and 0.5.1. Full tables and harness protocol live in the [measurement notes](../research/multi-warehouse-patterns-remeasured-2026-11-11.md).
-- **Reproduce the release comparison**: run identical TPC-DS queries under both BenchBox releases (`uvx --from 'benchbox[polars]==0.5.0'` vs `0.5.1`):
+- **Reproduce a single-round release check**: the table above ran three alternating rounds of five timed iterations each with pinned engine versions (`polars==2.1.0`, `datafusion==55.0.0`, `pyspark==4.3.0`) after a shared `--phases generate` step (see the full alternating loop in the measurement notes above). To run a single-round Polars comparison locally:
 
 ```bash
-uvx --from 'benchbox[polars]==0.5.0' benchbox run --platform polars-df \
-  --benchmark tpcds --scale 1 --queries Q16,Q94,Q95 --output ./runs/v050
+uv run --no-project --python 3.12 --with 'benchbox[polars]==0.5.1' --with polars==2.1.0 \
+  benchbox run --platform polars-df --benchmark tpcds --scale 1 --queries Q16 \
+  --phases generate --non-interactive
 
-uvx --from 'benchbox[polars]==0.5.1' benchbox run --platform polars-df \
-  --benchmark tpcds --scale 1 --queries Q16,Q94,Q95 --output ./runs/v051
+for v in 0.5.0 0.5.1; do
+  uv run --no-project --python 3.12 --with "benchbox[polars]==$v" --with polars==2.1.0 \
+    benchbox run --platform polars-df --benchmark tpcds --scale 1 --queries Q16,Q94,Q95 \
+    --phases load,power --iterations 5 --non-interactive --output "./runs/v${v}"
+done
 ```
 
 - **Limitations**: derived from TPC-DS data (not an official TPC result); complete DataFrame queries ran at SF 1 because BenchBox's memory guard refused SF 10 on 16 GB RAM; complete-query comparisons checked row counts (1 row each); single-node `local[*]` Spark omits cluster network shuffle cost.

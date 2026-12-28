@@ -6,7 +6,7 @@ series: free-trial-benchmarking
 post_number: 6
 type: tutorial
 tags: [benchmarking, benchbox, tutorial, starburst, trino, free-trial]
-meta_description: "Benchmark Starburst Galaxy's 30-day $500 trial with BenchBox: pre-test locally on Trino, configure persistent catalog storage, enforce auto-stop, and compare sizes."
+meta_description: "Benchmark Starburst Galaxy's 30-day $500 trial with BenchBox: pre-test locally on Trino, configure persistent storage, set auto-stop, and compare sizes."
 hold: "Pending live vendor verification and real BenchBox runs (2027 schedule)"
 ---
 
@@ -28,14 +28,22 @@ Pre-test BenchBox TPC-H commands against local Trino in Docker, then spend Starb
 
 ---
 
-## Pre-test locally and calculate cluster-hours
+## Install the Trino driver and pre-test locally
+
+Install the Trino extra first so both the local Trino pre-test and Starburst Galaxy runs have the driver available:
+
+```bash
+uv add "benchbox[trino]"
+```
 
 ### Run SF 0.01 against local open-source Trino
 
-Start local Trino in Docker and run a real SF 0.01 test (without `--dry-run`, which skips connecting to Trino) to verify your SQL dialect and client setup at zero cloud cost:
+Start local Trino in Docker, wait until Trino responds to queries, and run a real SF 0.01 test (without `--dry-run`, which skips connecting to Trino) to verify SQL dialect and client setup at zero cloud cost:
 
 ```bash
 docker run -d -p 8080:8080 --name trino trinodb/trino
+until docker exec trino trino --execute "SELECT 1" >/dev/null 2>&1; do sleep 2; done
+
 uv run benchbox run --platform trino --benchmark tpch --scale 0.01 \
   --platform-option host=localhost --platform-option port=8080 \
   --phases generate,load,power --output ./benchmark_runs/trino-local-sf001
@@ -53,17 +61,15 @@ Available cluster-hours = remaining_trial_dollars / (cluster_credits_per_hour * 
 
 ---
 
-## Install the Trino driver and configure persistent storage
-
-Install the Trino extra:
-
-```bash
-uv add "benchbox[trino]"
-```
+## Configure Galaxy credentials and persistent storage
 
 Create an object-storage-backed catalog in **Starburst Galaxy UI -> Catalogs -> Create** and grant a dedicated benchmark role schema and table creation rights.
 
-BenchBox's Starburst adapter defaults `table_format` to `memory` (and has no `--platform-option` for catalog or table format). To write persistent tables into your object-storage catalog instead of ephemeral cluster memory, configure `table_format` (`iceberg`, `hive`, or `delta`) alongside your credentials in `~/.benchbox/credentials.yaml`:
+BenchBox's Starburst adapter defaults `table_format` to `memory` (and has no `--platform-option` for catalog or table format). Export `STARBURST_PASSWORD` in your shell, then configure `table_format` (`iceberg`, `hive`, or `delta`) alongside your credentials in `~/.benchbox/credentials.yaml`:
+
+```bash
+export STARBURST_PASSWORD="your-starburst-password"
+```
 
 ```yaml
 starburst:

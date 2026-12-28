@@ -28,7 +28,7 @@ At $0.375 per RPU-hour, a daily limit of 13 RPU-hours allows about $4.88 of Reds
 
 **Permissions split**:
 - **Solo developer (Layer 1)**: Needs `redshift-serverless:CreateUsageLimit`, `redshift-serverless:GetWorkgroup`, `athena:UpdateWorkGroup`, and `emr-serverless:UpdateApplication`.
-- **Account admin (Layers 2-3)**: Needs `budgets:ModifyBudget`, `iam:CreatePolicy`, `iam:PassRole`, and a Budgets execution role allowed to attach and detach IAM policies.
+- **Account admin (Layers 2-3)**: Needs `budgets:ModifyBudget`, `budgets:CreateBudgetAction`, `iam:CreatePolicy`, `iam:PassRole`, and a Budgets execution role allowed to attach and detach IAM policies.
 
 ---
 
@@ -145,7 +145,7 @@ Next, create an IAM deny policy (`BenchmarkDenyNewCompute`) to block new expensi
 
 This example blocks only those five API calls for `BenchmarkRunnerRole`. It does not stop additional Athena queries or EMR Serverless jobs; add `athena:StartQueryExecution` or `emr-serverless:StartJobRun` if you want the budget action to halt new analytics runs too.
 
-Attach the policy automatically at 80% actual spend with `create-budget-action`. The caller needs `iam:PassRole` on `BudgetsExecutionRole`, and `BudgetsExecutionRole` needs both a trust policy for `budgets.amazonaws.com` and permissions to attach and detach IAM policies on the target role[^6]:
+Attach the policy automatically at 80% actual spend with `create-budget-action`. The caller needs `budgets:CreateBudgetAction` and `iam:PassRole` on `BudgetsExecutionRole`, and `BudgetsExecutionRole` needs both a trust policy for `budgets.amazonaws.com` and permissions to attach and detach IAM policies on the target role[^6]:
 
 ```bash
 aws budgets create-budget-action \

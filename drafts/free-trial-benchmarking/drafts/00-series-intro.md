@@ -21,18 +21,9 @@ Ten commercial analytics platforms offer free trials or free-tier credits, each 
 
 ---
 
-## Match your workflow to each trial's constraint model
-
-Cloud analytics trials fall into four constraint models, and each model dictates how you pace runs:
-
-- **Credit-limited** (spend down a fixed dollar pool): Snowflake[^1], Databricks[^2], Starburst Galaxy[^6], ClickHouse Cloud[^7], Redshift Serverless[^5], Firebolt[^9]. Strict auto-suspend and stop habits matter most.
-- **Per-query credit pool** (pay per TB scanned out of general cloud credits): Amazon Athena[^10]. Use Parquet tables and per-query byte cutoffs.
-- **Capacity-limited** (capped or throttled by compute allowance rather than dollar credits): Microsoft Fabric[^8], MotherDuck Lite plan[^4]. Isolate runs so throttling does not skew timings.
-- **Hybrid** (expiring cloud credits plus an ongoing monthly free allowance): BigQuery[^3]. Small validation runs stay free even after credits expire.
-
----
-
 ## Compare all ten free trials and playbooks
+
+Cloud analytics trials follow four constraint models: **credit-limited** pools (enforce auto-suspend), **per-query** scan pools (use Parquet and byte cutoffs), **capacity-limited** tiers (isolate runs from throttling), and **hybrid** credit plus monthly free allowances:
 
 | # | Platform | Typical Free Offering | Window | Constraint | Playbook Focus |
 | --- | --- | --- | --- | --- | --- |
@@ -44,7 +35,7 @@ Cloud analytics trials fall into four constraint models, and each model dictates
 | 6 | Starburst Galaxy[^6] | $500 credits | 30 days | Credit | Local Trino pre-testing, persistent catalog format, auto-stop |
 | 7 | ClickHouse Cloud[^7] | $300 credits | 30 days | Credit | `clickhouse-cloud` selector and 5-10 min idle timeout |
 | 8 | Microsoft Fabric[^8] | F4 or F64 trial capacity | 60 days | Capacity | Throttling checks, destructive-load safety, `fabric_dw` |
-| 9 | Firebolt[^9] | $200 credits | 30 days | Credit | `firebolt:cloud` selector and hardware-family FBU math |
+| 9 | Firebolt[^9] | Verify current trial offer | Verify at signup | Credit | `firebolt:cloud` selector and hardware-family FBU math |
 | 10 | Amazon Athena[^10] | Up to $200 AWS Free Plan | 6 months | Per-query | $5/TiB Parquet scans and enforced workgroup cutoffs |
 
 By cloud provider: AWS (Posts 5, 10, 2), GCP (Posts 3, 2), Azure (Posts 8, 2).

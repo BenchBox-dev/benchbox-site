@@ -75,8 +75,8 @@ Supporting infrastructure keeps billing after queries stop (illustrative US list
 
 ## Run this five-step AWS account pre-flight
 
-1. **Choose standalone Free Plan or Paid member account deliberately**: stay standalone if you want the hard $200 Free Plan cap; use a Paid member account if you need Organization SCPs.
-2. **Create a dedicated low-threshold spend alert**: give it its own budget name (`FreeTierSpendAlert`), set `"IncludeCredit": false` if you want alerts on out-of-pocket charges rather than credit burn, and expect billing-data delay (budget emails are not instantaneous):
+1. **Choose standalone Free Plan or Paid member account deliberately**: stay standalone if you want the Free Plan cap (up to $200 in credits); use a Paid member account if you need Organization SCPs.
+2. **Create a dedicated low-threshold spend alert**: give it its own budget name (`FreeTierSpendAlert`). Set `"IncludeCredit": false` to track gross usage **before** promotional credits are deducted (leave credits included when you want the budget to reflect their offset). A $1 monthly budget with a 1% threshold alerts above **$0.01** of tracked spend, subject to AWS billing-data delay (budget emails are not instantaneous):
 
 ```bash
 aws budgets create-budget \

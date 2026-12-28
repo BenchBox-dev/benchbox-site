@@ -19,7 +19,7 @@ Our Polars benchmark runner checked peak memory, swap, and disk spill on every r
 
 ## Audit every threshold your runner enforces
 
-To compare six Polars releases (1.31.0, 1.35.2, 1.40.1, 1.44.2, 2.0.0, and 2.1.0; run 1 predated 2.1.0, and the examples below focus on 1.44.2, 2.0.0, and 2.1.0) across TPC-H, TPC-DS, Star Schema Benchmark (SSB), and ClickBench at SF 10 on a 16 GiB Apple M4 Mac, our runner sampled the benchmark process tree once per second and applied three rules plus a disk-spill monitor:
+To compare our six-release Polars matrix (run 1 covered five releases before 2.1.0; runs 2 and 3 covered all six, and the examples below focus on 1.44.2, 2.0.0, and 2.1.0) across TPC-H, TPC-DS, Star Schema Benchmark (SSB), and ClickBench at SF 10 on a 16 GiB Apple M4 Mac, our runner sampled the benchmark process tree once per second and applied three rules plus a disk-spill monitor:
 
 | Rule | Threshold | Intended meaning |
 | --- | --- | --- |
@@ -63,7 +63,7 @@ We withdrew the zero-spill claim and updated the runner ([PR #4204](https://gith
 
 ## Match stop-rule sampling cadence to your threshold
 
-The safety monitor checked two separate conditions only every fifth one-second sample: 6 GiB of host swap growth, or three consecutive critical memory-pressure readings. Waiting for three spaced pressure readings took roughly 15 seconds, allowing runs to swap to 10.4 GiB before halting.
+The safety monitor checked swap growth every five seconds, so a run could cross the 6 GiB limit between checks; we recorded as much as 10.4 GiB before halting. The separate memory-pressure rule waited for three consecutive critical readings at that five-second cadence, taking roughly 15 seconds.
 
 ## Test every check against a known failure
 

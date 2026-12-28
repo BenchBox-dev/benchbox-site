@@ -17,7 +17,7 @@ Microsoft Fabric offers a 60-day capacity trial (provisioned as F4 or F64 trial 
 **TL;DR**: Fabric's 60-day trial provides shared Capacity Units (F4 or F64 depending on tenant/provisioning) plus OneLake storage. Run BenchBox against a dedicated, empty Fabric Data Warehouse (`--platform fabric_dw`) via Azure CLI login and verify zero throttling in Fabric Capacity Metrics.
 
 > [!NOTE]
-> Verify current Fabric trial capacity size (F4 vs F64), tenant eligibility, and Spark billing rules on Microsoft Learn before signing up. Shared installation and result workflows live in the [series introduction](00-series-intro.md).
+> Verify current Fabric trial capacity size (F4 vs F64) and tenant eligibility on Microsoft Learn before signing up. Shared installation and result workflows live in the [series introduction](00-series-intro.md).
 
 ---
 
@@ -51,48 +51,46 @@ Authenticate through Azure CLI (`az login` locally, or service principal credent
 az login
 ```
 
-Collect three values from `app.fabric.microsoft.com`: `server` (your warehouse SQL connection host under **Settings -> SQL connection string**), `workspace` (workspace name), and `database` (warehouse name). `fabric_dw` reads these from `--platform-option` flags rather than `FABRIC_*` environment variables.
+Collect three values from `app.fabric.microsoft.com`: `server` (your warehouse SQL connection host under **Settings -> SQL connection string**), `workspace` (your Fabric **workspace GUID** from the workspace URL), and `database` (warehouse name). `fabric_dw` reads these from `--platform-option` flags rather than `FABRIC_*` environment variables.
 
 ---
 
 ## Run TPC-H on Fabric Data Warehouse
 
 > [!WARNING]
-> Use an empty warehouse or a dedicated schema. BenchBox replaces tables named `orders`, `customer`, and other benchmark tables during loading, even without `--force`.
+> Use an empty dedicated warehouse. BenchBox replaces tables named `orders`, `customer`, and other benchmark tables during loading, even without `--force`.
 
 ### Preview and validate `fabric_dw` at SF 0.01
 
 ```bash
 uv run benchbox run --platform fabric_dw --benchmark tpch --scale 0.01 \
   --platform-option server=your-endpoint.datawarehouse.fabric.microsoft.com \
-  --platform-option workspace=your-workspace-name \
+  --platform-option workspace=your-workspace-guid \
   --platform-option database=your-warehouse-name \
   --dry-run ./preview
 
 uv run benchbox run --platform fabric_dw --benchmark tpch --scale 0.01 \
   --platform-option server=your-endpoint.datawarehouse.fabric.microsoft.com \
-  --platform-option workspace=your-workspace-name \
+  --platform-option workspace=your-workspace-guid \
   --platform-option database=your-warehouse-name \
   --phases generate,load,power --acknowledge-billable-platform \
   --output ./benchmark_runs/fabric-dw-sf001
 ```
 
-### Run SF 1 baselines and compare configurations
+### Run an SF 1 baseline and check Capacity Metrics
 
-Run SF 1 (`--scale 1`, `--output ./benchmark_runs/fabric-dw-sf1-untuned`), verify zero throttling in the Fabric Capacity Metrics app, and compare matching SF 1 runs (for example, untuned vs tuned):
+Run SF 1 (`--scale 1`, `--output ./benchmark_runs/fabric-dw-sf1`) on an isolated test capacity and confirm zero throttling in the Fabric Capacity Metrics app:
 
 ```bash
 uv run benchbox run --platform fabric_dw --benchmark tpch --scale 1 \
   --platform-option server=your-endpoint.datawarehouse.fabric.microsoft.com \
-  --platform-option workspace=your-workspace-name \
+  --platform-option workspace=your-workspace-guid \
   --platform-option database=your-warehouse-name \
   --phases generate,load,power --acknowledge-billable-platform \
-  --output ./benchmark_runs/fabric-dw-sf1-untuned
-
-uv run benchbox compare \
-  ./benchmark_runs/fabric-dw-sf1-untuned/results/*.json \
-  ./benchmark_runs/fabric-dw-sf1-tuned/results/*.json
+  --output ./benchmark_runs/fabric-dw-sf1
 ```
+
+If you later record a second SF 1 run against another capacity SKU or warehouse layout in its own output directory, compare both matching-scale `<output-dir>/results/*.json` files with `uv run benchbox compare`.
 
 ---
 
@@ -106,5 +104,4 @@ Archive your JSON result files and Capacity Metrics summaries, and delete tempor
 
 [^1]: [Microsoft Fabric Trial](https://learn.microsoft.com/en-us/fabric/fundamentals/fabric-trial) - Microsoft Documentation
 [^2]: [Microsoft Fabric Pricing](https://azure.microsoft.com/en-us/pricing/details/microsoft-fabric/) - Azure Documentation
-[^3]: [Fabric Spark Billing and Capacity Management](https://learn.microsoft.com/en-us/fabric/data-engineering/billing-capacity-management-for-spark) - Microsoft Documentation
 [^4]: [Microsoft Fabric Throttling](https://learn.microsoft.com/en-us/fabric/enterprise/throttling) - Microsoft Documentation
