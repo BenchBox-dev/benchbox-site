@@ -50,21 +50,65 @@ This captures a static (estimated) `EXPLAIN` plan for each query executed during
 captured after measurement and the query is not re-executed. Add `--analyze-plans` to opt into
 `EXPLAIN ANALYZE` plans with actual per-operator timing and cardinality on the engines that support it.
 
-Plan capture applies to every adapter that provides an `EXPLAIN` acquisition hook and a parser (see
-"Capture Isolation" below); the table lists the platforms with the most mature parsers. BigQuery is the one
+Plan capture applies to every adapter that provides a plan acquisition hook and a parser (see
+"Capture Isolation" below). The table shows the capture statement for some common platforms. It does not say
+how well a platform is tested; see [Evidence levels](#evidence-levels) for that. BigQuery is the one
 side-effect engine that harvests its plan from the executed job rather than via `EXPLAIN`.
 
-| Platform    | Parser Status | Default capture (estimated, no re-execution) | With `--analyze-plans`                            | Notes                                |
-|-------------|---------------|----------------------------------------------|---------------------------------------------------|--------------------------------------|
-| DuckDB      | ✓ Stable      | JSON (`EXPLAIN (FORMAT JSON)`)               | `EXPLAIN (ANALYZE, FORMAT JSON)`; ~1× query cost  | Actual per-operator timing with ANALYZE |
-| MotherDuck  | DuckDB parser | JSON (`EXPLAIN (FORMAT JSON)`)               | `EXPLAIN (ANALYZE, FORMAT JSON)`; ~1× query cost  | Same plan format as DuckDB           |
-| SQLite      | ✓ Stable      | Text (`EXPLAIN QUERY PLAN`, `id\|parent\|detail` rows) | Not supported (no ANALYZE mode)         | Branching topology preserved         |
-| PostgreSQL  | ✓ Stable      | JSON (`EXPLAIN (FORMAT JSON, VERBOSE)`)      | SELECT only: `EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON, VERBOSE)` | DML stays on plain `EXPLAIN` |
-| GizmoSQL    | DuckDB parser | JSON (`EXPLAIN (FORMAT JSON)`)               | `EXPLAIN (ANALYZE, FORMAT JSON)`; ~1× query cost  | Same plan format as DuckDB           |
-| Redshift    | ✓ Beta        | Text                                         | Not supported                                     | Supports XN prefixed operators       |
-| DataFusion  | ✓ Beta        | Text (indent)                                | Not supported                                     | Physical plan operators              |
+| Platform         | Default capture (estimated, no re-execution)           | With `--analyze-plans`                                          |
+|------------------|--------------------------------------------------------|-----------------------------------------------------------------|
+| DuckDB           | JSON (`EXPLAIN (FORMAT JSON)`)                         | `EXPLAIN (ANALYZE, FORMAT JSON)`                                |
+| MotherDuck       | JSON (`EXPLAIN (FORMAT JSON)`)                         | `EXPLAIN (ANALYZE, FORMAT JSON)`                                |
+| GizmoSQL         | JSON (`EXPLAIN (FORMAT JSON)`)                         | `EXPLAIN (ANALYZE, FORMAT JSON)`                                |
+| PostgreSQL       | JSON (`EXPLAIN (FORMAT JSON, VERBOSE)`)                | SELECT only: `EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON, VERBOSE)` |
+| CedarDB          | JSON (`EXPLAIN (FORMAT JSON, VERBOSE)`)                | SELECT only: `EXPLAIN (ANALYZE, FORMAT JSON, VERBOSE)`          |
+| Hardcharger      | JSON (`EXPLAIN (FORMAT JSON)`)                         | SELECT only: `EXPLAIN (ANALYZE, FORMAT JSON)`                   |
+| SQLite           | Text (`EXPLAIN QUERY PLAN`, `id\|parent\|detail` rows) | Not supported                                                   |
+| Redshift         | Text (`EXPLAIN`)                                       | Not supported                                                   |
+| Fabric Warehouse | Text (`SET SHOWPLAN_TEXT ON`)                          | Not supported                                                   |
+| DataFusion       | Text (indented `EXPLAIN` output)                       | Not supported                                                   |
 
-Plans are captured using platform-specific `EXPLAIN` commands and parsed into a unified logical representation.
+DuckLake uses the DuckDB capture path. Citus, ParadeDB, pg_duckdb, pg_mooncake and TimescaleDB use the
+PostgreSQL capture path. Sharing a capture path or parser does not mean the engine has been tested.
+
+Plans are captured using platform-specific commands and parsed into a unified logical representation.
+
+### Evidence Levels
+
+Parser and capture code exist for more engines than have been tested with real output. The levels below
+describe what BenchBox's tests show, as of
+[this source revision](https://github.com/BenchBox-dev/BenchBox/blob/7008ec8521/tests/fixtures/query_plans/PROVENANCE.md):
+
+- **Live run**: capture ran against a running engine and the parsed plan was checked.
+- **Recorded**: tests parse plan output recorded from a real engine. This covers only the recorded query
+  shapes and engine version, not every operator or field, and not later releases.
+- **Constructed**: tests parse samples written from documented or expected output. No engine produced them.
+- **Unverified**: no output from that engine has been checked, even if the route reuses another engine's
+  parser. Capture may fail or parse the plan incompletely.
+- **No capture**: the route records no plan.
+
+SQL routes (`--platform` values):
+
+| Routes | Evidence and limits |
+|--------|---------------------|
+| `trino`, `presto`, `clickhouse-server` | **Recorded and live run.** Trino 484, Presto 0.299 and ClickHouse 25.8.33.6 recordings; live plan assertions passed in a [scheduled CI run](https://github.com/BenchBox-dev/BenchBox/actions/runs/52188813131) |
+| `duckdb`, `sqlite`, `postgresql`, `datafusion`, `cedardb`, `questdb` | **Recorded.** Field changes, export and reload. PostgreSQL does not print the limit value; SQLite's plan omits most expressions |
+| `clickhouse-local`, `databend`, `doris`, `singlestore`, `spark` | **Recorded.** chDB 3.7.2, Databend v1.2.881, Doris 4.0.3 (capture uses `EXPLAIN SHAPE PLAN`), SingleStore 10.8.1, Spark 4.2.0 local mode |
+| `gizmosql`, `hardcharger` | **Live run, single node only.** One filtered, grouped scan on GizmoSQL 1.42.5 and Hardcharger 2.15.1, estimated and analyzed. No distributed plans |
+| `bigquery`, `fabric_dw`, `firebolt`, `redshift`, `snowflake`, `synapse` | **Constructed, unverified.** No recorded engine output |
+| `motherduck`, `ducklake`, `citus`, `paradedb`, `pg-duckdb`, `pg-mooncake`, `timescaledb` | **Unverified derivatives.** The PostgreSQL parser does not read Citus worker plans or embedded DuckDB plans |
+| `athena`, `starburst`, `clickhouse-cloud`, `clickhouse` (deprecated), `databricks`, `databricks-df`, `pyspark`, `lakesail`, `velox` | **Unverified.** Reusing a parser or changing execution mode is not evidence of support |
+| `athena-spark`, `dataproc`, `dataproc-serverless`, `emr-serverless`, `fabric-lakehouse`, `fabric-spark`, `glue`, `influxdb`, `quanton`, `snowpark-connect`, `starrocks`, `synapse-spark` | **No capture.** |
+
+DataFrame routes:
+
+| Routes | Evidence and limits |
+|--------|---------------------|
+| `polars`, `datafusion` | **Recorded and tested on real frames.** Polars reports the optimized plan, which does not show GPU or streaming execution |
+| `lakesail` | **Recorded.** Spark Connect plans from pysail 0.7.3 |
+| `pyspark` | **Unverified.** SQL recordings do not show that DataFrame capture works |
+| `pandas`, `dask`, `cudf` | **No capture.** |
+| `athena-spark`, `databricks`, `databricks-df`, `dataproc`, `dataproc-serverless`, `emr-serverless`, `fabric-spark`, `glue`, `quanton`, `snowpark-connect`, `synapse-spark` | **Unverified.** Listed as DataFrame platforms, but the DataFrame adapter factory cannot select them |
 
 ### Performance Impact
 
@@ -72,15 +116,27 @@ The default capture issues a static `EXPLAIN` that does not execute the query, s
 of milliseconds per query (typically ~1-5 ms). The capture runs after all timed queries finish, so it never
 inflates measured query times, with or without `--analyze-plans`.
 
-`--analyze-plans` opts into post-measurement `EXPLAIN ANALYZE` on the engines that support it (DuckDB,
-MotherDuck, PostgreSQL, GizmoSQL). Each captured SELECT is re-run once, so the overhead is approximately
+`--analyze-plans` opts into post-measurement `EXPLAIN ANALYZE` on the engines that support it (see the
+capture table above). Each captured SELECT is re-run once, so the overhead is approximately
 **1× query cost** per captured plan, outside the measured window: a 2-second query costs about 2 extra
 seconds of capture time. `--no-analyze-plans` forces the estimated default explicitly.
 
 - **PostgreSQL** (DML — INSERT/UPDATE/DELETE/MERGE): always uses `EXPLAIN (FORMAT JSON, VERBOSE)` without ANALYZE, even
   with `--analyze-plans`, so writes are never executed twice. Overhead is low (~1-5 ms, estimated plan only).
   Note: PostgreSQL `EXPLAIN` does not accept `COPY`, so COPY statements are not plan-captured.
-- **SQLite, Redshift, DataFusion**: always estimated plans (no ANALYZE mode), ~1-5 ms per query.
+- **SQLite, Redshift, Fabric Warehouse, DataFusion**: BenchBox captures estimated plans only, ~1-5 ms per query.
+
+The actual values shown for an analyzed plan do not mean the same thing on every engine, and none replaces
+the measured query time:
+
+| Engine | Meaning of values in an analyzed plan |
+|--------|---------------------------------------|
+| DuckDB, GizmoSQL (local) | Time for that step only, summed over threads |
+| PostgreSQL | Milliseconds per loop, including child steps |
+| CedarDB | Rows per operator; CedarDB times pipelines, not operators |
+| MotherDuck, Hardcharger | Row counts only; the meaning of their timings is not verified |
+
+For PostgreSQL wrappers, these values do not describe work inside an embedded DuckDB plan.
 
 In all cases:
 
@@ -111,13 +167,13 @@ successfully-executed queries on the measurement connection and merges the resul
 - **Static `EXPLAIN` by default; `analyze_plans` is the one capture-detail knob.** Without a flag, capture
   issues a static (estimated) `EXPLAIN` after measurement and never re-executes a query.
   `--analyze-plans` opts into a post-measurement `EXPLAIN (ANALYZE)` re-run of each SELECT where the engine
-  supports it (DuckDB, MotherDuck, PostgreSQL, GizmoSQL), so captured plans carry actual per-operator timing
-  and cardinality (~1× extra query cost, outside the measured window). `--no-analyze-plans` forces the
+  supports it (see the capture table above), so captured plans carry actual row counts and, on some engines,
+  timing (~1× extra query cost, outside the measured window). `--no-analyze-plans` forces the
   estimated default. The structural `plan_fingerprint` is identical either way (it excludes timing and
   estimates by design); the measured execution times in the result bundle remain the authoritative timings.
   **Note:** only engines whose `EXPLAIN` has an ANALYZE mode honour the knob. SQLite
-  (`EXPLAIN QUERY PLAN`), DataFusion, and Redshift (plain `EXPLAIN`) have no ANALYZE mode: they always
-  capture a static, estimated plan and `analyze_plans` is a no-op for them.
+  (`EXPLAIN QUERY PLAN`), DataFusion, Redshift (plain `EXPLAIN`) and Fabric Warehouse (`SHOWPLAN_TEXT`)
+  captures are always static, estimated plans, and `analyze_plans` is a no-op for them.
 - **DML runs exactly once.** Even with `--analyze-plans`, an INSERT/UPDATE/DELETE/MERGE/COPY (or
   CTAS / `SELECT ... INTO`) query is never re-executed: the shared `is_dml_query` write guard downgrades it
   to a plain, non-`ANALYZE` `EXPLAIN`.
@@ -144,13 +200,13 @@ query (side-effect-only)?
 | Spark / Databricks | Isolatable (`EXPLAIN EXTENDED`) | Standalone static plan, no loss |
 | Azure Synapse | Isolatable (`EXPLAIN` XML) | Standalone plan, no loss |
 | Firebolt | Isolatable (`EXPLAIN`) | Standalone plan, no loss |
-| Fabric Warehouse | Isolatable (`EXPLAIN`) | Standalone plan, no loss |
+| Fabric Warehouse | Isolatable (`SET SHOWPLAN_TEXT ON`) | Standalone plan, no loss |
 | Lakesail | Isolatable (`EXPLAIN EXTENDED`) | Standalone static plan, no loss |
 
 For BigQuery, BenchBox reads the plan from the already-executed job's `query_plan`,
 so capture keeps actual-execution detail and never runs the query a second time
 (which would cost money). If the completed job exposes no plan stages, capture
-reports `explain_failed`. Every other engine uses the isolated `EXPLAIN` path.
+reports `explain_failed`. Every other engine with plan capture uses the isolated path.
 
 #### Mid-run data mutation: reconstructing the plan
 
@@ -216,12 +272,15 @@ not set or when the query was excluded by `--plan-config`.
 > **`plan_capture_time_ms` is the full capture cost, including the `EXPLAIN` statement — not parse-only.**
 > Plan capture runs in a separate post-measurement phase, so it never affects the timed benchmark
 > result. With the default static `EXPLAIN` the value is small (~milliseconds), because no query runs. With
-> `--analyze-plans` on DuckDB, MotherDuck, PostgreSQL (SELECT) or GizmoSQL, `EXPLAIN ANALYZE` **re-executes
+> `--analyze-plans` on an engine that supports it, `EXPLAIN ANALYZE` **re-executes
 > the query**, so `plan_capture_time_ms` is roughly the query's own runtime plus parsing (~1× query cost).
 
 ### DataFrame Plan Capture
 
 `--capture-plans` also applies to DataFrame-mode runs. Support differs by engine:
+
+The table shows what BenchBox produces when capture succeeds. For how each route has been tested, see
+[Evidence levels](#evidence-levels).
 
 | Engine | Capture result | `plan_format` | Fingerprint |
 |--------|----------------|---------------|-------------|
@@ -572,8 +631,7 @@ benchbox platforms
 **Expected Impact**:
 
 - Default (all engines): ~1-5 ms per query (static `EXPLAIN`, no re-execution)
-- `--analyze-plans` on DuckDB, MotherDuck, GizmoSQL: ~1× query cost per plan (re-executes via `EXPLAIN (ANALYZE, FORMAT JSON)`)
-- `--analyze-plans` on PostgreSQL SELECT queries: ~1× query cost per plan (re-executes via `EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON, VERBOSE)`)
+- `--analyze-plans` on engines that support it: ~1× query cost per captured SELECT, which is re-executed
 - DML queries: ~1-5 ms (never re-executed; plain `EXPLAIN`)
 
 **If `--analyze-plans` overhead is too high**:
@@ -819,6 +877,7 @@ The comparison engine uses:
 
 **Redshift**:
 
+- Unverified: the parser has not been checked against output from a Redshift cluster
 - Uses text-based `EXPLAIN` output
 - Operators prefixed with "XN" (e.g., XN Seq Scan, XN Hash Join)
 - Includes distribution operators (DS_DIST_INNER, DS_BCAST_INNER, etc.)
@@ -828,7 +887,8 @@ The comparison engine uses:
 
 - Uses indentation-based text format from `EXPLAIN`
 - Prefers physical plan (operators ending in "Exec") over logical plan
-- Supports EXPLAIN ANALYZE metrics (output_rows, elapsed_compute, etc.)
+- The parser reads `EXPLAIN ANALYZE` metrics (output_rows, elapsed_compute, etc.), but BenchBox capture runs
+  plain `EXPLAIN`
 - Common operators: ProjectionExec, FilterExec, HashJoinExec, AggregateExec
 
 ## Further Reading

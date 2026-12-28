@@ -49,10 +49,11 @@ benchbox show-plan --run results.json --query-id q05 --max-depth 3
 ### Notes
 
 - Plans must be captured during the benchmark run using `--capture-plans`. Without this flag, no plan data is available.
-- By default `--capture-plans` records a static (estimated) `EXPLAIN` plan after measurement, without re-executing the query. `--analyze-plans` opts into post-measurement `EXPLAIN ANALYZE` plans with actual timings on DuckDB, MotherDuck, PostgreSQL and GizmoSQL; `--no-analyze-plans` forces the estimated plan. DML, CTAS and `SELECT ... INTO` statements are never re-executed.
+- By default `--capture-plans` records a static (estimated) `EXPLAIN` plan after measurement, without re-executing the query. `--analyze-plans` opts into post-measurement `EXPLAIN ANALYZE` plans with actual values on [engines that support it](../../features/query-plan-analysis.md#capturing-query-plans); `--no-analyze-plans` forces the estimated plan. DML, CTAS and `SELECT ... INTO` statements are never re-executed.
 - A query that has no captured plan reports a plan capture error in the run results instead of a plan. Strict plan capture raises instead.
 - SQLite plans keep the branching of `EXPLAIN QUERY PLAN` (compound queries, subqueries and sibling scans appear as sibling nodes).
 - For DataFrame runs, Polars, DataFusion, PySpark, LakeSail and Databricks plans render as trees, and `compare --include-plans` compares them. This includes Polars plans that earlier releases saved as text. If BenchBox cannot parse a plan, it keeps the raw text: `show-plan` prints the text, and `compare --include-plans` cannot compare it. Pandas, Dask and cuDF have no plan capture.
+- Not every platform's parser has been tested with real engine output. See [Evidence levels](../../features/query-plan-analysis.md#evidence-levels).
 - The result loader automatically checks for a companion `.plans.json` file alongside the result file.
 
 ---
