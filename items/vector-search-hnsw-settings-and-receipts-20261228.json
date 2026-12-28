@@ -6,8 +6,10 @@
     "Guardrails: retain the historical recall measurements and their versions, avoid performance or default recommendations and do not rewrite old results. No production publish or pin changes.",
     "Run the site docs checks against the matching input bundle, verify links, and merge with passing CI."
   ],
-  "blocked_reason": "Waiting for vector-search-q5-run-evidence-20261228 to merge in BenchBox and for the CLI 5/9/10 evidence.",
-  "context": "BenchBox PR #5511 head fb19db29d73eeedcb6d34faf33bb63a74b4e0893. PostgreSQL ef_search 5 and 9 exit 1 at configuration validation without data generation. At 10 the live CLI exits 0 with 100-probe recall and revision postgresql-pgvector-hnsw-ef_search-10. Hosted proof 52313215082 includes inherited 200, explicit override, both autocommit modes and restoration after failure. Receipt entries for explicit settings remain corroborated on reuse, but the run cannot infer that the persistent layout is verified. Wait for actual merge before describing the upcoming release.",
+  "acceptance_met": [
+    "Decision gate: verify the merged BenchBox head and actual release target first. Block if CLI and implementation differ or the fix has not merged. Do not claim the old wheel contains the fix."
+  ],
+  "context": "BenchBox PR #5511 head fb19db29d73eeedcb6d34faf33bb63a74b4e0893. PostgreSQL ef_search 5 and 9 exit 1 at configuration validation without data generation. At 10 the live CLI exits 0 with 100-probe recall and revision postgresql-pgvector-hnsw-ef_search-10. Hosted proof 52313215082 includes inherited 200, explicit override, both autocommit modes and restoration after failure. Receipt entries for explicit settings remain corroborated on reuse, but the run cannot infer that the persistent layout is verified. Wait for actual merge before describing the upcoming release.\n\nMerged #5511 in BenchBox at de48dc1cab72175d8e6f14683799ecaf149538db. Upcoming changes belong on next, not the 0.6.0 site.",
   "description": "The HNSW guide describes PostgreSQL ef_search 1–1,000, inherited settings and the historical Q5 error at 5. BenchBox vector-search-q5-run-evidence-20261228 changes all three. Correct docs/benchmarks/vector-search-tuning.md and any conflicting Vector Search reference text on next after the behavior lands.",
   "sessions": [
     {
@@ -32,6 +34,14 @@
       "client": "omp-coding-agent",
       "op": "update",
       "op_id": "fa8666fdd0ad49a09834ccff4a6ab160",
+      "session_id": "ae4feb12297c4eae9fcad50e0bf4d105"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:2b7f46213ab92471fc966a42",
+      "at": "2026-12-28T15:09:47Z",
+      "client": "omp-coding-agent",
+      "op": "update",
+      "op_id": "1a253f0822554c299c9da81ee1d308c2",
       "session_id": "ae4feb12297c4eae9fcad50e0bf4d105"
     }
   ]
