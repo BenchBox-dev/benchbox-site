@@ -1086,15 +1086,10 @@
       "title": "Verify the seven Vector Search recipes against the final distribution and align percentile examples"
     },
     "vector-search-external-table-refusal-20261228": {
-      "claim": {
-        "expires_at": "2026-12-29T16:25:20Z",
-        "generation": "e939bf7a8d70470b9ffc43b92620e4f1",
-        "renewals": 0,
-        "worker": "mcp:omp-coding-agent:joe@joe-mac-mini.local:2b7f46213ab92471fc966a42"
-      },
+      "claim": null,
       "needs": [],
       "priority": "low",
-      "status": "active",
+      "status": "done",
       "title": "Document native-only Vector Search inputs for DuckDB and MotherDuck"
     },
     "vector-search-hnsw-settings-and-receipts-20261228": {

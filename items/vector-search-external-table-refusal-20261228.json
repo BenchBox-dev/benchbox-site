@@ -9,6 +9,7 @@
     "Explain that native tables preserve fixed-width vectors and show the --table-mode native remedy. Keep other platforms and other workloads out of this restriction. Keep Q5 engine availability distinct from Q1–Q4 and Q6.",
     "Check all relevant pages, links and CLI spellings against the matching input bundle, run site contracts and lint, then merge into next with CI green. No new measurements or recommendations."
   ],
+  "closing_note": "Merged benchbox-site#569 at 5bc9aa8edc97c4137730009c86abd2f49c2cef2e on next. Merged DuckDB and MotherDuck CLI matrix passed all eight cases, and docs:check passed in blocking mode on the exact b68e041315 core input bundle. All eleven hosted checks and lint:docs passed. No pin or publication changes.",
   "context": "Core #5519 merged at b68e0413158f2540e6ce904524320278847651eb, both DuckDB and MotherDuck, CLI + dry-run + adapter + API. Only native fixed-width tables supported.\n\nSite #569 at c017f68e10. Merged core CLI matrix ran all eight CSV/Parquet, DuckDB/MotherDuck, normal/preview cases successfully on b68e041315. Initial blocking docs check and Markdown/spelling passed (379 files).",
   "description": "BenchBox duckdb-external-vector-search-queries-fail-20261227 found CSV and Parquet views convert embeddings on every call. When the core change lands, update the next Vector Search guide and table-mode reference to match the refusal and remedy.",
   "sessions": [
@@ -67,6 +68,15 @@
       "client": "omp-coding-agent",
       "op": "update",
       "op_id": "53605476768c4451a7b0ab590a3587f1",
+      "session_id": "ae4feb12297c4eae9fcad50e0bf4d105"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:2b7f46213ab92471fc966a42",
+      "at": "2026-12-28T16:50:20Z",
+      "client": "omp-coding-agent",
+      "generation": "e939bf7a8d70470b9ffc43b92620e4f1",
+      "op": "finish",
+      "op_id": "d4675cafbf9a4edb9b4a7f71607394f8",
       "session_id": "ae4feb12297c4eae9fcad50e0bf4d105"
     }
   ]
