@@ -68,7 +68,7 @@ Inspected directly with `pyarrow.parquet.ParquetFile` across all four Parquet co
 - `num_row_groups`: `49`
 - `row_group_0_rows`: `122,880` (matches `DEFAULT_ROW_GROUP_SIZE = 122_880` in `v0.6.0:benchbox/utils/format_converters/base.py`)
 - `row_group_last_rows`: `102,975` (`48 * 122,880 + 102,975 = 6,001,215`)
-- `format_version`: `"1.0"` (PyArrow default physical metadata version)
+- `format_version`: `"1.0"` (observed `ParquetFile.metadata.format_version` on the written file; PyArrow's documented `write_table` default is `2.6`, so do not describe `1.0` as PyArrow's default)
 - Column 0 compression: `UNCOMPRESSED`, `SNAPPY`, `GZIP`, `ZSTD` respectively
 
 ## Part 2: DuckDB 2.0.1 Query Timings (Separated from Conversion Time)

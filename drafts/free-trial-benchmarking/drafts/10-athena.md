@@ -6,7 +6,7 @@ series: free-trial-benchmarking
 post_number: 10
 type: tutorial
 tags: [benchmarking, benchbox, tutorial, athena, aws, free-trial]
-meta_description: "Benchmark Amazon Athena with BenchBox using AWS Free Plan credits, Parquet tables, enforced workgroup byte cutoffs with OutputLocation, and four-pass scan budgeting."
+meta_description: "Benchmark Amazon Athena with BenchBox using AWS Free Plan credits, Parquet tables, enforced workgroup cutoffs with OutputLocation, and four-pass budgeting."
 hold: "Pending live vendor verification and real BenchBox runs (2027 schedule)"
 ---
 
@@ -39,7 +39,7 @@ BenchBox runs **one warm-up and three measured passes by default** (up to 88 que
 
 ## Install BenchBox and configure Athena and S3
 
-Grant your IAM principal scoped permissions for Athena queries (`athena:StartQueryExecution`, `athena:GetQueryExecution`, `athena:GetQueryResults`, `athena:GetWorkGroup`), Glue Data Catalog management on your benchmark databases (`glue:CreateDatabase`, `glue:GetDatabase`, `glue:CreateTable`, `glue:GetTable`, `glue:DeleteTable`, `glue:DeleteDatabase`), and S3 read/write access limited to your dedicated benchmark bucket.
+Grant your IAM principal scoped permissions for Athena workgroups and queries (`athena:CreateWorkGroup`, `athena:StartQueryExecution`, `athena:GetQueryExecution`, `athena:GetQueryResults`, `athena:GetWorkGroup`), Glue Data Catalog management on your benchmark databases (`glue:GetDatabases`, `glue:CreateDatabase`, `glue:GetDatabase`, `glue:GetTables`, `glue:CreateTable`, `glue:GetTable`, `glue:DeleteTable`, `glue:DeleteDatabase`), and S3 read/write access limited to your dedicated benchmark bucket.
 
 Create an S3 bucket in your Athena region (`aws s3 mb s3://your-benchmark-bucket --region us-east-1`), prefer `AWS_PROFILE` over static access keys, install the Athena extra, and run `benchbox setup --platform athena` to save your region, workgroup, and S3 staging path:
 
@@ -93,18 +93,10 @@ uv run benchbox run --platform athena --benchmark tpch --scale 1 \
   --platform-option compute_resource=benchbox \
   --platform-option s3_staging_dir=s3://your-benchmark-bucket/athena-staging/ \
   --phases generate,load,power --acknowledge-billable-platform \
-  --output ./benchmark_runs/athena-sf1-untuned
+  --output ./benchmark_runs/athena-sf1
 ```
 
-Compare two saved runs only at matching scale factors (for example, untuned vs partitioned SF 1):
-
-```bash
-uv run benchbox compare \
-  ./benchmark_runs/athena-sf1-untuned/results/*.json \
-  ./benchmark_runs/athena-sf1-tuned/results/*.json
-```
-
-(If you also run SF 10 after verifying SF 1 `DataScannedInBytes`, inspect the SF 10 result JSON separately rather than passing mismatched scales to `benchbox compare`.)
+If you later record a second SF 1 run with a different table format or partitioning layout in a separate output directory, compare both matching-scale `<output-dir>/results/*.json` files with `uv run benchbox compare`. Do not pass mismatched scale factors (such as SF 0.01 vs SF 1) to `benchbox compare`.
 
 ---
 

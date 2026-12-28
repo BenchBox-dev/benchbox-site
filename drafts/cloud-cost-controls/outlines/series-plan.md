@@ -8,7 +8,7 @@
 **Audience:** Data engineers and researchers running cloud analytical benchmarks.
 **Pre-publication gate:** All seven drafts carry `hold:` until live vendor pricing, quotas, and CLI commands are verified against current provider documentation and BenchBox CLI contracts.
 
-## Posts
+**Posts:**
 
 Location is the single maintained copy. Publication order is managed in `drafts/PUBLICATION_SCHEDULE.md`.
 
