@@ -13,13 +13,13 @@ meta_description: "Three memory checks in a benchmark runner each measured somet
 
 Our Polars benchmark runner checked peak memory, swap, and disk spill on every run. Every rule printed clean numbers, and all three measured something other than the benchmark process.
 
-**TL;DR**: On a 16 GiB Mac running Polars 1.44.2, 2.0.0, and 2.1.0, RSS excluded swapped pages, `vm_stat` counted whole-host swap, and the spill monitor watched an empty directory. Test every harness check against a forced failure before trusting its numbers.
+**TL;DR**: On a 16 GiB Mac running a six-release Polars matrix (1.31.0 through 2.1.0), RSS excluded swapped pages, `vm_stat` counted whole-host swap, and the spill monitor watched an empty directory. Test every harness check against a forced failure before trusting its numbers.
 
 ---
 
 ## Audit every threshold your runner enforces
 
-To compare Polars releases (1.44.2, 2.0.0, and 2.1.0) across TPC-H, TPC-DS, Star Schema Benchmark (SSB), and ClickBench at SF 10 on a 16 GiB Apple M4 Mac, our runner sampled the benchmark process tree once per second and applied three rules plus a disk-spill monitor:
+To compare six Polars releases (1.31.0, 1.35.2, 1.40.1, 1.44.2, 2.0.0, and 2.1.0; run 1 predated 2.1.0, and the examples below focus on 1.44.2, 2.0.0, and 2.1.0) across TPC-H, TPC-DS, Star Schema Benchmark (SSB), and ClickBench at SF 10 on a 16 GiB Apple M4 Mac, our runner sampled the benchmark process tree once per second and applied three rules plus a disk-spill monitor:
 
 | Rule | Threshold | Intended meaning |
 | --- | --- | --- |
@@ -78,7 +78,7 @@ What changed and what remains open:
 ## Reproduce the macOS test environment
 
 - **Hardware**: Apple M4, 10 cores, 16 GiB RAM, macOS 27.0.1 (`arm64`), Python 3.12.
-- **Software**: Polars 1.44.2, 2.0.0, and 2.1.0; BenchBox matrix runner with [PR #4204](https://github.com/BenchBox-dev/BenchBox/pull/4204) and [PR #4668](https://github.com/BenchBox-dev/BenchBox/pull/4668).
+- **Software**: Full six-release matrix covering Polars 1.31.0, 1.35.2, 1.40.1, 1.44.2, 2.0.0, and 2.1.0 (1.31.0 through 2.0.0 in run 1; all six in runs 2 and 3; examples focus on 1.44.2, 2.0.0, and 2.1.0); BenchBox matrix runner with [PR #4204](https://github.com/BenchBox-dev/BenchBox/pull/4204) and [PR #4668](https://github.com/BenchBox-dev/BenchBox/pull/4668).
 
 If you maintain a benchmark harness on macOS and have a reliable way to attribute swap-outs to a single process tree, [open an issue](https://github.com/BenchBox-dev/BenchBox/issues) and share it.
 
