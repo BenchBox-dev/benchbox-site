@@ -150,6 +150,29 @@ describe("ResultDetail - median-first contract", () => {
     expect(marked).not.toHaveTextContent("Q2");
   });
 
+  it("marks price sketch operations but not unrelated sketches or table setup", async () => {
+    const ids = [
+      "sketch_insert_kll_per_partition",
+      "sketch_req_query_quantile_merge",
+      "sketch_req_create_persistent_table",
+      "sketch_insert_topk_per_shard",
+    ];
+    const base = makeDetail().display_timings[0]!;
+    vi.mocked(getDetailResult).mockResolvedValue(makeDetail({
+      queries: [],
+      money_arithmetic: "exact",
+      money_float_exceptions: "KLL and REQ price quantile sketches",
+      display_timings: ids.map((query_id) => ({ ...base, query_id })),
+    }));
+    render(<ResultDetail resultId="r1" />);
+    const badges = await screen.findAllByText("Floating-point exception");
+    expect(badges.map((badge) => badge.closest("tr")?.querySelector("a")?.textContent)).toEqual(ids.slice(0, 2));
+    for (const id of ids.slice(2)) {
+      const timingTable = screen.getByTestId("detail-timings-scroll-container");
+      expect(within(timingTable).getByText(id).closest("tr")).not.toHaveTextContent("Floating-point exception");
+    }
+  });
+
   it("shows the run age beside the result date and in the receipt", async () => {
     render(<ResultDetail resultId="r1" />);
     await waitFor(() => expect(screen.queryByText("Loading result...")).toBeNull());

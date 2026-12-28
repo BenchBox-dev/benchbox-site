@@ -235,6 +235,10 @@ export function BenchmarkIndex({ benchmark = "" }: BenchmarkIndexProps) {
 
   const { facets, setFacet, resetFacets } = useFacetState();
   const [workloadParam, setWorkloadParam] = useUrlState("workload", "");
+  const [moneyParam] = useUrlState("money", "");
+  const money = moneyParam === "exact" || moneyParam === "float" || moneyParam === "unknown" || moneyParam === "none"
+    ? moneyParam
+    : null;
   const requestedSf = singleFacetValue(facets.scale_factor);
   const phaseFilter = singleFacetValue(facets.phase, "power") ?? "power";
   const tuningFilter = singleFacetValue(facets.tuning_mode, "all") ?? "all";
@@ -380,7 +384,9 @@ export function BenchmarkIndex({ benchmark = "" }: BenchmarkIndexProps) {
     };
   }, [canonicalBenchmark]);
 
-  const allBenchmarkResults = results?.filter((r) => canonicalBenchmarkSlug(r.benchmark) === canonicalBenchmark) ?? [];
+  const allBenchmarkResults = results?.filter((r) =>
+    canonicalBenchmarkSlug(r.benchmark) === canonicalBenchmark && (money === null || r.money_arithmetic === money),
+  ) ?? [];
   const benchmarkResults =
     specSequenceIds === null
       ? sequence === null
@@ -590,7 +596,7 @@ export function BenchmarkIndex({ benchmark = "" }: BenchmarkIndexProps) {
   const summaryWithResultMetadata: BenchmarkSummary | null = summary
     ? {
         ...summary,
-        platforms: summary.platforms.map((platform) => {
+        platforms: summary.platforms.filter((platform) => money === null || platform.money_arithmetic === money).map((platform) => {
           const metadata = resultMetadataById.get(platform.result_id);
           return {
             ...platform,

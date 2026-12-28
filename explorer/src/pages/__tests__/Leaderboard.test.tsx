@@ -1085,7 +1085,7 @@ describe("Leaderboard", () => {
       phase: "power",
       stream_count: null,
       cohort_label: label,
-      cohort_href: "/results/tpch/?sf=1&phase=power",
+      cohort_href: `/results/tpch/?sf=1&phase=power${key.includes("spec-sequence") ? "&money=float&workload=revision" : ""}`,
       platform_count: 2,
       cohort_ranked_count: 2,
       platform_id: platform.toLowerCase(),
@@ -1127,6 +1127,8 @@ describe("Leaderboard", () => {
     const spec = within(grid).getByRole("link", { name: /^TPC-H SF1 Power \(spec sequence\)/ }) as HTMLAnchorElement;
     expect(new URL(warm.href).searchParams.get("sequence")).toBeNull();
     expect(new URL(spec.href).searchParams.get("sequence")).toBe("spec-sequence");
+    expect(new URL(spec.href).searchParams.get("money")).toBe("float");
+    expect(new URL(spec.href).searchParams.get("workload")).toBe("revision");
     expect(new URL(spec.href).searchParams.get("phase")).toBe("power");
   });
 

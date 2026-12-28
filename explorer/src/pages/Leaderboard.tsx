@@ -468,16 +468,15 @@ export function Leaderboard({ notice = null }: LeaderboardProps) {
     : [];
 
   function buildCohortHref(cohort: MetaCohort): string {
-    const params = new URLSearchParams();
-    params.set("sf", String(cohort.scale_factor));
-    params.set("phase", cohort.phase);
-    if (cohort.stream_count !== null && cohort.stream_count !== undefined) {
-      params.set("streams", String(cohort.stream_count));
-    }
+    const [path, publishedParams] = cohort.href.split("?", 2);
+    const params = new URLSearchParams(publishedParams);
+    if (!params.has("sf")) params.set("sf", String(cohort.scale_factor));
+    if (!params.has("phase")) params.set("phase", cohort.phase);
+    if (!params.has("streams") && cohort.stream_count != null) params.set("streams", String(cohort.stream_count));
     appendFacetParams(params, facets, new Set(["benchmark", "scale_factor", "phase", "stream_count"]));
     if (isSpecSequenceCohortKey(cohort.key)) params.set(SEQUENCE_URL_KEY, SPEC_SEQUENCE);
     const query = params.toString();
-    return `/results/${cohort.benchmark}/${query ? `?${query}` : ""}`;
+    return `${path}${query ? `?${query}` : ""}`;
   }
 
   function buildPlatformHref(platformId: string): string {

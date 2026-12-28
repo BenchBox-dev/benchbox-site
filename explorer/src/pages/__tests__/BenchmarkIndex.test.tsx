@@ -708,6 +708,24 @@ describe("BenchmarkIndex", () => {
     expect(compareLink.getAttribute("href")).toBe("/results/compare?ids=aaaaaaaa,bbbbbbbb");
   });
 
+  it("opens only the published float cohort and retains its stored rank", async () => {
+    window.history.replaceState(null, "", "/results/tpch/?sf=0.1&phase=power&money=float");
+    const modes = ["exact", "float", "unknown"] as const;
+    const results = modes.map((money_arithmetic) => ({
+      ...RESULT_ROWS[0]!, result_id: `r-${money_arithmetic}`, money_arithmetic,
+    }));
+    const rankings = modes.map((money_arithmetic) => ({
+      ...RANKING_ROWS[0]!, result_id: `r-${money_arithmetic}`, money_arithmetic,
+      cohort_key: `stored-${money_arithmetic}`, rank: 17,
+    }));
+    vi.mocked(queryRows).mockImplementation(defaultImpl(results, rankings, []));
+    render(<BenchmarkIndex benchmark="tpch" />);
+    expect(await screen.findByText("Published cohort rank: 17")).toBeVisible();
+    expect(screen.getByText("Floating-point money storage")).toBeVisible();
+    expect(screen.queryByText("Exact money storage")).toBeNull();
+    expect(screen.queryByText("Unverified money storage")).toBeNull();
+  });
+
   it("blocks an eleventh comparison selection and describes the cap outside the accessible name", async () => {
     const resultRows = Array.from({ length: 11 }, (_, index) => ({
       ...RESULT_ROWS[0]!,
