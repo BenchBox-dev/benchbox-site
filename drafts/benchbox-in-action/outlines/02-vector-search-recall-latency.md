@@ -36,7 +36,14 @@ Matching recall makes the latency trade-off easier to interpret. It does not rem
 
 ### 2. Run DuckDB VSS and pgvector on identical data and probes
 
-State prerequisites plainly: install DuckDB's `vss` extension for the active version and run `CREATE EXTENSION vector` in the target PostgreSQL database. Use fresh separate database/output directories for default and tuned runs so prior indexes do not leak across runs, and hold scale, width, seed, data hash, 100 probes, `k = 10`, and 20 iterations constant:
+State prerequisites plainly (`docs/benchmarks/vector-search-tuning.md:49-70,95-113`):
+- Install DuckDB's `vss` extension for the active DuckDB version.
+- Enable `pgvector` once in PostgreSQL's `template1` database (`CREATE EXTENSION vector;`) so every database BenchBox creates inherits the extension.
+- Isolate default and tuned runs properly: separate `BENCHBOX_OUTPUT_DIR` paths isolate DuckDB files, but **do not** isolate PostgreSQL databases. Pass explicit PostgreSQL connection flags and distinct database names (`database=vector_default` vs `database=vector_tuned`).
+- Keep `primary_keys: {enabled: false}` and `foreign_keys: {enabled: false}` in `hnsw.yaml` so tuning does not change the exact `Q1` baseline.
+- Check PostgreSQL's effective default `hnsw.ef_search` (`SELECT '[1]'::vector; SHOW hnsw.ef_search;`) because server- or role-level defaults are not recorded unless `ef_search` is set in `hnsw.yaml`.
+
+Hold scale, width, seed, data hash, 100 probes, `k = 10`, and 20 iterations constant:
 
 ```bash
 BENCHBOX_OUTPUT_DIR=/tmp/vs-duckdb-default \
@@ -47,10 +54,12 @@ BENCHBOX_OUTPUT_DIR=/tmp/vs-duckdb-default \
 BENCHBOX_OUTPUT_DIR=/tmp/vs-pg-default \
   benchbox run --platform postgresql --benchmark vector_search --mode sql \
   --phases generate,load,power --scale 0.1 --benchmark-option dimensions=128 \
+  --platform-option host=localhost --platform-option port=5432 \
+  --platform-option username=postgres --platform-option database=vector_default \
   --iterations 20 --seed 42 --non-interactive
 ```
 
-Repeat both commands into separate `*-tuned` output directories with `--tuning hnsw.yaml` (`platform_optimizations.hnsw_settings`, documented in `docs/benchmarks/vector-search-tuning.md`), adjusting `ef_search` (and `m`/`ef_construction` if needed) until both engines land within the pre-chosen recall tolerance.
+Repeat both commands into separate `*-tuned` output directories (and `--platform-option database=vector_tuned` for PostgreSQL) with `--tuning hnsw.yaml` (`platform_optimizations.hnsw_settings`, validated with `benchbox tuning validate hnsw.yaml`), adjusting `ef_search` (and `m`/`ef_construction` if needed) until both engines land within the pre-chosen recall tolerance.
 
 Present one compact results table:
 
@@ -88,7 +97,7 @@ Limitations: synthetic vectors, single machine, local socket vs in-process execu
 ## Complete the pre-draft evidence gate
 
 - [ ] Confirm released BenchBox 0.6.1+ ships 100-probe recall, PostgreSQL pgvector `Q5` verification, setup timing, and `platform_optimizations.hnsw_settings`; strip all pre-release SHAs and unsupported flags (such as `nprobe`).
-- [ ] Run paired default and `--tuning hnsw.yaml` sweeps on the same machine in separate output directories, keeping mean `recall@10` within the pre-chosen tolerance (`<= 0.02`), and capture result bundles, plan proof, and setup costs.
+- [ ] Run paired default and `--tuning hnsw.yaml` sweeps on the same machine using separate output directories and separate PostgreSQL database names (`vector_default` vs `vector_tuned`, with `pgvector` in `template1`, primary/foreign keys disabled in `hnsw.yaml`, and effective `hnsw.ef_search` recorded), keeping mean `recall@10` within the pre-chosen tolerance (`<= 0.02`), and capture result bundles, plan proof, and setup costs.
 - [ ] Decide whether the sweep yields at least three points per engine for a recall-vs-latency scatter chart.
 - [ ] Keep total drafted length around 1,400-1,600 words, renumber `post_number` after Post 8, and set the publication date when moving to `DRAFT`.
 
