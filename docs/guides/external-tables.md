@@ -27,6 +27,10 @@ a native run never share one. Names that you set yourself are not changed.
 
 ## Supported Platforms
 
+For [Vector Search](../benchmarks/vector-search.md#platform-support) on DuckDB
+and MotherDuck, use `--table-mode native`. External CSV and Parquet views
+do not preserve the fixed-width vectors these queries require.
+
 "Not verified live" means that the feature has automated tests, but nobody has recorded a passing run on the real
 service. Check row counts and a few answers before you rely on those figures.
 
