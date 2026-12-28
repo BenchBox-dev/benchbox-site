@@ -44,7 +44,7 @@ The shredding layouts, sweeps, write suite, and same-bytes controls come from Tr
 | **Recorded physical layout** | Covers four VARIANT layouts (`unshredded`, `envelope`, `deep`, `mixed`) plus two controls (`json` text and typed `struct`, which runs 17 of 20 queries, omitting SS15-SS17). Result JSON logs file hashes, writer, shredded paths, storage mode, threads, and DuckDB import metadata. |
 | **Complete-run scoring only** | `fixed_mix_seconds` sums one median per query across SS01-SS20; any missing, failed, unvalidated, or duplicate query withholds the score. |
 | **Diagnostic query pairs** | SS09 vs SS10 (shredded vs unshredded field); SS08 vs SS17 (field projection vs full JSON rebuild); SS19 vs SS20 (flat distinct count vs CTE pre-extraction). |
-| **Three readers on identical bytes** | DuckDB writes and queries the files; `read_external()` runs the 20 `variant_get` queries on Spark 4 and DataFusion over the exact same Parquet bytes against the same oracle. |
+| **Three readers on identical bytes** | DuckDB writes and queries the files; `read_external()` runs the 20 `variant_get` queries over the exact same Parquet bytes on PySpark 4.2.0 (all four VARIANT layouts) and optional DataFusion 56.0.0 (`unshredded`, `envelope`, and `deep`; DataFusion raises `ValueError` on `mixed`) against the same oracle. |
 | **Write suite** (`run_writes()`) | Times parsing, serialization, shredding, re-shredding, native import, append, layout rewrite, and nested updates so read speed is never quoted without write cost. |
 
 ## Run two layouts and diff their result JSON

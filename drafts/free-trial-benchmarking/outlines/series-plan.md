@@ -9,12 +9,12 @@
 **Length targets:** Post 0 (900-1,150 words); Posts 1-10 (650-950 words before live measurements; 900-1,200 words once live timings and credit/byte receipts are added, matching `STYLE_GUIDE.md` v2.3).
 **Cadence:** Held in `drafts/free-trial-benchmarking/drafts/` pending live vendor verification and real BenchBox runs (2027 review).
 
-## Series architecture (DRY boundary)
+**Series architecture (DRY boundary):**
 
 - **Post 0 (`00-series-intro.md`)** owns shared mechanics once: `uv` setup, optional `benchbox-mcp` discovery config (`--directory`), BenchBox's 4-pass default power phase (1 warm-up + 3 measured), the four-stage scaling ladder (`dry-run -> SF 0.01 -> SF 1 -> SF 10`), and `benchbox compare` using `<output>/results/*.json` at matching scales.
 - **Posts 1-10** link to Post 0 for shared mechanics and cover only platform-unique trial terms, billing units, credentials/supported `--platform-option` keys, safety guards, and cleanup. All reader-facing H2/H3 headers use direct imperatives (`## References` excepted).
 
-## Posts (11 total: intro + 10 platforms)
+**Posts (11 total: intro + 10 platforms):**
 
 Full vendor billing notes live in [`research/platform-research.md`](../research/platform-research.md) and the summary table in `00-series-intro.md`.
 

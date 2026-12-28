@@ -4,7 +4,7 @@
 **Audience:** Data engineers evaluating storage formats and codecs for analytical benchmarks.
 **Shared local receipt:** [`research/format-measurements-v060-2026-12-27.md`](../research/format-measurements-v060-2026-12-27.md) (BenchBox 0.6.0, DuckDB 2.0.1, TPC-H SF 1).
 
-## Posts
+**Posts:**
 
 Location is the single maintained copy. Publication order is managed in `drafts/PUBLICATION_SCHEDULE.md`.
 
@@ -17,7 +17,7 @@ Location is the single maintained copy. Publication order is managed in `drafts/
 | 4 | Testing Vortex against Parquet on DuckDB TPC-H | [Outline](04-vortex.md) | SF 1 measured (`252.7 MiB`, `435.6 ms`); needs per-query breakdown and SF 10 runs |
 | 5 | DuckLake: DuckDB-native ACID | Idea, no outline yet | SF 1 measured (`338.3 MiB` convert, `579.2 ms` via `--platform ducklake`) |
 
-## Open multi-engine and cloud evidence requirements
+**Open multi-engine and cloud evidence requirements:**
 
 - Inspect Delta and Iceberg Parquet row groups directly before attributing storage/scan differences to file layout.
 - Run SF 10 local runs (Delta, Vortex) and verified shared-catalog Iceberg scans (Spark, Trino, DataFusion) before drafting Posts 2-4.

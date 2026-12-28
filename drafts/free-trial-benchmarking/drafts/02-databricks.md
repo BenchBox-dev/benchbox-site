@@ -25,11 +25,11 @@ Databricks offers up to $400 in trial credits valid for 28 days from sign-up. Kn
 
 Databricks provides up to $400 in DBU credits for 28 days[^1]:
 
-| Aspect | Personal email (serverless trial) | Business email (full cloud trial) |
+| Aspect | Personal email signup | Business email signup |
 | --- | --- | --- |
-| Max compute | 50 DBU/hr; often limited to one SQL warehouse | Higher workspace quota; classic + serverless |
-| GPU access | No | Available by cloud quota |
-| External network | Limited | Full |
+| Default compute quota | 50 DBU/hr; serverless-only and often limited to one SQL warehouse | Higher workspace quota; classic compute requires a classic-enabled cloud workspace |
+| GPU access | No | Subject to cloud account quota |
+| External network | Limited | Full (on classic-enabled cloud workspaces) |
 
 Unlike the 28-day commercial **Free Trial**, Databricks **Free Edition**[^3] is ongoing with fair-usage limits and is restricted to non-commercial learning and hobby use.
 
@@ -63,7 +63,7 @@ Run `uv run benchbox setup --platform databricks` to save your workspace hostnam
 
 ## Run TPC-H on Databricks
 
-Set a short auto-stop timeout (for example, 10 minutes) on your SQL Warehouse before starting. To override the saved SQL Warehouse or Unity Catalog staging volume on a single run, use the supported CLI keys `compute_resource`, `uc_catalog`, `uc_schema`, and `uc_volume`:
+Set a short auto-stop timeout (for example, 10 minutes) on your SQL Warehouse before starting. Loading requires a Unity Catalog staging volume; pass the same `compute_resource`, `uc_catalog`, `uc_schema`, and `uc_volume` options to both the `--dry-run` preview and the live runs (or save equivalent staging defaults during `benchbox setup`):
 
 ```bash
 export WAREHOUSE_ID="your-warehouse-id"
@@ -76,11 +76,17 @@ uv run benchbox run --platform databricks --benchmark tpch --scale 0.01 \
 
 # Validate SF 0.01
 uv run benchbox run --platform databricks --benchmark tpch --scale 0.01 \
+  --platform-option "compute_resource=$WAREHOUSE_ID" \
+  --platform-option uc_catalog=main --platform-option uc_schema=benchbox \
+  --platform-option uc_volume=staging \
   --phases generate,load,power --acknowledge-billable-platform \
   --output ./benchmark_runs/databricks-sf001
 
 # Baseline SF 1 on SQL Warehouse
 uv run benchbox run --platform databricks --benchmark tpch --scale 1 \
+  --platform-option "compute_resource=$WAREHOUSE_ID" \
+  --platform-option uc_catalog=main --platform-option uc_schema=benchbox \
+  --platform-option uc_volume=staging \
   --phases generate,load,power --acknowledge-billable-platform \
   --output ./benchmark_runs/databricks-sf1-xs
 ```
@@ -91,6 +97,7 @@ If your personal serverless trial allows only one SQL Warehouse, resize it in pl
 
 ```bash
 uv run benchbox run --platform databricks --benchmark tpch --scale 1 \
+  --platform-option "compute_resource=$WAREHOUSE_ID" \
   --phases power --acknowledge-billable-platform \
   --output ./benchmark_runs/databricks-sf1-s
 

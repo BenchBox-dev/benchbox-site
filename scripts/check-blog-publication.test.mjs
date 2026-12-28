@@ -18,6 +18,7 @@ function draft(overrides = {}, body = "# Draft\n") {
     blogpost: "true",
     date: "[TODO: set on publication]",
     author: "Joe Harris",
+    type: "tutorial",
     tags: "benchbox, methodology",
     meta_description: '"Draft summary for verification tests."',
     ...overrides,
@@ -321,7 +322,7 @@ test("mutable develop links fail in published posts and warn in drafts", () => {
       `blog/2026-10-07-live.md:10: link ${url} targets mutable develop branch; pin a release tag, commit SHA, or site doc page`,
     ]);
     assert.deepEqual(result.warnings, [
-      `drafts/s/drafts/wip.md:10: link ${url} targets mutable develop branch; pin a release tag, commit SHA, or site doc page`,
+      `drafts/s/drafts/wip.md:11: link ${url} targets mutable develop branch; pin a release tag, commit SHA, or site doc page`,
     ]);
   } finally {
     rmSync(root, { recursive: true, force: true });
@@ -532,7 +533,9 @@ test("active draft frontmatter is enforced, forbids title/status, handles CRLF, 
   const crlfValid = [
     "---",
     "blogpost: true",
+    "date: [TODO: set on publication]",
     "author: Joe Harris",
+    "type: tutorial",
     "tags: benchbox, testing",
     'meta_description: "CRLF frontmatter stays valid."',
     "---",
@@ -644,7 +647,7 @@ test("draft-filename links fail in published posts, warn in drafts, allow dated 
       "blog/2026-10-08-live.md:11: link 01-peer.md targets a draft filename that breaks on publication",
     ]);
     assert.deepEqual(result.warnings, [
-      "drafts/s/drafts/01-peer.md:11: link 02-other.md targets a draft filename that breaks on publication",
+      "drafts/s/drafts/01-peer.md:12: link 02-other.md targets a draft filename that breaks on publication",
     ]);
   } finally {
     rmSync(root, { recursive: true, force: true });
@@ -688,71 +691,103 @@ test("orphaned blog/images files fail while referenced images and narrow ASSETS.
   }
 });
 
-test("unnumbered draft links, reference/HTML images, negated public URLs, Not withheld, invalid/future dates, query org URLs, missing H1, and CLI platform options are handled accurately", () => {
+test("unnumbered and reference-style draft filename links are detected", () => {
+  const body = [
+    post(),
+    "See [SCD2](apply-changes-into-vs-standard-sql.md) and [Ref SCD2][scd].",
+    "",
+    "[scd]: apply-changes-into-vs-standard-sql.md",
+  ].join("\n");
   assert.deepEqual(
-    draftFilenameLinkFindings(
-      "blog/2026-12-27-post.md",
-      `${post()}\nSee [SCD2](apply-changes-into-vs-standard-sql.md).\n`,
-      { draftFiles: ["drafts/platform-deep-dives/drafts/apply-changes-into-vs-standard-sql.md"] },
-    ),
-    ["blog/2026-12-27-post.md:10: link apply-changes-into-vs-standard-sql.md targets a draft filename that breaks on publication"],
+    draftFilenameLinkFindings("blog/2026-12-27-post.md", body, {
+      draftFiles: ["drafts/platform-deep-dives/drafts/apply-changes-into-vs-standard-sql.md"],
+    }),
+    [
+      "blog/2026-12-27-post.md:10: link apply-changes-into-vs-standard-sql.md targets a draft filename that breaks on publication",
+      "blog/2026-12-27-post.md:10: link apply-changes-into-vs-standard-sql.md targets a draft filename that breaks on publication",
+    ],
   );
+});
 
+test("reference-style and multiline HTML images count as referenced in orphanBlogImageFindings", () => {
   const refAndHtmlPost = [
     post(),
     "![Ref chart][ref-img]",
     '<img src="images/html-img.png" alt="HTML chart">',
+    "<img",
+    '  alt="Multiline chart"',
+    '  src="images/multi-img.png"',
+    ">",
     "",
     "[ref-img]: images/ref-img.png",
   ].join("\n");
   assert.deepEqual(
     orphanBlogImageFindings({
-      blogImages: ["ref-img.png", "html-img.png", "unused.png"],
+      blogImages: ["ref-img.png", "html-img.png", "multi-img.png", "unused.png"],
       posts: [{ name: "2026-10-07-a.md", source: refAndHtmlPost }],
     }),
     ["blog/images/unused.png: image is not referenced by any published post in blog/"],
   );
+});
 
+test("negated public URL asset rows do not exempt orphaned blog images", () => {
   const negatedAssets = [
     "| Path | Decision | Reason |",
     "|---|---|---|",
     "| `s/images/x.png` | keep | Not a public URL; copy `blog/images/x.png` should not be exempted. |",
   ].join("\n");
   assert.deepEqual([...documentedBlogImageExceptions(negatedAssets)], []);
+});
 
+test("retired GitHub org URLs with query parameters are rejected", () => {
   assert.deepEqual(
     retiredOrgUrlFindings("drafts/s/drafts/01-a.md", "See https://github.com/oxbow-analytics/benchbox?tab=readme\n"),
     ["drafts/s/drafts/01-a.md:1: link https://github.com/oxbow-analytics/benchbox uses retired GitHub org; use BenchBox-dev/BenchBox"],
   );
+});
 
+test("active draft frontmatter requires date, type, and an H1 heading", () => {
   assert.deepEqual(
-    draftFrontMatterFindings([{ file: "drafts/s/drafts/no-h1.md", source: draft({}, "Just body text without a heading.\n") }]),
-    ["drafts/s/drafts/no-h1.md: draft must include an H1 (# Title) heading"],
+    draftFrontMatterFindings([
+      { file: "drafts/s/drafts/no-h1.md", source: draft({}, "Just body text without a heading.\n") },
+      { file: "drafts/s/drafts/no-date-type.md", source: draft({ date: null, type: null }) },
+    ]),
+    [
+      "drafts/s/drafts/no-h1.md: draft must include an H1 (# Title) heading",
+      "drafts/s/drafts/no-date-type.md: front matter needs date",
+      "drafts/s/drafts/no-date-type.md: front matter needs type",
+    ],
   );
+});
 
+test("queue validation rejects invalid dates and tomorrow UTC while avoiding false hold matches", () => {
   const root = fixture({
     "blog/index.md": index(),
     "drafts/PUBLICATION_SCHEDULE.md": schedule(
-      row("open-draft", "2026-10-15", "Not withheld; ready for review"),
+      row("open-not-withheld", "2026-10-20", "Not withheld; ready for review"),
+      row("open-not-on-hold", "2026-10-20", "Not on hold; Evidence withheld for later appendix"),
       row("bad-cal", "2026-02-30", "Time-sensitive"),
       row("impossible", "2026-99-99", "Time-sensitive"),
-      row("future", "2026-12-31", "Time-sensitive"),
+      row("tomorrow", "2026-10-21", "Time-sensitive"),
     ),
-    "drafts/s/drafts/open-draft.md": draft(),
+    "drafts/s/drafts/open-not-withheld.md": draft(),
+    "drafts/s/drafts/open-not-on-hold.md": draft(),
     "drafts/s/drafts/bad-cal.md": draft(),
     "drafts/s/drafts/impossible.md": draft(),
-    "drafts/s/drafts/future.md": draft(),
+    "drafts/s/drafts/tomorrow.md": draft(),
   });
   try {
     assert.deepEqual(checkPublication(root, NOW).findings.sort(), [
       'queue row "bad-cal": Facts verified date 2026-02-30 is not a valid calendar date',
-      'queue row "future": Facts verified date 2026-12-31 is in the future',
       'queue row "impossible": Facts verified date 2026-99-99 is not a valid calendar date',
+      'queue row "tomorrow": Facts verified date 2026-10-21 is in the future',
     ]);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
 
+test("platformOptionFindings validates literal option keys even with placeholder or variable values", () => {
   const contracts = {
     platform_manifest: { aliases: {} },
     execution: {
@@ -760,7 +795,7 @@ test("unnumbered draft links, reference/HTML images, negated public URLs, Not wi
       removed_options: [{ platform: "athena", key: "workgroup", replacement: "'compute_resource'" }],
     },
     platform_options: {
-      alias_index: { athena: {}, bigquery: {} },
+      alias_index: { athena: {}, bigquery: {}, databricks: {} },
       platforms: {
         athena: {
           compute_resource: { value_kind: "string", choices: null, default: null },
@@ -769,6 +804,9 @@ test("unnumbered draft links, reference/HTML images, negated public URLs, Not wi
         bigquery: {
           storage_bucket: { value_kind: "string", choices: null, default: null },
         },
+        databricks: {
+          compute_resource: { value_kind: "string", choices: null, default: null },
+        },
       },
     },
   };
@@ -776,13 +814,18 @@ test("unnumbered draft links, reference/HTML images, negated public URLs, Not wi
     draft(),
     "```bash",
     "benchbox run --platform athena --platform-option compute_resource=benchmarks",
+    "benchbox run --platform databricks --platform-option compute_resource=<warehouse-id>",
     "benchbox run --platform athena --platform-option workgroup=benchmarks",
     "benchbox run --platform bigquery --platform-option maximum_bytes_billed=107374182400",
+    "benchbox run --platform databricks --platform-option http_path=/sql/1.0/warehouses/<warehouse-id>",
+    "benchbox run --platform databricks --platform-option http_path=${HTTP_PATH}",
     "```",
   ].join("\n");
   assert.deepEqual(platformOptionFindings("drafts/s/drafts/01-a.md", cliDraft, contracts), [
-    "drafts/s/drafts/01-a.md:13: option 'workgroup' for platform 'athena' was removed or deprecated",
-    "drafts/s/drafts/01-a.md:14: unknown --platform-option 'maximum_bytes_billed' for platform 'bigquery'",
+    "drafts/s/drafts/01-a.md:15: option 'workgroup' for platform 'athena' was removed or deprecated",
+    "drafts/s/drafts/01-a.md:16: unknown --platform-option 'maximum_bytes_billed' for platform 'bigquery'",
+    "drafts/s/drafts/01-a.md:17: unknown --platform-option 'http_path' for platform 'databricks'",
+    "drafts/s/drafts/01-a.md:18: unknown --platform-option 'http_path' for platform 'databricks'",
   ]);
   assert.equal(loadDocContracts(os.tmpdir(), {}), null);
 });

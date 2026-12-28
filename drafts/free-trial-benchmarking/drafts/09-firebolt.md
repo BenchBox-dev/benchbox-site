@@ -6,13 +6,13 @@ series: free-trial-benchmarking
 post_number: 9
 type: tutorial
 tags: [benchmarking, benchbox, tutorial, firebolt, free-trial, cloud]
-meta_description: "Benchmark Firebolt Cloud's 30-day $200 trial with BenchBox using --platform firebolt:cloud, hardware-family FBU formulas, auto-stop, and node comparisons."
+meta_description: "Benchmark Firebolt Cloud with BenchBox using --platform firebolt:cloud, hardware-family FBU formulas, engine auto-stop, and Small vs Medium node comparisons."
 hold: "Pending live vendor verification and real BenchBox runs (2027 schedule)"
 ---
 
 # Free trial benchmarking: Firebolt
 
-Firebolt offers $200 in trial credits over 30 days billed per second in Firebolt Units (FBUs) while engines run. Pass `--platform firebolt:cloud`, pick your hardware family carefully, and stop engines right after each run.
+Firebolt Cloud bills per second in Firebolt Units (FBUs) while engines run. Verify current trial credits on Firebolt's pricing page, pass `--platform firebolt:cloud`, pick your hardware family carefully, and stop engines right after each run.
 
 **TL;DR**: Install `benchbox[firebolt]`, check both node size and hardware family (storage-optimized vs compute-optimized FBU multipliers), enable engine auto-stop, pass `--platform firebolt:cloud`, and stop engines between runs.
 
@@ -46,7 +46,7 @@ Install the Firebolt extra:
 uv add "benchbox[firebolt]"
 ```
 
-In the Firebolt console (**Settings -> Service accounts**), create a service account, provision a single-node Small engine named `benchbox_engine` attached to your `benchbox` database, and **enable a short idle auto-stop timeout** on the engine before running.
+In the Firebolt console (**Settings -> Service accounts**), create a service account with a role granted usage/DDL rights on your `benchbox` database and `benchbox_engine`, provision a single-node Small engine attached to `benchbox`, and **enable a short idle auto-stop timeout** on the engine before running.
 
 Export Firebolt credentials:
 
@@ -104,7 +104,7 @@ uv run benchbox compare \
 
 ---
 
-## Stop engines and delete staging data before day 30
+## Stop engines and delete staging data before trial expiry
 
 Engines bill per second while running even with zero queries[^2]. Rely on auto-stop as a safety net, run `STOP ENGINE benchbox_engine;` right after every session, confirm `Stopped` status, archive your JSON result files and FBU billing totals, and delete temporary S3 staging objects.
 

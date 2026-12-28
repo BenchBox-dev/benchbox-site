@@ -3,7 +3,7 @@
 **Concept:** Engineering decisions behind BenchBox: the trade-offs, evaluations, and design choices that shaped the tool (following `STYLE_GUIDE.md` v2.3).
 **Audience:** Developers building CLI tools, benchmark maintainers, and BenchBox users inspecting how the harness works.
 
-## Posts
+**Posts:**
 
 Location is the single maintained copy. Publication order is managed in `drafts/PUBLICATION_SCHEDULE.md`.
 
