@@ -1075,6 +1075,47 @@ describe("Leaderboard", () => {
     expect(new URL((threeStreams as HTMLAnchorElement).href).searchParams.get("phase")).toBe("throughput");
   });
 
+  it.each([
+    ["exact", "", "exact"],
+    ["float", "&money=float", "float"],
+    ["unknown", "&money=unknown", "unknown"],
+    [undefined, "", null],
+  ] as const)("preserves the published SF1 cohort link with %s money evidence", async (evidence, selector, expected) => {
+    window.history.replaceState(null, "", "/results/");
+    const cohorts = [0.1, 1].flatMap((scale_factor) => ["DuckDB", "Spark"].map((platform, index) => ({
+      ...COHORT_ROWS[2]!,
+      cohort_key: `stored-${scale_factor}`,
+      benchmark: "tpch",
+      scale_factor,
+      phase: "power",
+      stream_count: null,
+      cohort_label: `TPC-H scale ${scale_factor}`,
+      cohort_href: `/results/tpch/?sf=${scale_factor === 1 ? "1.0" : "0.1"}&phase=power${selector}`,
+      platform_count: 2,
+      cohort_ranked_count: 2,
+      platform_id: platform.toLowerCase(),
+      platform,
+      result_id: `${scale_factor}-${platform}`,
+      rank: index + 1,
+      money_arithmetic: evidence,
+    })));
+    vi.mocked(queryRows).mockImplementation(async (sql: string) => {
+      if (sql.includes("FROM bench.results")) return cohorts.map((row) => ({
+        ...RESULT_ROWS[0]!, ...row, test_type: "power",
+      }));
+      if (sql.includes("FROM bench.meta_leaderboard")) return META_LEADERBOARD_ROWS;
+      if (sql.includes("FROM bench.cohort_metadata")) return cohorts;
+      return [];
+    });
+    render(<Leaderboard />);
+    const grid = await screen.findByRole("grid", { name: "Cross-benchmark leaderboard" });
+    const link = within(grid).getByRole("link", { name: /^TPC-H scale 1/ }) as HTMLAnchorElement;
+    const { searchParams } = new URL(link.href);
+    expect(searchParams.get("sf")).toBe("1");
+    expect(searchParams.get("money")).toBe(expected);
+    expect(within(grid).getByRole("link", { name: /^TPC-H scale 0\.1/ })).toBeVisible();
+  });
+
   it("labels and links spec-sequence cohorts apart from warm cohorts", async () => {
     window.history.replaceState(null, "", "/results/");
     const cohortRow = (key: string, label: string, resultId: string, platform: string, rank: number) => ({
@@ -1085,7 +1126,7 @@ describe("Leaderboard", () => {
       phase: "power",
       stream_count: null,
       cohort_label: label,
-      cohort_href: "/results/tpch/?sf=1&phase=power",
+      cohort_href: `/results/tpch/?sf=1&phase=power${key.includes("spec-sequence") ? "&money=float&workload=revision" : ""}`,
       platform_count: 2,
       cohort_ranked_count: 2,
       platform_id: platform.toLowerCase(),
@@ -1127,6 +1168,8 @@ describe("Leaderboard", () => {
     const spec = within(grid).getByRole("link", { name: /^TPC-H SF1 Power \(spec sequence\)/ }) as HTMLAnchorElement;
     expect(new URL(warm.href).searchParams.get("sequence")).toBeNull();
     expect(new URL(spec.href).searchParams.get("sequence")).toBe("spec-sequence");
+    expect(new URL(spec.href).searchParams.get("money")).toBe("float");
+    expect(new URL(spec.href).searchParams.get("workload")).toBe("revision");
     expect(new URL(spec.href).searchParams.get("phase")).toBe("power");
   });
 

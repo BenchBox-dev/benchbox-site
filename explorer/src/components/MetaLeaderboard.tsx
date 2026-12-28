@@ -1,4 +1,5 @@
 import { RunDateChip } from "@/components/RunAge";
+import { moneyStorageLabel } from "@/lib/moneyArithmetic";
 import type { JSX } from "preact";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { route } from "preact-router";
@@ -352,6 +353,11 @@ export function MetaLeaderboard({
                         <span class="text-[10px] font-normal normal-case tracking-normal text-[var(--bb-data-fg-subtle)]">
                           {cohortMetricSublabel(cohort)}
                         </span>
+                        {cohort.platforms?.some((row) => row.money_arithmetic) && (
+                          <span class="text-xs font-normal normal-case">
+                            {[...new Set(cohort.platforms.map((row) => moneyStorageLabel(row.money_arithmetic)).filter(Boolean))].join(" · ")}
+                          </span>
+                        )}
                         {allExcludedReason && (
                           <span
                             class="mt-1 max-w-56 text-[10px] font-normal normal-case leading-snug tracking-normal text-[var(--bb-data-fg-muted)]"

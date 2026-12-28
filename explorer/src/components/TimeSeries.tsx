@@ -2,9 +2,8 @@ import type { ChartHistoricalEntry } from "@/lib/chartRegistry";
 import { useElementSize } from "@/lib/useElementSize";
 import { axisLabelAnchor, chartFrame } from "@/lib/chartFrame";
 import { assignRunColorSlots, paletteColor } from "@/lib/chartTheme";
-import { primaryMetricHigherIsBetter, primaryMetricLabel, primaryMetricValue, type PrimaryMetric } from "@/lib/displayEligibility";
-import { formatTuningMode } from "@/lib/displayLabels";
-import { median } from "@/lib/measurementBasis";
+import { primaryMetricHigherIsBetter, primaryMetricLabel, type PrimaryMetric } from "@/lib/displayEligibility";
+import { historicalSeries } from "@/lib/historicalSeries";
 import { formatLatencyMs, formatScoreMetric, formatLatencyAxisLabels } from "@/lib/metricFormatters";
 import { formatRunDateWithAge } from "@/lib/runAge";
 import { resultIdentityAriaLabel, resultReceiptHref, visibleResultIdForRow } from "@/lib/resultLinks";
@@ -44,46 +43,21 @@ export function TimeSeries({ entries, primaryMetric }: Props) {
   const metric = primaryMetric ?? "display_geomean_ms";
   const higherIsBetter = primaryMetricHigherIsBetter(metric);
 
-  const seenIds = new Set<string>();
-  const byIdentity = new Map<string, { label: string; platformId: string; runs: number; days: Map<string, { entry: ChartHistoricalEntry; value: number }[]> }>();
-  for (const entry of entries) {
-    if (seenIds.has(entry.result_id)) continue;
-    seenIds.add(entry.result_id);
-    const value = primaryMetricValue(entry, metric);
-    if (value === null) continue;
-    const identity = corpusLabels.labels.get(entry.result_id)?.comparisonIdentity;
-    const tuningMode = entry.tuning_mode ?? "notuning";
-    const key = `${identity ?? entry.platform_id}\u0000${tuningMode}`;
-    let series = byIdentity.get(key);
-    if (!series) {
-      const baseLabel = identity ?? entry.platform;
-      const label = tuningMode === "notuning" ? baseLabel : `${baseLabel} · ${formatTuningMode(tuningMode)}`;
-      series = { label, platformId: entry.platform_id, runs: 0, days: new Map() };
-      byIdentity.set(key, series);
-    }
-    const runs = series.days.get(entry.run_date) ?? [];
-    runs.push({ entry, value });
-    series.days.set(entry.run_date, runs);
-    series.runs++;
-  }
-  const trendable = [...byIdentity].filter(([, series]) => series.runs >= 2);
+  const trendable = historicalSeries(entries, metric, corpusLabels.labels);
   const slotByKey = assignRunColorSlots(
-    trendable.map(([key, series]) => ({ result_id: key, platform_id: series.platformId, platform: series.label })),
+    trendable.map(({ key, platformId, label }) => ({ result_id: key, platform_id: platformId, platform: label })),
   );
-  const allSeries: Series[] = trendable.map(([key, series], index) => ({
+  const allSeries: Series[] = trendable.map(({ key, label, points }, index) => ({
     key,
-    label: series.label,
+    label,
     color: paletteColor(slotByKey.get(key) ?? index),
-    points: [...series.days].sort(([a], [b]) => a.localeCompare(b)).map(([date, runs]) => {
-      const value = median(runs.map((run) => run.value))!;
-      const label = runs.length === 1
-        ? `public ID ${visibleResultIdForRow(runs[0]!.entry)}`
-        : `median of ${runs.length} runs`;
+    points: points.map((point) => {
+      const runLabel = point.entries.length === 1
+        ? `public ID ${visibleResultIdForRow(point.entries[0]!)}`
+        : `median of ${point.entries.length} runs`;
       return {
-        date,
-        entries: runs.map((run) => run.entry),
-        value,
-        title: `${series.label} · ${formatRunDateWithAge(date)} · ${label}: ${formatMetricValue(value, metric)}`,
+        ...point,
+        title: `${label} · ${formatRunDateWithAge(point.date)} · ${runLabel}: ${formatMetricValue(point.value, metric)}`,
       };
     }),
   }));

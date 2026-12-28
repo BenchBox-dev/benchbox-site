@@ -3,12 +3,14 @@ import { useRef, useState } from "preact/hooks";
 import type { QueryTiming } from "@/types";
 import { TableScrollHint } from "@/components/TableScrollHint";
 import { median } from "@/lib/measurementBasis";
+import { hasMoneyFloatException } from "@/lib/moneyArithmetic";
 import { fmtMs } from "@/utils";
 
 export interface PassStripProps {
   queries: QueryTiming[];
   limit?: number;
   embedded?: boolean;
+  moneyFloatExceptions?: string | null;
 }
 
 export interface QueryPassSummary {
@@ -107,7 +109,7 @@ function ratioText(ratio: number | null): string {
   return formatRatio(ratio);
 }
 
-export function PassStrip({ queries, limit = 25, embedded = false }: PassStripProps) {
+export function PassStrip({ queries, limit = 25, embedded = false, moneyFloatExceptions }: PassStripProps) {
   const scrollerRef = useRef<HTMLDivElement>(null);
   const [visibleLimit, setVisibleLimit] = useState(limit);
   const summaries = summarizeQueryPasses(queries);
@@ -162,7 +164,12 @@ export function PassStrip({ queries, limit = 25, embedded = false }: PassStripPr
           <tbody class="divide-y divide-[var(--bb-data-border)] bg-[var(--bb-surface-data)]">
             {shown.map((s) => (
               <tr key={s.queryId} class="hover:bg-[var(--bb-surface-data-muted)]">
-                <td class="table-td font-mono font-medium">{s.queryId}</td>
+                <td class="table-td font-mono font-medium">
+                  {s.queryId}
+                  {hasMoneyFloatException(s.queryId, moneyFloatExceptions) && (
+                    <span class="ml-2 font-sans text-xs">Floating-point exception</span>
+                  )}
+                </td>
                 <td class="table-td font-mono text-xs">{s.warmValues.length}</td>
                 <td class="table-td font-mono">{s.warmMedian !== null ? fmtMs(s.warmMedian) : "—"}</td>
                 <td class="table-td font-mono">{s.warmMin !== null ? fmtMs(s.warmMin) : "—"}</td>
