@@ -70,6 +70,7 @@ import { TrustBadge, ValidationBadge } from "@/components/TrustBadge";
 import { FundingChip } from "@/components/FundingChip";
 import { TuningBadge, tuningLabel } from "@/components/TuningBadge";
 import { TimeSeries } from "@/components/TimeSeries";
+import { moneyStorageLabel } from "@/lib/moneyArithmetic";
 import { ProvenanceLegend } from "@/components/ProvenanceLegend";
 import { TableScrollHint } from "@/components/TableScrollHint";
 import { DataTable } from "@/components/DataTable";
@@ -1240,13 +1241,23 @@ function buildTrendCohorts(rows: PlatformIndexRowRow[]): TrendCohort[] {
   const groups = new Map<string, TrendCohort>();
   for (const row of rows) {
     const primaryMetric = normalizeTrendMetric(row.primary_metric);
-    const key = `${row.benchmark}-sf${row.scale_factor}-${row.phase}${row.stream_count == null ? "" : `-${row.stream_count}streams`}-${primaryMetric}`;
+    const metricKey = `${row.benchmark}-sf${row.scale_factor}-${row.phase}${row.stream_count == null ? "" : `-${row.stream_count}streams`}-${primaryMetric}`;
+    const key = row.cohort_key || row.money_arithmetic != null
+      ? JSON.stringify([row.cohort_key ?? metricKey, primaryMetric, row.money_arithmetic,
+          row.money_float_exceptions, row.storage_format])
+      : metricKey;
     let cohort = groups.get(key);
     if (!cohort) {
       const metricDescription = trendMetricDescription(primaryMetric);
       cohort = {
         key,
-        label: `${humanizeBenchmark(row.benchmark)} · ${formatScaleFactor(row.scale_factor)} · ${formatPhaseWithStreams(row.phase, row.stream_count)} · ${metricDescription}`,
+        label: [
+          humanizeBenchmark(row.benchmark),
+          formatScaleFactor(row.scale_factor),
+          formatPhaseWithStreams(row.phase, row.stream_count),
+          metricDescription,
+          moneyStorageLabel(row.money_arithmetic),
+        ].filter(Boolean).join(" · "),
         primaryMetric,
         metricDescription,
         observationCount: 0,

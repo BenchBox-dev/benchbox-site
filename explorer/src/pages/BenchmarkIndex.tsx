@@ -4,6 +4,7 @@ import type { RoutableProps } from "preact-router";
 import { route } from "preact-router";
 import type { BenchmarkSummary, PlatformRow, SortDirection, SortState } from "@/types";
 import type { ResultRow } from "@/lib/duckdbQueries";
+import { moneyStorageLabel } from "@/lib/moneyArithmetic";
 import {
   getBenchmarkSummaryFromDuckDB,
   listBenchmarksWithPublicResults,
@@ -234,6 +235,10 @@ export function BenchmarkIndex({ benchmark = "" }: BenchmarkIndexProps) {
 
   const { facets, setFacet, resetFacets } = useFacetState();
   const [workloadParam, setWorkloadParam] = useUrlState("workload", "");
+  const [moneyParam] = useUrlState("money", "");
+  const money = moneyParam === "exact" || moneyParam === "float" || moneyParam === "unknown" || moneyParam === "none"
+    ? moneyParam
+    : null;
   const requestedSf = singleFacetValue(facets.scale_factor);
   const phaseFilter = singleFacetValue(facets.phase, "power") ?? "power";
   const tuningFilter = singleFacetValue(facets.tuning_mode, "all") ?? "all";
@@ -379,7 +384,9 @@ export function BenchmarkIndex({ benchmark = "" }: BenchmarkIndexProps) {
     };
   }, [canonicalBenchmark]);
 
-  const allBenchmarkResults = results?.filter((r) => canonicalBenchmarkSlug(r.benchmark) === canonicalBenchmark) ?? [];
+  const allBenchmarkResults = results?.filter((r) =>
+    canonicalBenchmarkSlug(r.benchmark) === canonicalBenchmark && (money === null || r.money_arithmetic === money),
+  ) ?? [];
   const benchmarkResults =
     specSequenceIds === null
       ? sequence === null
@@ -393,8 +400,9 @@ export function BenchmarkIndex({ benchmark = "" }: BenchmarkIndexProps) {
     ...new Set(benchmarkResults.map((r) => String(r.scale_factor))),
   ].sort((a, b) => Number(a) - Number(b));
 
-  const scaleFilter: string | null =
-    requestedSf !== null && scaleFactors.includes(requestedSf) ? requestedSf : null;
+  const scaleFilter = requestedSf === null
+    ? null
+    : scaleFactors.find((scale) => Number(scale) === Number(requestedSf)) ?? null;
 
   const effectiveSf = scaleFilter ?? scaleFactors[0] ?? "0.01";
 
@@ -589,7 +597,7 @@ export function BenchmarkIndex({ benchmark = "" }: BenchmarkIndexProps) {
   const summaryWithResultMetadata: BenchmarkSummary | null = summary
     ? {
         ...summary,
-        platforms: summary.platforms.map((platform) => {
+        platforms: summary.platforms.filter((platform) => money === null || platform.money_arithmetic === money).map((platform) => {
           const metadata = resultMetadataById.get(platform.result_id);
           return {
             ...platform,
@@ -672,7 +680,10 @@ export function BenchmarkIndex({ benchmark = "" }: BenchmarkIndexProps) {
       }
     : null;
   const excludedRows = filteredSummary?.platforms.filter((row) => !isTimingDisplayable(row)) ?? [];
-  const rankGateReason = filteredSummary ? formatCohortExclusion(filteredSummary) : null;
+  const rankingCohorts = new Set(filteredSummary?.platforms.flatMap((row) => row.cohort_key ? [row.cohort_key] : []));
+  const rankGateReason = rankingCohorts.size > 1
+    ? "These results belong to separate published ranking cohorts. Ranks are only comparable within a cohort."
+    : filteredSummary ? formatCohortExclusion(filteredSummary) : null;
   const compareEligibilityByResultId = new Map(
     (filteredSummary?.platforms ?? []).map((row) => [row.result_id, row] as const),
   );
@@ -1604,6 +1615,15 @@ function BenchmarkRow({
           testId={`benchmark-list-corpus-labels-${entry.result_id}`}
           class="mt-1"
         />
+        {entry.money_arithmetic && (
+          <div class="mt-1 text-xs">{moneyStorageLabel(entry.money_arithmetic)}</div>
+        )}
+        {entry.money_float_exceptions && (
+          <div class="text-xs">Floating-point exceptions: {entry.money_float_exceptions}</div>
+        )}
+        {compareRow?.cohort_key && compareRow.rank != null && (
+          <div class="text-xs">Published cohort rank: {compareRow.rank}</div>
+        )}
         <ListCompareDisabledReason id={reasonId} copy={disabledCopy} />
       </td>
       <td class="table-td">SF {entry.scale_factor}</td>
