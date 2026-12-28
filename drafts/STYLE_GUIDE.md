@@ -249,9 +249,9 @@ Write posts to be lightweight, direct, and easy to skim. Follow Zinsser's four p
 ```markdown
 # [Clear, Specific Title]
 
-> [One-sentence hook stating the concrete finding or reader takeaway]
+[Open directly with the concrete finding, stakes, or reader takeaway.]
 
-**TL;DR**: [2-3 sentence summary with the headline numbers and decision. Add a bound only if omitting it would mislead.]
+**TL;DR**: [Optional 2-3 sentence summary only if it adds a decision, number, or qualification that the opening does not already contain.]
 
 ---
 
@@ -272,11 +272,9 @@ Write posts to be lightweight, direct, and easy to skim. Follow Zinsser's four p
 ## References
 
 [Footnotes and authoritative links]
-
-*Questions or feedback? [Open an issue](link) or join the discussion.*
 ```
 
-Avoid the "triple opening" anti-pattern where a pull quote, TL;DR, `## Introduction`, and `## Conclusions` all restate the same point four times. Skip standalone `## Introduction` and `## Conclusions` headings when the opening and closing paragraphs carry the point directly.
+Avoid the "triple opening" anti-pattern where a pull quote, TL;DR, `## Introduction`, and `## Conclusions` all restate the same point four times. Open directly with the finding, skip standalone `## Introduction` and `## Conclusions` headings, and include a closing feedback line only when asking for specific evidence (for example, cloud scan measurements or a better process-level attribution signal) rather than a generic issue invitation.
 
 ### Section Lengths (Guidelines)
 
@@ -353,7 +351,7 @@ Use heading levels logically:
   - Passive topic labels (`## Introduction`, `## Overview`, `## Key findings`, `## The three patterns`, `## Methodology`, `## Conclusions`)
   - First-person headers (`## How I optimized query performance`, `## What we learned`)
   - Empty or clever headings that obscure the reader's action
-- Standard reference footers (`## References`) remain noun labels.
+- Write reader-facing H2 and H3 headings as direct instructions. `## References` and `## Sources` are the only standard exceptions. In outlines, keep author-only planning metadata in front matter or bold labels rather than converting `Metadata` into fake imperatives.
 
 ### 5. Necessity Editing and Plain English
 
@@ -518,7 +516,7 @@ Include 5-8 relevant tags:
 ### 1. Architecture/Design Post
 
 **Purpose**: Explain how BenchBox works internally
-**Length**: 1,500-2,500 words
+**Length**: 1,100-2,000 words (see canonical ranges above; exceed only when evidence requires it)
 **Tone**: Exploratory, educational
 
 **Essential elements**:
@@ -538,7 +536,7 @@ Include 5-8 relevant tags:
 ### 2. Methodology Guide
 
 **Purpose**: Teach benchmark design concepts using BenchBox as illustration
-**Length**: 1,500-2,500 words
+**Length**: 1,100-2,000 words (see canonical ranges above)
 **Tone**: Rigorous, helpful, educational
 
 **Essential elements**:
@@ -557,7 +555,7 @@ Include 5-8 relevant tags:
 ### 3. Tutorial/How-To Post
 
 **Purpose**: Help users accomplish specific tasks with BenchBox
-**Length**: 800-1,500 words
+**Length**: 650-1,100 words (see canonical ranges above)
 **Tone**: Helpful, step-by-step, encouraging
 
 **Essential elements**:
@@ -576,7 +574,7 @@ Include 5-8 relevant tags:
 ### 4. Technical Challenge Post
 
 **Purpose**: Share interesting problems and solutions in benchmark tooling
-**Length**: 1,500-2,500 words
+**Length**: 1,100-2,000 words (see canonical ranges above)
 **Tone**: Curious, problem-solving, community-oriented
 
 **Essential elements**:
@@ -595,7 +593,7 @@ Include 5-8 relevant tags:
 ### 5. BenchBox in Action Post
 
 **Purpose**: Demonstrate BenchBox's capabilities through real benchmark runs
-**Length**: 2,000-3,000 words
+**Length**: 1,100-2,000 words (see canonical ranges above; exceed only when multi-engine evidence requires it)
 **Tone**: Curious, evidence-based, neutral on platform performance
 
 **Essential elements**:
@@ -662,7 +660,7 @@ Include 5-8 relevant tags:
 
 ### Formatting
 
-- [ ] Heading hierarchy correct (H1 → H2 → H3); every `##` and `###` section header is an imperative instruction to the reader (except `## References`)
+- [ ] Heading hierarchy correct (H1 → H2 → H3); every reader-facing `##` and `###` section header is an imperative instruction to the reader (`## References` and `## Sources` are the only standard exceptions)
 - [ ] Every paragraph, bullet, sentence, and table is necessary to convey the finding (no triple openings, lab-diary clutter, or redundant summaries)
 - [ ] Plain, jargon-free English with unavoidable technical terms defined on first use
 - [ ] Code formatted with language specified

@@ -15,15 +15,24 @@ const RELEASE_VERSION = /^\d+\.\d+\.\d+$/;
 const FACTS_VERIFIED = /^(-|never|\d{4}-\d{2}-\d{2})$/;
 const NUMBER_PREFIX = /^(\d+)-/;
 const DEVELOP_BRANCH_URL = /https?:\/\/github\.com\/BenchBox-dev\/[^/\s)]+\/(?:blob|tree)\/develop\/[^\s)>]*/gi;
-const RETIRED_ORG_URL = /(?:https?:\/\/)?github\.com\/(oxbow-analytics\/benchbox|benchbox\/benchbox|joeharris76\/benchbox)(?:\.git)?(?=[/\s)#"'`]|$)/gi;
+const RETIRED_ORG_URL = /(?:https?:\/\/)?github\.com\/(oxbow-analytics\/benchbox|benchbox\/benchbox|joeharris76\/benchbox)(?:\.git)?(?=[/\s?#)"'`]|$)/gi;
 const PERSONAL_REPO_MIGRATION_DATE = "2026-08-31";
+const V060_RELEASE_DATE = "2026-12-19";
+const WITHHELD_NOTE = /\bpublication\s+withheld\b|(?<!\bnot\s+)\bwithheld\b/i;
 const INFORMAL_HOLD_NOTE = /(?:^|[.;]\s*)held\b|\b(?:publication|draft|post|article)\s+(?:is\s+)?held\b|\bon\s+hold\b/i;
 const DRAFT_FILENAME_LINK = /^(?:\.\/)?\d{2}-[^/]+\.md$/;
 const DRAFT_SUBPATH_LINK = /(?:^|\/)drafts\/\d{2}-[^/]+\.md$/;
 const ARCHIVED_PATH = /(?:^|\/)archived(?:\/|$)/;
 const BLOG_IMAGE_REF = /^(?:\.\/|\/?blog\/)?images\/([^/?#]+)$/;
 const RETAINED_ASSET_REASON = /\b(?:no draft links|public URL|unreferenced|retained intentionally|exception)\b/i;
+const NEGATED_PUBLIC_URL = /\b(?:not|no)\s+(?:a\s+)?public\s+URL\b/i;
 const ASSETS_BLOG_IMAGE = /`blog\/images\/([^`\s/]+)`/g;
+const REF_DEF_LINE = /^\s{0,3}\[(?!\^)([^\]]+)\]:\s*<?([^\s>]+)>?/;
+const HTML_IMG_SRC = /<img\b[^>]*\bsrc\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))/gi;
+const INLINE_PLATFORM_OPTION = /`([^`\n]*--platform-option[^`\n]*)`/g;
+const OPTION_PLACEHOLDER = /[<>{}]|\.\.\./;
+const OPTION_PLACEHOLDER_KEY = /^[A-Z_]+$/;
+const OPTION_SHELL_SAMPLES = ["1", "true", "1.0"];
 const QUEUE_REQUIRES_RELEASE = /\b(?:Requires BenchBox|requires_release:)\s+(\d+\.\d+\.\d+)\b/i;
 const PRERELEASE_MARKERS = [
   { pattern: /\[(?:TODO|PLACEHOLDER)\b/i, label: "unfinished placeholder marker" },
@@ -144,6 +153,20 @@ function queueRows(scheduleSource) {
   return { header, body };
 }
 
+function parseIsoCalendarDate(value) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return null;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const ms = Date.UTC(year, month - 1, day);
+  const dt = new Date(ms);
+  if (dt.getUTCFullYear() !== year || dt.getUTCMonth() !== month - 1 || dt.getUTCDate() !== day) {
+    return null;
+  }
+  return ms;
+}
+
 export function queueFindings({ scheduleSource, draftFiles, readDraft, today }) {
   const findings = [];
   const warnings = [];
@@ -173,8 +196,8 @@ export function queueFindings({ scheduleSource, draftFiles, readDraft, today }) 
     }
     const front = frontMatterOf(draft);
     const held = front?.hold !== undefined;
-    const withheld = /withheld/i.test(row[notes]);
-    const informallyHeld = !withheld && INFORMAL_HOLD_NOTE.test(row[notes]);
+    const withheld = WITHHELD_NOTE.test(row[notes] ?? "");
+    const informallyHeld = !withheld && INFORMAL_HOLD_NOTE.test(row[notes] ?? "");
     if (withheld && !held) findings.push(`queue row "${label}": marked withheld but ${file} has no hold field`);
     if (informallyHeld && !held) {
       findings.push(`queue row "${label}": notes mark row held without Publication withheld and ${file} has no hold field`);
@@ -197,10 +220,22 @@ export function queueFindings({ scheduleSource, draftFiles, readDraft, today }) 
       findings.push(`queue row "${label}": Facts verified must be -, never or YYYY-MM-DD`);
       continue;
     }
+    let verifiedMs = null;
+    if (factsVerified !== "-" && factsVerified !== "never") {
+      verifiedMs = parseIsoCalendarDate(factsVerified);
+      if (verifiedMs === null) {
+        findings.push(`queue row "${label}": Facts verified date ${factsVerified} is not a valid calendar date`);
+        continue;
+      }
+      if (verifiedMs > today + 86400000) {
+        findings.push(`queue row "${label}": Facts verified date ${factsVerified} is in the future`);
+        continue;
+      }
+    }
     if (/time-sensitive/i.test(row[notes])) {
       if (factsVerified === "-") findings.push(`queue row "${label}": time-sensitive rows need a Facts verified date or never`);
       else if (factsVerified === "never") unverified += 1;
-      else if (today - Date.parse(factsVerified) > STALE_AFTER_DAYS * 86400000) {
+      else if (today - verifiedMs > STALE_AFTER_DAYS * 86400000) {
         warnings.push(`queue row "${label}": facts last verified ${factsVerified}; re-verify before publishing`);
       }
     }
@@ -257,6 +292,9 @@ export function draftFrontMatterFindings(drafts) {
     }
     if (Object.hasOwn(front, "status")) findings.push(`${file}: front matter must not include status`);
     if (Object.hasOwn(front, "title")) findings.push(`${file}: front matter must not include title`);
+    if (!proseLines(source).some(({ line }) => /^#\s+\S/.test(line))) {
+      findings.push(`${file}: draft must include an H1 (# Title) heading`);
+    }
   }
   return findings;
 }
@@ -325,7 +363,11 @@ function findClosingBracket(text, openIndex) {
   return -1;
 }
 
-function scanLineTargets(line, number, includeImages, results) {
+function normalizeRefLabel(label) {
+  return label.trim().replace(/\s+/g, " ").toLowerCase();
+}
+
+function scanLineTargets(line, number, includeImages, refDefs, results) {
   let index = 0;
   while (index < line.length) {
     const ch = line[index];
@@ -354,13 +396,40 @@ function scanLineTargets(line, number, includeImages, results) {
               results.push({ rawTarget, target: rawTarget.split("#")[0], number });
             }
           }
-          scanLineTargets(label, number, includeImages, results);
+          scanLineTargets(label, number, includeImages, refDefs, results);
           index = closeBracket + 1 + destMatch[0].length;
           continue;
+        }
+        if (line[closeBracket + 1] === "[") {
+          const refClose = findClosingBracket(line, closeBracket + 1);
+          if (refClose > closeBracket + 1) {
+            const refKey = normalizeRefLabel(line.slice(closeBracket + 2, refClose) || label);
+            const rawTarget = refDefs.get(refKey);
+            if (rawTarget && (isImage || label.trim().length > 0) && (!isImage || includeImages)) {
+              results.push({ rawTarget, target: rawTarget.split("#")[0], number });
+            }
+            scanLineTargets(label, number, includeImages, refDefs, results);
+            index = refClose + 1;
+            continue;
+          }
+        } else if (refDefs.size > 0 && (isImage || label.trim().length > 0)) {
+          const rawTarget = refDefs.get(normalizeRefLabel(label));
+          if (rawTarget && (!isImage || includeImages)) {
+            results.push({ rawTarget, target: rawTarget.split("#")[0], number });
+            index = closeBracket + 1;
+            continue;
+          }
         }
       }
     }
     index += 1;
+  }
+  if (includeImages && line.includes("<img")) {
+    const visible = stripInlineCode(line);
+    for (const match of visible.matchAll(HTML_IMG_SRC)) {
+      const rawTarget = match[1] ?? match[2] ?? match[3];
+      if (rawTarget) results.push({ rawTarget, target: rawTarget.split("#")[0], number });
+    }
   }
 }
 
@@ -371,8 +440,15 @@ function stripHtmlCommentsPreserveLines(source) {
 function extractMarkdownTargets(source, { includeImages = true } = {}) {
   const results = [];
   const cleaned = stripHtmlCommentsPreserveLines(source.replace(/\r\n?/g, "\n"));
-  for (const { line, number } of proseLines(cleaned)) {
-    scanLineTargets(line, number, includeImages, results);
+  const lines = proseLines(cleaned);
+  const refDefs = new Map();
+  for (const { line } of lines) {
+    const defMatch = REF_DEF_LINE.exec(line);
+    if (defMatch) refDefs.set(normalizeRefLabel(defMatch[1]), defMatch[2]);
+  }
+  for (const { line, number } of lines) {
+    if (REF_DEF_LINE.test(line)) continue;
+    scanLineTargets(line, number, includeImages, refDefs, results);
   }
   return results;
 }
@@ -506,12 +582,22 @@ export function retiredOrgUrlFindings(file, source, { allowHistoricalPersonalRep
   return findings;
 }
 
-export function draftFilenameLinkFindings(file, source) {
+export function draftFilenameLinkFindings(file, source, { draftFiles = [] } = {}) {
   if (ARCHIVED_PATH.test(file)) return [];
   const findings = [];
+  const base = path.posix.dirname(file);
+  const activeDraftSet = new Set(draftFiles);
+  const activeDraftNames = new Set(draftFiles.map((draftPath) => path.posix.basename(draftPath)));
   for (const { rawTarget, target, number } of extractMarkdownTargets(source, { includeImages: false })) {
     if (!target || target.startsWith("/") || /^[a-z][a-z0-9+.-]*:/i.test(target)) continue;
-    if (DRAFT_FILENAME_LINK.test(target) || DRAFT_SUBPATH_LINK.test(target)) {
+    const normalized = path.posix.normalize(target);
+    const resolved = path.posix.normalize(path.posix.join(base, normalized));
+    const isDraftTarget =
+      DRAFT_FILENAME_LINK.test(target) ||
+      DRAFT_SUBPATH_LINK.test(target) ||
+      activeDraftSet.has(resolved) ||
+      (!normalized.includes("/") && activeDraftNames.has(normalized));
+    if (isDraftTarget) {
       findings.push(`${file}:${number}: link ${rawTarget} targets a draft filename that breaks on publication`);
     }
   }
@@ -527,6 +613,7 @@ export function documentedBlogImageExceptions(assetsSource) {
     if (cells.length < 3) continue;
     const [, decision, reason] = cells;
     if (decision.toLowerCase() !== "keep") continue;
+    if (NEGATED_PUBLIC_URL.test(reason)) continue;
     if (!RETAINED_ASSET_REASON.test(reason)) continue;
     for (const match of reason.matchAll(ASSETS_BLOG_IMAGE)) {
       exceptions.add(match[1]);
@@ -623,7 +710,220 @@ function listPlans(root) {
     .filter((file) => existsSync(path.join(root, file)));
 }
 
-export function checkPublication(root, today = Date.now(), available = null) {
+function splitShellWords(command) {
+  const words = [];
+  let current = "";
+  let quote = null;
+  for (let index = 0; index < command.length; index += 1) {
+    const ch = command[index];
+    if (quote) {
+      if (ch === quote) quote = null;
+      else if (ch === "\\" && quote === '"' && index + 1 < command.length) {
+        index += 1;
+        current += command[index];
+      } else current += ch;
+      continue;
+    }
+    if (ch === "'" || ch === '"') quote = ch;
+    else if (/\s/.test(ch)) {
+      if (current) {
+        words.push(current);
+        current = "";
+      }
+    } else current += ch;
+  }
+  if (current) words.push(current);
+  return words;
+}
+
+function optionAlternatives(assignment) {
+  const split = assignment.indexOf("=");
+  const key = assignment.slice(0, split);
+  const value = assignment.slice(split + 1);
+  if (!value.includes("|")) return [[key, value]];
+  return value.replace(/^[[\]]+|[[\]]+$/g, "").split("|").map((choice) => [key, choice]);
+}
+
+function parseOptionCommand(command) {
+  const tokens = splitShellWords(command);
+  let platform = null;
+  let pairs = [];
+  for (let index = 0; index < tokens.length; index += 1) {
+    const token = tokens[index];
+    const following = tokens[index + 1] ?? "";
+    if (token === "--platform") platform = following;
+    else if (token.startsWith("--platform=")) platform = token.slice("--platform=".length);
+    else if (token === "--platform-option" && following.includes("=")) pairs = pairs.concat(optionAlternatives(following));
+    else if (token.startsWith("--platform-option=") && token.split("=").length >= 3) {
+      pairs = pairs.concat(optionAlternatives(token.slice("--platform-option=".length)));
+    }
+  }
+  pairs = pairs.filter(([key, value]) => !(OPTION_PLACEHOLDER_KEY.test(key) || OPTION_PLACEHOLDER.test(key + value)));
+  if (platform !== null && OPTION_PLACEHOLDER.test(platform)) platform = null;
+  return pairs.length === 0 ? null : { platform, pairs };
+}
+
+function extractOptionCommands(source) {
+  const lines = source.replace(/\r\n?/g, "\n").split("\n");
+  const commands = [];
+  let fence = null;
+  let fenceLines = [];
+  let fenceStart = 0;
+  let inFrontMatter = lines[0] === "---" && lines.slice(1).includes("---");
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index];
+    if (inFrontMatter) {
+      if (index > 0 && line === "---") inFrontMatter = false;
+      continue;
+    }
+    const fenceMatch = /^\s*(`{3,}|~{3,})/.exec(line);
+    if (fenceMatch) {
+      const marker = fenceMatch[1][0];
+      const len = fenceMatch[1].length;
+      if (!fence) {
+        fence = { marker, len };
+        fenceLines = [];
+        fenceStart = index + 2;
+      } else if (fence.marker === marker && len >= fence.len && /^\s*(`{3,}|~{3,})\s*$/.test(line)) {
+        const joined = [];
+        for (let offset = 0; offset < fenceLines.length; offset += 1) {
+          let buf = fenceLines[offset];
+          const startLine = fenceStart + offset;
+          while (buf.endsWith("\\") && offset + 1 < fenceLines.length) {
+            offset += 1;
+            buf = `${buf.slice(0, -1)} ${fenceLines[offset]}`;
+          }
+          joined.push({ text: buf, number: startLine });
+        }
+        for (const entry of joined) {
+          if (entry.text.includes("--platform-option")) commands.push(entry);
+        }
+        fence = null;
+      }
+      continue;
+    }
+    if (fence) {
+      fenceLines.push(line);
+    } else if (line.includes("--platform-option")) {
+      for (const match of line.matchAll(INLINE_PLATFORM_OPTION)) {
+        commands.push({ text: match[1], number: index + 1 });
+      }
+    }
+  }
+  return commands;
+}
+
+function optionValueValid(spec, raw) {
+  const text = raw.trim();
+  let value = raw;
+  switch (spec.value_kind) {
+    case "boolean": {
+      const lowered = text.toLowerCase();
+      if (["true", "1", "yes", "y", "on"].includes(lowered)) value = true;
+      else if (["false", "0", "no", "n", "off"].includes(lowered)) value = false;
+      else return { ok: false, message: `invalid boolean value '${raw}'` };
+      break;
+    }
+    case "integer":
+    case "port": {
+      if (!/^[+-]?\d+(_\d+)*$/.test(text)) return { ok: false, message: `invalid integer value '${raw}'` };
+      value = Number(text.replace(/_/g, ""));
+      if (spec.value_kind === "port" && (value < 1 || value > 65535)) return { ok: false, message: `invalid port '${raw}'` };
+      break;
+    }
+    case "number": {
+      if (typeof spec.default !== "number") break;
+      if (!/^[+-]?(\d+(_\d+)*\.?\d*|\.\d+)([eE][+-]?\d+)?$|^[+-]?(inf|infinity|nan)$/i.test(text)) {
+        return { ok: false, message: `invalid number '${raw}'` };
+      }
+      value = Number(text.replace(/_/g, ""));
+      break;
+    }
+    default:
+      break;
+  }
+  if (spec.choices !== null && Array.isArray(spec.choices) && spec.choices.length > 0) {
+    const shown = String(value);
+    if (!spec.choices.includes(shown) && !spec.choices.some((choice) => choice.toLowerCase() === shown.toLowerCase())) {
+      return { ok: false, message: `invalid value '${raw}' (allowed: ${spec.choices.join(", ")})` };
+    }
+  }
+  return { ok: true, value };
+}
+
+export function loadDocContracts(root, env = process.env) {
+  const candidates = [];
+  if (env.DOCS_INPUTS) candidates.push(path.join(env.DOCS_INPUTS, "doc-contracts.json"));
+  candidates.push(path.join(root, "release-pin", "doc-contracts.json"));
+  for (const file of candidates) {
+    if (existsSync(file)) return JSON.parse(readFileSync(file, "utf8"));
+  }
+  return null;
+}
+
+export function platformOptionFindings(file, source, contracts) {
+  if (!contracts || ARCHIVED_PATH.test(file)) return [];
+  const platforms = contracts.platform_options?.platforms;
+  if (!platforms) return [];
+  const aliasIndexMap = contracts.platform_options.alias_index ?? {};
+  const manifestAliases = contracts.platform_manifest?.aliases ?? {};
+  const execution = contracts.execution ?? {};
+  const selectorPlatforms = new Set(
+    "removed_options" in execution
+      ? (execution.deployment_selector_platforms ?? [])
+      : Object.keys(execution.deployment_alias_keys ?? {}),
+  );
+  const removedFor = (platform) =>
+    "removed_options" in execution
+      ? (execution.removed_options ?? []).filter((entry) => entry.platform === platform).map((entry) => entry.key)
+      : (execution.deprecated_option_aliases ?? []).filter((entry) => entry.platform === platform).map((entry) => entry.key);
+  const normalizePlatform = (raw) => {
+    const lowered = raw.toLowerCase();
+    const mapped = manifestAliases[lowered] ?? lowered;
+    if (!mapped.includes(":")) return mapped;
+    const base = mapped.split(":")[0];
+    const resolved = manifestAliases[base] ?? base;
+    return selectorPlatforms.has(resolved) ? resolved : mapped;
+  };
+  const checkPlatform = (platform, pairs) => {
+    const specs = platforms[platform];
+    if (!specs || Object.keys(specs).length === 0) return `platform '${platform}' does not accept platform-specific options`;
+    const aliasIndex = aliasIndexMap[platform] ?? {};
+    const removed = new Set(removedFor(platform));
+    for (const [typed, rawValue] of pairs) {
+      const lowered = typed.toLowerCase();
+      if (removed.has(lowered)) return `option '${typed}' for platform '${platform}' was removed or deprecated`;
+      const canonical = lowered in specs ? lowered : (aliasIndex[lowered] ?? lowered);
+      if (!(canonical in specs)) {
+        return `unknown --platform-option '${typed}' for platform '${platform}'`;
+      }
+      let value = rawValue;
+      if (value.includes("$")) {
+        const sample = OPTION_SHELL_SAMPLES.find((candidate) => optionValueValid(specs[canonical], candidate).ok);
+        if (sample !== undefined) value = sample;
+      }
+      const parsed = optionValueValid(specs[canonical], value);
+      if (!parsed.ok) return `${parsed.message} for option '${canonical}'`;
+    }
+    return null;
+  };
+  const findings = [];
+  const allPlatforms = Object.keys(platforms).sort();
+  for (const { text, number } of extractOptionCommands(source)) {
+    const example = parseOptionCommand(text);
+    if (!example) continue;
+    if (example.platform !== null) {
+      const resolved = normalizePlatform(example.platform);
+      const error = checkPlatform(resolved, example.pairs);
+      if (error) findings.push(`${file}:${number}: ${error}`);
+    } else if (!allPlatforms.some((candidate) => checkPlatform(candidate, example.pairs) === null)) {
+      findings.push(`${file}:${number}: --platform-option ${example.pairs.map(([k, v]) => `${k}=${v}`).join(", ")} is not valid for any BenchBox platform`);
+    }
+  }
+  return findings;
+}
+
+export function checkPublication(root, today = Date.now(), available = null, { contracts = loadDocContracts(root) } = {}) {
   const read = (file) => (existsSync(path.join(root, file)) ? readFileSync(path.join(root, file), "utf8") : null);
   const exists = (file) => existsSync(path.join(root, file));
   const blogDir = path.join(root, "blog");
@@ -631,6 +931,7 @@ export function checkPublication(root, today = Date.now(), available = null) {
     .filter((name) => name.endsWith(".md") && name !== "index.md")
     .sort()
     .map((name) => ({ name, source: readFileSync(path.join(blogDir, name), "utf8") }));
+  const draftFiles = listDraftFiles(root);
   const findings = [...postFindings(posts), ...releaseFindings(posts, available)];
   const warnings = [];
   for (const { name, source } of posts) {
@@ -642,8 +943,11 @@ export function checkPublication(root, today = Date.now(), available = null) {
       ...mutableDevelopLinkFindings(file, source),
       ...prereleaseFindings(file, source),
       ...retiredOrgUrlFindings(file, source, { allowHistoricalPersonalRepo }),
-      ...draftFilenameLinkFindings(file, source),
+      ...draftFilenameLinkFindings(file, source, { draftFiles }),
     );
+    if (postIso !== null && postIso >= V060_RELEASE_DATE) {
+      findings.push(...platformOptionFindings(file, source, contracts));
+    }
   }
   findings.push(
     ...orphanBlogImageFindings({
@@ -654,7 +958,6 @@ export function checkPublication(root, today = Date.now(), available = null) {
   );
   const scheduleFile = "drafts/PUBLICATION_SCHEDULE.md";
   const scheduleSource = read(scheduleFile) ?? "";
-  const draftFiles = listDraftFiles(root);
   const drafts = draftFiles.map((file) => ({ file, source: read(file) ?? "" }));
   const queue = queueFindings({ scheduleSource, draftFiles, readDraft: read, today });
   findings.push(
@@ -672,8 +975,15 @@ export function checkPublication(root, today = Date.now(), available = null) {
   }
   findings.push(...seriesFindings({ posts, drafts, plans }));
   for (const { file, source } of drafts) {
-    findings.push(...draftLinkFindings(file, source, exists), ...retiredOrgUrlFindings(file, source));
-    warnings.push(...mutableDevelopLinkFindings(file, source), ...draftFilenameLinkFindings(file, source));
+    findings.push(
+      ...draftLinkFindings(file, source, exists),
+      ...retiredOrgUrlFindings(file, source),
+      ...platformOptionFindings(file, source, contracts),
+    );
+    warnings.push(
+      ...mutableDevelopLinkFindings(file, source),
+      ...draftFilenameLinkFindings(file, source, { draftFiles }),
+    );
   }
   return { findings, warnings };
 }

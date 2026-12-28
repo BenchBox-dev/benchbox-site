@@ -190,7 +190,10 @@ moved file before anything else:
 
 In the same pull request, remove the article's upcoming-queue row from
 `drafts/PUBLICATION_SCHEDULE.md`, update any series-plan link to the
-new `blog/` path, and repair other references to the moved draft.
+new `blog/` path, and repair **all incoming links** in sibling drafts
+that still point to the moved draft filename (for example, moving a
+series introduction such as `00-series-intro.md` breaks every inbound
+link from posts `01` through `10` unless updated in the same PR).
 An unmerged publication pull request leaves the queue on `main`
 unchanged; keep it unmerged when the article is approved but held.
 
