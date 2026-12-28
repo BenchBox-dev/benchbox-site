@@ -1093,10 +1093,15 @@
       "title": "Add a Vector Search index tuning guide to the docs"
     },
     "vector-search-limit-ducklake-and-version-docs-20261223": {
-      "claim": null,
+      "claim": {
+        "expires_at": "2026-12-29T00:47:28Z",
+        "generation": "5e7fa699250e4108ac12a18cf6c2850a",
+        "renewals": 0,
+        "worker": "mcp:omp-coding-agent:joe@joe-mac-mini.local:2b7f46213ab92471fc966a42"
+      },
       "needs": [],
       "priority": "medium",
-      "status": "open",
+      "status": "active",
       "title": "Update Vector Search docs for the width limit, DuckLake refusal, StarRocks Q2 fix and compare tuning warning"
     },
     "vector-search-measured-size-and-limit-guidance": {
