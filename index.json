@@ -1089,7 +1089,7 @@
       "claim": null,
       "needs": [],
       "priority": "low",
-      "status": "open",
+      "status": "blocked",
       "title": "Document native-only Vector Search inputs for DuckDB and MotherDuck"
     },
     "vector-search-hnsw-settings-and-receipts-20261228": {
