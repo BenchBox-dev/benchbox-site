@@ -37,7 +37,7 @@ Adding `LIMIT 100` to an exploratory query returns a small result quickly, invit
 
 ## Compare row sampling, block sampling, and random ordering
 
-- **Row sampling** (DuckDB: `TABLESAMPLE BERNOULLI (1 PERCENT)`) gives every row an equal chance of selection, eliminating storage-order bias while usually reading the full table.
+- **Row sampling** (DuckDB: `TABLESAMPLE BERNOULLI (1 PERCENT)`; BigQuery lacks `BERNOULLI`, so use `WHERE RAND() < 0.01` there) gives every row an equal chance of selection, eliminating storage-order bias while usually reading the full table.
 - **Block sampling** (DuckDB: `TABLESAMPLE SYSTEM (10 PERCENT)`) picks whole storage blocks so the engine can skip the rest, risking bias when neighboring rows share values.
 - **Random ordering** (`ORDER BY RANDOM() LIMIT 100`) picks 100 unbiased rows after scanning the whole table.
 
@@ -76,7 +76,7 @@ Next, we sorted a copy of the exact same rows by ship date. Recent shipments car
 | Block sampling, 10% (19 non-empty) | 48% to 56% | **0% to 100%** |
 | Row sampling, 1% | 46% to 55% | 45% to 54% |
 
-Block sampling became a gamble on the date-sorted copy because 60,175 rows span only 30 DuckDB vectors: each 10% draw picked roughly three date-grouped vectors, leaving one draw empty, five non-empty draws with 0% `N`, and three with 100% `N`. Large tables with thousands of blocks smooth out much of that variance, yet low-percentage draws or cloud warehouses with very large storage blocks hit the same trap.
+One of the 20 date-sorted block draws came back empty because 60,175 rows span only 30 DuckDB vectors, so each 10% draw picked roughly three date-grouped vectors. Large tables with thousands of blocks smooth out much of that variance, yet low-percentage draws or cloud warehouses with very large storage blocks hit the same trap.
 
 ## Match the sampling method to your goal
 
@@ -89,14 +89,15 @@ Before relying on any sample, draw it several times against one full scan. If dr
 
 ## Run the unsorted comparison in BenchBox
 
-With BenchBox 0.6.1 or later, run `read_primitives` on DuckDB to reproduce the unsorted price-error and block-variance comparison, then print the accuracy report from a BenchBox 0.6.1+ checkout:
+With BenchBox 0.6.1 or later, run `read_primitives` on DuckDB to reproduce the unsorted price-error and block-variance comparison, then pass the emitted result JSON under `./benchmark_runs/sampling-sf001/results/` to the report script from a BenchBox 0.6.1+ checkout:
 
 ```bash
 benchbox run --platform duckdb --benchmark read_primitives \
   --scale 0.01 --seed 42 --iterations 3 --non-interactive \
+  --output ./benchmark_runs/sampling-sf001 \
   --queries sampling_full_scan,sampling_limit,sampling_random_topn,sampling_bernoulli,sampling_system
 
-uv run python examples/use_cases/sampling.py result.json
+uv run python examples/use_cases/sampling.py ./benchmark_runs/sampling-sf001/results/*.json
 ```
 
 Your numbers will vary because sampling is random. If you run this on a large cloud table, [open an issue](https://github.com/BenchBox-dev/BenchBox/issues) and share what you saw.

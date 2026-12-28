@@ -82,8 +82,8 @@ BigQuery bills every column a query reads[^bq-pricing]. The random query read tw
 ## Check four query and storage habits
 
 - **Inspect rows or bytes scanned, not only the operator.** In DuckDB, run `EXPLAIN (ANALYZE, FORMAT json)` and check `total_rows_scanned`; plain text `EXPLAIN ANALYZE` shows rows emitted after filtering, which can be far smaller.
-- **Align sort columns with storage order.** Store or cluster tables by the primary sort column behind frequent top-K queries.
-- **Select only required columns.** Columnar engines skip unread columns, cutting cloud scan bills immediately.
+- **Align sort columns with storage order where the engine prunes chunks.** On engines with min/max row-group pruning or clustering, organize tables by the primary sort column behind frequent top-K queries.
+- **Select only required columns on byte-billed columnar warehouses.** Engines such as BigQuery and Athena skip unread columns and bill bytes scanned directly (less I/O does not automatically cut time-billed compute).
 - **Avoid random top-K as a fast sample.** It reads the entire table; our companion post ("LIMIT is not sampling: what you save and what you lose") compares sampling options that can skip blocks.
 
 ## Run the top-100 plan check yourself
@@ -103,7 +103,7 @@ Follow the [worked example](../advanced/limit-topk-sampling.md#a-worked-example-
 
 - **Environment**: Apple M4 (16 GB RAM), DuckDB 2.0.1 (8 threads), TPC-H `lineitem` at scale factor 1 (6,001,215 rows, seed 42).
 - **Plan capture**: BenchBox wraps each query in a one-row summary for easy verification; row counts come from saved JSON plans, and the price query and `row_group_pruner` toggle ran directly via `EXPLAIN (ANALYZE, FORMAT json)`.
-- **Thread sensitivity**: the ordered query read 1 chunk on 1 thread (a 49x gap vs random) and 1 to 2 chunks on 10 threads.
+- **Thread sensitivity**: in the December 23, 2026 toggle check, the ordered query read 1 chunk on 1 thread (a 49x gap vs random) and 2 chunks on 4, 8, and 10 threads (see the guide for repeated-run range notes).
 - **BigQuery (December 23, 2026)**: same SF 1 table, US region, unclustered, result cache off, 1 warm-up and 3 timed runs (billed bytes never changed; see [BigQuery command](../advanced/limit-topk-sampling.md#does-limit-cost-a-full-scan-on-bigquery)). Run times are omitted because this post measures data read.
 
 ## Sources
