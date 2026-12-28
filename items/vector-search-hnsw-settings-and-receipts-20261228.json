@@ -1,0 +1,20 @@
+{
+  "acceptance": [
+    "Decision gate: verify the merged BenchBox head and actual release target first. Block if CLI and implementation differ or the fix has not merged. Do not claim the old wheel contains the fix.",
+    "State the PostgreSQL range 10 to 1,000 and why ten neighbors matter. Verify CLI behavior, including exit stage, for 5, 9 and 10 on pgvector. Leave DuckDB at 1 to 10,000. Distinguish the old low-effort observations from current admission.",
+    "Describe default vs explicit effort on DuckDB and PostgreSQL, session restoration and what the temporary-index receipt verifies. Check the behavior against actual results and note that only explicitly configured values appear in the revision.",
+    "Guardrails: retain the historical recall measurements and their versions, avoid performance or default recommendations and do not rewrite old results. No production publish or pin changes.",
+    "Run the site docs checks against the matching input bundle, verify links, and merge with passing CI."
+  ],
+  "description": "The HNSW guide describes PostgreSQL ef_search 1–1,000, inherited settings and the historical Q5 error at 5. BenchBox vector-search-q5-run-evidence-20261228 changes all three. Correct docs/benchmarks/vector-search-tuning.md and any conflicting Vector Search reference text on next after the behavior lands.",
+  "sessions": [
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:2b7f46213ab92471fc966a42",
+      "at": "2026-12-28T12:47:03Z",
+      "client": "omp-coding-agent",
+      "op": "create",
+      "op_id": "7ea2aab873344facb28f852cc1d3ce40",
+      "session_id": "ae4feb12297c4eae9fcad50e0bf4d105"
+    }
+  ]
+}

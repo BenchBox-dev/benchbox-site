@@ -1085,6 +1085,13 @@
       "status": "done",
       "title": "Verify the seven Vector Search recipes against the final distribution and align percentile examples"
     },
+    "vector-search-hnsw-settings-and-receipts-20261228": {
+      "claim": null,
+      "needs": [],
+      "priority": "medium",
+      "status": "open",
+      "title": "Match the Vector Search tuning guide to pgvector admission and verified settings"
+    },
     "vector-search-hnsw-tuning-guide": {
       "claim": null,
       "needs": [],
