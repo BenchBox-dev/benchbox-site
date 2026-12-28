@@ -13,6 +13,7 @@
     "Guardrails: retain the historical recall measurements and their versions, avoid performance or default recommendations and do not rewrite old results. No production publish or pin changes.",
     "Run the site docs checks against the matching input bundle, verify links, and merge with passing CI."
   ],
+  "closing_note": "Merged benchbox-site#565 into next at 5150c0f9631054c152f32176c40bde06d39f18f2. DOCS_INPUTS=.site-inputs npm run docs:check passed in blocking mode against BenchBox de48dc1cab, the exact #5511 merge. npm run lint:docs checked 379 documents with no issues. All 11 hosted checks passed, including both browser suites. No production pin or publish.",
   "context": "BenchBox PR #5511 head fb19db29d73eeedcb6d34faf33bb63a74b4e0893. PostgreSQL ef_search 5 and 9 exit 1 at configuration validation without data generation. At 10 the live CLI exits 0 with 100-probe recall and revision postgresql-pgvector-hnsw-ef_search-10. Hosted proof 52313215082 includes inherited 200, explicit override, both autocommit modes and restoration after failure. Receipt entries for explicit settings remain corroborated on reuse, but the run cannot infer that the persistent layout is verified. Wait for actual merge before describing the upcoming release.\n\nMerged #5511 in BenchBox at de48dc1cab72175d8e6f14683799ecaf149538db. Upcoming changes belong on next, not the 0.6.0 site.\n\nPR #565 at 21f4a19805. The guide distinguishes 5 and 9 refusing before generation from a successful 10, preserves the old 5 observation, covers inherited versus explicit search effort, receipt limits and separate ANALYZE timing. Local docs:check and lint:docs passed on next, as did all 11 hosted checks including site and Explorer browsers. Awaiting the bundle built from #5511 trunk before merging.",
   "description": "The HNSW guide describes PostgreSQL ef_search 1–1,000, inherited settings and the historical Q5 error at 5. BenchBox vector-search-q5-run-evidence-20261228 changes all three. Correct docs/benchmarks/vector-search-tuning.md and any conflicting Vector Search reference text on next after the behavior lands.",
   "sessions": [
@@ -71,6 +72,15 @@
       "client": "omp-coding-agent",
       "op": "update",
       "op_id": "ba733a7fb8fc496b89ec004905a83fce",
+      "session_id": "ae4feb12297c4eae9fcad50e0bf4d105"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:2b7f46213ab92471fc966a42",
+      "at": "2026-12-28T15:39:27Z",
+      "client": "omp-coding-agent",
+      "generation": "e8642dd48bb74648a14764e2d411cb5d",
+      "op": "finish",
+      "op_id": "46552a5011b24ded8643714fd720274b",
       "session_id": "ae4feb12297c4eae9fcad50e0bf4d105"
     }
   ]
