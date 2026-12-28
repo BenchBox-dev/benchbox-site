@@ -8,7 +8,7 @@
     "Gate: verify merged core CLI on both platforms for CSV and Parquet. If core adopts a measurement-preserving path instead of refusing, describe the proven behavior. Do not preannounce a pending PR or change the production pin.",
     "Explain that native tables preserve fixed-width vectors and show the --table-mode native remedy. Keep other platforms and other workloads out of this restriction. Keep Q5 engine availability distinct from Q1–Q4 and Q6."
   ],
-  "context": "Core #5519 merged at b68e0413158f2540e6ce904524320278847651eb, both DuckDB and MotherDuck, CLI + dry-run + adapter + API. Only native fixed-width tables supported.\n\nSite #569 at af3414c39c. Merged core CLI matrix ran all eight CSV/Parquet, DuckDB/MotherDuck, normal/preview cases successfully on b68e041315. Initial blocking docs check and Markdown/spelling passed (379 files).",
+  "context": "Core #5519 merged at b68e0413158f2540e6ce904524320278847651eb, both DuckDB and MotherDuck, CLI + dry-run + adapter + API. Only native fixed-width tables supported.\n\nSite #569 at c017f68e10. Merged core CLI matrix ran all eight CSV/Parquet, DuckDB/MotherDuck, normal/preview cases successfully on b68e041315. Initial blocking docs check and Markdown/spelling passed (379 files).",
   "description": "BenchBox duckdb-external-vector-search-queries-fail-20261227 found CSV and Parquet views convert embeddings on every call. When the core change lands, update the next Vector Search guide and table-mode reference to match the refusal and remedy.",
   "sessions": [
     {
@@ -50,6 +50,14 @@
       "client": "omp-coding-agent",
       "op": "update",
       "op_id": "cd840d0576554d82b6029d6ce609a997",
+      "session_id": "ae4feb12297c4eae9fcad50e0bf4d105"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:2b7f46213ab92471fc966a42",
+      "at": "2026-12-28T16:41:23Z",
+      "client": "omp-coding-agent",
+      "op": "update",
+      "op_id": "f6506c952e8b4fc0ae05a8d3602bf74e",
       "session_id": "ae4feb12297c4eae9fcad50e0bf4d105"
     }
   ]
