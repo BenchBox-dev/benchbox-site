@@ -176,6 +176,12 @@ does not establish that a platform can create the schema, load the embeddings,
 and run all six queries. For known restrictions, see the
 [compatibility matrix](../compat/capability-matrix.md).
 
+On DuckDB and MotherDuck, use `--table-mode native` for Vector Search.
+External CSV and Parquet views do not preserve the fixed width of each
+embedding. BenchBox refuses that combination before generating data rather
+than timing a conversion on every row. Native tables do not by themselves
+enable Q5, which needs an index on a supported engine.
+
 BenchBox refuses a platform only when it has a known Vector Search failure, and
 the message gives the reason. BigQuery, CedarDB, DataFusion SQL, DuckLake,
 LakeSail, pg_duckdb, pg_mooncake, QuestDB, Redshift, Snowflake, SQLite and
