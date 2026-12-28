@@ -918,7 +918,7 @@
       ],
       "priority": "medium-high",
       "status": "blocked",
-      "title": "Open the owner-held Polars 1.44/2.0/2.1 post PR from published runs"
+      "title": "Publish the owner-approved Polars 1.44/2.0/2.1/2.2 post"
     },
     "polars-22-upgrade-evidence-draft": {
       "claim": null,
