@@ -22,7 +22,7 @@ For runnable scenarios (exact vs ANN, filters, width and scale sweeps, result an
 | `Q2` | Top 10 by L2 distance, ascending |
 | `Q3` | Top 10 by cosine similarity within one category |
 | `Q4` | Top 100 by cosine similarity |
-| `Q5` | Approximate top 10 by cosine similarity using DuckDB VSS |
+| `Q5` | Approximate top 10 by cosine similarity using DuckDB VSS or PostgreSQL pgvector |
 | `Q6` | Top 20 by cosine similarity within three categories |
 
 ## `benchbox.VectorSearch`
