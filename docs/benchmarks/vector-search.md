@@ -76,6 +76,7 @@ In result bundles from schema 2.15, `benchmark.vector_search` reports:
   probes that the index serves badly.
 - `recall_probes`: the number of probes scored, always 100.
 - `table_copy_ms` and `index_build_ms`: the setup cost, which Q5 latency excludes.
+  PostgreSQL's index build time includes `ANALYZE`; DuckDB's does not.
 - `latency_ms`: p50, plus p95 with at least 20 measurements and p99 with at
   least 100.
 - `queries_per_second`: measured calls divided by their total execution time in seconds.
