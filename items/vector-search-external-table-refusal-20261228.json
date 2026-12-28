@@ -1,0 +1,18 @@
+{
+  "acceptance": [
+    "Gate: verify merged core CLI on both platforms for CSV and Parquet. If core adopts a measurement-preserving path instead of refusing, describe the proven behavior. Do not preannounce a pending PR or change the production pin.",
+    "Explain that native tables preserve fixed-width vectors and show the --table-mode native remedy. Keep other platforms and other workloads out of this restriction. Keep Q5 engine availability distinct from Q1–Q4 and Q6.",
+    "Check all relevant pages, links and CLI spellings against the matching input bundle, run site contracts and lint, then merge into next with CI green. No new measurements or recommendations."
+  ],
+  "description": "BenchBox duckdb-external-vector-search-queries-fail-20261227 found CSV and Parquet views convert embeddings on every call. When the core change lands, update the next Vector Search guide and table-mode reference to match the refusal and remedy.",
+  "sessions": [
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:2b7f46213ab92471fc966a42",
+      "at": "2026-12-28T15:18:01Z",
+      "client": "omp-coding-agent",
+      "op": "create",
+      "op_id": "4e23cee71cb84798a8757e6705338b5d",
+      "session_id": "ae4feb12297c4eae9fcad50e0bf4d105"
+    }
+  ]
+}
