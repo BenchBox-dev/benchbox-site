@@ -400,8 +400,9 @@ export function BenchmarkIndex({ benchmark = "" }: BenchmarkIndexProps) {
     ...new Set(benchmarkResults.map((r) => String(r.scale_factor))),
   ].sort((a, b) => Number(a) - Number(b));
 
-  const scaleFilter: string | null =
-    requestedSf !== null && scaleFactors.includes(requestedSf) ? requestedSf : null;
+  const scaleFilter = requestedSf === null
+    ? null
+    : scaleFactors.find((scale) => Number(scale) === Number(requestedSf)) ?? null;
 
   const effectiveSf = scaleFilter ?? scaleFactors[0] ?? "0.01";
 

@@ -470,7 +470,10 @@ export function Leaderboard({ notice = null }: LeaderboardProps) {
   function buildCohortHref(cohort: MetaCohort): string {
     const [path, publishedParams] = cohort.href.split("?", 2);
     const params = new URLSearchParams(publishedParams);
-    if (!params.has("sf")) params.set("sf", String(cohort.scale_factor));
+    params.set("sf", String(cohort.scale_factor));
+    if (!params.has("money") && cohort.platforms?.some((row) => row.money_arithmetic === "exact")) {
+      params.set("money", "exact");
+    }
     if (!params.has("phase")) params.set("phase", cohort.phase);
     if (!params.has("streams") && cohort.stream_count != null) params.set("streams", String(cohort.stream_count));
     appendFacetParams(params, facets, new Set(["benchmark", "scale_factor", "phase", "stream_count"]));

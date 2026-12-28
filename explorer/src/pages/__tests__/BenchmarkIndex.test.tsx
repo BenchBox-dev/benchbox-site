@@ -708,22 +708,35 @@ describe("BenchmarkIndex", () => {
     expect(compareLink.getAttribute("href")).toBe("/results/compare?ids=aaaaaaaa,bbbbbbbb");
   });
 
-  it("opens only the published float cohort and retains its stored rank", async () => {
-    window.history.replaceState(null, "", "/results/tpch/?sf=0.1&phase=power&money=float");
-    const modes = ["exact", "float", "unknown"] as const;
-    const results = modes.map((money_arithmetic) => ({
-      ...RESULT_ROWS[0]!, result_id: `r-${money_arithmetic}`, money_arithmetic,
+  it.each([
+    ["exact", "Exact money storage"],
+    ["float", "Floating-point money storage"],
+    ["unknown", "Unverified money storage"],
+    [undefined, null],
+  ] as const)("opens producer SF1 links and retains stored ranks for %s money", async (selected, label) => {
+    window.history.replaceState(null, "", `/results/tpch/?sf=1.0&phase=power${selected ? `&money=${selected}` : ""}`);
+    const modes = selected ? ["exact", "float", "unknown"] as const : [undefined];
+    const results = [0.1, 1].flatMap((scale_factor) => modes.map((money_arithmetic) => ({
+      ...RESULT_ROWS[0]!, result_id: `r-${scale_factor}-${money_arithmetic}`, scale_factor, money_arithmetic,
+    })));
+    const rankings = results.map(({ result_id, scale_factor, money_arithmetic }) => ({
+      ...RANKING_ROWS[0]!, result_id, scale_factor, money_arithmetic,
+      cohort_key: `stored-${scale_factor}-${money_arithmetic}`, rank: scale_factor === 1 ? 17 : 3,
     }));
-    const rankings = modes.map((money_arithmetic) => ({
-      ...RANKING_ROWS[0]!, result_id: `r-${money_arithmetic}`, money_arithmetic,
-      cohort_key: `stored-${money_arithmetic}`, rank: 17,
-    }));
-    vi.mocked(queryRows).mockImplementation(defaultImpl(results, rankings, []));
-    render(<BenchmarkIndex benchmark="tpch" />);
+    const query = defaultImpl(results, rankings, []);
+    vi.mocked(queryRows).mockImplementation(async (sql, params) =>
+      sql.includes("FROM bench.benchmark_rankings br")
+        ? rankings.filter((row) => row.scale_factor === params?.[1])
+        : query(sql, params),
+    );
+    const { container } = render(<BenchmarkIndex benchmark="tpch" />);
     expect(await screen.findByText("Published cohort rank: 17")).toBeVisible();
-    expect(screen.getByText("Floating-point money storage")).toBeVisible();
-    expect(screen.queryByText("Exact money storage")).toBeNull();
-    expect(screen.queryByText("Unverified money storage")).toBeNull();
+    expect(screen.queryByText("Published cohort rank: 3")).toBeNull();
+    const list = within(listRoot(container) as HTMLElement);
+    for (const state of ["Exact money storage", "Floating-point money storage", "Unverified money storage"]) {
+      if (label === state) expect(list.getByText(state)).toBeVisible();
+      else expect(list.queryByText(state)).toBeNull();
+    }
   });
 
   it("blocks an eleventh comparison selection and describes the cap outside the accessible name", async () => {
