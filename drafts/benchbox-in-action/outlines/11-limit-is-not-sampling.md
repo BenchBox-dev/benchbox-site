@@ -1,29 +1,21 @@
 # Post outline: LIMIT is not sampling: what you save and what you lose
 
-- **Series:** `benchbox-in-action`, post 11 (`drafts/benchbox-in-action/drafts/11-limit-is-not-sampling.md`)
-- **Audience:** analysts and data engineers who write SQL against large tables. Assume they know `LIMIT`, not sampling theory.
-- **Type:** `technical-challenge`
-- **Target length:** about 1,000 words of prose. Reference material belongs in `docs/benchmarks/sampling.md`.
-- **Release gate:** `requires_release: 0.6.1`. The post stays on `next` until a release contains core PRs #5152 and #5241 and Joe sets the publication date.
-- **Publish-time link checklist:** Draft 11 and Draft 12 refer to each other by title without draft-filename links. When promoting both posts to `blog/YYYY-MM-DD-*.md`, replace the companion-post title reference with the published dated link to Post 12 (or omit the link if Post 11 publishes first).
-- **Thesis:** Returning fewer rows, reading less data, paying less and getting typical rows are four different outcomes. `LIMIT` promises only the first.
+- **Series:** `benchbox-in-action`, post 11 ([Draft](../drafts/11-limit-is-not-sampling.md))
+- **Audience:** Analysts and data engineers who write SQL against large tables.
+- **Type:** `technical-challenge` (~1,100 words of prose; reference material lives in `docs/benchmarks/sampling.md`).
+- **Release gate:** `requires_release: 0.6.1` (needs core PRs #5152 and #5241 and a publication date).
+- **Publish-time link:** Wire the published link to Post 12 once live.
+- **Thesis:** Returning fewer rows, reading less data, paying less, and getting typical rows are four different outcomes. `LIMIT` promises only the first.
 
-## Section plan
+## Follow the drafted structure
 
-1. **Opening:** lead with the finding that `LIMIT 100` missed half of a date-sorted table. The hero chart (`sampling_share_by_method`) plots every measured sample against the true value.
-2. **What `LIMIT` does:** it returns whichever rows come first, and on BigQuery it may not lower the bill.
-3. **Three ways to sample:** row sampling, block sampling and random ordering, each defined in plain words, with one table against the four outcomes.
-4. **What we measured:** average-price error in three DuckDB runs. `LIMIT` looked fine by luck, and block samples varied in size.
-5. **The same rows in a different order:** share of `N` rows before and after sorting by ship date.
-6. **Which one to use:** match the goal to a method.
-7. **Try it:** one command, then links to the guide.
-8. **How we tested:** environment, sample counts and what we didn't test.
+1. **Opening:** Lead with `LIMIT 100` missing a 50.5% category on a date-sorted table and hero chart `sampling_share_by_method.png`.
+2. **Separate rows returned from bytes read and billing:** `LIMIT` returns arbitrary rows without `ORDER BY` and still bills full column scans on unclustered BigQuery.
+3. **Compare row sampling (`TABLESAMPLE BERNOULLI (1 PERCENT)`), block sampling (`TABLESAMPLE SYSTEM (10 PERCENT)`), and random ordering** against the four outcomes, noting dialect differences (BigQuery lacks `BERNOULLI`).
+4. **Show unsorted DuckDB error and block variance**, then **show how sorting by ship date breaks `LIMIT` and block draws**.
+5. **Match sampling method to goal**, then separate the BenchBox CLI unsorted run from the sorted-table reproduction and test limits.
 
-## Left to the guide
-
-All nine queries, platform support, syntax differences, report fields, cache and timing rules, the sorted-table SQL and the BigQuery cost limits.
-
-## Evidence sources
+## Verify evidence sources
 
 - `drafts/benchbox-in-action/research/sampling-methods-comparison-2026-12-21.md`
 - `docs/benchmarks/sampling.md`
