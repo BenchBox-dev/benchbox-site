@@ -21,7 +21,7 @@ hold: "Time-sensitive cross-cloud pricing units, minimum billing rules, and vend
 
 A budget email can arrive after the benchmark finishes. Find out what stops the current query, what prevents the next one, and what keeps billing afterward.
 
-**TL;DR**: Cloud analytics services bill by Redshift Processing Units (RPU-hours), TiB scanned, credits, Databricks Units (DBUs), Data Warehouse Units (DWUs), or Fabric Capacity Units (CUs). Apply hard service limits first, aggregate quotas and alerts second, and account backstops third before running live benchmarks.
+**TL;DR**: Set native service caps first, add aggregate quotas and budget alerts second, and verify what keeps billing after queries stop before running any live cloud benchmark.
 
 ---
 
@@ -38,13 +38,13 @@ benchbox run --platform redshift --benchmark tpch --scale 1 --dry-run ./preview
 
 3. Run live with `--non-interactive --acknowledge-billable-platform` only after caps are active. Remember that BenchBox's default power phase runs **one warm-up pass plus three measured iterations** (up to 88 query executions for 22-query TPC-H).
 
-![Cloud cost control guide comparing what bills, what stops new work, and what keeps billing across AWS, BigQuery, Snowflake, Databricks, and Azure](../images/layered_cost_controls.png)
+![Cloud cost control guide comparing what bills, what limits or stops work, and what keeps billing across AWS, BigQuery, Snowflake, Databricks, and Azure](../images/layered_cost_controls.png)
 
 Cost examples across the series use illustrative US list rates from cited vendor docs; confirm your regional rates before running.
 
 ---
 
-## Pick your platform runbook and compare hard stops
+## Pick your platform runbook and compare stop mechanisms
 
 Start with [Post 6 (The AWS Free Tier trap)](06-aws-free-tier-trap.md) if you are opening a new AWS account, or jump to your platform runbook:
 
@@ -52,7 +52,7 @@ Start with [Post 6 (The AWS Free Tier trap)](06-aws-free-tier-trap.md) if you ar
 | --- | --- | --- | --- | --- | --- |
 | 1 | [AWS: Redshift, Athena, EMR](01-aws-cost-controls-analytics-benchmarks.md) | RPU-hr / TB scanned / vCPU+GB-hr | Redshift `deactivate` cap / Athena byte cutoff / EMR max capacity | Yes (Budget Actions IAM deny on listed actions) | 60s (Redshift, EMR) / 10 MB (Athena)[^aws] |
 | 2 | [GCP BigQuery](02-gcp-bigquery-cost-controls.md) | TiB scanned / slot-hours | Per-job `maximum_bytes_billed` + daily `QueryUsagePerDay` quota | No natively (Pub/Sub + Cloud Run unlink) | 10 MB per table and per query[^bq] |
-| 3 | [Snowflake](03-snowflake-credit-controls.md) | Credits | 60s auto-suspend + warehouse and account resource monitors | Yes (account resource monitor; Budgets alert only) | 60s per resume[^sf] |
+| 3 | [Snowflake](03-snowflake-credit-controls.md) | Credits | 60s auto-suspend + warehouse and account resource monitors | Yes (account resource monitor; default budgets notify, custom actions optional) | 60s per resume[^sf] |
 | 4 | [Databricks](04-databricks-cost-controls.md) | DBUs (+ cloud VMs on classic) | Warehouse auto-stop (SQL) / cluster policy (classic Spark) | **No** (alerts only, up to 24h lag) | Per-second |
 | 5 | [Azure Synapse & Fabric](05-azure-synapse-fabric-cost-controls.md) | DWU-hr / TB scanned / CU-hr | Scripted pause/suspend + Synapse Serverless TB limit | No natively (Action Group + Logic App) | 1 hr rounded up (Dedicated) / 10 MB (Serverless) / 1 min (Fabric)[^az] |
 | 6 | [The AWS Free Tier trap](06-aws-free-tier-trap.md) | Free Plan credits / idle infra | Plan check, Organizations rules, idle resource audits | Budget alert + manual/scripted teardown | Varies by service |

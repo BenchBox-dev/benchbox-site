@@ -19,7 +19,7 @@
   <rect width="1250" height="608" fill="#f8fafc" />
 
   <text x="36" y="44" class="title">Cloud analytics cost controls: three questions before you run</text>
-  <text x="36" y="68" class="subtitle">Verify what bills, what actually stops new work, and what keeps billing after queries finish</text>
+  <text x="36" y="68" class="subtitle">Verify what bills, what limits or stops work, and what keeps billing after queries finish</text>
 
   <!-- Header bar -->
   <rect x="36" y="88" width="194" height="54" rx="8" fill="#1e293b" />
@@ -31,8 +31,8 @@
   <text x="254" y="132" class="col-sub">Primary compute or scan meter</text>
 
   <rect x="532" y="88" width="356" height="54" rx="8" fill="#0f766e" />
-  <text x="548" y="113" class="col-head">2. What stops new work?</text>
-  <text x="548" y="132" class="col-sub">Native service cap vs delayed alert</text>
+  <text x="548" y="113" class="col-head">2. What limits or stops work?</text>
+  <text x="548" y="132" class="col-sub">Native cap, timeout, or delayed alert</text>
 
   <rect x="896" y="88" width="318" height="54" rx="8" fill="#b45309" />
   <text x="912" y="113" class="col-head">3. What keeps billing?</text>
@@ -81,7 +81,7 @@
   <rect x="548" y="336" width="134" height="22" rx="11" fill="#dcfce7" />
   <text x="560" y="352" class="badge-yes">Native hard stop</text>
   <text x="548" y="377" class="cell">Resource monitors (SUSPEND)</text>
-  <text x="548" y="394" class="cell-sub">AUTO_SUSPEND = 60 · Budgets alert only</text>
+  <text x="548" y="394" class="cell-sub">AUTO_SUSPEND = 60 · Default budgets notify</text>
 
   <text x="912" y="355" class="cell">In-flight queries (on SUSPEND)</text>
   <text x="912" y="377" class="cell-sub">Storage, serverless tasks, cloud services</text>
@@ -97,7 +97,7 @@
   <rect x="548" y="422" width="142" height="22" rx="11" fill="#fee2e2" />
   <text x="560" y="438" class="badge-no">No budget hard stop</text>
   <text x="548" y="463" class="cell">Warehouse auto-stop · Cluster policy</text>
-  <text x="548" y="480" class="cell-sub">Account budgets alert only (up to 24h lag)</text>
+  <text x="548" y="480" class="cell-sub">Default budgets notify (up to 24h lag)</text>
 
   <text x="912" y="441" class="cell">Already-running clusters</text>
   <text x="912" y="463" class="cell-sub">Idle pool VMs, cloud storage, egress</text>

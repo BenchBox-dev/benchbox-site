@@ -39,21 +39,24 @@ BenchBox runs **one warm-up and three measured passes by default** (up to 88 que
 
 ## Install BenchBox and configure Google Cloud credentials
 
-Install the BigQuery extra, authenticate Google Cloud Application Default Credentials, and run `benchbox setup --platform bigquery` to save your project, dataset, location, and Cloud Storage staging bucket:
+Install the BigQuery extra, authenticate Google Cloud, and save your BenchBox BigQuery settings:
 
 ```bash
 uv add "benchbox[bigquery]"
-gcloud auth application-default login
-uv run benchbox setup --platform bigquery
 ```
 
-(`benchbox run` reads saved BigQuery settings from `~/.benchbox/credentials.yaml`; you can pass `--platform-option storage_bucket=...` to override the staging bucket for a single run, or use `GOOGLE_APPLICATION_CREDENTIALS` for a service account key.)
+Choose one supported Google Cloud authentication path:
+
+- **Application Default Credentials (local developer)**: run `gcloud auth application-default login`.
+- **Service account key (CI or headless host)**: export `GOOGLE_APPLICATION_CREDENTIALS=/path/to/key.json`.
+
+Then run `uv run benchbox setup --platform bigquery` to save your `project_id`, `dataset_id`, `location`, and Cloud Storage staging bucket in `~/.benchbox/credentials.yaml` (pass `--platform-option storage_bucket=...` to override the staging bucket for a single run).
 
 ---
 
 ## Run TPC-H on BigQuery
 
-Preview locally at $0, validate SF 0.01, then baseline SF 1. To compare two configurations fairly (for example, untuned vs partitioned/clustered tables), always compare runs at the **same scale factor** with result caching disabled:
+Preview locally at $0, validate SF 0.01, then baseline SF 1:
 
 ```bash
 # Preview locally
@@ -64,18 +67,13 @@ uv run benchbox run --platform bigquery --benchmark tpch --scale 0.01 \
   --phases generate,load,power --acknowledge-billable-platform \
   --output ./benchmark_runs/bigquery-sf001
 
-# Baseline SF 1 (untuned)
+# Baseline SF 1
 uv run benchbox run --platform bigquery --benchmark tpch --scale 1 \
   --phases generate,load,power --acknowledge-billable-platform \
-  --output ./benchmark_runs/bigquery-sf1-untuned
-
-# Compare two SF 1 runs (for example, untuned vs tuned)
-uv run benchbox compare \
-  ./benchmark_runs/bigquery-sf1-untuned/results/*.json \
-  ./benchmark_runs/bigquery-sf1-tuned/results/*.json
+  --output ./benchmark_runs/bigquery-sf1
 ```
 
-(To study SF 0.01 vs SF 1 scaling, inspect each JSON result separately rather than passing mismatched scales to `benchbox compare`.)
+If you later record a second SF 1 run with a different table layout (such as partitioned or clustered tables in a separate output directory, with result caching disabled), compare the two matching-scale JSON files under `<output-dir>/results/*.json` with `uv run benchbox compare`. Do not pass mismatched scale factors (such as SF 0.01 vs SF 1) to `benchbox compare`.
 
 ---
 

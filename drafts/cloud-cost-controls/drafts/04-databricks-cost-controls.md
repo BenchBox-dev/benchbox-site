@@ -12,7 +12,7 @@ tags:
   - cluster-policies
   - cost-management
   - benchmarking
-meta_description: "Control Databricks benchmark spend where budgets only alert: cap SQL warehouse auto-stop, lock classic Spark cluster policies, use spot pools, and track VM bills."
+meta_description: "Control Databricks benchmark spend where budgets only alert: cap SQL warehouse auto-stop, enforce classic Spark cluster policies, and track cloud VM bills."
 hold: "Time-sensitive Databricks DBU list rates, tier availability, and serverless policy behavior must be verified against official Databricks pricing and docs before 2027 publication."
 ---
 
@@ -76,11 +76,16 @@ For AWS instance pools, `aws_attributes.availability` accepts `"SPOT"`, `"ON_DEM
 }
 ```
 
-Create the pool and capture its ID so you can pin it in your cluster policy or job definition:
+Create the pool, capture its ID, and grant `CAN_ATTACH_TO` to the group that will launch benchmark clusters (policy `CAN_USE` alone does not let users attach to a pool):
 
 ```bash
 POOL_ID=$(databricks instance-pools create --json @benchmark-pool.json | jq -r '.instance_pool_id')
+
+databricks permissions update instance-pools "$POOL_ID" \
+  --json '{"access_control_list": [{"group_name": "benchmark-users", "permission_level": "CAN_ATTACH_TO"}]}'
 ```
+
+Note that fixing only `instance_pool_id` places both workers and the driver on the spot pool. To keep the driver on-demand so a spot interruption does not abort the whole job, create a second `ON_DEMAND` pool (`DRIVER_POOL_ID`), grant `CAN_ATTACH_TO` on it, and add `"driver_instance_pool_id"` to the policy below.
 
 ---
 
@@ -121,17 +126,23 @@ Create a monthly DBU budget in the Account Console under **Usage > Budgets** sco
 
 ## Run BenchBox against your guarded Databricks warehouse
 
-Save your workspace host, token, and warehouse HTTP path with `benchbox setup` (do not pass `http_path` as a `--platform-option`, which is not an accepted CLI key). Preview locally at $0, then select the guarded warehouse with `compute_resource` using a shell variable (never unquoted angle brackets):
+Save your workspace host, token, and warehouse HTTP path with `benchbox setup` (do not pass `http_path` as a `--platform-option`, which is not an accepted CLI key). Loading also requires a Unity Catalog staging volume; pass the same `compute_resource`, `uc_catalog`, `uc_schema`, and `uc_volume` options to both the `--dry-run` preview and the live run (or save equivalent staging defaults in `benchbox setup`):
 
 ```bash
 export WAREHOUSE_ID="your-warehouse-id"
 
 benchbox run --platform databricks --benchmark tpch --scale 1 \
     --platform-option "compute_resource=$WAREHOUSE_ID" \
+    --platform-option uc_catalog=workspace \
+    --platform-option uc_schema=benchbox \
+    --platform-option uc_volume=benchbox_staging \
     --dry-run ./preview
 
 benchbox run --platform databricks --benchmark tpch --scale 1 \
     --platform-option "compute_resource=$WAREHOUSE_ID" \
+    --platform-option uc_catalog=workspace \
+    --platform-option uc_schema=benchbox \
+    --platform-option uc_volume=benchbox_staging \
     --phases load,power --non-interactive --acknowledge-billable-platform
 ```
 

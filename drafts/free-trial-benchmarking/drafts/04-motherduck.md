@@ -24,7 +24,7 @@ MotherDuck runs DuckDB in the cloud with a 7-day Business trial and a $0 Lite pl
 ## Compare MotherDuck's Lite plan and Business trial
 
 - **Trial period**: 7-day free trial of the Business plan (no credit card required for the Business trial or Lite plan)[^1].
-- **Lite plan ($0/month)**: Includes **10 Compute Unit hours (CU-hours)/month** of Pulse (on-demand serverless) compute and **10 GB** of storage[^1]. Treat these as included allowances rather than universal hard stops: on accounts with billing attached, usage beyond included amounts bills overage ($0.60/CU-hour for Pulse with a 1 CU-second minimum; $0.04/GB-month storage), whereas accounts without billing attached are restricted once allowances are exhausted[^2].
+- **Lite plan ($0/month)**: Includes **10 Compute Unit hours (CU-hours)/month** of Pulse (on-demand serverless) compute and **10 GB** of storage[^1]. Treat these as included allowances rather than universal hard stops: on accounts with billing attached, usage beyond included amounts bills overage ($0.60/CU-hour for Pulse with a 1 CU-second minimum; $0.04/GB-month storage). On accounts without billing attached, exhausting allowances or letting the 7-day Business trial expire can restrict workspace access until an organization administrator selects a plan[^2].
 - **Paid Business plan**: Adds a $250/organization/month base fee plus Standard dedicated instances ($2.40/hour)[^1].
 - **Regions**: Six AWS regions and two Azure regions (chosen once per organization at signup; check MotherDuck docs[^2] for current region availability and post-trial downgrade rules).
 
@@ -93,9 +93,9 @@ uv run benchbox compare \
 - **Instance type consistency**: Confirm in the MotherDuck UI whether your account runs Pulse (Lite) or Standard (Business/paid) before comparing run-to-run latency variance[^1].
 - **Included 10 GB storage allowance**: List databases (`SHOW DATABASES;`) and drop temporary benchmark databases right after saving your JSON results (`DROP DATABASE IF EXISTS <your_benchbox_db>;`) so you avoid restrictions or storage overage charges[^2].
 
-### Archive results and drop databases before day 7
+### Archive results, choose a plan, and drop databases before day 7
 
-Export your Pulse usage totals alongside your JSON result files and drop temporary databases before the 7-day Business trial ends.
+Export your Pulse usage totals alongside your JSON result files, drop temporary databases, and select your post-trial plan (Lite or paid Business) before the 7-day Business trial expires so access is not restricted.
 
 ---
 

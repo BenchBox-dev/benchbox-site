@@ -19,7 +19,7 @@ On the same laptop, DuckDB took 436 ms to query TPC-H data in Vortex and 1,274 m
 
 ## Separate file format speed from engine speed
 
-Format choice can swamp engine differences. On DuckDB 2.0.1 at TPC-H SF 1, querying raw pipe-delimited `.tbl` files took 9.5 s to 15.9 s per pass, while Parquet (`zstd`) ran in 0.65 s. Comparing one engine on delimited text against another on Parquet measures file parsing rather than query execution.
+Storage format choice can outweigh small query-plan changes. On DuckDB 2.0.1 at TPC-H SF 1, querying raw pipe-delimited `.tbl` files took 9.5 s to 15.9 s per pass, while Parquet (`zstd`) ran in 0.65 s. Comparing one engine on delimited text against another on Parquet measures file parsing rather than query execution.
 
 - **File formats** (Parquet[^parquet], Vortex[^vortex]) store self-contained files with no external catalog or transaction log.
 - **Table formats** (Delta Lake[^delta], Iceberg[^iceberg], DuckLake[^ducklake]) add transaction logs and metadata for ACID transactions, schema evolution, and time travel.
@@ -33,7 +33,7 @@ See the [Table Format Guides](/docs/guides/table-formats/index.html)[^guides] fo
 Install BenchBox with the table-formats extra (plus `pyiceberg[sql-sqlite]` for local Iceberg conversion), generate TPC-H SF 1 once, convert in place so `_datagen_manifest.json` records each format, and run query timings separately:
 
 ```bash
-pip install "benchbox[table-formats]==0.6.0" "pyiceberg[sql-sqlite]"
+pip install "benchbox[table-formats]==0.6.0" "duckdb==2.0.1" "pyiceberg[sql-sqlite]"
 
 # 1. Generate TPC-H SF 1 source data once
 benchbox run --platform duckdb --benchmark tpch --scale 1 --phases generate --non-interactive
@@ -98,7 +98,7 @@ Every external run below was verified via `duckdb_views()` (`read_parquet`, `del
 Key observations:
 
 - **Codec-matched Delta vs Parquet**: With the codec held constant, Delta took **1.23x** as long as Parquet with Snappy (`1,171.7` vs `953.8 ms`) and **1.97x** as long with Zstd (`1,273.8` vs `645.0 ms`). We did not isolate `delta_scan` reader overhead from file layout differences (`deltalake` writer defaults vs PyArrow), and we ran no `OPTIMIZE` or Z-ORDER maintenance passes.
-- **Vortex leads external scans on DuckDB 2.0.1**: At 435.6 ms (1.48x faster than Parquet Zstd) and 252.7 MiB, Vortex's composable encodings[^vortex] delivered the fastest external scans, with narrower engine support (DuckDB extension and experimental DataFusion support).
+- **Vortex leads external scans on DuckDB 2.0.1**: At 435.6 ms (1.48x faster than Parquet Zstd) and 252.7 MiB, Vortex produced the fastest external scans in this DuckDB test[^vortex]. We did not profile which parts of the reader or encoding account for the difference, and engine support remains narrower (DuckDB extension and experimental DataFusion support).
 - **Iceberg queries require another engine in 0.6.0**: Run Iceberg query comparisons on Spark, Trino, DataFusion, Databricks, or Snowflake.
 
 ---

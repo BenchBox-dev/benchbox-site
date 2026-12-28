@@ -44,7 +44,7 @@ Per-query timings stay visible for scaling inspection, while **Comparison summar
 | --- | --- |
 | Cohort identity (benchmark, scale factor, test phase, stream count) | Picker locks all four; direct-URL mismatch suppresses winner claims |
 | Primary metric and timing summary method | Picker locks selection to one metric and one pass/reduction basis |
-| Shared valid query coverage | Fewer than 2 shared valid queries or < 50% per-run coverage suppresses claims |
+| Shared valid query coverage | Runs must share at least 2 valid query timings, and each run individually needs valid timings for at least 50% of all query IDs in the comparison |
 | Rank safety of selected runs | The Explorer chooses a leader from rank-eligible runs only. If none qualifies, it shows the measurements without naming a winner |
 | Software and hardware differences (versions, mode, tuning, CPU, memory, locality, date) | Recorded differences warn under **Comparison checks** and feed the Hardware boundary note |
 | Missing metadata | Absent from every run = `Not recorded` (no warning); missing from only some runs can warn |
@@ -64,7 +64,7 @@ result bundle -> admission -> published snapshot
 
 - **Admission** runs before site build: bundles must pass schema, integrity, and corpus checks to enter `results.duckdb`.
 - **Display** keeps finite, strictly positive timings on charts while hiding missing, zero, or non-finite timings (`zero_timing`, `invalid_timing`, `missing_timing`).
-- **Comparison** locks more fields in the picker (benchmark, scale factor, phase, stream count, primary metric, and timing summary method) than a direct Compare URL's severe-mismatch check tests.[^cohort][^compare] Even inside one cohort, runs must share at least 2 valid queries covering at least 50% of combined query IDs. If at least one selected run is rank-eligible, the summary can name a leader from the rank-eligible subset; if none qualifies, it prints `No ranked winner` and shows per-query geometric mean timing ratios only.[^eligibility][^summary]
+- **Comparison** enforces the cohort locks, measurement-basis locks, shared-query floor (at least 2 shared valid timings, plus each run covering at least half of all query IDs represented in the comparison), and rank-eligible leader rules above.[^cohort][^compare][^eligibility][^summary] The picker locks more fields than a direct Compare URL's severe-mismatch check tests; if no selected run is rank-eligible, the summary prints `No ranked winner` and shows per-query geometric mean timing ratios only.
 - **Ranking** excludes displayable, comparable runs for explicit reasons in `ranking_exclusion_reason` (defective data like `known_defective_data`, unclean validation `validation_not_clean`, incomplete queries/streams, older releases `not_leaderboard_version`, or cohorts below minimum engine count).[^eligibility]
 
 On the December 25, 2026 published snapshot, those layers separate **654** admitted runs into **654** displayable, **652** comparable, and **423** rankable results.[^snapshot] The 231 non-ranked runs stay visible with named reasons, led by `known_defective_data` (176) and `validation_not_clean` (33).

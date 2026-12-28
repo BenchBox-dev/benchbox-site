@@ -22,7 +22,7 @@ hold: "Time-sensitive Snowflake credit rates, edition pricing, and Budgets/resou
 
 Snowflake charges per active virtual warehouse second, with a 60-second minimum charge on every resume. Short auto-suspend and resource monitors stop runaway warehouses before a budget email arrives.
 
-**TL;DR**: Lower `AUTO_SUSPEND` from 600s to 60s, set statement timeouts, attach a daily warehouse resource monitor and a monthly account monitor (`SUSPEND`), and configure Snowflake Budgets with explicit notifications for serverless and storage spend.
+**TL;DR**: Lower `AUTO_SUSPEND` from 600s to 60s, set statement timeouts, attach warehouse and account resource monitors (`SUSPEND`), use Snowflake Budgets to track supported credit consumption and notify an owner, and track storage charges separately.
 
 *For the three-layer model and cross-cloud table, see the [series introduction](00-series-intro.md).*
 
@@ -84,7 +84,7 @@ ALTER SESSION SET QUERY_TAG = 'tpch-sf10-power-run';
 Resource monitors enforce hard stops on virtual warehouses (`DAILY`, `WEEKLY`, `MONTHLY`, `YEARLY`, or `NEVER`, resetting at midnight UTC; up to 5 `NOTIFY`, 1 `SUSPEND`, and 1 `SUSPEND_IMMEDIATE` trigger per monitor)[^3][^5].
 
 - Prefer `SUSPEND` (lets in-flight queries finish before blocking new ones) over `SUSPEND_IMMEDIATE` (cancels running queries mid-flight; reserve for emergency ceilings like `110 PERCENT`).
-- **Account-monitor restriction**: Snowflake allows `NOTIFY_USERS` **only on warehouse-level monitors**; an account-level monitor must leave `NOTIFY_USERS` unset (it notifies `ACCOUNTADMIN` users who opted into alerts)[^5].
+- **Account-monitor restriction**: Snowflake allows `NOTIFY_USERS` **only on warehouse-level monitors**, using Snowflake user identifiers whose email addresses are verified; an account-level monitor must leave `NOTIFY_USERS` unset (it notifies `ACCOUNTADMIN` users who opted into alerts)[^5].
 - **Account-monitor blast radius**: Assigning an account monitor suspends **every** user warehouse on the account when the quota hits 100%, not just `benchmark_wh`.
 
 Switch to `ACCOUNTADMIN` before creating and attaching monitors:
@@ -97,7 +97,7 @@ CREATE RESOURCE MONITOR wh_daily_monitor
     CREDIT_QUOTA = 25
     FREQUENCY = DAILY
     START_TIMESTAMP = IMMEDIATELY
-    NOTIFY_USERS = ('BENCHMARK_ADMIN')
+    NOTIFY_USERS = (BENCHMARK_ADMIN)
     TRIGGERS
       ON 80 PERCENT DO NOTIFY
       ON 100 PERCENT DO SUSPEND;
@@ -120,19 +120,25 @@ Once `SUSPEND` fires, the affected warehouse rejects new queries until `ACCOUNTA
 
 ### Enable Snowflake Budgets with explicit notifications
 
-Resource monitors count warehouse credits and warehouse-associated cloud services credits (before the 10% daily cloud-services adjustment), but they cannot suspend serverless features (such as Snowpipe or automatic clustering), storage (~$23/TB-month illustrative US AWS on-demand[^1]), or Reader accounts[^3]. Activate the account root budget and attach an email notification integration (activating and setting a limit alone does not send emails)[^7]:
+Resource monitors count warehouse credits and warehouse-associated cloud services credits (before the 10% daily cloud-services adjustment), but they cannot suspend serverless features (such as Snowpipe or automatic clustering) or Reader accounts[^3]. Snowflake Budgets track supported **credit consumption** across warehouses and serverless features; track storage charges (~$23/TB-month illustrative US AWS on-demand[^1]) separately. Create (or reuse) an email notification integration with verified recipients before activating the account root budget and calling `SET_EMAIL_NOTIFICATIONS` (activating and setting a limit alone does not send emails)[^7]:
 
 ```sql
 USE ROLE ACCOUNTADMIN;
+
+CREATE NOTIFICATION INTEGRATION IF NOT EXISTS benchbox_email_int
+  TYPE = EMAIL
+  ENABLED = TRUE
+  ALLOWED_RECIPIENTS = ('you@example.com');
+
 CALL SNOWFLAKE.LOCAL.ACCOUNT_ROOT_BUDGET!ACTIVATE();
 CALL SNOWFLAKE.LOCAL.ACCOUNT_ROOT_BUDGET!SET_SPENDING_LIMIT(100);
 CALL SNOWFLAKE.LOCAL.ACCOUNT_ROOT_BUDGET!SET_EMAIL_NOTIFICATIONS(
-  'my_email_integration',
+  'benchbox_email_int',
   'you@example.com'
 );
 ```
 
-Snowflake Budgets send alerts only; resource monitors perform the hard stop. Note also that the shortest monitor reset period is `DAILY` (no hourly reset).
+Default Snowflake Budgets notify only (optional custom actions can invoke stored procedures when configured); resource monitors remain the native warehouse hard stop. Note also that the shortest monitor reset period is `DAILY` (no hourly reset).
 
 ---
 
