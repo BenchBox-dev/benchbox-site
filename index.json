@@ -1073,7 +1073,7 @@
       "claim": null,
       "needs": [],
       "priority": "low",
-      "status": "open",
+      "status": "blocked",
       "title": "Update the UAT framework page for mocker volume cleanup and Velox on Apple silicon"
     },
     "vector-search-cookbook-release-parity": {
