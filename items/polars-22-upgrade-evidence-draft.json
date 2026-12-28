@@ -3,9 +3,9 @@
     "Map every quantitative claim to exact published IDs and core analysis; separate historical 2.0/2.1 and matched 1.44.2/2.1.0/2.2.0, date the advice, show qualified coverage and limits. No upgrade recommendation for inconclusive workloads. Replace superseded 34.08 s/Q4 and unreleased-joins claims; never diagnose an OOM from a host stop. Record old-to-new figures and wording in PR body.",
     "Use actual certified captures for SSB, paginated ClickBench and TPC-H when supported; verify selected cohort, versions, engine, point and run counts. Historical TPC-DS only 2.0.0: exact receipt links, no version chart. Check any NEW TPC-DS comparison independently. Distinguish geomean latency/Power@Size from suite elapsed time, no combined-power substitution, no mixing missing reference evidence with validation or significance claims.",
     "Run blog critique, voice/style and applicable site checks; visually inspect the actual charts and links. Record input digest, production URLs, review PR and its draft/hold state. No changes to core or pre-existing unrelated work; no site release or publication.",
-    "Uses only the certified run-ID population and committed analysis from core pvm-current-22-publish-and-certify, including the 2.2.0-vs-2.1.0 frame; says the Explorer chart pools same-version runs across studies; says the 37 historical SSB results were withdrawn from ranking (different data; core pvm22-unrank-historical-ssb).",
+    "Uses only the certified run-ID population and committed analysis from core pvm-current-22-publish-and-certify, including the 2.2.0-vs-2.1.0 frame; says the Explorer chart pools same-version runs across studies; says all 47 historical SSB SF10 results on the older data (Polars, DuckDB, BigQuery, Databricks, Snowflake) were withdrawn from ranking (core pvm22-unrank-historical-ssb).",
     "TPC-DS wording: December had 39 scheduled attempts, 7 finished, 4 met the reporting policy; the 2.2 attempt is reported with how it ended.",
-    "Every SSB figure drawn from the 37 withdrawn results is removed, or labelled as historical data with a different part table and linked to the committed December analysis; no SSB chart or sentence mixes the two datasets."
+    "Every SSB figure drawn from the 47 withdrawn results is removed, or labelled as historical data with a different part table and linked to the committed December analysis; no SSB chart or sentence mixes the two datasets."
   ],
   "blocked_reason": "Waits for certified 2.2 evidence from core pvm-current-22-publish-and-certify.",
   "context": "2026-12-08 owner: article 'current'; four workloads; publish completed runs; decision 6 'two_prs'. 2026-12-15: the 12-13 rounds ran on a loaded host and are not evidence. 2026-12-27 owner: fresh experiment at the harness merge; historical SSB withdrawn from ranking; TPC-H/ClickBench published with a pooling disclosure; the article uses the certified run-ID population. Core items: pvm22-fresh-quiet-harness, pvm-current-22-qualify-and-measure, pvm22-unrank-historical-ssb, pvm-current-22-publish-and-certify.",
@@ -85,6 +85,14 @@
       "client": "omp-coding-agent",
       "op": "update",
       "op_id": "a5812a3a2d2b4e5dae88219bc7efaf41",
+      "session_id": "7167e44711b0469aa7097843b8552a03"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:3e4ef56217546a04f82e77ea",
+      "at": "2026-12-28T12:01:34Z",
+      "client": "omp-coding-agent",
+      "op": "update",
+      "op_id": "5cb38abaeac54fac85513f971196577b",
       "session_id": "7167e44711b0469aa7097843b8552a03"
     }
   ]
