@@ -6,6 +6,7 @@
     "Guardrails: retain the historical recall measurements and their versions, avoid performance or default recommendations and do not rewrite old results. No production publish or pin changes.",
     "Run the site docs checks against the matching input bundle, verify links, and merge with passing CI."
   ],
+  "blocked_reason": "Waiting for vector-search-q5-run-evidence-20261228 to merge in BenchBox and for the CLI 5/9/10 evidence.",
   "description": "The HNSW guide describes PostgreSQL ef_search 1–1,000, inherited settings and the historical Q5 error at 5. BenchBox vector-search-q5-run-evidence-20261228 changes all three. Correct docs/benchmarks/vector-search-tuning.md and any conflicting Vector Search reference text on next after the behavior lands.",
   "sessions": [
     {
@@ -14,6 +15,14 @@
       "client": "omp-coding-agent",
       "op": "create",
       "op_id": "7ea2aab873344facb28f852cc1d3ce40",
+      "session_id": "ae4feb12297c4eae9fcad50e0bf4d105"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:2b7f46213ab92471fc966a42",
+      "at": "2026-12-28T12:47:13Z",
+      "client": "omp-coding-agent",
+      "op": "update",
+      "op_id": "f577727ff7bc429ebb17ce72d2084d2f",
       "session_id": "ae4feb12297c4eae9fcad50e0bf4d105"
     }
   ]
