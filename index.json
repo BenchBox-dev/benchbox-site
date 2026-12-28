@@ -920,9 +920,7 @@
     },
     "polars-22-upgrade-evidence-draft": {
       "claim": null,
-      "needs": [
-        "polars-2-version-matrix-post-pr"
-      ],
+      "needs": [],
       "priority": "medium-high",
       "status": "blocked",
       "title": "Add the Polars 2.2.0 study to the owner-held post in a second PR"
