@@ -1070,15 +1070,10 @@
       "title": "Stop the generated tuning page rendering 'Aliases resolve to another platform's entry: .' when a platform has no aliases"
     },
     "uat-framework-mocker-cleanup-and-velox-20261225": {
-      "claim": {
-        "expires_at": "2026-12-30T21:02:24Z",
-        "generation": "b5b9827a8e4c428b8aa104159c64a71b",
-        "renewals": 0,
-        "worker": "reconcile-f612bedcc4364936bf5a6edef8cab6f9"
-      },
+      "claim": null,
       "needs": [],
       "priority": "low",
-      "status": "active",
+      "status": "done",
       "title": "Update the UAT framework page for mocker volume cleanup and Velox on Apple silicon"
     },
     "vector-search-cookbook-release-parity": {
