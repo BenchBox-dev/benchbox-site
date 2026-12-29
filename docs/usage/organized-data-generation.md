@@ -190,17 +190,25 @@ New CoffeeShop Iceberg tables store `order_lines.order_time` as a time of day wi
 - Benchmarks built on TPC-H data, such as the primitives benchmarks and TPC-Havoc, organize the TPC-H tables.
 - Data Vault layouts apply only to its TPC-H source files, not to the hub, link and satellite tables, so name TPC-H tables.
 - Downloaded source data, such as NYC Taxi or larger FlightData scales, is not organized. BenchBox warns that the layout applies only to synthetic data.
-- TPC-DS OBT is refused.
+- TPC-DS OBT can split delimited or Parquet files in generation order. It does not support sorting, clustering or partitioning. See [TPC-DS OBT source files](#tpc-ds-obt-source-files) before requesting several files.
 - TPC-DI takes layouts for its input files only. See [TPC-DI input files](#tpc-di-input-files).
+
+### TPC-DS OBT source files
+
+With the published `benchbox-datagen` 0.5.0 wheel, omit `parts=N` for TPC-DS OBT. To split files during generation, you need a build whose `write_source_files` accepts `parts`. The version number alone cannot distinguish those builds.
+
+With that support, use `benchbox run --benchmark tpcds_obt --platform duckdb --scale 0.01 --table-format parquet --file-layout parts=2 --phases generate,load`. BenchBox reads the numbered files listed in the manifest. Do not use `--datagen-part` for this benchmark.
 
 ### TPC-DI input files
 
-For TPC-DI, a layout changes a copy of the source files that the load reads. It does not organize the warehouse tables. Use it for evaluation.
+For TPC-DI, a layout changes the input files, not the warehouse tables. Use it for evaluation.
+
+With the published `benchbox-datagen` 0.5.0 wheel, BenchBox splits inputs when it prepares them for loading. With a generator that supports `write_source_files(parts=...)`, it can split six historical inputs during generation at supported whole-number scales starting at 3. Incremental batches stay whole.
 
 - `--file-layout` takes `sort=TABLE.COLUMN`, `cluster=TABLE.COLUMN` (two or more columns, Z-order) and `parts=N`. The tables are `Trade`, `TradeHistory`, `CashTransaction`, `HoldingHistory`, `WatchHistory` and `DailyMarket`. `parts=N` also splits `CustomerMgmt.xml` and the FINWIRE records.
 - `--table-format parquet` or `--compression zstd` loads those six files as Parquet or Zstandard text.
 - DuckDB, DataFusion, ClickHouse Local, Polars and pandas offer these options. Other platforms refuse them.
-- Give the options to the command that runs the `load` or `power` phase.
+- To split plain text, use `--file-layout parts=2` without a table format or compression. If you generate and load separately, specify the same layout both times.
 - A run with any of these options is a tuned, non-standard result. It has no `TPC_DI_RPS` and is never published or ranked.
 
 ### Platforms

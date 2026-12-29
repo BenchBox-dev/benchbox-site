@@ -324,6 +324,7 @@ This option needs BenchBox 0.6.1 or later.
 - `--file-layout TEXT`: Files of generated data. Separate settings with commas.
   - `partition=TABLE.COLUMN`: One directory per value of the column. Repeatable.
   - `parts=N`: Split eligible native tables into delimited or Parquet files on one machine. No sort is required. With ordering or partitioning, split only the tables you organize. This does not start separate workers.
+    For TPC-DS OBT and TPC-DI, check the [source file requirements](../../usage/organized-data-generation.md#tpc-ds-obt-source-files) before requesting a split.
   - `max-partitions=N`: Partition limit (default 1024). Needs `partition=`.
   - `sort=TABLE.COLUMN`, `cluster=TABLE.COLUMN` (two or more columns): TPC-DI source files only.
 
