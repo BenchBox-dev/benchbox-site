@@ -49,7 +49,7 @@ benchbox run --platform duckdb --benchmark tpch --scale 0.01 --phases generate \
 
 Organized Delta Lake and Iceberg tables are written under `organized/<format>/<random folder>/<table>`, so take the path from the dataset manifest, `_datagen_manifest.json`, instead of building it yourself.
 
-Only the tables that you organize are written by the organized path. Other tables are written as usual. For Delta Lake and Iceberg, BenchBox still converts those other tables from delimited files, so keep the `deltalake` or `pyiceberg` package installed.
+A sort or partition setting applies only to the named tables. Other tables keep their ordinary row order. BenchBox can write native Delta Lake and Iceberg tables without staging delimited files. Some workloads still need conversion, so keep the `deltalake` or `pyiceberg` package installed.
 
 To choose other columns or a descending order, list them under `sorting` for each table in a tuning file and pass it with `--tuning`.
 
@@ -143,7 +143,18 @@ If a tuning file lists `partitioning` columns and you give no `partition=` setti
 
 ## Several files for one table
 
-`parts=N` splits a table into files that each hold at most the table's rows divided by N. It needs `--presort`, a tuning file that orders the table, or `partition=`. With partitions, the number of files can differ from N.
+For a plain split on one machine, use `--file-layout parts=N` without a sort or partition setting. This works with native delimited files and Parquet. For example, generate and load TPC-H in one command:
+
+```bash
+benchbox run --platform duckdb --benchmark tpch --scale 0.01 --phases generate,load \
+  --table-format parquet --file-layout parts=2 --output ./data/plain-parts --non-interactive
+```
+
+Omit `--table-format parquet` for delimited files. Small tables such as `nation` and `region` stay whole. BenchBox records the files in the dataset manifest and loads them without a separate verification command.
+
+The part count does not start workers. To assign slices yourself or retry one slice, use [Generate selected parts](../reference/cli/datagen.md#generate-selected-parts) instead. That workflow requires `--verify-parts` before loading.
+
+When you also sort, cluster or partition, `parts=N` applies only to the tables you organize. With partitions, the number of files can differ from N.
 
 The files of a sorted table hold consecutive ranges of the sort column. Read in the order of their numbers, they give the whole table in sorted order.
 
@@ -169,6 +180,8 @@ benchbox run --platform duckdb --benchmark tpch --scale 0.01 --phases generate \
 ### Formats
 
 Parquet, Delta Lake and Iceberg can be organized. Delta Lake output cannot hold typed `TIME` columns, which CoffeeShop `order_lines` has. Use Parquet or Iceberg for that benchmark.
+
+New CoffeeShop Iceberg tables store `order_lines.order_time` as a time of day with microsecond precision. Older converted tables can contain strings. Reuse does not change their type. To switch, generate into a fresh directory and check readers that expect strings before retiring the old data. Do not force a rewrite of the old directory.
 
 ### Benchmarks
 
@@ -202,7 +215,6 @@ BenchBox refuses a request that it cannot carry out. It does not silently drop t
 
 | You asked for | Message |
 | --- | --- |
-| `parts=N` with nothing to order or partition | `--file-layout parts=N needs --presort, a tuning file with file ordering, or partition=` |
 | `max-partitions=N` without a partition | `max-partitions requires partition=TABLE.COLUMN` |
 | A method without a mode | `--sorted-ingestion-method requires --sorted-ingestion-mode auto or force` |
 | `--presort parquet-sorted` with another format | `--presort parquet-sorted writes parquet files but --table-format asks for delta; name the same format in both` |
@@ -218,13 +230,17 @@ With `--file-layout`, you can also use `--table-format delta` or `iceberg` to av
 
 ## Reuse and repair
 
-Run the same command with the same `--output` to reuse the data. BenchBox checks the SHA-256 digest of each organized data file.
+Run the same command with the same `--output` to reuse the data. BenchBox checks the requested layout, the manifest and the sizes of recorded files. For Delta Lake and Iceberg it also checks the table location and commit metadata. Ordinary reuse does not read every data file to recompute its SHA-256 digest. A same-size edit can go unnoticed.
 
-- If nothing changed, you see `Reusing benchmark data`.
-- If a file is missing or damaged, BenchBox reports that the cached data differs and regenerates what is needed. For an organized table split into several files, unchanged files keep their timestamps. Tables that you did not organize can be written again.
-- For Delta Lake and Iceberg, a repair creates a new version of the same table. Old data files stay on disk.
-- A copied or moved Iceberg dataset is generated again. It does not read files at its old location.
-- If you change the organization options, BenchBox regenerates the data.
+To check file contents, point `--verify-digests` at the directory containing `_datagen_manifest.json`:
+
+```bash
+benchbox datagen --verify-digests ./data/plain-parts/tpch_sf001
+```
+
+This check reads the files without repairing them. A missing digest, missing file or mismatch fails the check. Do not combine it with generation options. For a dataset from independent workers, [verify the parts](../reference/cli/datagen.md#generate-selected-parts) before loading.
+
+When a file is missing or has the wrong size, repeat the generation command. BenchBox can keep matching pieces of an organized table and regenerate the others. A different layout requires new output. If the contents changed or ownership is unclear, use a fresh directory rather than trying to overwrite the old files.
 
 ## Files BenchBox will not replace
 
@@ -234,13 +250,13 @@ BenchBox does not overwrite a data file that its dataset manifest does not list.
 Refusing to replace data/mine/tpch_sf001/lineitem.parquet: this dataset's manifest does not list it. Move it away or generate into a fresh directory.
 ```
 
-`--force` does not override this. Move the file away or choose a new `--output` folder. An extra file that does not collide with generated output is left in place, and reuse ignores it.
+`--force` does not override this. A listed name alone is not proof that BenchBox wrote the file now at that path. BenchBox also refuses to publish partitions through a symbolic link or into a table folder containing unrelated files. Move your files aside or choose a new `--output` folder. Keep the manifest and any recovery records until generation finishes.
 
 ## Go back to plain output
 
 Remove `--presort`, `--file-layout` and any tuning file that sorts, clusters or partitions. Then run again. The clearest way is to use a new `--output` folder.
 
-You can also reuse the old folder. BenchBox then writes plain data. After Delta Lake or Iceberg output, the `organized/` folder can remain on disk. Delete it yourself if you no longer need it.
+If you reuse the old folder, read the new manifest to find the active files. Old table versions or folders containing unrelated files can remain. Do not delete an entire `organized/` directory on the assumption that every file in it belongs to BenchBox.
 
 ## What it does not do
 

@@ -6,8 +6,7 @@ tags: [reference, cli, data]
 
 # `datagen` - Data Generation
 
-Generate benchmark data files without running queries. Use the ordinary command for one machine or
-[generate selected parts](#generate-selected-parts) to divide the work among machines.
+Generate benchmark data files without running queries. To split tables on one machine and load them in the same run, use [`benchbox run --file-layout parts=N`](../../usage/organized-data-generation.md#several-files-for-one-table). To assign specific slices to workers yourself, [generate selected parts](#generate-selected-parts).
 
 For direct control over Parquet files or an Arrow stream in Python, use the
 [standalone `benchbox-datagen` library](../../datagen/index.md). Its options are not CLI flags.
@@ -20,7 +19,7 @@ benchbox datagen --benchmark <name> --scale <sf> [OPTIONS]
 
 ## Options
 
-**Required:**
+**Required for generation:** Omit both options when verifying a directory.
 
 - `--benchmark TEXT`: Benchmark name (e.g., `tpch`, `tpcds`, `clickbench`)
 - `--scale FLOAT`: Scale factor for data generation
@@ -29,13 +28,18 @@ benchbox datagen --benchmark <name> --scale <sf> [OPTIONS]
 
 - `--output PATH`: Output directory for generated data
 - `--format [parquet|csv|json|delta|iceberg]`: Data format. Omit it for the generator's delimited output. In BenchBox 0.6.0 this option has no effect.
-  - `parquet`: Writes Parquet. TPC-H, TPC-DS, SSB, TPC-H Skew, H2ODB, Vector Search, CoffeeShop, ClickBench, synthetic Join Order, AMPLab, TSBS DevOps, synthetic NYC Taxi and FlightData, Read Primitives, Write Primitives, Transaction Primitives, Data Vault, TPC-H Havoc and AI Primitives write it directly, without delimited files. Write Primitives and Transaction Primitives also write the small CSV files that their bulk-load tests read.
+  - `parquet`: TPC-H, TPC-DS, TPC-DS OBT, SSB, TPC-H Skew, H2ODB, Vector Search, CoffeeShop, ClickBench, synthetic Join Order, AMPLab, TSBS DevOps, synthetic NYC Taxi and FlightData, Read Primitives, Write Primitives, Transaction Primitives, Data Vault, TPC-Havoc and AI Primitives write Parquet directly. Write Primitives and Transaction Primitives also write the CSV files that their bulk-load tests read. TPC-DI generates text inputs; request conversion when you load them with `benchbox run`.
   - `delta`, `iceberg`: Require `--datagen-part`. See [Generate selected parts](#generate-selected-parts).
   - `csv`, `json`: No effect. BenchBox prints a note and writes the default delimited output.
 - `--compression CODEC`: Parquet codec with `--format parquet`, `delta` or `iceberg` (`snappy`, `gzip`, `zstd`, `none`; default `zstd`). Otherwise it sets the compression of delimited files.
 - `--seed INT`: Random seed for reproducible data generation
 - `--verbose, -v`: Enable verbose logging
 - `--timeout SECONDS`: Stop data generation after this many seconds (exit code 124). Unset means no limit and `0` also means no limit; a negative or fractional value is a usage error
+
+**Verification commands:**
+
+- `--verify-digests DIR`: Check an existing dataset against its manifest without changing the files. Use the directory containing `_datagen_manifest.json`, not its parent. See [Reuse and repair](../../usage/organized-data-generation.md#reuse-and-repair).
+- `--verify-parts DIR`: Check independently generated parts and publish the load manifest. This is a separate step from checking an existing dataset. See [Generate selected parts](#generate-selected-parts).
 
 ## Usage Examples
 
@@ -54,7 +58,7 @@ The commands generate TPC-H data at scale factor 0.1, TPC-DS data with a specifi
 ## Generate selected parts
 
 This feature needs BenchBox 0.6.1 or later.
-Install the same BenchBox build and `benchbox-datagen` version on every worker (generator 0.4.9 or later in the 0.4 series).
+Install the same BenchBox build and its pinned `benchbox-datagen` version on every worker.
 
 Use this workflow when you would otherwise assign a child number to each `dbgen` or `dsdgen` process.
 BenchBox writes only the requested parts. Your scheduler starts the workers. Use a shared filesystem
@@ -62,8 +66,8 @@ with advisory locks across workers and atomic renames, not an object store.
 
 ### Generate, verify and load
 
-Run the first two commands on separate workers with the same shared path, or try both locally.
-After both finish, run the last two commands once.
+Try these commands on one machine. The first two write separate slices of the same dataset.
+After both finish, verify the directory once and load it. The local checks do not establish that locks and renames work across machines.
 
 ```bash
 benchbox datagen --benchmark tpch --scale 0.01 --datagen-part 1/4 --output ./data/tpch_sf001
@@ -104,9 +108,21 @@ Parts are uncompressed delimited files. To write them for Delta Lake or Iceberg 
 `--format iceberg` to every command that generates parts, and load with the same `--table-format`. Those parts must be
 written to one shared directory. You cannot copy them together, move the verified dataset or use `replace-part-set` on it.
 
-Use native generation and default benchmark settings. Part mode requires
-`--output`. It does not support the legacy generator, TPC-DI, TPC-DS OBT, downloads, dry runs or phases
-other than generation.
+For Delta Lake and Iceberg, the workers write files, not committed tables. Wait until `--verify-parts`
+finishes before reading any table. If verification stops partway through, run it again. If it reports a
+damaged file, retry that part first. Repair creates a new table version and keeps the older files. If another
+tool changed the table metadata, use a fresh directory instead of changing the log or expiring snapshots.
+CoffeeShop parts require Iceberg for `order_time`; Delta Lake has no time-of-day type.
+
+Use native generation and default benchmark settings. `benchbox datagen --datagen-part` requires
+`--output` and refuses `--format parquet`, `csv` or `json`. For a plain Parquet split on one machine,
+use `benchbox run --table-format parquet --file-layout parts=N`. Do not request Zstandard compression
+for independent delimited parts. A Parquet codec for Delta Lake or Iceberg does not compress delimited files.
+
+Part mode does not accept `--benchmark-option`, the legacy generator, TPC-DI, TPC-DS OBT, downloads,
+dry runs or phases other than generation. TPC-H Skew uses moderate skew, and Vector Search uses
+128 dimensions. Part mode does not substitute synthetic data for a download. Check the
+[generator catalogue](../../datagen/generators/index.md) for workload-specific scale limits.
 
 ### Spark and performance
 
