@@ -108,8 +108,9 @@ Scale limits and memory:
   io.delta:delta-spark_4.2_2.13:4.5.0 pyspark-shell"`. It is tested with Delta
   Lake 4.5.0. Other table formats are refused. PySpark DataFrame mode also needs
   Java 17 or 21. See [Spark task retries](#spark-task-retries).
-- **LakeSail**: DataFrame mode needs a Sail server that is already running. The
-  result records that server's version.
+- **LakeSail**: DataFrame mode needs a Sail server that is already running. BenchBox
+  refuses a server older than 0.8.0, or one whose version it cannot read. The result
+  records the server's version.
 - **Databend**: for a server you run yourself, use
   `--platform databend:self-hosted` with `--platform-option host=...` and its
   user and password (add `--platform-option ssl=false` for plain HTTP). A server
@@ -145,7 +146,8 @@ fault in those concurrent reads:
 A fault in Spark 4.2.0 can lose a cached block while a step publishes its tables. The
 read then fails with `Block ... does not exist`. When BenchBox starts Spark on the
 local machine, it allows up to four attempts per task, so a retry can recover the
-read. If the query still fails, the run is invalid.
+read. If the query still fails, the run is invalid. The fault was shown on plain Spark
+and has not been reproduced with Delta Lake.
 
 BenchBox warns about failed task attempts and records their number in
 `execution.failed_task_attempts`:
@@ -249,7 +251,7 @@ Neither check proves that the run happened as recorded. The evidence is self-rep
 
 ### Run the phases together
 
-TPC-DI times the historical load from the end of initialization, so BenchBox refuses a power phase whose initialization ran in another invocation. Run `generate,load,power` in one command. A run happens once per invocation: `--iterations` above 1, warm-up runs, other phases and `--official` are refused.
+TPC-DI times the historical load from the end of initialization, so run `generate,load,power` in one command. In SQL mode, BenchBox refuses a power phase whose initialization ran in another invocation. In DataFrame mode, every power run initializes the warehouse again. A run happens once per invocation: `--iterations` above 1, warm-up runs, other phases and `--official` are refused.
 
 ### Local test-scale check (SF 0.01)
 
