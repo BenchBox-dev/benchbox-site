@@ -36,6 +36,7 @@ host.
 > larger scale has passed this check, so the run may run out of memory or time. A
 > newer engine version than the one listed runs without a notice and has not been
 > tested. The default scale factor is 5, which is above the limit for some engines.
+> Read the [known reader faults](#known-reader-faults) before you use StarRocks or Doris.
 
 | Engine and mode | `--platform` value | Tested version | Largest scale factor passed | Install extras |
 | --- | --- | --- | --- | --- |
@@ -58,6 +59,7 @@ host.
 | pandas, DataFrame | `pandas-df` | 3.0.5 | 5 | `pandas`, `duckdb`, `table-formats` |
 | Dask, DataFrame | `dask-df` | 2026.8.0 | 5 | `dask`, `duckdb`, `table-formats` |
 | PySpark, DataFrame | `pyspark-df` | 4.2.0 | 3 | `pyspark`, `duckdb`, `table-formats` |
+| LakeSail, DataFrame | `lakesail-df` | 0.8.0 | 5 | `lakesail`, `duckdb`, `table-formats` |
 
 Install the extras in one list, for example
 `pip install "benchbox[polars,duckdb,table-formats]"`. DataFrame runs use DuckDB
@@ -75,8 +77,8 @@ Scale limits and memory:
   the largest table must fit in memory on the client. Dask's incremental updates
   are far slower than DuckDB's: about 136 s each at scale factor 3, against about
   1 s.
-- DataFusion, Polars, pandas, Dask and PySpark DataFrame mode keep the warehouse in
-  memory, so durability (clause 3.4.6) is not claimed for them.
+- DataFusion, Polars, pandas, Dask, PySpark and LakeSail DataFrame mode keep the
+  warehouse in memory, so durability (clause 3.4.6) is not claimed for them.
 
 ### Engine settings
 
@@ -104,9 +106,10 @@ Scale limits and memory:
   table_format=delta` on Java 17 or 21, with the Delta Lake jar on Spark's
   classpath, for example `PYSPARK_SUBMIT_ARGS="--packages
   io.delta:delta-spark_4.2_2.13:4.5.0 pyspark-shell"`. It is tested with Delta
-  Lake 4.5.0. Other table formats are refused. A fault in Spark 4.2.0 can, very
-  rarely, make a run fail with `Block ... does not exist`. BenchBox then reports
-  the run as invalid; run it again. PySpark DataFrame mode also needs Java 17 or 21.
+  Lake 4.5.0. Other table formats are refused. PySpark DataFrame mode also needs
+  Java 17 or 21. See [Spark task retries](#spark-task-retries).
+- **LakeSail**: DataFrame mode needs a Sail server that is already running. The
+  result records that server's version.
 - **Databend**: for a server you run yourself, use
   `--platform databend:self-hosted` with `--platform-option host=...` and its
   user and password (add `--platform-option ssl=false` for plain HTTP). A server
@@ -117,8 +120,41 @@ Scale limits and memory:
   `docker compose -f docker/databend/docker-compose.yml up -d` starts it.
 - **DuckDB-based engines**: with DuckLake, Hardcharger or GizmoSQL, DuckDB runs
   every TPC-DI statement, so do not read the result as a second SQL engine.
+  DuckLake stores and commits the tables.
   Hardcharger and GizmoSQL servers read the generated source files by path, so they
   must see the benchmark's data directory.
+
+### Known reader faults
+
+TPC-DI queries the warehouse while it is being updated. Two engines have a known
+fault in those concurrent reads:
+
+- **StarRocks 4.1.8 can return an inconsistent read.** During an append to
+  `FactMarketHistory`, one query returned the new row count but the old maximum
+  batch ID. We reproduced this [inconsistent read](https://github.com/StarRocks/starrocks/issues/88425)
+  outside BenchBox. A correct final warehouse does not guarantee consistent reads
+  during updates. The existing score remains ranked, but we will not publish a new
+  StarRocks result until a fix is verified.
+- **Doris 4.0.3 can fail a read.** During `INSERT OVERWRITE`, a concurrent query can
+  rarely fail with error 1105 (`errCode = 2` with no detail). The failed query
+  returned no rows, and we observed no incorrect results. BenchBox treats the read as
+  a failure, not as an empty table, so the run fails.
+
+### Spark task retries
+
+A fault in Spark 4.2.0 can lose a cached block while a step publishes its tables. The
+read then fails with `Block ... does not exist`. When BenchBox starts Spark on the
+local machine, it allows up to four attempts per task, so a retry can recover the
+read. If the query still fails, the run is invalid.
+
+BenchBox warns about failed task attempts and records their number in
+`execution.failed_task_attempts`:
+
+- The count covers the whole run, including setup and failures that Spark did not
+  retry. Only attempts within the timed phases add to those times.
+- `0` means that no failures were observed.
+- `not_captured` means that the count was unavailable.
+- If the field is absent, no count was recorded.
 
 ### How an engine qualifies
 
@@ -161,7 +197,29 @@ The [TPC-DI generator reference](../datagen/generators/tpc-di.md) explains how t
 
 TPC-DI source data comes only from `benchbox-datagen` (pre-built wheels that install with BenchBox). It needs no Java and no download from the TPC. BenchBox does not run the TPC's DIGen. The backend selector cannot switch TPC-DI to DIGen. `benchbox-datagen` reproduces DIGen 1.1.0: its staging data files match DIGen byte for byte at scale factors 3 and 5, and BenchBox core pins those digests in integration tests.
 
-The legacy Python generator has been removed: `--datagen-backend legacy` is refused for TPC-DI. TPC-DI warehouse tables cannot be sorted, partitioned or clustered. For evaluation, `--file-layout` can sort, cluster or split the source files on some engines; such a run is not a standard result. See [TPC-DI input files](../usage/organized-data-generation.md#tpc-di-input-files).
+The legacy Python generator has been removed: `--datagen-backend legacy` is refused for TPC-DI. Stored results that name the `digen` provider keep their provider, tools hash and report evidence.
+
+### Input layouts and formats
+
+TPC-DI warehouse tables cannot be sorted, partitioned or clustered. To test how the layout or format of the source files affects the load, use `--file-layout`, `--table-format parquet` or `--compression zstd`. [TPC-DI input files](../usage/organized-data-generation.md#tpc-di-input-files) lists the tables, engines and options. For example:
+
+```bash
+benchbox run --platform datafusion --benchmark tpcdi --scale 3 --phases generate,load,power \
+  --file-layout cluster=WatchHistory.w_c_id,cluster=WatchHistory.w_s_symb,parts=4
+```
+
+- **Batches:** sorting and clustering apply to all three batches. Splitting applies to the historical batch.
+- **Codec:** `parquet:zstd`, `parquet:snappy` or `parquet:none` picks the Parquet codec.
+- **Python:** pass the same settings as `data_organization=`, for example `{"table_configs": {"Trade": [{"name": "t_dts"}]}, "parts": 4}`, `{"output_format": "parquet"}` or `{"compression": "zstd"}`. A `DataOrganizationConfig` object must name its `output_format`.
+- **Files:** the generated files stay unchanged and still supply the row counts, the audit and the answer key. BenchBox prepares the changed copy in its own `source/layout-*` directory and removes it when the run ends. A killed run can leave that directory behind; delete it when no run is active.
+- **Result:** the run is non-standard. The result records the layout, reports `not_validated`, has no `tpc_di_rps`, and is never published or ranked.
+
+Expect little change in load time. At scale 0.1, the median historical load of three interleaved runs on one Mac was:
+
+| Engine | Text | Parquet | Zstandard text |
+| --- | --- | --- | --- |
+| DuckDB | 1.17 s | 1.13 s | 1.18 s |
+| ClickHouse Local | 2.05 s | 1.97 s | 2.03 s |
 
 ## Metric and Audit Gate
 
@@ -170,6 +228,22 @@ BenchBox reports the specification throughput metric `TPC_DI_RPS` only when all 
 `TPC_DI_RPS` is the geometric mean combining historical load throughput with the lower of the two incremental update throughputs, applying a minimum 1,800-second denominator floor to each incremental update per the TPC-DI specification.
 
 Result bundles record SHA-256 digests of the canonical ETL SQL, the original and executed audit SQL, and the staging manifest alongside the audit counts.
+
+### What the result contains
+
+A TPC-DI run writes result schema 2.14 or later:
+
+- `benchmark.tpcdi` records the source, timing, audit, visibility and validity evidence.
+- `summary.tpc_metrics` holds `tpc_di_rps` and the three phase throughputs: `th` for the historical load, and `ti1` and `ti2` for the incremental updates.
+- The timed rows are `TDI_HISTORICAL`, `TDI_INCREMENTAL_1` and `TDI_INCREMENTAL_2`.
+
+`tpc_di_rps` is absent when the audit fails or the run is not valid. An incremental update over 3,600 seconds or a late visibility query makes a run not valid.
+
+### What a published result proves
+
+Publishing a result needs a full audit pass, a valid run and the BenchBox owner's approval. BenchBox checks that the bundle agrees with itself and that its source evidence (report hash and row counts) matches a measured reference. References exist for `benchbox-datagen` at scale factors 3, 5, 10 and 100, and for stored DIGen results at 3 and 5. A stored DIGen result at 10 or 100 has no reference and rests on internal consistency.
+
+Neither check proves that the run happened as recorded. The evidence is self-reported in every case.
 
 ## Running TPC-DI
 
@@ -204,7 +278,22 @@ benchbox run --platform duckdb --benchmark tpcdi --scale 3 --phases generate,loa
 | --- | --- | --- |
 | `0.01`, `0.1`, `1` | Deterministic sub-scale | Unofficial; compare only within the same sampler version and scale |
 | `3`, `5` (default), `10`, `100` | Standard (ranked in Explorer) | Eligible for `TPC_DI_RPS` ranking in the Results Explorer once the 258-test audit passes (`benchbox report rankings` never ranks TPC-DI) |
-| Other whole scales >= 3 | Non-standard | Published as non-standard without a rank |
+| Other whole scales >= 3 | Non-standard | Published as non-standard without a rank. Labeled "Non-standard scale: compared only at the same scale" |
+
+BenchBox refuses other scales between 0 and 3. A result bundle from elsewhere can name a scale that is not a whole number, such as 3.5; it is non-standard too.
+
+### How test scales are made
+
+Test-scale data does not conform to any TPC-DI scale factor. BenchBox derives it from the scale factor 3 files with a seeded, repeatable sample:
+
+1. For each batch, it picks securities in a seeded order until it has enough trades for the scale. Securities with cancelled, commission or fee trades come first.
+2. It samples trades from those securities, and keeps every daily market row for the securities that the kept trades and watch pairs use.
+3. It samples watch pairs the same way and cash transactions by account. Each has its own limit per batch, in proportion to the scale.
+4. It keeps every foreign key valid and the rare cases that the audit checks. If the sample still has too few local tax rates, it adds customers until there are 301, so the full audit can pass.
+
+The staging manifest records the source provider and version, the digest of the scale factor 3 files, the seed, the target scale and the sampler version. It also records the target, sampled and kept counts for trades, cash transactions and watch pairs, and the number of trades that had to be kept. `Generator_audit.csv` states the source generator's parameters at scale factor 3. The sample does not depend on the version of the native library.
+
+A test-scale result has the compliance class `unofficial_subscale`. It ranks only among other subscale results and is never published.
 
 ### Python API note
 
