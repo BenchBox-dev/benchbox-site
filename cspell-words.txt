@@ -12,6 +12,7 @@ actuals
 adbc
 adls
 advengineid
+showplan
 Æther
 affordances
 aggs
