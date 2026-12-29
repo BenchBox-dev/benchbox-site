@@ -75,16 +75,16 @@ Plans are captured using platform-specific commands and parsed into a unified lo
 
 ### Evidence Levels
 
-Parser and capture code exist for more engines than have been tested with real output. The levels below
-describe what BenchBox's tests show, as of
-[this source revision](https://github.com/BenchBox-dev/BenchBox/blob/7008ec8521/tests/fixtures/query_plans/PROVENANCE.md):
+The table combines the [fixture inventory](https://github.com/BenchBox-dev/BenchBox/blob/cd8b32b386/tests/fixtures/query_plans/PROVENANCE.md)
+with local checks and recorded plan replays for [BenchBox's comparison changes](https://github.com/BenchBox-dev/BenchBox/pull/5520).
+Evidence applies only to the engine, execution mode and query shapes listed.
 
 - **Live run**: capture ran against a running engine and the parsed plan was checked.
-- **Recorded**: tests parse plan output recorded from a real engine. This covers only the recorded query
-  shapes and engine version, not every operator or field, and not later releases.
+- **Recorded**: BenchBox parsed output saved from a real engine. This checks the parser, not a new
+  connection to the engine.
 - **Constructed**: tests parse samples written from documented or expected output. No engine produced them.
-- **Unverified**: no output from that engine has been checked, even if the route reuses another engine's
-  parser. Capture may fail or parse the plan incompletely.
+- **Unverified**: the capture path for this engine and mode has not been verified. A shared parser
+  is not enough to establish support.
 - **No capture**: the route records no plan.
 
 SQL routes (`--platform` values):
@@ -95,9 +95,14 @@ SQL routes (`--platform` values):
 | `duckdb`, `sqlite`, `postgresql`, `datafusion`, `cedardb`, `questdb` | **Recorded.** Field changes, export and reload. PostgreSQL does not print the limit value; SQLite's plan omits most expressions |
 | `clickhouse-local`, `databend`, `doris`, `singlestore`, `spark` | **Recorded.** chDB 3.7.2, Databend v1.2.881, Doris 4.0.3 (capture uses `EXPLAIN SHAPE PLAN`), SingleStore 10.8.1, Spark 4.2.0 local mode |
 | `gizmosql`, `hardcharger` | **Live run, single node only.** One filtered, grouped scan on GizmoSQL 1.42.5 and Hardcharger 2.15.1, estimated and analyzed. No distributed plans |
-| `bigquery`, `fabric_dw`, `firebolt`, `redshift`, `snowflake`, `synapse` | **Constructed, unverified.** No recorded engine output |
-| `motherduck`, `ducklake`, `citus`, `paradedb`, `pg-duckdb`, `pg-mooncake`, `timescaledb` | **Unverified derivatives.** The PostgreSQL parser does not read Citus worker plans or embedded DuckDB plans |
-| `athena`, `starburst`, `clickhouse-cloud`, `clickhouse` (deprecated), `databricks`, `databricks-df`, `pyspark`, `lakesail`, `velox` | **Unverified.** Reusing a parser or changing execution mode is not evidence of support |
+| `bigquery`, `firebolt`, `redshift`, `snowflake`, `synapse` | **Unverified capture.** Tests use constructed examples. Replaying published output can check individual fields, not the current driver or complete plan |
+| `fabric_dw` | **Constructed, unverified.** A Warehouse XML plan does not verify the text format requested by the adapter |
+| `ducklake` | **Live run, local catalog only.** DuckDB 2.0.1 with DuckLake. A filtered, grouped scan retained its table name and distinguished a changed predicate |
+| `pyspark` | **Live run, local mode only.** PySpark 4.2.0 on a Parquet view. The scan, filter, group key and aggregate survived export and reload |
+| `lakesail` | **Recorded.** TPC-H Q1–Q22 SQL plans. Q8 needed saved operator details because the recorded text was cut short |
+| `motherduck`, `citus`, `paradedb`, `pg-duckdb`, `pg-mooncake`, `timescaledb` | **Unverified derivatives.** The PostgreSQL parser does not read Citus worker plans or embedded DuckDB plans |
+| `velox` | **Recorded, partial.** [Spark 4.0.2 with Gluten 1.6.0](https://github.com/BenchBox-dev/BenchBox/actions/runs/51698081949/job/159812590664) produced an extended plan and native physical plan fragments. This does not verify a complete native capture |
+| `athena`, `starburst`, `clickhouse-cloud`, `clickhouse` (deprecated), `databricks`, `databricks-df` | **Unverified capture.** The Photon examples below came from DataFrame runs, not SQL capture |
 | `athena-spark`, `dataproc`, `dataproc-serverless`, `emr-serverless`, `fabric-lakehouse`, `fabric-spark`, `glue`, `influxdb`, `quanton`, `snowpark-connect`, `starrocks`, `synapse-spark` | **No capture.** |
 
 DataFrame routes:
@@ -106,9 +111,10 @@ DataFrame routes:
 |--------|---------------------|
 | `polars`, `datafusion` | **Recorded and tested on real frames.** Polars reports the optimized plan, which does not show GPU or streaming execution |
 | `lakesail` | **Recorded.** Spark Connect plans from pysail 0.7.3 |
-| `pyspark` | **Unverified.** SQL recordings do not show that DataFrame capture works |
+| `pyspark` | **Live run, local mode only.** PySpark 4.2.0. A separate DataFrame check on the Parquet view reproduced the same plan and distinguished a changed filter |
 | `pandas`, `dask`, `cudf` | **No capture.** |
-| `athena-spark`, `databricks`, `databricks-df`, `dataproc`, `dataproc-serverless`, `emr-serverless`, `fabric-spark`, `glue`, `quanton`, `snowpark-connect`, `synapse-spark` | **Unverified.** Listed as DataFrame platforms, but the DataFrame adapter factory cannot select them |
+| `databricks`, `databricks-df` | **Recorded parser checks only.** Photon Q1 and Q3 plans from DataFrame runs. The DataFrame adapter factory cannot select these routes |
+| `athena-spark`, `dataproc`, `dataproc-serverless`, `emr-serverless`, `fabric-spark`, `glue`, `quanton`, `snowpark-connect`, `synapse-spark` | **Unavailable.** Listed as DataFrame platforms, but the DataFrame adapter factory cannot select them |
 
 ### Performance Impact
 
@@ -177,8 +183,8 @@ successfully-executed queries on the measurement connection and merges the resul
 - **DML runs exactly once.** Even with `--analyze-plans`, an INSERT/UPDATE/DELETE/MERGE/COPY (or
   CTAS / `SELECT ... INTO`) query is never re-executed: the shared `is_dml_query` write guard downgrades it
   to a plain, non-`ANALYZE` `EXPLAIN`.
-- **Capture once per query.** Each distinct executed query is captured exactly once — a plan is a
-  property of `(query, schema, engine)`, not of an execution. `--plan-config queries:<ids>`
+- **Capture scope.** BenchBox skips warmups. A single plan can represent repeated executions;
+  check the recorded iteration, run and stream before matching it to a timing. `--plan-config queries:<ids>`
   restricts *which* queries are captured. On SQL platforms this needs v0.6.1 or later; v0.6.0
   ignores it and captures every query.
 
@@ -196,12 +202,12 @@ query (side-effect-only)?
 | Engine | Class | Reason |
 |---|---|---|
 | BigQuery | Side-effect-only (the one exception) | No `EXPLAIN`; plan/stage timing live on the executed `QueryJob` |
-| Snowflake | Isolatable (`EXPLAIN USING JSON`) | Standalone plan, no loss |
-| Spark / Databricks | Isolatable (`EXPLAIN EXTENDED`) | Standalone static plan, no loss |
-| Azure Synapse | Isolatable (`EXPLAIN` XML) | Standalone plan, no loss |
-| Firebolt | Isolatable (`EXPLAIN`) | Standalone plan, no loss |
-| Fabric Warehouse | Isolatable (`SET SHOWPLAN_TEXT ON`) | Standalone plan, no loss |
-| Lakesail | Isolatable (`EXPLAIN EXTENDED`) | Standalone static plan, no loss |
+| Snowflake | Isolatable (`EXPLAIN USING JSON`) | Separate statement |
+| Spark / Databricks | Isolatable (`EXPLAIN EXTENDED`) | Static plan; Spark can shorten fields |
+| Azure Synapse | Isolatable (`EXPLAIN` XML) | Separate statement |
+| Firebolt | Isolatable (`EXPLAIN`) | Separate statement |
+| Fabric Warehouse | Isolatable (`SET SHOWPLAN_TEXT ON`) | Separate session setting |
+| LakeSail | Isolatable (`EXPLAIN EXTENDED`) | Static plan |
 
 For BigQuery, BenchBox reads the plan from the already-executed job's `query_plan`,
 so capture keeps actual-execution detail and never runs the query a second time
@@ -284,17 +290,17 @@ The table shows what BenchBox produces when capture succeeds. For how each route
 
 | Engine | Capture result | `plan_format` | Fingerprint |
 |--------|----------------|---------------|-------------|
-| Polars, DataFusion, PySpark, LakeSail, Databricks | Structured plan DAG, comparable with `compare --include-plans` | `dag` | `plan_fingerprint`, plus `plan_fingerprint_normalized` with `--normalize-plan-literals` |
+| Polars, DataFusion, PySpark, LakeSail | Structured plan DAG for `compare --include-plans` | `dag` | `plan_fingerprint`, plus `plan_fingerprint_normalized` with `--normalize-plan-literals` |
 | Pandas, Dask, cuDF | Unsupported | — | None |
 
-If BenchBox cannot parse a captured plan, it keeps the raw text with `plan_format` `text`. The
+If BenchBox cannot parse a captured plan, a private result can keep the raw text with `plan_format` `text`. The
 `plan_fingerprint` is then a hash of that text (`fingerprint_kind: "text"`), and `compare --include-plans`
 cannot compare the plan. Polars plans that earlier releases saved as text are parsed when the result is
-loaded, so they can be drawn and compared too.
+loaded, so they can be drawn and compared too. New public exports withhold raw plan text and private
+error messages. A text-only plan is reported as `raw_plan_withheld`.
 
 Every captured DataFrame plan carries `plan_capture_time_ms`. For Polars, DataFusion, PySpark and LakeSail,
-capture runs after collection, and its time is excluded from the measured execution time. Databricks
-DataFrame capture is deferred to the post-measurement phase, outside the timed windows. Pandas, Dask and
+capture runs after collection, and its time is excluded from the measured execution time. Pandas, Dask and
 cuDF have no plan to capture, so each query records a plan capture error with reason `unsupported`, counted
 in `capture_failures`; strict plan capture raises instead.
 
@@ -526,24 +532,30 @@ The comparison engine provides four similarity scores:
 
 ### Python API
 
-Use query plan models and comparison programmatically:
+For two results with a single measured execution of Q1 each, keep the plan companions beside the
+result files. Load the same query from each run and check comparability before reading the score:
 
 ```python
-from benchbox.core.results.models import BenchmarkResults
 from benchbox.core.query_plans.comparison import compare_query_plans
 from benchbox.core.query_plans.visualization import render_plan
+from benchbox.core.results.loader import find_plan_execution, load_result_file
 
-with open('results.json') as f:
-    results = BenchmarkResults.from_dict(json.load(f))
 
-query_exec = results.phases['power'].queries[0]
-plan = query_exec.query_plan
+def load_plan(path, query_id):
+    result, _ = load_result_file(path)
+    row = find_plan_execution(result, query_id)
+    if not row or not row.get("query_plan"):
+        raise ValueError(f"No structured plan for {query_id} in {path}")
+    return row["query_plan"]
 
-print(render_plan(plan))
 
+plan1 = load_plan("baseline.json", "Q1")
+plan2 = load_plan("current.json", "Q1")
+print(render_plan(plan1))
 comparison = compare_query_plans(plan1, plan2)
-print(f"Similarity: {comparison.similarity.overall_similarity:.1%}")
-print(f"Type mismatches: {comparison.similarity.type_mismatches}")
+print(comparison.summary)
+if comparison.comparable:
+    print(f"Similarity: {comparison.similarity.overall_similarity:.1%}")
 ```
 
 ### Custom Analysis
@@ -551,6 +563,9 @@ print(f"Type mismatches: {comparison.similarity.type_mismatches}")
 Traverse plan trees programmatically:
 
 ```python
+from benchbox.core.results.query_plan_models import LogicalOperatorType
+
+
 def count_scans(plan):
     def count_in_operator(op):
         count = 1 if op.operator_type == LogicalOperatorType.SCAN else 0
@@ -561,32 +576,22 @@ def count_scans(plan):
 
     return count_in_operator(plan.logical_root)
 
-num_scans = count_scans(query_exec.query_plan)
+num_scans = count_scans(plan1)
 print(f"Total scans: {num_scans}")
 ```
 
 ### Plan Fingerprints
 
-Use fingerprints for fast plan comparison. The example checks whether two plans are identical, groups queries by
-plan, and finds queries that share the same plan.
+Use `compare_query_plans` rather than testing fingerprint strings for equality. Two incomplete plans
+can have matching fingerprints even when important steps differ. BenchBox reports **not comparable**
+for incompatible fingerprint versions and for known gaps such as:
 
-```python
-if plan1.plan_fingerprint == plan2.plan_fingerprint:
-    print("Plans are identical")
-else:
-    print("Plans differ")
+- Spark shortened a filter or field list, as in the recorded Photon Q3 plan.
+- ClickHouse omitted the actions needed to interpret a step.
+- A PostgreSQL custom scan may hide nested execution steps.
 
-plans_by_fingerprint = {}
-for query_exec in all_queries:
-    fp = query_exec.query_plan.plan_fingerprint
-    if fp not in plans_by_fingerprint:
-        plans_by_fingerprint[fp] = []
-    plans_by_fingerprint[fp].append(query_exec.query_id)
-
-for fp, query_ids in plans_by_fingerprint.items():
-    if len(query_ids) > 1:
-        print(f"Queries {query_ids} share same plan")
-```
+Plan history skips plans with these known gaps. For Spark, increase the metadata or field limit that
+caused the truncation. For ClickHouse, capture with action details. Then compare fresh captures.
 
 ## Troubleshooting
 
@@ -740,7 +745,8 @@ Plans are fingerprinted using SHA-256 of the normalized logical structure:
 - **Included**: Operator types, table names, join type and join conditions, filters, aggregates, grouping keys, sort keys, projections, limits, and child structure
 - **Excluded**: Operator IDs, costs, row and cardinality estimates, timing, and physical metadata
 
-Matching fingerprints mean matching logical structure, not an identical physical plan: scan methods, join algorithms and other physical details are not part of the hash.
+For [comparable plans](#plan-fingerprints), matching fingerprints mean matching recorded logical structure,
+not an identical physical plan. Scan methods, join algorithms and other physical details are not part of the hash.
 
 #### Stability contract
 
@@ -748,7 +754,7 @@ Matching fingerprints mean matching logical structure, not an identical physical
 
 | Change | Fingerprint effect |
 |--------|--------------------|
-| Same query, same schema, same engine version | **Same fingerprint** |
+| Same captured logical structure and fingerprint version | **Same fingerprint** |
 | Stats refresh / `VACUUM ANALYZE` (no plan change) | **Same fingerprint** |
 | Adding an index that is not used by the query | **Same fingerprint** |
 | Adding an index the planner starts using | **May differ** — only when it changes the *logical* structure (e.g. an index join replacing a hash join). A pure scan-method switch (Seq Scan → Index Scan on the same table) keeps the **same fingerprint** when the filter conditions stay the same, because scan variants normalize to a logical `Scan` and physical operator details are excluded from the hash. Use `compare --include-plans` or the physical-plan details to detect scan-method changes. |
