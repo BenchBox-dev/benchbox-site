@@ -80,6 +80,15 @@
       "op": "update",
       "op_id": "4e25ac68bef54d53bb9a2d4a174a6c2a",
       "session_id": "718ba0511f094f8688fb63c30ca36ea2"
+    },
+    {
+      "actor": "reconcile-f612bedcc4364936bf5a6edef8cab6f9",
+      "at": "2026-12-29T21:02:24Z",
+      "client": "reconcile",
+      "generation": "b5b9827a8e4c428b8aa104159c64a71b",
+      "op": "take",
+      "op_id": "b6fda0f1d5ec4bc9a1affccafd5dca3b",
+      "session_id": "e3581c9ef1ba41178dd49cf97ced8760"
     }
   ]
 }
