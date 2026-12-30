@@ -16,6 +16,8 @@ meta_description: "Catch slow queries before a database upgrade or configuration
 
 **TL;DR**: A database upgrade can slow your queries without breaking a single test. BenchBox v0.6.0 can check for that automatically in three commands: run a benchmark, check the result, and compare it with a baseline. Build baselines per processor model or run on a dedicated machine, because shared CI runners vary in hardware.
 
+> **Correction (December 30, 2026):** The original version of this post included a nine-nights chart built from DuckDB timings collected before a query-timing fix, and recommended building one baseline from the slowest processor model. That advice was wrong: shared runners need one baseline per processor model or a dedicated runner. Both the chart and the numbers derived from that baseline have been removed.
+
 ---
 
 Shared CI runners do not always assign the same processor model from run to run. If you compare one run with another across different machines, you may only be measuring the hardware change. A check built on mismatched hardware raises false alarms or has to be loosened until it misses real slowdowns.
@@ -33,6 +35,10 @@ This script works in any CI system. It needs a baseline file for the same proces
 ```bash
 export BENCHBOX_OUTPUT_DIR="$(mktemp -d)"
 
+# Example floors; replace both with values derived from your own runs
+MIN_QUERY_DELTA="10ms"
+MIN_AGGREGATE_DELTA="100ms"
+
 # 1. Run the benchmark
 benchbox run --platform duckdb --benchmark tpch --scale 0.01 \
   --phases power --timeout 300 --non-interactive
@@ -43,7 +49,7 @@ RESULT=$(find "$BENCHBOX_OUTPUT_DIR/results" -maxdepth 1 \
 # 2. Check that the result is complete
 benchbox results validate "$RESULT" --fail-on-warn
 
-# 3. Compare it with the baseline (replace floors with values derived from your runs)
+# 3. Compare it with the baseline
 benchbox compare perf/baselines/duckdb_tpch_sf001.json "$RESULT" \
   --fail-on-regression 10% \
   --min-regression-delta "$MIN_QUERY_DELTA" \
