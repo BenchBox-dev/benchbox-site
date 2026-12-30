@@ -49,7 +49,9 @@ benchbox run --platform duckdb --benchmark tpch --scale 0.01 --phases generate \
 
 Organized Delta Lake and Iceberg tables are written under `organized/<format>/<random folder>/<table>`, so take the path from the dataset manifest, `_datagen_manifest.json`, instead of building it yourself.
 
-A sort or partition setting applies only to the named tables. Other tables keep their ordinary row order. BenchBox can write native Delta Lake and Iceberg tables without staging delimited files. Some workloads still need conversion, so keep the `deltalake` or `pyiceberg` package installed.
+A sort or partition setting applies only to the named tables. Other tables keep their ordinary row order.
+
+Without a layout, BenchBox can write native Delta Lake and Iceberg tables directly. When you sort, cluster or partition only some tables, it writes the other tables as delimited files first and then converts them. The converted tables hold the same rows, but the delimited files stay in the output directory, so allow extra disk space. Parquet output does not have this limit. Some other workloads also need conversion, so keep the `deltalake` or `pyiceberg` package installed.
 
 To choose other columns or a descending order, list them under `sorting` for each table in a tuning file and pass it with `--tuning`.
 
