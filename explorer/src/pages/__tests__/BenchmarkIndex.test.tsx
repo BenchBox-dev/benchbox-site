@@ -952,7 +952,7 @@ describe("BenchmarkIndex", () => {
       .mocked(queryRows)
       .mock.calls.find(([sql]) => {
         const s = String(sql).replace(/\s+/g, " ").trim();
-        return s.includes("bench.results") && s.includes("WHERE");
+        return s.includes("bench.results") && s.includes("WHERE") && s.includes("ORDER BY run_date");
       });
     const resultSql = String(resultCall?.[0]);
     expect(resultSql).toContain("CASE WHEN benchmark = 'star_schema' THEN 'ssb'");

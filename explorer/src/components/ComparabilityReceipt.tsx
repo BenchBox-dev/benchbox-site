@@ -17,6 +17,7 @@ import {
 import { StatusBadge, type StatusTone } from "@/components/StatusBadge";
 import { formatCpuIdentityProvenance } from "@/lib/hardwareProvenance";
 import { formatRunDate, formatRunDateWithAge } from "@/lib/runAge";
+import { NATIVE_TABLES, platformWithTables, tableModeOf, tablesValue } from "@/lib/tableMode";
 import { moneyRankingClasses, moneyStorageLabel } from "@/lib/moneyArithmetic";
 
 interface ComparabilityReceiptProps {
@@ -82,7 +83,7 @@ export function ComparabilityReceipt({ results }: ComparabilityReceiptProps) {
         ))}
       </div>
       <span class="sr-only">
-        Environment: {formatPerPlatform(results.map((r) => ({ platform: r.platform, value: formatEnvironment(r.environment) })))}
+        Environment: {formatPerPlatform(results.map((r) => ({ platform: platformWithTables(r), value: formatEnvironment(r.environment) })))}
       </span>
     </section>
   );
@@ -95,6 +96,7 @@ export function buildComparabilityFields(results: DetailResult[]): Comparability
     compareValues("Benchmark", results, (result) => humanizeBenchmark(result.benchmark)),
     compareValues("Scale factor", results, (result) => formatScaleFactor(result.scale_factor)),
     compareValues("Test phase", results, (result) => result.test_type ? formatEnumLabel(result.test_type) : "Not recorded"),
+    ...(results.some((result) => tableModeOf(result) !== NATIVE_TABLES) ? [compareValues("Tables", results, tablesValue)] : []),
     ...buildMoneyFields(results),
     compareValues("Query scope", results, (result) => formatCount(queryCount(result), "query", "queries")),
     buildDateWindowField(results),

@@ -26,6 +26,7 @@ import { useCorpusLabels } from "@/lib/useCorpusLabels";
 import { CapturedPlanViewer } from "@/components/CapturedPlanViewer";
 import { ChartPanel } from "@/components/ChartPanel";
 import { useDocumentTitle } from "@/lib/useDocumentTitle";
+import { TablesLabel } from "@/components/TablesLabel";
 import {
   canonicalPhase,
   formatEnumLabel,
@@ -327,6 +328,7 @@ export function ResultDetail({ resultId = "", source = "public" }: ResultDetailP
                 tuningValidationStatus={detail.tuning_validation_status}
               />
             )}
+            <TablesLabel row={detail} class="bb-meta-chip" />
             {detail.visibility === "public-curated" && (
               <StatusBadge role="visibility" tone="success">Published</StatusBadge>
             )}

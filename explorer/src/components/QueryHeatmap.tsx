@@ -11,6 +11,7 @@ import { queryDisplayLabel, sortQueryIds } from "@/lib/queryLabels";
 import { compareSelectionLabel } from "@/lib/compareCohort";
 import { MAX_COMPARE_SELECTIONS, resultIdentityAriaLabel, resultReceiptHref } from "@/lib/resultLinks";
 import { formatRunIdentitiesForCohort } from "@/lib/runIdentity";
+import { tableModeFields } from "@/lib/tableMode";
 import { RunDateChip } from "@/components/RunAge";
 import { VersionLabel } from "@/components/VersionLabel";
 import {
@@ -201,6 +202,7 @@ export function QueryHeatmap({
       result_id: row.result_id,
       short_id: row.short_id,
       platform: row.platform,
+      ...tableModeFields(row),
       platform_version: row.platform_version,
       run_date: row.run_date,
       scale_factor: summary.scale_factor,

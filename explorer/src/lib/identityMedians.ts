@@ -1,6 +1,7 @@
 import { hasCorpusReadModel } from "@/lib/corpusLabelQueries";
 import { formatTuningMode } from "@/lib/displayLabels";
-import { getMetaLeaderboardData, memoizedSnapshotQueryRows } from "@/lib/duckdbQueries";
+import { getMetaLeaderboardData, memoizedSnapshotQueryRows, withTableMode, type TableModeScope } from "@/lib/duckdbQueries";
+import { NATIVE_TABLES, type TableMode } from "@/lib/tableMode";
 import { formatLatencyMs, formatScoreMetric } from "@/lib/metricFormatters";
 import { normalizePrimaryMetric, primaryMetricHigherIsBetter, type PrimaryMetric } from "@/lib/displayEligibility";
 import type { MedianRun, MetaLeaderboard, MetaMedian, MetaRank } from "@/types";
@@ -62,13 +63,13 @@ export interface MedianMemberRow {
   run_score: number | null;
 }
 
-const MEDIAN_MEMBERS_SQL = `
+const medianMembersSql = (tables: TableModeScope) => `
 WITH cohorts AS (
   SELECT br.cohort_key, any_value(cm.cohort_key) AS leaderboard_cohort_key, any_value(br.benchmark) AS benchmark,
     any_value(br.scale_factor) AS scale_factor, any_value(br.phase) AS phase, any_value(br.stream_count) AS stream_count,
     any_value(br.primary_metric) AS primary_metric
   FROM bench.benchmark_rankings br
-  LEFT JOIN bench.cohort_metadata cm USING (result_id)
+  LEFT JOIN bench.cohort_metadata cm USING (result_id)${tables.where("br.")}
   GROUP BY br.cohort_key
 ),
 members AS (
@@ -139,9 +140,11 @@ export function groupIdentityMedians(rows: readonly MedianMemberRow[]): Identity
   return [...medians.values()];
 }
 
-export async function loadIdentityMedians(): Promise<IdentityMedian[] | null> {
+export async function loadIdentityMedians(tableMode: TableMode = NATIVE_TABLES): Promise<IdentityMedian[] | null> {
   if (!(await hasCorpusReadModel())) return null;
-  const rows = await memoizedSnapshotQueryRows<MedianMemberRow>("identity-medians", { sql: MEDIAN_MEMBERS_SQL });
+  const rows = await withTableMode(tableMode, (tables) =>
+    memoizedSnapshotQueryRows<MedianMemberRow>("identity-medians", { sql: medianMembersSql(tables) }),
+  );
   return groupIdentityMedians(rows);
 }
 
@@ -231,8 +234,8 @@ export function withMedianStandings(meta: MetaLeaderboard, medians: readonly Ide
   };
 }
 
-export async function getLeaderboardData(): Promise<MetaLeaderboard | null> {
-  const [meta, medians] = await Promise.all([getMetaLeaderboardData(), loadIdentityMedians()]);
+export async function getLeaderboardData(tableMode: TableMode = NATIVE_TABLES): Promise<MetaLeaderboard | null> {
+  const [meta, medians] = await Promise.all([getMetaLeaderboardData(tableMode), loadIdentityMedians(tableMode)]);
   return meta !== null && medians !== null ? withMedianStandings(meta, medians) : meta;
 }
 
