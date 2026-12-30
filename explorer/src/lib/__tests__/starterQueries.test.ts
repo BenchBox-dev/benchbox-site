@@ -1,10 +1,56 @@
-import { describe, expect, it } from "vitest";
+// @vitest-environment node
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { beforeAll, describe, expect, it } from "vitest";
 import {
   STARTER_QUERIES,
   STARTER_QUERY_CATEGORIES,
   starterQueriesByCategory,
   type StarterQueryCategory,
 } from "@/lib/starterQueries";
+import { siteInputsPath } from "@/test/siteInputs";
+
+interface NodeDuckDb {
+  instantiate(): Promise<unknown>;
+  registerFileBuffer(name: string, buffer: Uint8Array): void;
+  connect(): { query(sql: string): unknown };
+}
+
+interface NodeDuckDbModule {
+  createDuckDB(bundles: unknown, logger: unknown, runtime: unknown): Promise<NodeDuckDb>;
+  ConsoleLogger: new (level: number) => unknown;
+  LogLevel: { ERROR: number };
+  NODE_RUNTIME: unknown;
+}
+
+describe("starter queries against the core bundle snapshot", () => {
+  const require = createRequire(import.meta.url);
+  let run: (sql: string) => unknown;
+
+  beforeAll(async () => {
+    const { ConsoleLogger, LogLevel, NODE_RUNTIME, createDuckDB } = require(
+      "@duckdb/duckdb-wasm/dist/duckdb-node-blocking.cjs",
+    ) as NodeDuckDbModule;
+    const bundle = (name: "mvp" | "eh") => ({
+      mainModule: require.resolve(`@duckdb/duckdb-wasm/dist/duckdb-${name}.wasm`),
+      mainWorker: "",
+    });
+    const db = await createDuckDB(
+      { mvp: bundle("mvp"), eh: bundle("eh") },
+      new ConsoleLogger(LogLevel.ERROR),
+      NODE_RUNTIME,
+    );
+    await db.instantiate();
+    db.registerFileBuffer("results.duckdb", readFileSync(siteInputsPath("explorer", "results.duckdb")));
+    const conn = db.connect();
+    conn.query("ATTACH 'results.duckdb' AS bench (READ_ONLY)");
+    run = (sql) => conn.query(sql);
+  }, 30_000);
+
+  it.each(STARTER_QUERIES)("$id runs", ({ sql }) => {
+    expect(() => run(sql)).not.toThrow();
+  });
+});
 
 describe("starterQueries", () => {
   it("covers every required analyst category", () => {
