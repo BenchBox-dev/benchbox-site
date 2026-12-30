@@ -41,6 +41,10 @@ import { formatHardwareClass, hardwareClassOptions, knownDefectText } from "@/li
 import { formatFacetDisplayValue } from "@/lib/facetDisplay";
 import { stringSerde, useUrlState } from "@/lib/useUrlState";
 import { useDocumentTitle } from "@/lib/useDocumentTitle";
+import { tablesFilterFields } from "@/components/TablesLabel";
+import { EXTERNAL_TABLES, TABLES_URL_KEY, platformWithTables, type TableMode } from "@/lib/tableMode";
+import { hasExternalLeaderboard } from "@/lib/tableModeQueries";
+import { useTableMode } from "@/lib/useTableMode";
 import { useOptionalPickingState } from "@/lib/pickingState";
 import { formatTimingExclusion } from "@/lib/displayEligibility";
 import { DerivedResultsNotice } from "@/components/DerivedResultsNotice";
@@ -102,7 +106,9 @@ interface LeaderboardProps extends RoutableProps {
 
 export function Leaderboard({ notice = null }: LeaderboardProps) {
   useDocumentTitle("Compare benchmark results · BenchBox");
-  const [results, setResults] = useState<ResultRow[] | null>(null);
+  const { tableMode, hasExternalRanking, setTableMode } = useTableMode(hasExternalLeaderboard);
+  const [loadedResults, setLoadedResults] = useState<{ tableMode: TableMode; rows: ResultRow[] } | null>(null);
+  const results = loadedResults?.tableMode === tableMode ? loadedResults.rows : null;
   const [platformVersionDomainResults, setPlatformVersionDomainResults] = useState<ResultRow[] | null>(null);
   const [hardwareDomainResults, setHardwareDomainResults] = useState<ResultRow[] | null>(null);
   const [metaLeaderboard, setMetaLeaderboard] = useState<MetaLeaderboardData | null>(null);
@@ -147,11 +153,12 @@ export function Leaderboard({ notice = null }: LeaderboardProps) {
   );
 
   useEffect(() => {
+    if (tableMode === null) return;
     let cancelled = false;
     setError(null);
-    listResults(facetWhere)
+    listResults(facetWhere, { tableMode })
       .then((rows) => {
-        if (!cancelled) setResults(rows);
+        if (!cancelled) setLoadedResults({ tableMode, rows });
       })
       .catch((err: unknown) => {
         if (!cancelled) setError(errMsg(err));
@@ -159,17 +166,17 @@ export function Leaderboard({ notice = null }: LeaderboardProps) {
     return () => {
       cancelled = true;
     };
-  }, [facetWhere, resultsRetryToken]);
+  }, [facetWhere, resultsRetryToken, tableMode]);
 
   const hardwareDomainWhere = useMemo(() => facetsToWhereClause({ ...facets, hardware_class: [] }), [facetWhere, facets.hardware_class]);
 
   useEffect(() => {
-    if (facets.hardware_class.length === 0) {
+    if (facets.hardware_class.length === 0 || tableMode === null) {
       setHardwareDomainResults(null);
       return;
     }
     let cancelled = false;
-    listResults(hardwareDomainWhere)
+    listResults(hardwareDomainWhere, { tableMode })
       .then((rows) => {
         if (!cancelled) setHardwareDomainResults(rows);
       })
@@ -179,15 +186,15 @@ export function Leaderboard({ notice = null }: LeaderboardProps) {
     return () => {
       cancelled = true;
     };
-  }, [facets.hardware_class, hardwareDomainWhere]);
+  }, [facets.hardware_class, hardwareDomainWhere, tableMode]);
 
   useEffect(() => {
-    if (facets.platform_version.length === 0) {
+    if (facets.platform_version.length === 0 || tableMode === null) {
       setPlatformVersionDomainResults(null);
       return;
     }
     let cancelled = false;
-    listResults(platformVersionDomainWhere)
+    listResults(platformVersionDomainWhere, { tableMode })
       .then((rows) => {
         if (!cancelled) setPlatformVersionDomainResults(rows);
       })
@@ -197,13 +204,14 @@ export function Leaderboard({ notice = null }: LeaderboardProps) {
     return () => {
       cancelled = true;
     };
-  }, [facets.platform_version, platformVersionDomainWhere]);
+  }, [facets.platform_version, platformVersionDomainWhere, tableMode]);
 
   useEffect(() => {
+    if (tableMode === null) return;
     let cancelled = false;
     setMetaLeaderboardLoaded(false);
     markExplorerPerformance(EXPLORER_PERFORMANCE_MARKS.HOME_LEADERBOARD_DATA_START, { once: true });
-    getLeaderboardData()
+    getLeaderboardData(tableMode)
       .then((data) => {
         if (!cancelled) {
           markExplorerPerformance(EXPLORER_PERFORMANCE_MARKS.HOME_LEADERBOARD_DATA_READY, {
@@ -226,14 +234,14 @@ export function Leaderboard({ notice = null }: LeaderboardProps) {
     return () => {
       cancelled = true;
     };
-  }, [resultsRetryToken]);
+  }, [resultsRetryToken, tableMode]);
 
   const hasInconsistentEmptySnapshot =
     facetWhere.sql === "" && results !== null && results.length === 0 && metaLeaderboard !== null;
   const hasPersistentInconsistentEmptySnapshot = hasInconsistentEmptySnapshot && emptyResultsRetryFinished;
 
   useEffect(() => {
-    if (!hasInconsistentEmptySnapshot || retriedEmptyResults.current) return;
+    if (!hasInconsistentEmptySnapshot || retriedEmptyResults.current || tableMode === null) return;
     let cancelled = false;
     retriedEmptyResults.current = true;
     if (typeof console !== "undefined") {
@@ -242,10 +250,10 @@ export function Leaderboard({ notice = null }: LeaderboardProps) {
         metaLeaderboard?.cohorts?.length ?? 0,
       );
     }
-    listResults(facetWhere)
+    listResults(facetWhere, { tableMode })
       .then((rows) => {
         if (!cancelled) {
-          setResults(rows);
+          setLoadedResults({ tableMode, rows });
           setEmptyResultsRetryFinished(true);
         }
       })
@@ -258,7 +266,7 @@ export function Leaderboard({ notice = null }: LeaderboardProps) {
     return () => {
       cancelled = true;
     };
-  }, [facetWhere, hasInconsistentEmptySnapshot]);
+  }, [facetWhere, hasInconsistentEmptySnapshot, tableMode]);
 
   const resultById = useMemo(
     () => new Map((results ?? []).map((result) => [result.result_id, result])),
@@ -478,6 +486,7 @@ export function Leaderboard({ notice = null }: LeaderboardProps) {
     if (!params.has("streams") && cohort.stream_count != null) params.set("streams", String(cohort.stream_count));
     appendFacetParams(params, facets, new Set(["benchmark", "scale_factor", "phase", "stream_count"]));
     if (isSpecSequenceCohortKey(cohort.key)) params.set(SEQUENCE_URL_KEY, SPEC_SEQUENCE);
+    if (tableMode === EXTERNAL_TABLES) params.set(TABLES_URL_KEY, EXTERNAL_TABLES);
     const query = params.toString();
     return `${path}${query ? `?${query}` : ""}`;
   }
@@ -485,6 +494,7 @@ export function Leaderboard({ notice = null }: LeaderboardProps) {
   function buildPlatformHref(platformId: string): string {
     const params = new URLSearchParams();
     appendFacetParams(params, facets, new Set(["platform"]));
+    if (tableMode === EXTERNAL_TABLES) params.set(TABLES_URL_KEY, EXTERNAL_TABLES);
     const query = params.toString();
     return `/results/p/${platformId}/${query ? `?${query}` : ""}`;
   }
@@ -543,6 +553,16 @@ export function Leaderboard({ notice = null }: LeaderboardProps) {
               class={LEADERBOARD_SHELL_GEOMETRY_CLASSES.rankingSelector}
             >
               <div class={LEADERBOARD_SHELL_GEOMETRY_CLASSES.rankingGrid} data-testid="home-ranking-selector-grid">
+                {tablesFilterFields("leaderboard-tables-filter", { tableMode, hasExternalRanking, setTableMode }).map((field) => (
+                  <SelectFilter
+                    key={field.id}
+                    label={field.label}
+                    options={field.options.map((option) => option.value)}
+                    current={field.value}
+                    onSelect={field.onChange}
+                    format={(value) => field.options.find((option) => option.value === value)?.label ?? value}
+                  />
+                ))}
                 <MultiSelectFilter
                   label="Benchmark"
                   allLabel="All benchmarks"
@@ -1419,6 +1439,7 @@ function LeaderboardComparePicker({
               const selected = selectedCohortIds.includes(result.result_id);
               const disabled = !selected && limitReached;
               const runId = visibleResultIdForRow(result);
+              const platform = platformWithTables(result);
               const rankingWarning = result.ranking_exclusion_reason === "known_defective_data"
                 ? knownDefectText(result.known_defect_reason)
                 : result.ranking_exclusion_reason === null
@@ -1433,11 +1454,11 @@ function LeaderboardComparePicker({
                       checked={selected}
                       disabled={disabled}
                       onChange={() => togglePicked(result.result_id)}
-                      aria-label={`Select ${result.platform} run ${runId} for comparison`}
+                      aria-label={`Select ${platform} run ${runId} for comparison`}
                       title={disabled ? `Select up to ${MAX_COMPARE_SELECTIONS} runs.` : undefined}
                     />
                     <span class="min-w-0">
-                      <span class="block truncate font-medium text-[var(--bb-fg-primary)]" title={result.platform}>{result.platform}</span>
+                      <span class="block truncate font-medium text-[var(--bb-fg-primary)]" title={platform}>{platform}</span>
                       <span class="block truncate text-xs text-[var(--bb-fg-muted)]" title={`${runId} · ${result.run_date.slice(0, 10)}`}>
                         {runId} · {result.run_date.slice(0, 10)}
                       </span>
@@ -1448,7 +1469,7 @@ function LeaderboardComparePicker({
                     <a
                       href={resultReceiptHref(result)}
                       class="font-medium text-[var(--bb-accent-hover)] underline"
-                      aria-label={`Open receipt for ${result.platform} run ${runId}`}
+                      aria-label={`Open receipt for ${platform} run ${runId}`}
                     >
                       View receipt
                     </a>

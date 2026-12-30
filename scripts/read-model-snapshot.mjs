@@ -1,9 +1,11 @@
 import { createRequire } from "node:module";
-import { readFileSync, writeFileSync } from "node:fs";
+import { randomUUID } from "node:crypto";
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 
 const require = createRequire(import.meta.url);
-const WORK = "work.duckdb";
+const WORK = path.join(tmpdir(), `read-model-snapshot-${randomUUID()}.duckdb`);
 const DEFAULT_COMPARISON_VERSION = "version not recorded";
 
 function quote(value) {
@@ -135,6 +137,7 @@ export async function buildSnapshot({ sourceFile, outputFile, contractFile, assi
     return { readModelVersion: contract.read_model_version, assigned: chosen, platforms, extended };
   } finally {
     conn.close();
+    rmSync(`${WORK}.wal`, { force: true });
   }
 }
 
@@ -328,4 +331,112 @@ export function addBelowMinimumFixture(conn, sourceId) {
     reason: "below_cohort_minimum",
     resultId,
   };
+}
+
+const TABLE_MODE_READ_MODEL_VERSION = 27;
+const TABLE_MODE_TABLES = ["results", "benchmark_rankings", "benchmark_matrix_cells", "cohort_metadata", "meta_leaderboard"];
+const EXTERNAL_RUNS = [
+  { token: "fe26a001", format: "parquet", formatLabel: "Parquet", score: 600, rank: 1 },
+  { token: "fe26b001", format: "iceberg", formatLabel: "Iceberg", score: 300, rank: 2 },
+];
+
+function hasColumn(conn, table, column) {
+  return conn.query(`SELECT 1 FROM duckdb_columns() WHERE table_name = '${table}' AND column_name = '${column}'`).numRows > 0;
+}
+
+function widenToTableModes(conn) {
+  if (hasColumn(conn, "results", "table_mode")) return;
+  for (const table of TABLE_MODE_TABLES) {
+    conn.query(`ALTER TABLE ${table} ADD COLUMN table_mode VARCHAR`);
+    conn.query(`UPDATE ${table} SET table_mode = 'native'`);
+  }
+  conn.query("ALTER TABLE results ADD COLUMN external_format VARCHAR");
+  const detail = conn.query("SELECT sql FROM duckdb_views() WHERE view_name = 'result_detail_metrics'").toArray()[0].toJSON().sql;
+  const widened = detail.replace(", e.os,", ", r.table_mode, r.external_format, e.os,");
+  if (widened === detail) throw new Error("result_detail_metrics has no environment columns to widen before");
+  conn.query("DROP VIEW result_detail_metrics");
+  conn.query(widened);
+  conn.query(`UPDATE metadata SET read_model_version = ${TABLE_MODE_READ_MODEL_VERSION}`);
+}
+
+function addExternalRun(conn, source, platform, { token, format, formatLabel, score, rank }) {
+  const variantId = `${platform.platform_id}!external-${format}`;
+  const label = `${platform.platform} (external ${formatLabel})`;
+  const lane = "power_only";
+  const version = "1.0.0";
+  const resultId = addFixtureRun(conn, source, {
+    token,
+    platformId: platform.platform_id,
+    platform: platform.platform,
+    variantId,
+    label,
+    runDate: "2027-01-01",
+    version,
+    lane,
+    score,
+  });
+  const where = `WHERE result_id = ${quote(resultId)}`;
+  for (const table of TABLE_MODE_TABLES.filter((name) => name !== "meta_leaderboard")) {
+    conn.query(`UPDATE ${table} SET table_mode = 'external' ${where}`);
+  }
+  conn.query(`UPDATE results SET external_format = ${quote(format)}, cost_usd = NULL, normalized_cost_usd = NULL, cost_status = 'unavailable' ${where}`);
+  conn.query(
+    `UPDATE benchmark_rankings SET cohort_key = cohort_key || '/external', rank = ${rank}, total_in_cohort = 2,` +
+      ` cohort_ranked_count = 2, cost_usd = NULL ${where}`,
+  );
+  conn.query(
+    "UPDATE cohort_metadata SET cohort_key = cohort_key || '-external', cohort_label = cohort_label || ' (external tables)'," +
+      ` cohort_href = cohort_href || '&tables=external', platform_count = 2, cohort_ranked_count = 2, rank = ${rank} ${where}`,
+  );
+  addMedian(conn, {
+    cohort_key: `${source.cohort_key}/external`,
+    lane,
+    platform_id: platform.platform_id,
+    variant_id: variantId,
+    tuning_mode: "notuning",
+    comparison_version: version,
+    version_is_release: true,
+    run_count: 1,
+    median_score: score,
+    spread: 0,
+    is_leaderboard_version: true,
+    rank,
+    total_in_cohort: 2,
+    ranking_exclusion_reason: null,
+  });
+  conn.query(
+    insertSql("meta_leaderboard", ["variant_id", "variant_label", "platform_id", "platform", "avg_rank", "n_cohorts", "table_mode"], {
+      variant_id: variantId,
+      variant_label: label,
+      platform_id: platform.platform_id,
+      platform: platform.platform,
+      avg_rank: rank,
+      n_cohorts: 1,
+      table_mode: "external",
+    }),
+  );
+  return resultId;
+}
+
+export async function buildTableModeSnapshot({ sourceFile, outputFile, withExternalRuns = true }) {
+  const db = await openBindings();
+  db.registerFileBuffer(WORK, new Uint8Array(readFileSync(sourceFile)));
+  const conn = db.connect();
+  try {
+    conn.query(`ATTACH '${WORK}' AS target`);
+    conn.query("USE target");
+    widenToTableModes(conn);
+    const [sourceId] = pickRankedSingles(conn, { benchmark: "tpch", scaleFactor: 1, testType: "power", count: 1 });
+    const source = fixtureSource(conn, sourceId);
+    const platform = conn.query(`SELECT platform_id, platform FROM results WHERE result_id = ${quote(sourceId)}`).toArray()[0].toJSON();
+    const externalIds = withExternalRuns ? EXTERNAL_RUNS.map((run) => addExternalRun(conn, source, platform, run)) : [];
+    conn.query("CHECKPOINT target");
+    conn.query("USE memory");
+    conn.query("DETACH target");
+    writeFileSync(outputFile, db.copyFileToBuffer(WORK));
+    return { nativeId: sourceId, externalIds, benchmark: source.benchmark, scaleFactor: Number(source.scale_factor), platformId: platform.platform_id };
+  } finally {
+    conn.close();
+    rmSync(`${WORK}.wal`, { force: true });
+  }
 }

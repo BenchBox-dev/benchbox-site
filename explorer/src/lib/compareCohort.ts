@@ -1,6 +1,7 @@
 import { formatScaleFactor } from "@/lib/metricFormatters";
 import { canonicalBenchmarkSlug, canonicalPhase, formatBenchmarkLabel } from "@/lib/displayLabels";
 import { formatRunDateWithAge } from "@/lib/runAge";
+import { NATIVE_TABLES, tableModeOf, type TableModeFields } from "@/lib/tableMode";
 import {
   basesEqual,
   formatBasisLabel,
@@ -20,6 +21,7 @@ export interface CompareCohortSignature {
   scaleFactor: string;
   phase: string;
   streamCount: string;
+  tableMode: string;
   primaryMetric: string | null;
   basis: MeasurementBasis | null;
 }
@@ -29,10 +31,11 @@ export type CompareCohortField =
   | "scale"
   | "phase"
   | "streams"
+  | "tables"
   | "primary metric"
   | "measurement basis";
 
-export interface CompareCohortRow {
+export interface CompareCohortRow extends TableModeFields {
   benchmark?: unknown;
   scale_factor?: unknown;
   phase?: unknown;
@@ -56,6 +59,7 @@ export function compareCohortSignatureForRow(
     scaleFactor: asText(row.scale_factor),
     phase: canonicalPhase(asText(row.phase ?? row.test_type)),
     streamCount: asText(row.stream_count),
+    tableMode: tableModeOf(row),
     primaryMetric: asText(row.primary_metric) || null,
     basis,
   };
@@ -79,6 +83,7 @@ export function compareCohortMismatches(
   if (candidate.scaleFactor !== signature.scaleFactor) mismatches.push("scale");
   if (candidate.phase !== signature.phase) mismatches.push("phase");
   if (candidate.streamCount !== signature.streamCount) mismatches.push("streams");
+  if (candidate.tableMode !== signature.tableMode) mismatches.push("tables");
   if (
     signature.primaryMetric !== null &&
     candidate.primaryMetric !== null &&
@@ -95,6 +100,7 @@ export function compareCohortSummary(signature: CompareCohortSignature): string 
   if (signature.scaleFactor !== "") parts.push(formatScaleFactor(signature.scaleFactor));
   if (signature.phase !== "") parts.push(signature.phase);
   if (signature.streamCount !== "") parts.push(`${signature.streamCount} streams`);
+  if (signature.tableMode !== NATIVE_TABLES) parts.push(`${signature.tableMode} tables`);
   if (signature.basis !== null) parts.push(`at ${formatBasisLabel(signature.basis)}`);
   return parts.join(" ");
 }

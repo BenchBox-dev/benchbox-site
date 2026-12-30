@@ -15,6 +15,7 @@ import { compareCohortSignatureForRow } from "@/lib/compareCohort";
 import { moneyRankingClasses } from "@/lib/moneyArithmetic";
 import { resultDetailHref, visibleResultIdForRow, MAX_COMPARE_SELECTIONS } from "@/lib/resultLinks";
 import { formatRunIdentitiesForCohort, type RunIdentitySource } from "@/lib/runIdentity";
+import { tableModeFields, tableModeOf } from "@/lib/tableMode";
 import { CompareSummarySkeleton } from "@/components/LoadingSpinner";
 import { ErrorMessage } from "@/components/ErrorMessage";
 import { TrustBadge } from "@/components/TrustBadge";
@@ -479,6 +480,7 @@ export function Compare({ url }: CompareProps) {
       results.map((r) => ({
         result_id: r.result_id,
         platform: r.platform,
+        ...tableModeFields(r),
         platform_version: r.platform_version,
         driver_version: r.driver_version,
         run_date: r.run_date,
@@ -516,6 +518,7 @@ export function Compare({ url }: CompareProps) {
   const identitySources: RunIdentitySource[] = results.map((r) => ({
     result_id: r.result_id,
     platform: r.platform,
+    ...tableModeFields(r),
     platform_version: r.platform_version,
     driver_version: r.driver_version,
     run_date: r.run_date,
@@ -966,6 +969,9 @@ function severeCohortMismatchReason(results: DetailResult[]) {
   }
   if (new Set(results.map((result) => compareCohortSignatureForRow(result).streamCount)).size > 1) {
     dimensions.push("stream count");
+  }
+  if (new Set(results.map(tableModeOf)).size > 1) {
+    dimensions.push("table mode");
   }
   if (moneyRankingClasses(results).length > 1) {
     dimensions.push("money arithmetic");

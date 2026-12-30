@@ -2,8 +2,9 @@ import { platformVersionDisplay, splitVersion } from "@/lib/versionLabel";
 
 import { formatRunDate, formatRunDateWithAge } from "@/lib/runAge";
 import { formatScaleFactor } from "@/lib/metricFormatters";
+import { platformWithTables, type TableModeFields } from "@/lib/tableMode";
 
-export interface RunIdentitySource {
+export interface RunIdentitySource extends TableModeFields {
   result_id: string;
   short_id?: string | null;
   platform: string;
@@ -163,7 +164,7 @@ function findUniqueQualifierRound(
   for (let round = 0; round <= maxQualifiers; round += 1) {
     const provisional = indices.map((i) => {
       const used = qualifierLists.get(i)!.slice(0, round);
-      return `${sources[i]!.platform}${used.length > 0 ? " " + used.join(" ") : ""}`;
+      return `${platformWithTables(sources[i]!)}${used.length > 0 ? " " + used.join(" ") : ""}`;
     });
     if (new Set(provisional).size === provisional.length) return round;
   }
@@ -193,14 +194,14 @@ function withTooltipDriver(label: string, source: RunIdentitySource, variant: Ru
 }
 
 export function formatRunIdentity(source: RunIdentitySource, variant: RunIdentityVariant): string {
-  return withTooltipDriver(joinForVariant(source.platform, describeNaturalQualifiers(source), variant), source, variant);
+  return withTooltipDriver(joinForVariant(platformWithTables(source), describeNaturalQualifiers(source), variant), source, variant);
 }
 
 export function formatRunIdentitiesForCohort(
   sources: readonly RunIdentitySource[],
   variant: RunIdentityVariant,
 ): string[] {
-  const baseLabels = sources.map((source) => source.platform);
+  const baseLabels = sources.map(platformWithTables);
   const bucketsByLabel = new Map<string, number[]>();
   baseLabels.forEach((label, i) => {
     if (!bucketsByLabel.has(label)) bucketsByLabel.set(label, []);
@@ -226,14 +227,14 @@ export function formatRunIdentitiesForCohort(
   }
 
   return sources.map((source, i) => {
-    return withTooltipDriver(joinForVariant(source.platform, usedQualifiers[i]!, variant), source, variant);
+    return withTooltipDriver(joinForVariant(baseLabels[i]!, usedQualifiers[i]!, variant), source, variant);
   });
 }
 
 export function formatRunIdentityFull(source: RunIdentitySource): string {
   const version = platformVersionDisplay(source);
   const parts = [
-    source.platform,
+    platformWithTables(source),
     version.text,
     version.driverTitle,
     source.run_date ? formatRunDateWithAge(source.run_date) : null,

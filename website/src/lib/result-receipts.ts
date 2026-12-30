@@ -4,6 +4,7 @@ import { detailResultFromWideRow, getPrimaryMetricForBenchmark, getResultDetailM
 import { formatCitationLine, formatHardwareBasis, formatHardwareClass, knownDefectText, MANAGED_HARDWARE_CLASS, type HardwareFields } from "@/lib/hardwareClass";
 import { formatScaleFactor } from "@/lib/metricFormatters";
 import { embedFacts, presentEmbedResult } from "@/lib/resultEmbed";
+import { NATIVE_TABLES, platformWithTables, tableModeFields, tableModeOf, tablesValue, type TableModeFields } from "@/lib/tableMode";
 import { visibleResultIdForRow } from "@/lib/resultLinks";
 import { formatRunDate } from "@/lib/runAge";
 import { isDerivedPowerScore } from "@/lib/powerScoreSource";
@@ -77,7 +78,7 @@ export function buildReceipt(
   wide: ResultDetailMetricsRow,
   primaryMetric: PrimaryMetric,
   snapshot: ReceiptSnapshot,
-  hardware: HardwareFields & { tpc_di_rps?: number | null } = {},
+  hardware: HardwareFields & TableModeFields & { tpc_di_rps?: number | null } = {},
   corpusLabels?: CorpusLabels,
   producer?: string | null,
 ): ResultReceipt {
@@ -87,10 +88,13 @@ export function buildReceipt(
   const phase = formatPhaseWithStreams(canonicalPhase(wide.test_type), wide.stream_count);
   const scale = formatScaleFactor(detail.scale_factor);
   const version = platformVersionDisplay(wide).text;
-  const platformWithVersion = version === null ? detail.platform : `${detail.platform} ${version}`;
+  const tables = tableModeFields(hardware);
+  const isExternal = tableModeOf(tables) !== NATIVE_TABLES;
+  const platform = platformWithTables({ platform: detail.platform, ...tables });
+  const platformWithVersion = version === null ? platform : `${platform} ${version}`;
   const runDate = formatRunDate(detail.run_date);
   const metric = normalizePrimaryMetric(primaryMetric);
-  const embedded = presentEmbedResult(detail.result_id, wide, metric, corpusLabels, hardware.tpc_di_rps ?? null, producer);
+  const embedded = presentEmbedResult(detail.result_id, { ...wide, ...tables }, metric, corpusLabels, hardware.tpc_di_rps ?? null, producer);
   if (embedded.state !== "published") throw new Error(`result ${detail.result_id} is not published, so it cannot get a permalink page`);
   const facts = embedFacts(embedded);
   const metricValue = facts.metric.text;
@@ -139,6 +143,7 @@ export function buildReceipt(
               },
             ]
           : []),
+        ...(isExternal ? [{ label: "Tables", value: tablesValue(tables) }] : []),
         { label: "Platform version", value: recorded(version) },
         ...(corpusLabels ? [{ label: "Comparison version", value: corpusLabels.comparisonVersion }] : []),
         { label: "Scale factor", value: scale },
@@ -202,7 +207,7 @@ export function buildReceipt(
     citation: citationLineFor({ result_id: detail.result_id, ...hardware }, snapshot.accessedOn),
     citeLine: `Cite as: ${platformWithVersion}, ${benchmark}, ${scale}, run ${runDate}, result ${detail.result_id}, BenchBox results snapshot sha256:${snapshot.snapshotSha256} of ${snapshot.snapshotDate}.`,
     citationBlock: formatCitationBlock(citation),
-    summaryHrefs: [platformSummary, benchmarkSummary],
+    summaryHrefs: isExternal ? [] : [platformSummary, benchmarkSummary],
   };
 }
 
