@@ -1063,10 +1063,15 @@
       "title": "Resolve the vulnerable nested Vite version used by the site Preact integration"
     },
     "starter-query-ranking-leaderboard-missing-column-20261230": {
-      "claim": null,
+      "claim": {
+        "expires_at": "2026-12-31T13:41:43Z",
+        "generation": "b4bbd81de6eb40c8b6f42c873254acab",
+        "renewals": 0,
+        "worker": "external-tables-site"
+      },
       "needs": [],
       "priority": "medium",
-      "status": "open",
+      "status": "active",
       "title": "Fix the Ranking leaderboard starter query, which asks for a column that does not exist"
     },
     "tracker-store-schema4-cutover": {
