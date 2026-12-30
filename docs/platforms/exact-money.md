@@ -59,18 +59,21 @@ case.
 | TPC-DS, TPC-DS OBT | Q4, Q66 | DuckDB, DataFusion SQL and QuestDB divide each row before adding. ClickHouse and CedarDB add exact amounts. DataFrame engines vary. |
 | TPC-DS, TPC-DS OBT | Q23 | On most engines, exact totals are compared with a floating-point threshold |
 | TPC-DS, TPC-DS OBT | Q1, Q6, Q24, Q30, Q32, Q44, Q65, Q81, Q92 | An amount is compared with a multiple of an average |
+| TPC-H, TPC-H Skew, Data Vault | Q22 | An amount is compared with an average |
+| TPC-DS, TPC-DS OBT | Q14 | An amount is compared with an average |
 | TPC-DS, TPC-DS OBT | Q47, Q53, Q57, Q63, Q89 | An average is subtracted from an exact total. QuestDB keeps the average decimal. |
 | TPC-DS, TPC-DS OBT | Q58 | Totals are divided by their average |
-| TPC-Havoc | `11_v1` | An amount is compared with a multiple of an average |
+| TPC-Havoc | `11_v1`, `11_v2`, `22_v1` to `22_v10` | An amount is compared with an average or a multiple of one |
 | NYC Taxi | `passenger-count-analysis`, `cross-fare-comparison`, `tip-analysis`, `revenue-by-payment-type`, `hvfhv-base-dispatch-patterns`, `hvfhv-driver-pay-analysis` | A ratio is averaged over trips |
+| Read Primitives | `decimal_arithmetic` | DuckDB and DataFusion SQL return the unit price in floating point. ClickHouse returns a decimal and drops anything below one cent. DataFrame engines keep 23 decimal places. |
 | Read Primitives | `statistical_variance_stddev`, `statistical_correlation`, `timeseries_trend_analysis`, `statistical_percentiles` | Statistics of exact amounts |
 | H2ODB | Q9 | A statistic of exact amounts |
 | Transaction Primitives | `transaction_nested_subquery_updates` | An average is multiplied by 1.5 and stored |
 | Write Primitives | Approximate price sketches | The results are estimates |
 
-When an amount is compared with a multiple of an average, an amount exactly equal to the threshold can fall on the wrong
-side. BenchBox tested the thresholds of TPC-DS Q1, Q6, Q30, Q32, Q65, Q81 and Q92 on generated data at scale factor 1,
-without the queries' other filters. It found no wrong row, but ties remain possible.
+When an amount is compared with an average or a multiple of one, an amount exactly equal to the threshold can fall on
+the wrong side. BenchBox tested the comparisons in TPC-H Q22 and TPC-DS Q1, Q6, Q30, Q32, Q65, Q81 and Q92 on generated
+data at scale factor 1, without the queries' other filters. It found no wrong row, but ties remain possible.
 
 ### ClickHouse fractional multipliers
 
