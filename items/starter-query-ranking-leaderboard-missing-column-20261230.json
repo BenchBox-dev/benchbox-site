@@ -7,6 +7,7 @@
     "Every starter query runs against the Explorer snapshot's tables.",
     "A test fails when a starter query names a column or table that does not exist."
   ],
+  "closing_note": "Pull request 584 merged as 9ae3464914 on 2026-12-30 with the owner's approval, and deploy run 52784337126 succeeded. The live Explorer serves the corrected query, and it returns 32 rows on the live data. A test now runs every starter query against the Explorer snapshot and fails on the old text.",
   "decisions": [
     {
       "actor": "external-tables-site",
@@ -71,6 +72,15 @@
       "client": "omp-coding-agent",
       "op": "update",
       "op_id": "27ca4f5d999d4fdd9be13b6951f36aaa",
+      "session_id": "58d0feb078b847fb877eb3d983d475ef"
+    },
+    {
+      "actor": "external-tables-site",
+      "at": "2026-12-30T15:55:15Z",
+      "client": "omp-coding-agent",
+      "generation": "b4bbd81de6eb40c8b6f42c873254acab",
+      "op": "finish",
+      "op_id": "5d637c0e7dba42e8819ae00914233166",
       "session_id": "58d0feb078b847fb877eb3d983d475ef"
     }
   ]
