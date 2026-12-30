@@ -3,6 +3,10 @@
     "Every starter query runs against the Explorer snapshot's tables.",
     "A test fails when a starter query names a column or table that does not exist."
   ],
+  "acceptance_met": [
+    "Every starter query runs against the Explorer snapshot's tables.",
+    "A test fails when a starter query names a column or table that does not exist."
+  ],
   "decisions": [
     {
       "actor": "external-tables-site",
@@ -24,6 +28,9 @@
     }
   ],
   "description": "## Problem\nOn the Explorer query page, the starter query \"Ranking leaderboard\" (explorer/src/lib/starterQueries.ts) selects platform_version from bench.benchmark_rankings. That table has no such column, on main and on next, so the query fails for everyone who runs it.\n\n## Change\nCorrect the query, and check every other starter query against the real table definitions.\n\n## Decision gates\n- Decided by the owner on 2026-12-30: file and fix it.\n- The change is stacked on pull request 580, because CI on main cannot pass before that repair merges.\n- Merging to main deploys the live site, so the owner approves the merge.\n\n## Verification rubric\nPass: a test that checks every starter query against the snapshot's tables fails on the old text and passes on the new one.\nFail: only the text is compared, or another starter query still names a missing column.\n\n## Guardrails\nLinked worktree; named files only; human commit identity; no agent attribution; no deploy.",
+  "links": [
+    "https://github.com/BenchBox-dev/benchbox-site/pull/584"
+  ],
   "sessions": [
     {
       "actor": "external-tables-site",
@@ -56,6 +63,14 @@
       "client": "omp-coding-agent",
       "op": "decide",
       "op_id": "99fb7c2b557b4d9798f8ecaea78ae7d6",
+      "session_id": "58d0feb078b847fb877eb3d983d475ef"
+    },
+    {
+      "actor": "external-tables-site",
+      "at": "2026-12-30T15:55:12Z",
+      "client": "omp-coding-agent",
+      "op": "update",
+      "op_id": "27ca4f5d999d4fdd9be13b6951f36aaa",
       "session_id": "58d0feb078b847fb877eb3d983d475ef"
     }
   ]
