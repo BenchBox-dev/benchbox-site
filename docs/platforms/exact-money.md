@@ -15,6 +15,10 @@ exact amounts first and divides once at the end. Some queries do not follow this
 DataFrame, QuestDB, NYC Taxi and Data Vault results from versions before 0.6.1 may differ, because those versions used
 floating point for some amounts. Do not compare them with results from 0.6.1 or later.
 
+- DataFusion SQL results from before 0.5.0 also used floating point, because those versions converted decimal columns
+  when they loaded text files. The Results Explorer labels them as floating-point money.
+- Write Primitives and Transaction Primitives results from before 0.6.1 are labelled unverified, because some of their
+  bulk-load files held order totals in floating point.
 - BenchBox regenerates NYC Taxi and Data Vault datasets, and rebuilds each cached DataFrame dataset once.
 - QuestDB stores money as `DECIMAL`. An earlier load that stored it as `DOUBLE` is not reused. Add `--force datagen` once
   to replace it.
@@ -65,7 +69,7 @@ case.
 | TPC-DS, TPC-DS OBT | Q58 | Totals are divided by their average |
 | TPC-Havoc | `11_v1`, `11_v2`, `22_v1` to `22_v10` | An amount is compared with an average or a multiple of one |
 | NYC Taxi | `passenger-count-analysis`, `cross-fare-comparison`, `tip-analysis`, `revenue-by-payment-type`, `hvfhv-base-dispatch-patterns`, `hvfhv-driver-pay-analysis` | A ratio is averaged over trips |
-| Read Primitives | `decimal_arithmetic` | DuckDB and DataFusion SQL return the unit price in floating point. ClickHouse returns a decimal and drops anything below one cent. DataFrame engines keep 23 decimal places. |
+| Read Primitives | `decimal_arithmetic` | DataFusion SQL and platforms that run the query in DuckDB, including pg_duckdb and pg_mooncake, return the unit price in floating point. pg_duckdb with `execution_engine=postgres` returns a decimal. ClickHouse returns a decimal and drops anything below one cent. DataFrame engines keep 23 decimal places. |
 | Read Primitives | `statistical_variance_stddev`, `statistical_correlation`, `timeseries_trend_analysis`, `statistical_percentiles` | Statistics of exact amounts |
 | H2ODB | Q9 | A statistic of exact amounts |
 | Transaction Primitives | `transaction_nested_subquery_updates` | An average is multiplied by 1.5 and stored |
