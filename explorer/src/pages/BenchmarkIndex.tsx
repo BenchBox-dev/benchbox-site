@@ -4,7 +4,7 @@ import type { RoutableProps } from "preact-router";
 import { route } from "preact-router";
 import type { BenchmarkSummary, PlatformRow, SortDirection, SortState } from "@/types";
 import type { ResultRow } from "@/lib/duckdbQueries";
-import { moneyStorageLabel } from "@/lib/moneyArithmetic";
+import { moneyRankingClass, moneyRankingClasses, moneyStorageLabel, type MoneyRankingClass } from "@/lib/moneyArithmetic";
 import {
   getBenchmarkSummaryFromDuckDB,
   listBenchmarksWithPublicResults,
@@ -239,6 +239,7 @@ export function BenchmarkIndex({ benchmark = "" }: BenchmarkIndexProps) {
   const money = moneyParam === "exact" || moneyParam === "float" || moneyParam === "unknown" || moneyParam === "none"
     ? moneyParam
     : null;
+  const [chartMoneyChoice, setChartMoneyChoice] = useState<MoneyRankingClass | null>(null);
   const requestedSf = singleFacetValue(facets.scale_factor);
   const phaseFilter = singleFacetValue(facets.phase, "power") ?? "power";
   const tuningFilter = singleFacetValue(facets.tuning_mode, "all") ?? "all";
@@ -680,10 +681,20 @@ export function BenchmarkIndex({ benchmark = "" }: BenchmarkIndexProps) {
       }
     : null;
   const excludedRows = filteredSummary?.platforms.filter((row) => !isTimingDisplayable(row)) ?? [];
-  const rankingCohorts = new Set(filteredSummary?.platforms.flatMap((row) => row.cohort_key ? [row.cohort_key] : []));
+  const chartMoneyClasses = moneyRankingClasses(filteredSummary?.platforms ?? []);
+  const chartMoney = chartMoneyChoice && chartMoneyClasses.includes(chartMoneyChoice)
+    ? chartMoneyChoice
+    : chartMoneyClasses[0];
+  const chartSummary: BenchmarkSummary | null = filteredSummary && chartMoneyClasses.length > 1
+    ? {
+        ...filteredSummary,
+        platforms: filteredSummary.platforms.filter((row) => moneyRankingClass(row.money_arithmetic) === chartMoney),
+      }
+    : filteredSummary;
+  const rankingCohorts = new Set(chartSummary?.platforms.flatMap((row) => row.cohort_key ? [row.cohort_key] : []));
   const rankGateReason = rankingCohorts.size > 1
     ? "These results belong to separate published ranking cohorts. Ranks are only comparable within a cohort."
-    : filteredSummary ? formatCohortExclusion(filteredSummary) : null;
+    : chartSummary ? formatCohortExclusion(chartSummary) : null;
   const compareEligibilityByResultId = new Map(
     (filteredSummary?.platforms ?? []).map((row) => [row.result_id, row] as const),
   );
@@ -1082,15 +1093,35 @@ export function BenchmarkIndex({ benchmark = "" }: BenchmarkIndexProps) {
 
       <ExcludedRunsDisclosure rows={excludedRows} />
 
-      {filteredSummary && filteredSummary.platforms.length > 0 && (
+      {chartSummary && chartSummary.platforms.length > 0 && (
         <section id="benchmark-section-analysis" class="mt-8 scroll-mt-24" aria-labelledby="benchmark-heading-analysis">
           <h2 id="benchmark-heading-analysis" class="mb-3 text-lg font-semibold text-[var(--bb-data-fg-primary)]">
             Analysis
           </h2>
+          {chartMoneyClasses.length > 1 && (
+            <div
+              role="group"
+              aria-label="Money storage shown in charts"
+              class="mb-3 flex flex-wrap items-center gap-2 text-sm"
+            >
+              <span class="text-[var(--bb-data-fg-muted)]">Charts and ranks show one money storage group at a time:</span>
+              {chartMoneyClasses.map((candidate) => (
+                <button
+                  key={candidate}
+                  type="button"
+                  class={`btn text-xs ${candidate === chartMoney ? "btn-primary" : "btn-secondary"}`}
+                  aria-pressed={candidate === chartMoney}
+                  onClick={() => setChartMoneyChoice(candidate)}
+                >
+                  {moneyStorageLabel(candidate)}
+                </button>
+              ))}
+            </div>
+          )}
           <ChartPanel
             context={{
               kind: "summary",
-              summary: filteredSummary,
+              summary: chartSummary,
               historical: historicalEntries,
             }}
             summaryLayout="long"
