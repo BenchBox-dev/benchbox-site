@@ -135,8 +135,7 @@ describe("external results in a read model with table modes", () => {
     const scoped = Object.values(snapshot.starters.starterQueriesByCategory(true))
       .flat()
       .filter((query) => query.nativeTablesAlias !== undefined);
-    const runnable = scoped.filter((query) => query.id !== "cohort_leaderboard");
-    const outputs = await Promise.all(runnable.map(async (query) => [query.id, JSON.stringify(await snapshot.queryRows(query.sql))] as const));
+    const outputs = await Promise.all(scoped.map(async (query) => [query.id, JSON.stringify(await snapshot.queryRows(query.sql))] as const));
     snapshot.close();
 
     for (const query of scoped) expect(query.sql, query.id).toContain("table_mode = 'native'");
