@@ -109,7 +109,7 @@ Price/Performance = (Platform Cost) / Throughput@Size
 
 ```bash
 benchbox run --platform duckdb --benchmark tpch --output ./benchmark_runs
-benchbox run --platform sqlite --benchmark tpch --output ./benchmark_runs
+benchbox run --platform datafusion --benchmark tpch --output ./benchmark_runs
 ```
 
 Find the two result files with `benchbox results --limit 2` and pass them to `benchbox compare`.
