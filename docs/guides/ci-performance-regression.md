@@ -4,36 +4,37 @@ tags: [guide, performance]
 
 # Gate Performance in CI with `benchbox compare`
 
-This guide shows how to fail a CI job when a benchmark gets slower, using `benchbox compare` against a stored baseline. It follows the method BenchBox used for its historical nightly performance gate, and it says plainly what that method cannot detect.
+This guide shows how to fail a CI job when a benchmark gets slower, using `benchbox compare` against a stored baseline, and explains the limits of that approach.
 
-A naive check, which runs the benchmark once and compares it with a number you measured on your laptop, does not work. Hosted runners vary from night to night and from machine to machine, so a single-run comparison either fails on noise or has to be loosened until it misses real regressions. The steps below replace it with a baseline built from several runs on the same kind of runner and with thresholds taken from the measured spread.
+> [!NOTE]
+> BenchBox retired its own nightly performance check in December 2026 as a low-signal scheduled job, and its former `scripts/perf_smoke_baseline.py` builder script is no longer on `develop`. Before retiring the check, BenchBox moved from a slowest-CPU-model baseline to one baseline per CPU model. Earlier hosted-runner sensitivity figures collected before the December 2026 DuckDB query-timing fix are no longer cited here.
+
+A naive check, which runs the benchmark once and compares it with a number you measured on your laptop, does not work. Hosted runners vary from night to night and from machine to machine, so a single-run comparison either fails on noise or has to be loosened until it misses real regressions. A stored-baseline check needs a baseline matched to the runner's hardware and thresholds derived from measured spread on that hardware.
 
 ## The design in one page
 
-1. A workflow runs a small, fixed benchmark on every pull request, every night and on demand.
-2. `benchbox compare` compares each run with a **baseline file stored in your repository**.
-3. The baseline is the per-query median of at least five earlier runs on **one runner class**. It is never one run, and never a local run.
-4. A query counts as regressed only when it is slower by more than a percentage **and** by more than a minimum number of milliseconds. The same two-part rule applies to the total time. Both minimums come from the spread you measured, not from a guess.
+1. A workflow runs a fixed benchmark on pull requests, on a schedule, or on demand.
+2. `benchbox compare` compares each run with a **baseline file stored in your repository** for that runner hardware.
+3. The baseline is the per-query median of at least five earlier runs on **a dedicated runner**, or **one baseline per processor model** on shared hosted runners. It is never one run, and never a local laptop run.
+4. A query counts as regressed only when it is slower by more than a percentage **and** by more than a minimum number of milliseconds. The same two-part rule applies to the total time. Both minimums come from the spread you measured on that runner class, not from a guess.
 5. The job branches on the distinct exit codes of `compare`.
 
-This design stores a baseline. An alternative runs the base commit and the head commit in the same job and compares them with each other, which removes runner variation between runs. This guide documents the stored-baseline design from BenchBox's historical gate because the sensitivity measurements below were captured on that design.
+This design stores a baseline per hardware class. An alternative runs the base commit and the head commit in the same job and compares them with each other, which removes runner variation between runs.
 
 ## Build the baseline
 
-Run the benchmark at least five times on the runner class that the gate will use, keep each result file, and build the baseline from them:
+Run the benchmark at least five times on the hardware that the gate will use, keep each result file, and build the baseline from them:
 
-- **Use several runs.** A single run carries its own noise, so copying it over the baseline only moves the noise problem into the baseline. The baseline is the per-query median of the runs.
-- **Use one runner class.** Hosted runners come from several CPU models. In BenchBox's historical runs, representative totals spanned roughly 440 ms on an AMD EPYC 9V74 host, 520 to 535 ms on Intel Xeon hosts (8370C/8573C), and 540 to 590 ms on AMD EPYC 7763 hosts (34% slower than the fastest host, or 25% faster than the slowest) for the same benchmark. A baseline built from a mixed pool fails the nights that land on slower hardware. BenchBox's builder reads `environment.cpu_model` from each result and uses only the results from the slowest CPU model that has at least five of them. A slower or equal night then compares cleanly, and a faster night cannot fail.
-- **Never use a local run.** A laptop is a different runner class with different noise.
-- **Keep the sources.** Store a record of which runs went into the baseline, with their CPU models and totals, next to the baseline file. The builder writes it.
+- **Use several runs.** A single run carries its own noise, so copying it over the baseline only moves the noise problem into the baseline. Use the per-query median of at least five runs.
+- **Use a dedicated runner, or keep one baseline per processor model.** Shared hosted runners assign different CPU models across runs. A single baseline built from a mixed pool fails when a job lands on slower hardware, and a single baseline built from only the slowest CPU model hides real slowdowns whenever a job lands on faster hardware. Instead, either pin the job to a dedicated runner with consistent hardware, or inspect `environment.cpu_model` in each result JSON, build a separate baseline for each CPU model that has at least five runs, and treat runs on an unmapped CPU model as neutral until that model has a baseline.
+- **Never use a local run.** A laptop is a different machine with different thermal and background-load noise.
+- **Keep the sources.** Store a record of which runs went into each baseline, with their CPU models and totals, next to the baseline file.
 
-The [example workflow](#the-example-workflow) uploads each run's primary result file as an artifact named `perf-regression-result`. Normal pull-request and scheduled runs fail closed if no baseline exists yet. To bootstrap a new baseline, dispatch the workflow five or more times manually (`workflow_dispatch`) with `bootstrap_baseline=true` so each run uploads its primary artifact without comparing, then build the baseline from those run IDs with the script below. It downloads each run's artifact, builds the baseline and the sources record with BenchBox's `perf_smoke_baseline.py`, replays every in-baseline source result through the gate, and prints the two minimum-delta values to set in the workflow.
+The [example workflow](#the-example-workflow) uploads each run's primary result file as an artifact named `perf-regression-result`. Normal pull-request and scheduled runs fail closed if you expect a baseline on a dedicated runner (or report neutral on a shared runner whose `environment.cpu_model` has no committed baseline yet). To bootstrap a baseline, dispatch the workflow five or more times manually (`workflow_dispatch`) with `bootstrap_baseline=true` so each run uploads its primary artifact without comparing.
 
-```bash
-./build-perf-baseline.sh RUN_ID RUN_ID RUN_ID RUN_ID RUN_ID
-```
+Group the downloaded results by `environment.cpu_model` (or take all runs if you use a dedicated runner), compute the per-query median for each group of at least five runs, and compute the two millisecond floors from the spread within that group. BenchBox's former `scripts/perf_smoke_baseline.py` builder was removed when the nightly check was retired, so it is no longer on `develop`; any team adopting stored baselines should maintain its own small builder or run a dedicated runner.
 
-Commit the baseline and its sources record. Rebuild them after a runner change, after a dependency upgrade that moves every query, and after a deliberate performance change you want to lock in. Rebuild from fresh runs rather than raising a threshold: if the noise floor creeps but no single change regressed, a new baseline is the fix.
+Commit each baseline and its sources record. Rebuild them after a runner change, after a dependency upgrade that moves every query, and after a deliberate performance change you want to lock in. Rebuild from fresh runs rather than raising a threshold: if the noise floor creeps but no single change regressed, a new baseline is the fix.
 
 ## Choose the thresholds
 
@@ -42,26 +43,24 @@ Commit the baseline and its sources record. Rebuild them after a runner change, 
 | Option | Meaning |
 | --- | --- |
 | `--fail-on-regression 10%` | Fail when something is more than 10% slower than the baseline. Without this option a regression never changes the exit status. |
-| `--min-regression-delta 7ms` | Count a query as regressed only when it is also slower by more than this. Applies to individual queries. |
-| `--min-aggregate-regression-delta 82ms` | Count a total or average as regressed only when it is also slower by more than this. Applies to aggregate metrics. |
+| `--min-regression-delta <N>ms` | Count a query as regressed only when it is also slower by more than this. Applies to individual queries. |
+| `--min-aggregate-regression-delta <N>ms` | Count a total or average as regressed only when it is also slower by more than this. Applies to aggregate metrics. |
 
-Both minimum-delta options need `--fail-on-regression`. A query or an aggregate fails the gate on timing only when it is over the percentage **and** over its minimum delta (a missing or failed baseline query fails the gate with exit code 3 regardless of either threshold). At small scale factors a percentage alone is useless: BenchBox's TPC-H queries at scale factor 0.01 each run in 3 to 13 ms, so 10% is a fraction of a millisecond and scheduling jitter alone exceeds it.
+Both minimum-delta options need `--fail-on-regression`. A query or an aggregate fails the gate on timing only when it is over the percentage **and** over its minimum delta (a missing or failed baseline query fails the gate with exit code 3 regardless of either threshold). At very small scale factors a percentage alone is too sensitive because individual queries finish in milliseconds and normal scheduling jitter exceeds 10%.
 
 ### Derive the minimum deltas from measured spread
 
-Take the runs you built the baseline from.
+Take the same-hardware runs you built the baseline from (at least five runs for that runner or CPU model).
 
 1. **Per-query spread.** For each query, subtract its lowest time from its highest across the runs. The largest of these is the per-query spread.
 2. **Per-query floor.** Multiply the largest spread by 1.25 and round up to a whole millisecond. That is `--min-regression-delta`.
 3. **Aggregate spread.** Subtract the lowest total from the highest total across the runs.
 4. **Aggregate floor.** Multiply by 1.25 and round up. That is `--min-aggregate-regression-delta`.
 
-Worked example, from BenchBox's own gate. The nine nightly results from 30 September to 8 October 2026 had a largest per-query spread of 5.4 ms (query 18). That is above the 4 ms level at which a flat 5 ms floor stops being safe, so the floor is 1.25 × 5.4 = 6.75, rounded up to **7 ms**. For the totals, six runs on the baseline's runner class spanned 539.8 to 604.7 ms, a spread of 64.9 ms, so the aggregate floor is 1.25 × 64.9 = 81.1, rounded up to **82 ms**. With a baseline total of 547 ms, that floor lets the noisiest observed night (+57.7 ms) pass, while a uniform 2× slowdown still fails.
-
-The 10% figure is a starting point. The two floors usually bind first on a small benchmark. These values belong to BenchBox's benchmark and runners. Derive your own from your own runs, and recompute them whenever you rebuild the baseline.
+The 10% figure is a starting point. On small benchmarks, the two millisecond floors usually bind before the percentage does. Always derive both floors from your own runs on your own runners, and recompute them whenever you rebuild a baseline.
 
 > [!NOTE]
-> The floor is a maximum over the runs you measured. A later run can exceed it. Measure more runs when you can, and treat a failure that disappears on a re-run with suspicion about the floor, not about the code.
+> The floor is derived from a finite sample of runs. A later run can exceed it. Measure more runs when you can, use a larger scale factor so queries run longer, and treat a failure that disappears on a re-run as a sign to inspect the floor and hardware rather than assuming a code regression.
 
 ## Branch on the exit codes
 
@@ -81,7 +80,7 @@ Treat 3 differently from every other nonzero code. A 3 is a regression-gate find
 
 ## The example workflow
 
-This workflow runs DuckDB on TPC-H at scale factor 0.01, compares the result with a stored baseline, and branches on the exit codes. It runs on pull requests, nightly and on demand, and uploads each result as an artifact. The actions are pinned to commit SHAs. Set the two minimum-delta values from your own runs.
+This workflow runs DuckDB on TPC-H, selects the stored baseline matching the runner's `environment.cpu_model` (or uses one file on a dedicated runner), validates the bundle, and branches on the exit codes of `compare`. Replace `MIN_REGRESSION_DELTA` and `MIN_AGGREGATE_REGRESSION_DELTA` with values derived from your own runs, and consider a larger scale factor (such as `--scale 1`) if your runners can spare the time. The actions are pinned to commit SHAs.
 
 ```yaml
 name: perf-regression
@@ -102,14 +101,15 @@ permissions:
 
 env:
   BENCHBOX_VERSION: "0.6.0"
-  BASELINE_PATH: perf/baselines/duckdb_tpch_sf001.json
+  BASELINE_DIR: perf/baselines
   FAIL_ON_REGRESSION: 10%
-  MIN_REGRESSION_DELTA: 7ms
-  MIN_AGGREGATE_REGRESSION_DELTA: 82ms
+  # Replace both floors with values derived from your own runs on matching hardware.
+  MIN_REGRESSION_DELTA: 10ms
+  MIN_AGGREGATE_REGRESSION_DELTA: 100ms
 
 jobs:
   perf-regression:
-    name: DuckDB TPC-H SF=0.01 regression gate
+    name: DuckDB TPC-H regression gate
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -127,13 +127,14 @@ jobs:
       - name: Set isolated benchmark output
         run: echo "BENCHBOX_OUTPUT_DIR=$RUNNER_TEMP/perf-regression" >> "$GITHUB_ENV"
 
-      - name: Run DuckDB TPC-H SF=0.01 power phase
+      - name: Run DuckDB TPC-H power phase
         run: |
           benchbox run \
             --platform duckdb \
             --benchmark tpch \
             --scale 0.01 \
             --phases power \
+            --timeout 300 \
             --non-interactive
 
       - name: Locate current result file
@@ -152,18 +153,25 @@ jobs:
       - name: Validate result integrity
         run: benchbox results validate "${{ steps.current.outputs.path }}" --fail-on-warn --json
 
-      - name: Compare against stored baseline
+      - name: Compare against stored baseline for this CPU model
         if: inputs.bootstrap_baseline != true
         env:
           CURRENT_RESULT: ${{ steps.current.outputs.path }}
         run: |
-          if [[ ! -f "$BASELINE_PATH" ]]; then
-            echo "::error::Missing baseline ${BASELINE_PATH}. Commit a baseline or run workflow_dispatch with bootstrap_baseline=true."
-            exit 1
+          cpu_model="$(jq -r '.environment.cpu_model // empty' "$CURRENT_RESULT")"
+          if [[ -z "$cpu_model" ]]; then
+            echo "::warning::Result recorded no environment.cpu_model; skipping comparison."
+            exit 0
+          fi
+          cpu_slug="$(printf '%s' "$cpu_model" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-|-$//g')"
+          baseline_path="${BASELINE_DIR}/duckdb_tpch_sf001_${cpu_slug}.json"
+          if [[ ! -f "$baseline_path" ]]; then
+            echo "::warning::No baseline for CPU model '${cpu_model}' (${baseline_path}); reporting neutral."
+            exit 0
           fi
           set +e
           benchbox compare \
-            "$BASELINE_PATH" \
+            "$baseline_path" \
             "$CURRENT_RESULT" \
             --fail-on-regression "$FAIL_ON_REGRESSION" \
             --min-regression-delta "$MIN_REGRESSION_DELTA" \
@@ -206,161 +214,58 @@ jobs:
           retention-days: 30
 ```
 
-The workflow expects the baseline at `perf/baselines/duckdb_tpch_sf001.json`. It pins BenchBox to one version, so a BenchBox upgrade is a reviewed change that can come with a new baseline. The two minimum deltas shown are BenchBox's own; set yours from the derivation above.
-
-The baseline script that the guide refers to:
-
-```bash
-#!/usr/bin/env bash
-set -euo pipefail
-
-BUILDER_REF="4c848ffdd6d55567ce7b4200a027c787586380b3"
-BUILDER_URL="https://raw.githubusercontent.com/BenchBox-dev/BenchBox/${BUILDER_REF}/scripts/perf_smoke_baseline.py"
-ARTIFACT_NAME="${ARTIFACT_NAME:-perf-regression-result}"
-BASELINE_OUTPUT="${BASELINE_OUTPUT:-perf/baselines/duckdb_tpch_sf001.json}"
-SOURCES_OUTPUT="${SOURCES_OUTPUT:-perf/baselines/duckdb_tpch_sf001.sources.json}"
-
-usage() {
-  cat <<'USAGE'
-usage: build-perf-baseline.sh RUN_ID RUN_ID RUN_ID RUN_ID RUN_ID [RUN_ID ...]
-
-Builds the stored baseline from at least five completed runs of the perf-regression
-workflow, each downloaded from its own run, then replays every in-baseline source result through
-the gate and prints the two floors to set in the workflow.
-
-Requires: gh (authenticated for this repository), jq, python3, curl, and benchbox on PATH.
-Environment: ARTIFACT_NAME, BASELINE_OUTPUT, SOURCES_OUTPUT.
-USAGE
-}
-
-if [[ "$#" -lt 5 ]]; then
-  usage >&2
-  exit 2
-fi
-
-work="$(mktemp -d)"
-trap 'rm -rf "$work"' EXIT
-
-curl -fsSL "$BUILDER_URL" -o "$work/perf_smoke_baseline.py"
-
-sources=()
-for run_id in "$@"; do
-  gh run download "$run_id" -n "$ARTIFACT_NAME" -D "$work/$run_id"
-  results=()
-  while IFS= read -r result; do
-    results+=("$result")
-  done < <(find "$work/$run_id" -name 'tpch_sf001_duckdb_sql_*.json' ! -name '*.plans.json' -print)
-  if [[ "${#results[@]}" != "1" ]]; then
-    echo "run $run_id: expected exactly one tpch_sf001_duckdb_sql_*.json result, found ${#results[@]}" >&2
-    exit 1
-  fi
-  result="${results[0]}"
-  sources+=("$run_id=$result")
-done
-
-mkdir -p "$(dirname "$BASELINE_OUTPUT")" "$(dirname "$SOURCES_OUTPUT")"
-python3 "$work/perf_smoke_baseline.py" "${sources[@]}" \
-  --output "$BASELINE_OUTPUT" \
-  --sources-output "$SOURCES_OUTPUT"
-
-query_floor="$(jq -r '.regression_floor.floor_ms' "$SOURCES_OUTPUT")"
-aggregate_floor="$(jq -r '[.source_runs[] | select(.in_baseline) | .total_ms] | (max - min) * 1.25 | ceil' "$SOURCES_OUTPUT")"
-
-while IFS= read -r run_id; do
-  source_result=""
-  for source in "${sources[@]}"; do
-    if [[ "${source%%=*}" == "$run_id" ]]; then
-      source_result="${source#*=}"
-    fi
-  done
-  if ! replay_output="$(benchbox compare "$BASELINE_OUTPUT" "$source_result" \
-    --fail-on-regression 10% \
-    --min-regression-delta "${query_floor}ms" \
-    --min-aggregate-regression-delta "${aggregate_floor}ms" \
-    --non-interactive 2>&1)"; then
-    echo "replay of run $run_id failed the gate:" >&2
-    echo "$replay_output" >&2
-    exit 1
-  fi
-done < <(jq -r '.source_runs[] | select(.in_baseline) | .workflow_run_id' "$SOURCES_OUTPUT")
-
-echo "MIN_REGRESSION_DELTA: ${query_floor}ms"
-echo "MIN_AGGREGATE_REGRESSION_DELTA: ${aggregate_floor}ms"
-```
-
-Run it where `gh` is authenticated for your repository and `benchbox`, `jq`, `curl` and `python3` are on the path. It fetches BenchBox's `perf_smoke_baseline.py` from a pinned commit.
+On a dedicated runner with fixed hardware, you can simplify the compare step to point at a single `BASELINE_PATH` and fail closed if that file is missing. Pin BenchBox to one version so a BenchBox upgrade is a reviewed change that comes with refreshed baselines.
 
 Before you rely on the gate, test it in both directions. A normal run must exit 0. Then check that a regression exits 3, for example by comparing the baseline with a copy whose query times you have raised by more than both floors:
 
 ```bash
 benchbox compare perf/baselines/duckdb_tpch_sf001.json slowed.json \
-  --fail-on-regression 10% --min-regression-delta 7ms --min-aggregate-regression-delta 82ms
+  --fail-on-regression 10% --min-regression-delta 10ms --min-aggregate-regression-delta 100ms
 echo $?
 ```
 
 ## What this gate cannot detect
 
-The gate is a trade. The minimum deltas keep scheduling noise from failing builds, and the same minimums hide real slowdowns. The figures below are measured with BenchBox's own baseline (547.4 ms total over 22 TPC-H queries at scale factor 0.01, EPYC 7763) and gate options (10%, 7 ms, 82 ms), by editing a copy of the baseline and running the real `benchbox compare`. A regression exits 3. The review that produced these numbers is BenchBox's own adversarial check of the gate, and it has not yet ruled on whether to change the floors. Read this section as the current limits of the method, not as a promise that they will change.
+The gate is a trade. Minimum deltas keep scheduling noise from failing builds, and the same minimums hide real slowdowns. Earlier sensitivity figures for BenchBox's retired nightly check were measured before the December 2026 DuckDB query-timing fix and are omitted here, but the structural limits of `benchbox compare` against a stored baseline still apply:
 
-### A small query can double and pass
+### Small queries can double and pass
 
-A query counts as regressed only when it is more than 10% slower and more than 7 ms slower. At this scale every query runs in 4.4 to 12.3 ms, so the 7 ms term alone decides.
+A query counts as regressed only when it is slower by more than the percentage threshold **and** by more than `--min-regression-delta`. When a query runs in only a few milliseconds, any floor large enough to absorb runner jitter lets a large relative slowdown pass.
 
-| Query | Baseline | Slowest time that still passes | Ratio |
-| --- | --- | --- | --- |
-| Smallest | 4.4 ms | 11.4 ms | 2.59× |
-| Median | about 8.3 ms | 15.3 ms | 1.84× |
-| Slowest | 12.3 ms | 19.3 ms | 1.57× |
+### Small regressions can stack below the aggregate floor
 
-Doubling the smallest query from 4.4 ms to 8.8 ms (in all three measured iterations) moved the total from 547.4 to 561.2 ms, +13.8 ms, far below the 82 ms aggregate floor, and the gate passed. A query at +7.0 ms passed, and +7.2 ms failed.
+When `--min-aggregate-regression-delta` is larger than the percentage threshold of the total baseline time, the millisecond floor decides. Several queries can each slow down below `--min-regression-delta` without tripping the aggregate floor until their combined slowdown crosses it.
 
-The floor cannot be both jitter-proof and sensitive for queries this short. Query 18 alone varied by 5.4 ms between healthy nights, so a smaller floor would fail healthy builds. The 5.4 ms is also a maximum over nine nights, so a tenth night can exceed it.
+### The average rarely trips before the total
 
-### About 15% of the total time passes, and small regressions stack silently
-
-The aggregate floor (82 ms) is larger than 10% of the baseline total (54.7 ms), so the floor, not the percentage, decides. Every entry slowed by 14% passed (+76.5 ms); 16% failed (+87.7 ms). The gate tolerates a uniform slowdown of about 15%.
-
-The per-query and aggregate floors do not add up to a tighter bound. Three queries each slowed by 7 ms in every iteration added 63.0 ms to the total and fired nothing; a fourth added 84.0 ms and fired the aggregate check. A regression that adds the same few milliseconds to a handful of short queries is invisible until it touches more than three of them.
-
-### The average adds nothing
-
-`compare` applies the same millisecond floor to the average query time as to the total. The average is the total divided by the 66 measured executions, so it would have to rise by more than 82 ms, about ten times its 8.3 ms value, to fail. It never fires before the total does.
+`compare` applies `--min-aggregate-regression-delta` to both the total time and the average query time. Because the average is the total divided by the number of measured query executions, the total crosses the same millisecond floor long before the average does.
 
 ### Only the last measured execution of each query is judged
 
-Per query, `compare` reads one time: the last recorded execution. A spike in an earlier iteration, or in the warm-up, is invisible query by query. It shows only through the total, and only when it is large: making the first measured iteration of every query ten times slower fired the aggregate check alone.
+Per query, `compare` reads the last recorded execution. A spike in an earlier iteration, or in warm-up, does not trigger the per-query check and appears only through the total when it is large enough to cross the aggregate floor.
 
-### Faster runners hide larger regressions
+### Unmapped runner classes stay neutral on shared runners
 
-The baseline uses the slowest runner class, and `compare` does not look at the CPU model. The same trip level of 629.4 ms (547.4 + 82) applies on every machine, so the regression that can hide depends on which hardware the job lands on:
-
-| Runner class (source totals) | Regression hidden before the gate fires |
-| --- | --- |
-| Baseline class, EPYC 7763 (539.8 to 586.1 ms) | +89.6 ms (16.6%) from the fastest night |
-| Xeon 8573C (534.0 ms) | +95.4 ms (17.9%) |
-| Xeon 8370C (518.8 ms) | +110.6 ms (21.3%) |
-| EPYC 9V74 (409.7 to 465.0 ms) | +164.4 ms (35.4%) from 465.0 ms; +219.7 ms (53.6%) from 409.7 ms |
-
-This is the intended trade: no false failures on slow hardware, less sensitivity on fast hardware. A failing run does not say which CPU it ran on. The result file records `environment.cpu_model`, so when an aggregate check fails and no single query explains it, compare the run's CPU model with the baseline's before you treat it as a regression.
+Keeping one baseline per `environment.cpu_model` avoids comparing fast and slow CPUs against the same file, at the cost of reporting neutral whenever a hosted runner pool introduces a new CPU model until you collect enough runs to add its baseline. A dedicated runner avoids that gap altogether.
 
 ### Work that is not compared
 
-Only the query timings of the measured phase are compared. Tripling `run.total_duration_ms` passed, and so did a ten-fold slower data load and warm-ups five times slower. Setup, loading and validation time are outside the gate.
+Only the query timings of the measured phase are compared. Setup, data loading, warm-up, and validation time are outside the gate. Also note that in BenchBox 0.6.0, `compare` does not verify that both result files used the same `--scale`.
 
 ### Missing and failed queries fail the gate
 
 In BenchBox 0.6.0, `compare --fail-on-regression` exits `3` whenever any baseline query is missing or failed in the current run, regardless of the percentage and millisecond thresholds. Run `benchbox results validate <file> --fail-on-warn --json` (exit `5`) beforehand as well to catch corrupt or incomplete bundles before comparison.
 
-### A fixed baseline, no trend memory and no retry
+### A fixed baseline, no trend memory, and no retry
 
-- Slow drift is caught eventually, because each run is compared with the same reference. Rebuilding the baseline from recent runs re-bases it on whatever has crept in, and a creep of 15% or less passes both before and after.
-- Neighbouring runs are never compared with each other, so a transient bad runner and a real regression look the same in the log.
-- The gate does not retry. A run that fails on a bad runner needs a re-run by a person.
-- On pull requests the example gates every change; scheduled runs catch regressions asynchronously after merge.
+- Slow drift is caught eventually because each run compares against the same reference, unless rebuilding the baseline bakes unflagged creep into the new baseline.
+- Neighbouring runs are not compared with each other, so a noisy runner and a real regression look similar in a single job log.
+- The gate does not retry automatically; a noisy failure needs a re-run by a person.
+- On pull requests the workflow gates every change; scheduled runs catch regressions asynchronously after merge.
 
 ### What the gate is good for
 
-It catches large, broad slowdowns in the benchmarked path: a uniform slowdown beyond about 15% relative to the baseline CPU class, or a few queries slowing by more than the per-query floor each, plus missing or failed baseline queries. It does not catch small micro-regressions, and it does not measure anything outside the timed queries. If you need to detect a 5% regression on a short benchmark, a stored-baseline gate with floors from hosted-runner spread cannot do that. Use a larger scale factor, so each query runs for long enough that the floor is a small share of it, or a dedicated runner with less noise.
+It catches large, broad slowdowns in the benchmarked queries, plus missing or failed baseline queries. It does not catch small micro-regressions on very short workloads, and it does not measure anything outside the timed queries. If you need to detect small regressions reliably, use a larger scale factor so each query runs longer, run on a dedicated runner with consistent hardware, or run base and head commits in the same job.
 
 ## Related
 
