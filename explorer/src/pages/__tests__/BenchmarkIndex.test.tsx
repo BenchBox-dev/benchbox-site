@@ -1526,3 +1526,30 @@ describe("BenchmarkIndex", () => {
     });
   });
 });
+
+describe("BenchmarkIndex charts across money storage", () => {
+  const platforms = [
+    ["r1", "DuckDB", "duckdb", "exact"],
+    ["r2", "SQLite", "sqlite", "float"],
+  ] as const;
+  const rows = platforms.map(([result_id, platform, platform_id, money_arithmetic]) => ({
+    ...RESULT_ROWS[0]!, result_id, platform, platform_id, money_arithmetic,
+  }));
+  const rankings = platforms.map(([result_id, platform, platform_id, money_arithmetic]) => ({
+    ...RANKING_ROWS[0]!, result_id, platform, platform_id, money_arithmetic, cohort_key: `stored-${money_arithmetic}`,
+  }));
+  const analysis = () => document.getElementById("benchmark-section-analysis")!;
+
+  it("draws one money storage group at a time when the address names none", async () => {
+    vi.mocked(queryRows).mockImplementation(defaultImpl(rows, rankings, []));
+    render(<BenchmarkIndex benchmark="tpch" />);
+    await waitFor(() => expect(analysis()).toHaveTextContent("DuckDB"));
+    expect(analysis()).not.toHaveTextContent("SQLite");
+    const picker = screen.getByRole("group", { name: "Money storage shown in charts" });
+
+    fireEvent.click(within(picker).getByRole("button", { name: /Floating-point money storage/ }));
+
+    await waitFor(() => expect(analysis()).toHaveTextContent("SQLite"));
+    expect(analysis()).not.toHaveTextContent("DuckDB");
+  });
+});

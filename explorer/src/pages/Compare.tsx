@@ -12,6 +12,7 @@ import {
 import { errMsg, fmtGeomean } from "@/utils";
 import { canonicalBenchmarkSlug, canonicalPhase, formatBenchmarkLabel } from "@/lib/displayLabels";
 import { compareCohortSignatureForRow } from "@/lib/compareCohort";
+import { moneyRankingClasses } from "@/lib/moneyArithmetic";
 import { resultDetailHref, visibleResultIdForRow, MAX_COMPARE_SELECTIONS } from "@/lib/resultLinks";
 import { formatRunIdentitiesForCohort, type RunIdentitySource } from "@/lib/runIdentity";
 import { CompareSummarySkeleton } from "@/components/LoadingSpinner";
@@ -965,6 +966,9 @@ function severeCohortMismatchReason(results: DetailResult[]) {
   }
   if (new Set(results.map((result) => compareCohortSignatureForRow(result).streamCount)).size > 1) {
     dimensions.push("stream count");
+  }
+  if (moneyRankingClasses(results).length > 1) {
+    dimensions.push("money arithmetic");
   }
   if (dimensions.length === 0) return null;
   const listed =

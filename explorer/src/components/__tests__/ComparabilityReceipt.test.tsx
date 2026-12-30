@@ -761,3 +761,27 @@ describe("ComparabilityReceipt", () => {
     });
   });
 });
+
+describe("money arithmetic in the comparability receipt", () => {
+  const moneyField = (...states: DetailResult["money_arithmetic"][]) =>
+    buildComparabilityFields(states.map((money_arithmetic, index) => makeDetail({ result_id: `r${index}`, money_arithmetic })))
+      .find((field) => field.label === "Money arithmetic");
+
+  it.each([
+    ["exact", "float", "diff"],
+    ["exact", "unknown", "diff"],
+    ["float", "unknown", "diff"],
+    ["none", "exact", "match"],
+    ["float", "float", "match"],
+  ] as const)("marks %s against %s as %s", (first, second, status) => {
+    expect(moneyField(first, second)?.status).toBe(status);
+  });
+
+  it("names the stored money storage", () => {
+    expect(moneyField("exact", "exact")?.summary).toContain("Exact money storage");
+  });
+
+  it("leaves results from a database without the column unchanged", () => {
+    expect(moneyField(undefined, undefined)).toBeUndefined();
+  });
+});
