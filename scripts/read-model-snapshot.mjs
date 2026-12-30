@@ -144,7 +144,8 @@ export function pickRankedSingles(conn, { benchmark, scaleFactor, testType, coun
       "SELECT min(result_id) AS result_id FROM results" +
         ` WHERE benchmark = ${quote(benchmark)} AND scale_factor = ${quote(scaleFactor)} AND test_type = ${quote(testType)}` +
         " AND ranking_exclusion_reason IS NULL AND visibility = 'public-curated'" +
-        " GROUP BY platform_id HAVING count(*) = 1 ORDER BY 1",
+        " GROUP BY platform_id HAVING count(*) = 1" +
+        " AND min(result_id) IN (SELECT result_id FROM cohort_metadata WHERE platform_count >= 2) ORDER BY 1",
     )
     .toArray()
     .map((row) => row.toJSON().result_id);

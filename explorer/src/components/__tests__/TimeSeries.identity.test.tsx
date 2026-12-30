@@ -12,6 +12,10 @@ const IDENTITIES: Record<string, string> = {
   "c-2": "engine^streaming v1.1.0",
   "d-1": "engine v1.1.0",
   "d-2": "engine v1.1.0",
+  "float-1": "engine v1.1.0",
+  "float-2": "engine v1.1.0",
+  "unknown-1": "engine v1.1.0",
+  "unknown-2": "engine v1.1.0",
 };
 
 vi.mock("@/lib/corpusLabelQueries", () => ({
@@ -50,6 +54,29 @@ function entry(resultId: string, runDate: string, ms: number): ChartHistoricalEn
 }
 
 describe("TimeSeries keyed by comparison identity", () => {
+  it("keeps otherwise identical same-day runs in their own money storage series", async () => {
+    const { container } = render(
+      <TimeSeries entries={[
+        ...(["exact", "float", "unknown"] as const).flatMap((money_arithmetic) => {
+          const id = money_arithmetic === "exact" ? "b" : money_arithmetic;
+          return [
+            { ...entry(`${id}-1`, "2026-04-01", 10), money_arithmetic },
+            { ...entry(`${id}-2`, "2026-04-01", 11), money_arithmetic },
+          ];
+        }),
+      ]} />,
+    );
+    await waitFor(() => {
+      const series = [...container.querySelectorAll('[data-testid="time-series-series"]')];
+      expect(series.map((node) => node.getAttribute("data-series"))).toEqual([
+        "engine v1.1.0 · Exact money storage",
+        "engine v1.1.0 · Floating-point money storage",
+        "engine v1.1.0 · Unverified money storage",
+      ]);
+      expect(series.map((node) => node.querySelector("circle")?.getAttribute("data-run-count"))).toEqual(["2", "2", "2"]);
+    });
+  });
+
   it("draws one series per version and engine setting of a single platform", async () => {
     const { container } = render(
       <TimeSeries
