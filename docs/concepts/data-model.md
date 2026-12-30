@@ -138,7 +138,7 @@ Parts of a query can still appear in two places, including in anonymized exports
 
 `benchbox export`, `benchbox publish` and `benchbox submit` remove local paths and the secrets they recognize, but not these parts of a query. A password or key written inside a SQL statement can remain if the database quotes that statement in an error. If you run your own private queries, read the files before you share them.
 
-The files that `benchbox run` writes on your computer are not anonymized. They can also contain the statements that created and tuned the tables, raw plan text and platform settings. A failed run writes a similar file, `failed/<name>.failed.json`. Do not share these files directly. For a completed run, use `benchbox export` first.
+The files that `benchbox run` writes on your computer are not anonymized. They can also contain the statements that created and tuned the tables, raw plan text and platform settings. A failed run writes a similar file, `failed/<name>.failed.json`. Do not share these files directly. For a completed run, use `benchbox export` first. To report a failed run, copy only the error message and check it for private SQL.
 
 ## System Profile
 
