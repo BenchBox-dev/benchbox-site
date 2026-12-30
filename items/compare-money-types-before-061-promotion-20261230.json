@@ -5,7 +5,11 @@
     "The fix is merged to next with CI and review, and the changed pages were checked in a browser.",
     "The Explorer data used for the promotion is rebuilt from a core commit that labels DataFusion SQL results from before 0.5.0rc1 as float, and Write and Transaction Primitives results from before 0.6.1 as unknown."
   ],
-  "context": "Branch fix/compare-money-types. Core label fix: branch fix/datafusion-old-money-label in BenchBox-dev/BenchBox.",
+  "acceptance_met": [
+    "Compare names no winner between exact, float and unknown money, and the comparability receipt shows the money type.",
+    "The benchmark page charts and ranks one money type at a time."
+  ],
+  "context": "Site PR #579 (checked in a browser, dark theme). Core label fix: branch fix/datafusion-old-money-label in BenchBox-dev/BenchBox.",
   "description": "Compare named a winner between an exact-money and a floating-point result, and the unfiltered benchmark page charted both kinds together. This blocks promoting the site for BenchBox 0.6.1: the owner is not to be asked to promote it until every criterion is met. Moved here from exact-money-everywhere-20261227 in the core tracker.",
   "sessions": [
     {
@@ -14,6 +18,14 @@
       "client": "omp-coding-agent",
       "op": "create",
       "op_id": "6ecdabe3be484e89943ffa26c3011ff6",
+      "session_id": "f574f2ddcda548dcb240af80fe5f05e4"
+    },
+    {
+      "actor": "split-exact-money-20261230",
+      "at": "2026-12-30T04:58:00Z",
+      "client": "omp-coding-agent",
+      "op": "update",
+      "op_id": "667c91092c634af7b0c1bd54ae2ecc0a",
       "session_id": "f574f2ddcda548dcb240af80fe5f05e4"
     }
   ]
