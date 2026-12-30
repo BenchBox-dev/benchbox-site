@@ -53,7 +53,7 @@ benchbox show-plan --run results.json --query-id q05 --max-depth 3
 - A query that has no captured plan reports a plan capture error in the run results instead of a plan. Strict plan capture raises instead.
 - SQLite plans keep the branching of `EXPLAIN QUERY PLAN` (compound queries, subqueries and sibling scans appear as sibling nodes).
 - For DataFrame runs, Polars, DataFusion, PySpark and LakeSail plans render as trees. BenchBox also parses older Polars text plans on load. Pandas, Dask and cuDF have no plan capture.
-- `show-plan` can print unparsed text saved in a private result. New public exports withhold raw text and private error messages.
+- `show-plan` can print unparsed text saved in a private result. New public exports withhold raw text and plan-capture error messages.
 - A visible tree does not guarantee a valid comparison. `compare --include-plans` reports known incomplete plans as **not comparable**, including truncated Spark fields, missing ClickHouse actions and hidden steps in PostgreSQL custom scans.
 - Not every platform's parser has been tested with real engine output. See [Evidence levels](../../features/query-plan-analysis.md#evidence-levels).
 - The result loader automatically checks for a companion `.plans.json` file alongside the result file.
