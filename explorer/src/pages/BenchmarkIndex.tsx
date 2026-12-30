@@ -54,6 +54,11 @@ import { DERIVED_POWER_NOTE, isDerivedPowerScore } from "@/lib/powerScoreSource"
 import { TPC_DI_METRIC_NAME, isTpcDiBenchmark } from "@/lib/tpcDi";
 import { NotFound } from "@/pages/NotFound";
 import { useDocumentTitle } from "@/lib/useDocumentTitle";
+import { TablesLabel, tablesFilterFields } from "@/components/TablesLabel";
+import { platformPageHref } from "@/lib/resultLinks";
+import { EXTERNAL_TABLES, platformWithTables, type TableMode } from "@/lib/tableMode";
+import { benchmarkHasRankedExternalResults } from "@/lib/tableModeQueries";
+import { useTableMode } from "@/lib/useTableMode";
 import {
   canonicalBenchmarkSlug,
   canonicalPhase,
@@ -209,7 +214,9 @@ function isResultTimingDisplayable(row: ResultRow): boolean {
 export function BenchmarkIndex({ benchmark = "" }: BenchmarkIndexProps) {
   const canonicalBenchmark = canonicalBenchmarkSlug(benchmark);
   const title = humanizeBenchmark(canonicalBenchmark);
-  const [results, setResults] = useState<ResultRow[] | null>(null);
+  const { tableMode, hasExternalRanking, setTableMode } = useTableMode(benchmarkHasRankedExternalResults, canonicalBenchmark);
+  const [loadedResults, setLoadedResults] = useState<{ tableMode: TableMode; rows: ResultRow[] } | null>(null);
+  const results = loadedResults?.tableMode === tableMode ? loadedResults.rows : null;
   const [platformVersionDomainResults, setPlatformVersionDomainResults] = useState<ResultRow[] | null>(null);
   const [summary, setSummary] = useState<BenchmarkSummary | null>(null);
   const [summaryError, setSummaryError] = useState<string | null>(null);
@@ -338,11 +345,12 @@ export function BenchmarkIndex({ benchmark = "" }: BenchmarkIndexProps) {
   const [resultsRetryToken, setResultsRetryToken] = useState(0);
 
   useEffect(() => {
+    if (tableMode === null) return;
     let cancelled = false;
     setError(null);
-    listResults(benchmarkResultWhere, { includeHardware: true })
-      .then((r) => {
-        if (!cancelled) setResults(r);
+    listResults(benchmarkResultWhere, { includeHardware: true, tableMode })
+      .then((rows) => {
+        if (!cancelled) setLoadedResults({ tableMode, rows });
       })
       .catch((err: unknown) => {
         if (!cancelled) setError(errMsg(err));
@@ -350,15 +358,15 @@ export function BenchmarkIndex({ benchmark = "" }: BenchmarkIndexProps) {
     return () => {
       cancelled = true;
     };
-  }, [benchmarkResultWhere, resultsRetryToken]);
+  }, [benchmarkResultWhere, resultsRetryToken, tableMode]);
 
   useEffect(() => {
-    if (facets.platform_version.length === 0) {
+    if (facets.platform_version.length === 0 || tableMode === null) {
       setPlatformVersionDomainResults(null);
       return;
     }
     let cancelled = false;
-    listResults(benchmarkVersionDomainWhere)
+    listResults(benchmarkVersionDomainWhere, { tableMode })
       .then((rows) => {
         if (!cancelled) setPlatformVersionDomainResults(rows);
       })
@@ -368,7 +376,7 @@ export function BenchmarkIndex({ benchmark = "" }: BenchmarkIndexProps) {
     return () => {
       cancelled = true;
     };
-  }, [benchmarkVersionDomainWhere, facets.platform_version]);
+  }, [benchmarkVersionDomainWhere, facets.platform_version, tableMode]);
 
   useEffect(() => {
     let cancelled = false;
@@ -475,7 +483,7 @@ export function BenchmarkIndex({ benchmark = "" }: BenchmarkIndexProps) {
               : best,
           );
   const showWorkloadSelector = workloadRevisions.some((revision) => revision !== null);
-  const summaryKey = JSON.stringify([benchmark, effectiveSf, effectivePhase, effectiveStreams, sequence, effectiveWorkloadRevision]);
+  const summaryKey = JSON.stringify([benchmark, effectiveSf, effectivePhase, effectiveStreams, sequence, effectiveWorkloadRevision, tableMode]);
   const hasSpecSequenceRows =
     specSequenceIds !== null &&
     allBenchmarkResults.some(
@@ -502,7 +510,7 @@ export function BenchmarkIndex({ benchmark = "" }: BenchmarkIndexProps) {
   }, [effectiveWorkloadRevision, requestedWorkloadRevision, results, setWorkloadFilter]);
 
   useEffect(() => {
-    if (!results || phases.length === 0) return;
+    if (!results || phases.length === 0 || tableMode === null) return;
     let cancelled = false;
     setSelectedIds(new Set());
     setSummary(null);
@@ -516,6 +524,7 @@ export function BenchmarkIndex({ benchmark = "" }: BenchmarkIndexProps) {
       effectiveStreams,
       sequence,
       effectiveWorkloadRevision,
+      tableMode,
     )
       .then((s) => {
         if (!cancelled) {
@@ -534,7 +543,7 @@ export function BenchmarkIndex({ benchmark = "" }: BenchmarkIndexProps) {
     return () => {
       cancelled = true;
     };
-  }, [results, specSequenceIds, benchmark, effectiveSf, effectivePhase, effectiveStreams, sequence, effectiveWorkloadRevision]);
+  }, [results, specSequenceIds, benchmark, effectiveSf, effectivePhase, effectiveStreams, sequence, effectiveWorkloadRevision, tableMode]);
 
   useEffect(() => {
     if (!requestedSection || requestedSection !== "list" || summaryLoading || settledSummaryKey !== summaryKey) return;
@@ -749,6 +758,7 @@ export function BenchmarkIndex({ benchmark = "" }: BenchmarkIndexProps) {
     facets.trust_tier.length === 0 ? "all" : facets.trust_tier.length === 1 ? facets.trust_tier[0]! : "__multiple__";
 
   const benchmarkCohortFilterFields: CohortFilterFieldSpec[] = [
+    ...tablesFilterFields("benchmark-tables-filter", { tableMode, hasExternalRanking, setTableMode }),
     {
       id: "scale-filter",
       label: "Scale",
@@ -930,6 +940,7 @@ export function BenchmarkIndex({ benchmark = "" }: BenchmarkIndexProps) {
                 {sequence === SPEC_SEQUENCE ? ` ${SPEC_SEQUENCE_LABEL}` : ""}
               </span>
               {effectiveWorkloadRevision && <span class="bb-meta-chip">{effectiveWorkloadRevision}</span>}
+              {tableMode === EXTERNAL_TABLES && <span class="bb-meta-chip">External tables</span>}
             </>
           ) : undefined
         }
@@ -1145,7 +1156,7 @@ export function BenchmarkIndex({ benchmark = "" }: BenchmarkIndexProps) {
           }
           items={selectedCompareRows.map((row) => ({
             id: compareIdForRow(row),
-            platform: row.platform,
+            platform: platformWithTables(row),
             benchmarkLabel: humanizeBenchmark(summaryWithResultMetadata?.benchmark ?? benchmark),
             scaleFactor: summaryWithResultMetadata?.scale_factor ?? effectiveSf,
             phase: summaryWithResultMetadata?.phase ?? effectivePhase,
@@ -1636,10 +1647,11 @@ function BenchmarkRow({
       <td class="table-td min-w-[11rem]">
         <RunIdentityLabel
           label={runIdentityLabel}
-          href={`/results/p/${entry.platform_id}/`}
+          href={platformPageHref(entry)}
           class="block max-w-[20rem] truncate no-underline"
           title={platformVersionTitle(entry)}
         />
+        <TablesLabel row={entry} class="mt-1 block text-xs text-[var(--bb-data-fg-muted)]" />
         <CorpusLabelList
           state={corpusLabels}
           resultId={entry.result_id}
