@@ -28,7 +28,7 @@ bundle validator reads the same fields when your pull request is validated
 | `self_run` | `--self-run` | An attestation that you ran the benchmark yourself. |
 | `released_build` | `--released-build` | For a result made with BenchBox 0.6.0 or earlier: a declaration that you used a released version. See [Released versions only](#released-versions-only). |
 
-Five outcomes matter:
+These outcomes matter:
 
 - **Not yet accepted.** Redshift, Athena, ClickHouse Cloud, MotherDuck and
   Starburst Galaxy have no published result. The project settles each
@@ -89,6 +89,10 @@ to generate the same queries again with the same BenchBox release: the version,
 benchmark, scale factor, query IDs and run settings. The project treats this as
 meeting each "disclosure includes what is needed to replicate" condition below.
 If you changed the queries or loaded your own data, publish those as well.
+
+Export, publish and submit with the same BenchBox version that ran the
+benchmark. Exporting a result again records the version that exported it, not
+the version that ran it.
 
 ## BigQuery
 

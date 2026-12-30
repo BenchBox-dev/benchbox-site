@@ -129,14 +129,16 @@ Field meanings: `id` is the query id (for example `"Q1"`); `ms` is execution tim
 
 The `phases` object records per-phase timing with `duration_ms` and `status` entries for `data_generation`, `schema_creation`, `data_loading`, `power_test`, `throughput_test`, and `validation`. Per-table row counts live in `tables` (`{"lineitem": {"rows": 60175}, ...}`).
 
-Result files do not store the text of the queries. To inspect the SQL a run executes, preview it first with `benchbox run --dry-run <dir>`: the preview writes one `query_<id>.sql` file per query.
+Current result files do not store the text of the queries. To inspect the SQL a run executes, preview it first with `benchbox run --dry-run <dir>`: the preview writes one `query_<id>.sql` file per query.
 
-Parts of a query can still appear in two places:
+Parts of a query can still appear in two places, including in anonymized exports:
 
 - **Error messages.** When a query fails, the result keeps the database's error message. Some databases quote the failing line of SQL or name its columns.
-- **Query plans.** The `.plans.json` file written with `--capture-plans` holds table and column names and filter conditions with their values, such as `l_shipdate > '1995-03-15'`.
+- **Query plans.** The `.plans.json` file written with `--capture-plans` holds table and column names and most expressions from the query: filters, joins, calculated columns, aggregates, grouping and sorting. This includes the values in them, such as `l_shipdate > '1995-03-15'`.
 
-`benchbox export`, `benchbox publish` and `benchbox submit` remove secrets, local paths and raw plan text, but not these parts. If you run your own private queries, read the files before you share them.
+`benchbox export`, `benchbox publish` and `benchbox submit` remove local paths and the secrets they recognize, but not these parts of a query. A password or key written inside a SQL statement can remain if the database quotes that statement in an error. If you run your own private queries, read the files before you share them.
+
+The files that `benchbox run` writes on your computer are not anonymized. They can also contain the statements that created and tuned the tables, raw plan text and platform settings. A failed run writes a similar file, `failed/<name>.failed.json`. Do not share these files directly. For a completed run, use `benchbox export` first.
 
 ## System Profile
 
