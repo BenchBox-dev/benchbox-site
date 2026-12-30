@@ -1,0 +1,17 @@
+{
+  "acceptance": [
+    "Every starter query runs against the Explorer snapshot's tables.",
+    "A test fails when a starter query names a column or table that does not exist."
+  ],
+  "description": "## Problem\nOn the Explorer query page, the starter query \"Ranking leaderboard\" (explorer/src/lib/starterQueries.ts) selects platform_version from bench.benchmark_rankings. That table has no such column, on main and on next, so the query fails for everyone who runs it.\n\n## Change\nCorrect the query, and check every other starter query against the real table definitions.\n\n## Decision gates\n- Decided by the owner on 2026-12-30: file and fix it.\n- The change is stacked on pull request 580, because CI on main cannot pass before that repair merges.\n- Merging to main deploys the live site, so the owner approves the merge.\n\n## Verification rubric\nPass: a test that checks every starter query against the snapshot's tables fails on the old text and passes on the new one.\nFail: only the text is compared, or another starter query still names a missing column.\n\n## Guardrails\nLinked worktree; named files only; human commit identity; no agent attribution; no deploy.",
+  "sessions": [
+    {
+      "actor": "external-tables-site",
+      "at": "2026-12-30T13:41:39Z",
+      "client": "omp-coding-agent",
+      "op": "create",
+      "op_id": "d9fe87fa15604eae9cef82221f85d69d",
+      "session_id": "58d0feb078b847fb877eb3d983d475ef"
+    }
+  ]
+}
