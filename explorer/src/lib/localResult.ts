@@ -1,5 +1,6 @@
 import type { DetailResult, Environment, QueryDisplayTiming, QueryTiming } from "@/types";
 import { canonicalPhase } from "@/lib/displayLabels";
+import { tableModeFields } from "@/lib/tableMode";
 import type { PrimaryMetric } from "@/lib/displayEligibility";
 import { isTpcDiBenchmark, tpcDiMetricsFromSummary } from "@/lib/tpcDi";
 
@@ -162,6 +163,10 @@ export async function parseLocalResultText(text: string, fileName = "local-resul
     scale_factor: scaleFactor,
     platform: platformName,
     platform_id: platformId(platformName),
+    ...tableModeFields({
+      table_mode: stringOrNull(objectValue(bundle, "config").table_mode),
+      external_format: stringOrNull(objectValue(bundle, "config").external_format),
+    }),
     driver_version: driverVersion(bundle, platform),
     run_date: timestamp.slice(0, 10),
     total_duration_s: totalDurationMs / 1000,

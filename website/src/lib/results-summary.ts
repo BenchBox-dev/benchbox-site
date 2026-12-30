@@ -7,6 +7,7 @@ import { formatTimingExclusion, normalizePrimaryMetric, phaseScoreValue, primary
 import { getBenchmarkRanking, listResults, listSpecSequenceResultIds, type BenchmarkRankingRow, type ResultRow } from "@/lib/duckdbQueries";
 import { SPEC_SEQUENCE, withSpecSequenceLabel, type PowerSequence } from "@/lib/powerSequence";
 import { isTpcDiBenchmark } from "@/lib/tpcDi";
+import { EXTERNAL_TABLES } from "@/lib/tableMode";
 import { loadCorpusLabels } from "@/lib/corpusLabelQueries";
 import { corpusLabelTexts, type CorpusLabels } from "@/lib/corpusLabels";
 import { resultReceiptHref } from "@/lib/resultLinks";
@@ -341,7 +342,12 @@ export function loadResultsSummary(): Promise<PublishedResults> {
         },
         labels,
       );
-      const receipts = await buildReceipts(indexedResults(results), { snapshotSha256, snapshotDate: manifest.produced_at.slice(0, 10), accessedOn }, labels);
+      const externalResults = await listResults(undefined, { includeHardware: true, tableMode: EXTERNAL_TABLES });
+      const receipts = await buildReceipts(
+        indexedResults([...results, ...externalResults]),
+        { snapshotSha256, snapshotDate: manifest.produced_at.slice(0, 10), accessedOn },
+        labels,
+      );
       return { ...summary, receipts };
     } finally {
       closeResultsSnapshot();

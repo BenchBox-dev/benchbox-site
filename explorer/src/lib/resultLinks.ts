@@ -1,4 +1,5 @@
 import { formatRunDateWithAge } from "@/lib/runAge";
+import { EXTERNAL_TABLES, TABLES_URL_KEY, tableModeOf, type TableModeFields } from "@/lib/tableMode";
 
 export const MAX_COMPARE_SELECTIONS = 10;
 
@@ -15,6 +16,11 @@ export function compareIdForRow(row: { result_id: string; short_id?: string | nu
 
 export function resultDetailHref(rowOrId: ResultLinkSource | string): string {
   return `/results/r/${typeof rowOrId === "string" ? rowOrId : rowOrId.result_id}`;
+}
+
+export function platformPageHref(row: TableModeFields & { platform_id: string }): string {
+  const search = tableModeOf(row) === EXTERNAL_TABLES ? `?${TABLES_URL_KEY}=${EXTERNAL_TABLES}` : "";
+  return `/results/p/${row.platform_id}/${search}`;
 }
 
 export function resultReceiptHref(rowOrId: ResultLinkSource | string): string {

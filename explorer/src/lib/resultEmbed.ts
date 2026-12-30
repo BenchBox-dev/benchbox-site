@@ -1,4 +1,5 @@
 import { canonicalPhase, formatTrustLabel, isPublishedVisibility } from "@/lib/displayLabels";
+import { platformWithTables } from "@/lib/tableMode";
 import {
   formatPrimaryMetric,
   formatTimingExclusion,
@@ -10,6 +11,7 @@ import {
 } from "@/lib/displayEligibility";
 import {
   detailResultFromWideRow,
+  getResultTables,
   getPrimaryMetricForBenchmark,
   getResultDetailMetrics,
   getResultProducer,
@@ -80,7 +82,7 @@ export function presentEmbedResult(
   return {
     state: "published",
     resultId,
-    platform: detail.platform,
+    platform: platformWithTables(row),
     benchmark: humanizeBenchmark(detail.benchmark),
     scale: formatScaleFactor(detail.scale_factor),
     runDate: formatRunDate(detail.run_date),
@@ -106,7 +108,8 @@ export async function loadEmbedResult(resultId: string): Promise<EmbedResult> {
   const primaryMetric = await getPrimaryMetricForBenchmark(row.benchmark, canonicalPhase(row.test_type));
   const labels = (await loadCorpusLabels()).get(resultId);
   const tpcDiRps = isTpcDiBenchmark(row.benchmark) ? ((await getTpcDiScores()).get(resultId) ?? null) : null;
-  return presentEmbedResult(resultId, row, primaryMetric, labels, tpcDiRps, await getResultProducer(resultId));
+  const tables = await getResultTables(resultId);
+  return presentEmbedResult(resultId, { ...row, ...tables }, primaryMetric, labels, tpcDiRps, await getResultProducer(resultId));
 }
 
 export async function loadEmbedResults(resultIds: readonly string[]): Promise<EmbedResult[]> {

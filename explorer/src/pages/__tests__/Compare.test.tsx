@@ -1366,6 +1366,33 @@ describe("Compare", () => {
     }
   });
 
+  it.each([
+    ["table mode", "external", "exact", "table mode"],
+    ["money type", "native", "float", "money arithmetic"],
+    ["table mode and money type", "external", "float", "table mode and money arithmetic"],
+    ["neither", "native", "exact", null],
+  ] as const)("when runs differ in %s", async (_case, tableMode, money, reason) => {
+    vi.mocked(getDetailResult).mockImplementation((id) =>
+      Promise.resolve(
+        id === "r1"
+          ? { ...DUCKDB, table_mode: "native", money_arithmetic: "exact" }
+          : { ...SQLITE, table_mode: tableMode, money_arithmetic: money },
+      ),
+    );
+
+    render(<Compare />);
+    const summary = (await screen.findByRole("heading", { name: "Comparison summary" })).closest("section");
+
+    if (reason === null) {
+      expect(summary).not.toHaveTextContent("Not directly comparable");
+      expect(summary).not.toHaveTextContent("No winner named");
+    } else {
+      expect(summary).toHaveTextContent(`Not directly comparable: runs differ in ${reason}.`);
+      expect(summary).toHaveTextContent("No winner named");
+      expect(screen.queryByText("vs worst")).toBeNull();
+    }
+  });
+
   it("uses canonical SSB identity for the heading while keeping aliases comparable", async () => {
     const canonicalSsb = makeResult({
       result_id: "r1",
@@ -1402,6 +1429,35 @@ describe("Compare", () => {
     expect(guardrails).toHaveTextContent("Same ranking");
     expect(summary).not.toHaveTextContent("No winner named");
     expect(summary).toHaveTextContent("DuckDB's power score was");
+  });
+
+  it("warns and names no winner when a native run is compared with an external one", async () => {
+    const native = makeResult({ result_id: "r1", platform: "DuckDB", platform_id: "duckdb" });
+    const external = makeResult({
+      result_id: "r2",
+      platform: "DuckDB",
+      platform_id: "duckdb",
+      power_score: 300,
+      table_mode: "external",
+      external_format: "parquet",
+    });
+    vi.mocked(getDetailResult).mockImplementation((id) => Promise.resolve(id === "r1" ? native : external));
+
+    render(<Compare />);
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: "Comparison summary" })).toBeTruthy();
+    });
+
+    const guardrails = screen.getByRole("region", { name: "Compare guardrails" });
+    const summary = screen.getByRole("heading", { name: "Comparison summary" }).closest("section");
+    expect(guardrails).toHaveTextContent("The summary does not rank these runs because");
+    expect(guardrails).toHaveTextContent("table mode");
+    expect(guardrails).not.toHaveTextContent("Same ranking");
+    expect(summary).toHaveTextContent("No winner named");
+    expect(screen.getByRole("region", { name: "Comparison checks" })).toHaveTextContent("External (Parquet)");
+    expect(document.body).toHaveTextContent("DuckDB (external Parquet)");
+    expect(screen.queryByRole("table", { name: /Per-query platform rankings/ })).toBeNull();
+    expect(screen.getAllByText("Runs on native and external tables are not ranked against each other.").length).toBeGreaterThan(0);
   });
 
   it("suppresses winner claims for direct compare URLs with mixed phases", async () => {
