@@ -222,7 +222,7 @@ At supported whole-number scales starting at 3, the generator can split six hist
 
 Hive-partitioned Parquet keeps the partition values only in folder names. BenchBox accepts it for `duckdb`, `polars`, `polars-df`, `pandas` and `pandas-df`. Delta Lake and Iceberg partitions are recorded in table metadata, so that limit does not apply to them. The platform must still support the format. See [table format guides](../guides/table-formats/index.md). Managed Spark staging also refuses Hive-partitioned Parquet.
 
-DataFrame runs on Polars and pandas refuse sorted or organized data that has decimal columns, such as TPC-H data, so use a SQL platform or remove the layout option to run queries.
+DataFrame runs on Polars and pandas accept sorted and partitioned Parquet, including data with decimal columns. DataFrame runs refuse sorted or organized Delta Lake and Iceberg data before generating it. Use `--presort parquet-sorted` or a SQL platform instead.
 
 ### Refused combinations
 
