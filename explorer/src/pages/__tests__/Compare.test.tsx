@@ -1341,6 +1341,31 @@ describe("Compare", () => {
     );
   });
 
+  it.each([
+    ["exact", "float", true],
+    ["exact", "unknown", true],
+    ["float", "unknown", true],
+    ["none", "exact", false],
+    ["float", "float", false],
+    [undefined, undefined, false],
+  ] as const)("names a winner for %s against %s money only when they rank together", async (first, second, blocked) => {
+    vi.mocked(getDetailResult).mockImplementation((id) =>
+      Promise.resolve(id === "r1" ? { ...DUCKDB, money_arithmetic: first } : { ...SQLITE, money_arithmetic: second }),
+    );
+
+    render(<Compare />);
+    const summary = (await screen.findByRole("heading", { name: "Comparison summary" })).closest("section");
+
+    if (blocked) {
+      expect(summary).toHaveTextContent("Not directly comparable: runs differ in money arithmetic.");
+      expect(summary).toHaveTextContent("No winner named");
+      expect(screen.queryByText("vs worst")).toBeNull();
+    } else {
+      expect(summary).not.toHaveTextContent("Not directly comparable");
+      expect(summary).not.toHaveTextContent("No winner named");
+    }
+  });
+
   it("uses canonical SSB identity for the heading while keeping aliases comparable", async () => {
     const canonicalSsb = makeResult({
       result_id: "r1",
