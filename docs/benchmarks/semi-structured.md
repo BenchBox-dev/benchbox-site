@@ -191,6 +191,8 @@ Each run writes a result JSON file and prints its path. The `benchmark.semi_stru
 > [!IMPORTANT]
 > A run needs a fresh database. A database left by an earlier run fails with `Semi-Structured requires a fresh database to prove the input layout`. Add `--force datagen` to rerun, or give each layout its own `--output` directory.
 
+To start from Python, use the [smoke run script](https://github.com/BenchBox-dev/BenchBox/blob/68d34f02f0127a89ad070bef1c0a18cae1cc50d5/examples/getting_started/local/duckdb_semi_structured.py) or the [layout comparison script](https://github.com/BenchBox-dev/BenchBox/blob/68d34f02f0127a89ad070bef1c0a18cae1cc50d5/examples/getting_started/local/duckdb_semi_structured_layouts.py).
+
 ## Walkthrough: compare two layouts
 
 This walkthrough compares `envelope` with `unshredded`. Both runs use the same seed and the same settings, so the layout is the only change.

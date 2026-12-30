@@ -776,6 +776,7 @@ summarising
 suppkey
 supplycost
 supps
+symb
 tagoverview
 tagsindex
 targetable
