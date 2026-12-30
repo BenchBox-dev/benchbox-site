@@ -12,6 +12,7 @@ actuals
 adbc
 adls
 advengineid
+showplan
 Æther
 affordances
 aggs
@@ -775,6 +776,7 @@ summarising
 suppkey
 supplycost
 supps
+symb
 tagoverview
 tagsindex
 targetable

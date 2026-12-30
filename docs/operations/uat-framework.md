@@ -152,6 +152,11 @@ cells for that platform, then tears down that same UAT-owned project in a
 --remove-orphans`. UAT never runs `docker system prune`, `docker volume
 prune`, or unqualified `docker compose down` automatically.
 
+On mocker, Doris, LakeSail, pg-duckdb, pg-mooncake, SingleStore and Velox
+start through `mocker run` instead of mocker compose, because mocker compose
+drops some of their settings. Their teardown removes each service container
+with `mocker rm -f`.
+
 The default remains externally managed Docker:
 
 ```yaml
@@ -186,9 +191,11 @@ resources:
 make uat-docker-cleanup
 ```
 
-The default is a dry run. It lists UAT-owned resources whose compose
-project label starts with `benchbox-uat`, shows when each item was
-created, and prints the targeted cleanup commands it would run.
+Leaving `APPLY` out is the preview: nothing is removed. `APPLY` accepts `1`,
+`0`, `false` or empty, and any other value is an error. The preview lists
+UAT-owned resources whose compose project label starts with `benchbox-uat`,
+shows when each item was created, and prints the targeted cleanup commands it
+would run.
 It also lists non-UAT containers, volumes, networks, and images that it
 will not remove automatically, with a manual cleanup command for each
 item. To remove only UAT-owned leftovers:
@@ -198,9 +205,25 @@ make uat-docker-cleanup APPLY=1
 ```
 
 Use `PREFIX=<value>` only for a deliberately different UAT project
-prefix. The recovery command still does not run `docker system prune`,
-`docker volume prune`, or `docker image prune`; non-UAT cleanup remains
-an explicit operator decision using the commands printed in the report.
+prefix. In the default `ENGINE=docker` mode the recovery command does not run
+`docker system prune`, `docker volume prune`, or `docker image prune`;
+non-UAT cleanup remains an explicit operator decision using the commands
+printed in the report.
+
+`ENGINE=container` works on the Apple container store through the native
+`container` CLI. `MODE` sets how much it removes and is ignored by
+`ENGINE=docker`:
+
+| `MODE` | What `APPLY=1` removes |
+|---|---|
+| `owned` (default) | UAT-owned resources and BenchBox-built images |
+| `images` | the above, plus every other image except system images |
+| `max` | every container, volume, network and image except system ones, including unrelated and in-use resources; then prunes containers, volumes and networks and deletes the image builder |
+
+`MODE=max` does prune. Without `APPLY=1` it only prints the plan. With
+`APPLY=1` it requires `ENGINE=container` and a second confirmation: type
+`DELETE ALL` at the terminal prompt. Without a terminal it refuses unless
+`--confirm-max` is passed to the CLI.
 
 ### Container engine resolution
 
@@ -220,30 +243,35 @@ line in `uat_lifecycle.log` at sweep start, and as `container_engine` in the
 `cells.jsonl.accounting.json` sidecar (`null` when resolution itself failed
 before any Docker-managed platform needed one).
 
-On macOS with mocker resolved, managed teardown also sweeps named volumes
-mocker 0.5.4's `compose down -v` leaks: a project-scoped `mocker volume ls` +
-targeted `volume rm`, never a global prune, run only when the requested
-cleanup mode asked for volume removal (`volumes` or `images`, matching
-docker's own `-v` semantics -- a `containers`-mode teardown keeps volumes for
-platform reuse and is left alone). A `volume-sweep` lifecycle event records
-what, if anything, was removed.
+#### Volume cleanup on mocker
+
+UAT volume cleanup needs mocker 0.9.10 or newer. An older or unreadable
+version is refused with a message to run `brew upgrade mocker`.
+
+Teardown with volumes (cleanup mode `volumes` or `images`, or
+`make uat-bring-up PLATFORM=<name> DOWN=1 REMOVE_VOLUMES=1`) lists volumes
+with `mocker volume ls`. That list covers both mocker's own store and the
+Apple container store. Each volume that belongs to the project and its compose
+file is removed once with `mocker volume rm`. A `containers`-mode teardown
+keeps volumes for platform reuse. In a managed run, a `volume-sweep` lifecycle
+event records what was removed.
+
+If a listing or a removal fails, the teardown fails and the message names what
+failed, including each volume that could not be removed. After a successful
+teardown, a stack can start again under the same project name.
 
 `make uat-docker-cleanup`'s default `ENGINE=docker` mode routes its
 inventory listing through the resolved engine too. When that engine is
-mocker, the Docker-shaped `--format json` inventory it normally relies on is
-unusable (`container`/`image ls --format json` echo the literal string
-`json` instead of JSON; `volume inspect` takes one name at a time and returns
-a lowercase, non-Docker schema) -- rather than crash, it falls back to
-mocker's one faithful plain-text verb (`mocker volume ls`) to find and remove
-leaked named volumes, and the report's `NOTE:` line says container/image/
-network inventory was skipped. On macOS, prefer `ENGINE=container` for
-reliable native inventory and cleanup of images/containers/networks; that mode
-speaks the native `container` CLI directly and does not go through
-`resolve_container_cli()`. It cannot see mocker-managed named volumes, though
--- Apple's native `container volume ls` is empty for them; mocker tracks its
-own compose-created volumes separately.
-Use `ENGINE=docker` (the default) for volume cleanup and `ENGINE=container`
-for everything else.
+mocker, it inventories named volumes only, using `mocker volume ls`, and the
+report's `NOTE:` line says container/image/network inventory was skipped. The
+minimum mocker version above applies to the preview as well. A failed listing
+or removal stops the command with an error.
+
+On macOS, use `ENGINE=container` for native inventory and cleanup of
+containers, images and networks. That mode does not go through
+`resolve_container_cli()`, and it sees only the volumes in the Apple container
+store, not those in mocker's own store. Use `ENGINE=docker` (the default) for
+volume cleanup and `ENGINE=container` for everything else.
 
 ### Compose project naming and the container-id limit
 
@@ -280,8 +308,8 @@ holding their host ports. `make uat-docker-cleanup` inventories by the
 the default `ENGINE=docker` pass alone is NOT sufficient: as "Container engine
 resolution" above explains, that mode's inventory degrades to named volumes
 only and reports no containers, so orphaned containers keep holding ports
-(5432, 8080, 9000, ...) and the next sweep's `compose up --wait` fails on a
-port conflict. Run BOTH passes:
+(5432, 8080, 9000, ...) and the next sweep's stack start fails on a port
+conflict. Run BOTH passes:
 
 ```bash
 make uat-docker-cleanup ENGINE=container APPLY=1
@@ -290,10 +318,27 @@ make uat-docker-cleanup APPLY=1
 
 The first pass (`ENGINE=container`) removes containers, networks, and
 images via the native `container` CLI. The second (default `ENGINE=docker`)
-pass sweeps mocker-managed named volumes, which `ENGINE=container` cannot
-see. Together they remove only `benchbox-uat`-prefixed resources and leave
-everything else for manual review, per the recovery command's normal
-`APPLY=1` semantics above.
+pass removes named volumes, including those in mocker's own store. Together
+they remove `benchbox-uat`-prefixed resources and BenchBox-built images, and
+leave everything else for manual review.
+
+### Velox on Apple silicon
+
+```bash
+make uat-bring-up PLATFORM=velox
+
+benchbox run --platform velox:remote \
+  --platform-option endpoint=sc://localhost:50051 \
+  --benchmark tpch --scale 0.01
+```
+
+The first command starts the `linux/amd64` Velox image, which runs under
+emulation on Apple silicon. Use the platform name `velox:remote`, because
+plain `velox` means local mode. A started container or a correct answer does
+not show that Velox, rather than Spark, ran the query. Use this setup for
+smoke testing only.
+**Do not publish timings from the emulated Velox container.** Use a native
+x86_64 Linux host for timing runs.
 
 ### Mocker validation status
 
