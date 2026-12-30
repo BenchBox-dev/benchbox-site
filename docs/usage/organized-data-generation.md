@@ -195,15 +195,20 @@ New CoffeeShop Iceberg tables store `order_lines.order_time` as a time of day wi
 
 ### TPC-DS OBT source files
 
-With the published `benchbox-datagen` 0.5.0 wheel, omit `parts=N` for TPC-DS OBT. To split files during generation, you need a build whose `write_source_files` accepts `parts`. The version number alone cannot distinguish those builds.
+BenchBox 0.6.1 installs `benchbox-datagen` 0.5.1, which can split TPC-DS OBT files while it generates them:
 
-With that support, use `benchbox run --benchmark tpcds_obt --platform duckdb --scale 0.01 --table-format parquet --file-layout parts=2 --phases generate,load`. BenchBox reads the numbered files listed in the manifest. Do not use `--datagen-part` for this benchmark.
+```bash
+benchbox run --platform duckdb --benchmark tpcds_obt --scale 0.01 --phases generate,load \
+  --table-format parquet --file-layout parts=2 --output ./data/obt-parts --non-interactive
+```
+
+BenchBox reads the numbered files listed in the manifest. Do not use `--datagen-part` for this benchmark.
 
 ### TPC-DI input files
 
 For TPC-DI, a layout changes the input files, not the warehouse tables. Use it for evaluation.
 
-With the published `benchbox-datagen` 0.5.0 wheel, BenchBox splits inputs when it prepares them for loading. With a generator that supports `write_source_files(parts=...)`, it can split six historical inputs during generation at supported whole-number scales starting at 3. Incremental batches stay whole.
+At supported whole-number scales starting at 3, the generator can split six historical inputs while it writes them. BenchBox prepares the rest of the layout when it loads the data. Incremental batches stay whole.
 
 - `--file-layout` takes `sort=TABLE.COLUMN`, `cluster=TABLE.COLUMN` (two or more columns, Z-order) and `parts=N`. The tables are `Trade`, `TradeHistory`, `CashTransaction`, `HoldingHistory`, `WatchHistory` and `DailyMarket`. `parts=N` also splits `CustomerMgmt.xml` and the FINWIRE records.
 - `--table-format parquet` or `--compression zstd` loads those six files as Parquet or Zstandard text.

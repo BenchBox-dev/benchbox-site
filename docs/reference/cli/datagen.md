@@ -29,9 +29,9 @@ benchbox datagen --benchmark <name> --scale <sf> [OPTIONS]
 - `--output PATH`: Output directory for generated data
 - `--format [parquet|csv|json|delta|iceberg]`: Data format. Omit it for the generator's delimited output. In BenchBox 0.6.0 this option has no effect.
   - `parquet`: TPC-H, TPC-DS, TPC-DS OBT, SSB, TPC-H Skew, H2ODB, Vector Search, CoffeeShop, ClickBench, synthetic Join Order, AMPLab, TSBS DevOps, synthetic NYC Taxi and FlightData, Read Primitives, Write Primitives, Transaction Primitives, Data Vault, TPC-Havoc and AI Primitives write Parquet directly. Write Primitives and Transaction Primitives also write the CSV files that their bulk-load tests read. TPC-DI generates text inputs; request conversion when you load them with `benchbox run`.
-  - `delta`, `iceberg`: Require `--datagen-part`. See [Generate selected parts](#generate-selected-parts).
-  - `csv`, `json`: No effect. BenchBox prints a note and writes the default delimited output.
-- `--compression CODEC`: Parquet codec with `--format parquet`, `delta` or `iceberg` (`snappy`, `gzip`, `zstd`, `none`; default `zstd`). Otherwise it sets the compression of delimited files.
+  - `delta`, `iceberg`: Write complete tables, or selected parts with `--datagen-part`. Semi-Structured, Write Primitives and Transaction Primitives cannot generate these formats; use Parquet or omit the option.
+  - `csv`, `json`: Refused with an error. Earlier versions printed a note and wrote the default delimited output. Remove the option to keep those files.
+- `--compression CODEC`: Parquet codec with `--format parquet`, `delta` or `iceberg` (`snappy`, `gzip`, `zstd`, `none`; default `zstd`). Otherwise it sets the compression of delimited files. Selected parts accept only `zstd` or `none` for delimited files. See [Compression and generator options](#compression-and-generator-options).
 - `--seed INT`: Random seed for reproducible data generation
 - `--verbose, -v`: Enable verbose logging
 - `--timeout SECONDS`: Stop data generation after this many seconds (exit code 124). Unset means no limit and `0` also means no limit; a negative or fractional value is a usage error
@@ -104,9 +104,41 @@ requested parts. Do not delete stamps or overwrite unrelated files. Verify again
   split all tables. Only the last two accept `--seed`. FlightData requires scale below 0.1.
 
 See the [generator's split rules](../../datagen/distributed-generation.md#splitting-into-parts).
-Parts are uncompressed delimited files. To write them for Delta Lake or Iceberg instead, add `--format delta` or
-`--format iceberg` to every command that generates parts, and load with the same `--table-format`. Those parts must be
-written to one shared directory. You cannot copy them together, move the verified dataset or use `replace-part-set` on it.
+
+### Compression and generator options
+
+Every worker must use the same format, compression, seed and options. A worker whose choices differ from the parts
+already in the directory stops before it writes. Repeat the choices when you load the verified set.
+
+Delimited parts are uncompressed by default. Add `--compression zstd` to every worker's command to compress them.
+You can add a level from 1 to 22, such as `zstd:9`. BenchBox compares the level as you wrote it, so `zstd` and
+`zstd:3` do not match.
+
+To set generator options, use `benchbox run`, which accepts `--benchmark-option`:
+
+```bash
+benchbox run --benchmark tpch_skew --scale 0.01 --phases generate --benchmark-option skew_preset=heavy \
+  --datagen-part 1-2/2 --output ./data/tpch_skew_sf001
+benchbox datagen --verify-parts ./data/tpch_skew_sf001
+benchbox run --platform duckdb --benchmark tpch_skew --scale 0.01 --benchmark-option skew_preset=heavy \
+  --output ./data/tpch_skew_sf001
+```
+
+| Benchmark | Options that parts accept |
+|---|---|
+| `tpch_skew` | `skew_preset`: `none`, `light`, `moderate` (default), `heavy`, `extreme` or `realistic` |
+| `vector_search` | `dimensions` (default 128) |
+| `tsbs_devops` | `num_hosts`, `duration_days`, `interval_seconds`, `start_time`, `seed` |
+| `flightdata` | `seed` |
+
+Any other option is refused.
+
+### Delta Lake and Iceberg parts
+
+Add `--format delta` or `--format iceberg` to every command that generates parts, and load with the same
+`--table-format`. Those parts must be written to one shared directory. You cannot copy them together, move the
+verified dataset or use `replace-part-set` on it. `--compression` sets the Parquet codec inside the tables:
+`snappy`, `gzip`, `zstd` (the default) or `none`, without a level.
 
 For Delta Lake and Iceberg, the workers write files, not committed tables. Wait until `--verify-parts`
 finishes before reading any table. If verification stops partway through, run it again. If it reports a
@@ -114,15 +146,21 @@ damaged file, retry that part first. Repair creates a new table version and keep
 tool changed the table metadata, use a fresh directory instead of changing the log or expiring snapshots.
 CoffeeShop parts require Iceberg for `order_time`; Delta Lake has no time-of-day type.
 
-Use native generation and default benchmark settings. `benchbox datagen --datagen-part` requires
-`--output` and refuses `--format parquet`, `csv` or `json`. For a plain Parquet split on one machine,
-use `benchbox run --table-format parquet --file-layout parts=N`. Do not request Zstandard compression
-for independent delimited parts. A Parquet codec for Delta Lake or Iceberg does not compress delimited files.
+### What part mode refuses
 
-Part mode does not accept `--benchmark-option`, the legacy generator, TPC-DI, TPC-DS OBT, downloads,
-dry runs or phases other than generation. TPC-H Skew uses moderate skew, and Vector Search uses
-128 dimensions. Part mode does not substitute synthetic data for a download. Check the
-[generator catalogue](../../datagen/generators/index.md) for workload-specific scale limits.
+`--datagen-part` requires `--output` and refuses `--format parquet`. For a plain Parquet split on one machine,
+use `benchbox run --table-format parquet --file-layout parts=N`.
+
+It also refuses:
+
+- TPC-DI and TPC-DS OBT. Split their source files in one run with
+  [`--file-layout parts=N`](../../usage/organized-data-generation.md#tpc-ds-obt-source-files).
+- NYC Taxi at any scale, and FlightData at scale 0.1 or above, because they download source files. Part mode does
+  not substitute synthetic data for a download.
+- Sorting, clustering, partitioning and `--file-layout`.
+- `--timeout`, `--force`, dry runs, the legacy generator and phases other than generation.
+
+Check the [generator catalogue](../../datagen/generators/index.md) for workload-specific scale limits.
 
 ### Spark and performance
 
