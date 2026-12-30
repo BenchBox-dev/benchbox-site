@@ -54,7 +54,9 @@ benchbox run --platform duckdb --benchmark tpch --scale 1 --table-format parquet
   parallel loading.
 - State the limits beside the table:
   - `parts=N` works with text and Parquet, not Delta or Iceberg.
-  - Sorted Delta and Iceberg still write text files for the tables that are not sorted, so they need more disk space.
+  - Plain Delta and Iceberg tables are written directly. If you sort or partition some tables, the others are written as
+    text first, which needs extra disk space. This is a known defect, so check it again on the release and don't promise
+    a fix.
   - Partition folders load on DuckDB, Polars and pandas only.
   - Z-order and Hilbert clustering need a tuning file and a platform that supports them. DuckDB does not.
 - Point to [Sort, split or partition](../../benchbox-in-action/outlines/13-sort-split-or-partition.md) for the effect on
