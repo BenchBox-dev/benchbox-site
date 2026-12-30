@@ -12,6 +12,15 @@
       "session": "58d0feb078b847fb877eb3d983d475ef",
       "source": "Joe Harris, owner choice dialog, 2026-12-30, external-table session (deliver)",
       "text": "\"Yes: file it in the website's tracker and fix it.\" It goes live only with the owner's approval."
+    },
+    {
+      "actor": "external-tables-site",
+      "id": 2,
+      "kind": "decision",
+      "recorded_at": "2026-12-30T14:19:29Z",
+      "session": "58d0feb078b847fb877eb3d983d475ef",
+      "source": "Joe Harris, owner choice dialog, 2026-12-30, external-table session (live-site approval form)",
+      "text": "\"Yes, once its checks and review pass.\" Merge pull request 584 after 580; this deploys the site."
     }
   ],
   "description": "## Problem\nOn the Explorer query page, the starter query \"Ranking leaderboard\" (explorer/src/lib/starterQueries.ts) selects platform_version from bench.benchmark_rankings. That table has no such column, on main and on next, so the query fails for everyone who runs it.\n\n## Change\nCorrect the query, and check every other starter query against the real table definitions.\n\n## Decision gates\n- Decided by the owner on 2026-12-30: file and fix it.\n- The change is stacked on pull request 580, because CI on main cannot pass before that repair merges.\n- Merging to main deploys the live site, so the owner approves the merge.\n\n## Verification rubric\nPass: a test that checks every starter query against the snapshot's tables fails on the old text and passes on the new one.\nFail: only the text is compared, or another starter query still names a missing column.\n\n## Guardrails\nLinked worktree; named files only; human commit identity; no agent attribution; no deploy.",
@@ -39,6 +48,14 @@
       "generation": "b4bbd81de6eb40c8b6f42c873254acab",
       "op": "take",
       "op_id": "e748bc5cd613406b85c23b82d4adcbed",
+      "session_id": "58d0feb078b847fb877eb3d983d475ef"
+    },
+    {
+      "actor": "external-tables-site",
+      "at": "2026-12-30T14:19:29Z",
+      "client": "omp-coding-agent",
+      "op": "decide",
+      "op_id": "99fb7c2b557b4d9798f8ecaea78ae7d6",
       "session_id": "58d0feb078b847fb877eb3d983d475ef"
     }
   ]
