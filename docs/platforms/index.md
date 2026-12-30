@@ -172,6 +172,10 @@ DuckDB is the default and is included in the base install. SQLite is also includ
 
 ### Cloud Platforms (Credentials Required)
 
+> [!WARNING]
+> On any database server, give BenchBox an empty database of its own. A run can replace the database you name. See
+> [Existing Databases](../reference/cli/run.md#existing-databases).
+
 ```bash
 benchbox run --platform databricks --benchmark tpch --scale 1.0
 

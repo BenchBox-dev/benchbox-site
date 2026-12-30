@@ -39,6 +39,10 @@ export PGDATABASE=benchbox
 
 ### CLI Options
 
+> [!WARNING]
+> Give BenchBox an empty database of its own. A run can drop the database you name here. See
+> [Existing Databases](../reference/cli/run.md#existing-databases).
+
 ```bash
 benchbox run --platform postgresql --benchmark tpch --scale 1.0 \
   --platform-option host=localhost \
