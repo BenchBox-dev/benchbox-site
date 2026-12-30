@@ -108,13 +108,14 @@ ORDER BY iter, stream;`,
     category: "cohort_comparisons",
     label: "Ranking leaderboard",
     description: "Ranked platforms within a (benchmark, scale_factor, phase) ranking using the persisted ranks.",
-    sql: `SELECT rank, platform, platform_version, tuning_mode, trust_label,
-       power_score, display_geomean_ms, cost_usd
-FROM bench.benchmark_rankings
-WHERE benchmark = 'tpch'
-  AND scale_factor = 0.1
-  AND phase = 'power'
-ORDER BY rank NULLS LAST, display_geomean_ms ASC;`,
+    sql: `SELECT br.rank, br.platform, r.platform_version, br.tuning_mode, br.trust_label,
+       br.power_score, br.display_geomean_ms, br.cost_usd
+FROM bench.benchmark_rankings br
+JOIN bench.results r USING (result_id)
+WHERE br.benchmark = 'tpch'
+  AND br.scale_factor = 0.1
+  AND br.phase = 'power'
+ORDER BY br.rank NULLS LAST, br.display_geomean_ms ASC;`,
   },
   {
     id: "cohort_query_matrix",
