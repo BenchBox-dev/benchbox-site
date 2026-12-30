@@ -129,7 +129,14 @@ Field meanings: `id` is the query id (for example `"Q1"`); `ms` is execution tim
 
 The `phases` object records per-phase timing with `duration_ms` and `status` entries for `data_generation`, `schema_creation`, `data_loading`, `power_test`, `throughput_test`, and `validation`. Per-table row counts live in `tables` (`{"lineitem": {"rows": 60175}, ...}`).
 
-Result files do not embed query SQL text. To inspect the SQL a run executes, preview it first with `benchbox run --dry-run <dir>`: the preview writes one `query_<id>.sql` file per query.
+Result files do not store the text of the queries. To inspect the SQL a run executes, preview it first with `benchbox run --dry-run <dir>`: the preview writes one `query_<id>.sql` file per query.
+
+Parts of a query can still appear in two places:
+
+- **Error messages.** When a query fails, the result keeps the database's error message. Some databases quote the failing line of SQL or name its columns.
+- **Query plans.** The `.plans.json` file written with `--capture-plans` holds table and column names and filter conditions with their values, such as `l_shipdate > '1995-03-15'`.
+
+`benchbox export`, `benchbox publish` and `benchbox submit` remove secrets, local paths and raw plan text, but not these parts. If you run your own private queries, read the files before you share them.
 
 ## System Profile
 

@@ -297,7 +297,8 @@ If BenchBox cannot parse a captured plan, a private result can keep the raw text
 `plan_fingerprint` is then a hash of that text (`fingerprint_kind: "text"`), and `compare --include-plans`
 cannot compare the plan. Polars plans that earlier releases saved as text are parsed when the result is
 loaded, so they can be drawn and compared too. New public exports withhold raw plan text and private
-error messages. A text-only plan is reported as `raw_plan_withheld`.
+error messages. A text-only plan is reported as `raw_plan_withheld`. Structured plans keep their filter
+conditions, including the values in them, so read a plan file before you share plans of private queries.
 
 Every captured DataFrame plan carries `plan_capture_time_ms`. For Polars, DataFusion, PySpark and LakeSail,
 capture runs after collection, and its time is excluded from the measured execution time. Pandas, Dask and
