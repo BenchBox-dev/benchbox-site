@@ -1,0 +1,27 @@
+{
+  "acceptance": [
+    "The correction note gives the real reason and does not say or imply that a timing fault affected the September 30 to October 8 data.",
+    "The guide mentions the timing fault only for figures shown to have been measured between 2026-11-13 and 2026-12-02; otherwise the statement is removed.",
+    "The post, guide and docs/concepts/benchmark-methodology.md give the same advice: a dedicated runner, or one baseline per processor model.",
+    "The script in the post runs as printed on BenchBox 0.6.0.",
+    "The owner approves the merge, ci passes, and the live post and guide show the corrected text."
+  ],
+  "context": "Checked at pull request head 4c28d6a0 on 2026-12-30. The delta settings, correction note and methodology row requested in review are present.",
+  "description": "The live CI/CD post tells readers to build one baseline from the slowest processor model. That is wrong on shared runners: BenchBox moved to one baseline per processor model (core #4605) and later retired the check (core #4878). Pull request 576 removes the advice, the nine-nights chart and the figures derived from it.\n\nOne defect remains in 576. Its correction note, and two passages in the guide, attribute the removal to DuckDB timings collected before a query-timing fix. The timing fault was introduced by core #4212 on 2026-11-13 and fixed by core #4591 on 2026-12-02. The chart data is from 2026-09-30 to 2026-10-08, before the fault existed, so it was not affected. The reason to remove the chart is that it illustrated the retired baseline method.",
+  "links": [
+    "https://github.com/BenchBox-dev/benchbox-site/pull/576",
+    "https://github.com/BenchBox-dev/BenchBox/pull/4212",
+    "https://github.com/BenchBox-dev/BenchBox/pull/4591",
+    "https://github.com/BenchBox-dev/BenchBox/pull/4605"
+  ],
+  "sessions": [
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:1e3d8422ff53219facd4dffa",
+      "at": "2026-12-31T01:32:20Z",
+      "client": "omp-coding-agent",
+      "op": "create",
+      "op_id": "159caa459d3063a8eac13c947e293dd6",
+      "session_id": "528730fe15114203af64b5a85e3ca58a"
+    }
+  ]
+}

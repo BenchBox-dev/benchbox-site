@@ -576,6 +576,15 @@
       "status": "done",
       "title": "Check the exact home page version badge for releases and release candidates"
     },
+    "cicd-post-correct-baseline-advice-20261230": {
+      "claim": null,
+      "needs": [
+        "js-yaml-advisory-ghsa-2xrw-20261230"
+      ],
+      "priority": "high",
+      "status": "open",
+      "title": "Correct the baseline advice in the published CI/CD post and its guide"
+    },
     "clickhouse-tuning-modifications-page-20261211": {
       "claim": null,
       "needs": [],
