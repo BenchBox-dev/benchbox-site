@@ -2,8 +2,8 @@
 blogpost: true
 date: December 22, 2026
 author: Joe Harris
-series: building-benchbox
-post_number: 26
+series: improving-our-benchmarks
+post_number: 3
 requires_release: 0.6.0
 type: technical-challenge
 tags: benchbox, benchmarking, tpc-di, datagen, duckdb, datafusion, clickhouse, methodology

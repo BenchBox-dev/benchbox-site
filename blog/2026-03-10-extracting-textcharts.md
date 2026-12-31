@@ -2,8 +2,8 @@
 blogpost: true
 date: Mar 10, 2026
 author: Joe Harris
-series: building-benchbox
-post_number: 6
+series: how-benchbox-looks
+post_number: 2
 type: architecture-design
 tags: benchbox, textcharts, extraction, refactoring, architecture, open-source
 meta_description: "We extracted BenchBox's ASCII charting into textcharts. The process exposed a hidden import, forced generic APIs, and gave BenchBox a cleaner architectural boundary."
@@ -154,5 +154,5 @@ The library also ships a CLI, `textcharts bar --title "Results"`, which reads JS
 
 ## References
 
-1. ["Why we deleted Plotly and wrote our own ASCII charts"](2026-02-15-why-we-deleted-plotly.md), Building BenchBox series
+1. ["Why we deleted Plotly and wrote our own ASCII charts"](2026-02-15-why-we-deleted-plotly.md)
 2. [`textcharts` on PyPI](https://pypi.org/project/textcharts/) and [GitHub](https://github.com/joeharris76/textcharts)

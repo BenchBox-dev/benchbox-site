@@ -13,6 +13,7 @@ export interface BlogLink {
 export interface BlogSeries {
   title: string;
   currentHref: string;
+  firstNumber: number;
   posts: BlogLink[];
 }
 
@@ -155,10 +156,10 @@ const sections = headings.filter((heading) => heading.depth === 2 || heading.dep
         <slot />
       </div>
       {
-        series && (
+        series && series.posts.length > 1 && (
           <nav class="blog-series" aria-label={`Series: ${series.title}`} data-pagefind-ignore>
             <p class="blog-series__title">Series: {series.title}</p>
-            <ol>
+            <ol start={series.firstNumber}>
               {series.posts.map((entry) => (
                 <li>{entry.href === series.currentHref ? <span aria-current="page">{entry.label}</span> : <a href={entry.href}>{entry.label}</a>}</li>
               ))}
