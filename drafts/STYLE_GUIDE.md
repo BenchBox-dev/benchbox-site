@@ -2,8 +2,8 @@
 
 > A guide for writing technical blog posts that educate, inform, and engage the data engineering community with a friendly, OSS-community voice.
 
-**Version**: 2.2
-**Last Updated**: 2026-12-23
+**Version**: 2.3
+**Last Updated**: 2026-12-27
 
 ---
 
@@ -244,75 +244,47 @@ Acknowledge contributors, highlight community work, invite participation.
 
 ### Standard Post Format
 
+Write posts to be lightweight, direct, and easy to skim. Follow Zinsser's four principles (Simplicity, Brevity, Clarity, Humanity): state each finding once, keep paragraphs short (2-4 sentences), and cut any paragraph, bullet, table, or sentence that is not necessary to convey the finding or help the reader act.
+
 ```markdown
 # [Clear, Specific Title]
 
-> [One-sentence summary of what readers will learn]
+[Open directly with the concrete finding, stakes, or reader takeaway.]
 
-**TL;DR**: [2-3 sentence summary]
-
-The pull quote and TL;DR state the finding. A bound belongs there when the summary would be misleading without it. Negative scope is allowed when it is the finding ("Two timings still have to earn a comparison").
+**TL;DR**: [Optional 2-3 sentence summary only if it adds a decision, number, or qualification that the opening does not already contain.]
 
 ---
 
-## Introduction
+## [Imperative instruction naming the first takeaway or step]
 
-- What question we're exploring
-- Why it matters
-- What readers will learn
+[Lead directly with the finding, evidence, or command. Skip throat-clearing intros that repeat the TL;DR.]
 
-## [Main Content Sections]
+## [Imperative instruction naming the next step, check, or trade-off]
 
-### Section 1: [Descriptive Heading]
-[Content with data and examples]
+[Use compact tables, charts, or runnable commands instead of prose walls.]
 
-### Section 2: [Descriptive Heading]
-[Content]
+## Reproduce the run and check limitations
 
-## Results
-
-[Data presentation with charts/tables]
-
-## Analysis
-
-[What the results mean, trade-offs, context]
-
-## Methodology
-
-[How we ran the tests, be thorough]
-
-## Limitations
-
-[What this doesn't test, known constraints]
-
-## Conclusions
-
-[Summary, key takeaways]
-
-## Next Steps
-
-[What readers can do, how to reproduce, invitation to discuss]
+[Combine environment, exact commands, and limitations concisely so readers can verify without wading through duplicate sections.]
 
 ---
 
 ## References
 
-[Footnotes and links]
-
-*Questions or feedback? [Open an issue](link) or join the discussion.*
+[Footnotes and authoritative links]
 ```
+
+Avoid the "triple opening" anti-pattern where a pull quote, TL;DR, `## Introduction`, and `## Conclusions` all restate the same point four times. Open directly with the finding, skip standalone `## Introduction` and `## Conclusions` headings, and include a closing feedback line only when asking for specific evidence (for example, cloud scan measurements or a better process-level attribution signal) rather than a generic issue invitation.
 
 ### Section Lengths (Guidelines)
 
-| Section          | Target Length  | Purpose           |
-| ---------------- | -------------- | ----------------- |
-| **Introduction** | 150-300 words  | Hook and context  |
-| **Main Content** | 800-1500 words | Core analysis     |
-| **Methodology**  | 200-400 words  | Reproducibility   |
-| **Results**      | 300-600 words  | Data presentation |
-| **Conclusions**  | 150-250 words  | Takeaways         |
+| Section              | Target Length   | Purpose                                          |
+| -------------------- | --------------- | ------------------------------------------------ |
+| **Opening**          | 60-150 words    | Hook, TL;DR, and stakes without repeating points |
+| **Core Sections**    | 600-1,200 words | Evidence, visuals, commands, and trade-offs      |
+| **Reproduce/Limits** | 150-300 words   | Hardware, versions, commands, and honest bounds  |
 
-**Total post length**: 1,500-3,000 words for benchmark posts, 800-1,200 for tutorials.
+**Total post length**: 1,100-2,000 words for benchmark and engineering posts; 650-1,100 words for focused tutorials and playbooks. Shorter is better when nothing essential is lost.
 
 ---
 
@@ -362,18 +334,32 @@ Use heading levels logically:
 
 ```markdown
 # Post Title (H1 - only one per post)
-## Major Section (H2)
-### Subsection (H3)
+## Major Section (H2 - imperative instruction to the reader)
+### Subsection (H3 - imperative instruction or specific action)
 #### Minor Point (H4 - use sparingly)
 ```
 
-**Heading Style**:
-- Use sharp, descriptive phrases or sentence-style headings that name the section's point (for example: `## The problem: SF=1 meant nothing in particular`).
-- A title or heading whose news is a negation is allowed (for example: `# When two timings are not a comparison`).
-- Do not use first-person headings:
-  - ❌ "How I optimized query performance"
-  - ✅ "Optimizing Query Performance"
-- Avoid empty or clever headings that obscure the content.
+**Heading Style (Instructional Headers):**
+- Write every `##` and `###` section header as a direct imperative instruction to the reader telling them what to do, check, avoid, or take away. A skimming reader should be able to read only the headers and walk away with the core lessons.
+- ✅ **Do**:
+  - `## Replace self-joins with min/max bounds`
+  - `## Never use LIMIT to sample an ordered table`
+  - `## Cap bytes billed on every BigQuery job`
+  - `## Convert generated files before querying in external mode`
+  - `## Reproduce the benchmark and check limitations`
+- ❌ **Don't**:
+  - Passive topic labels (`## Introduction`, `## Overview`, `## Key findings`, `## The three patterns`, `## Methodology`, `## Conclusions`)
+  - First-person headers (`## How I optimized query performance`, `## What we learned`)
+  - Empty or clever headings that obscure the reader's action
+- Write reader-facing H2 and H3 headings as direct instructions. `## References` and `## Sources` are the only standard exceptions. In outlines, keep author-only planning metadata in front matter or bold labels rather than converting `Metadata` into fake imperatives.
+
+### 5. Necessity Editing and Plain English
+
+Before keeping any section, paragraph, bullet, table, or sentence, ask whether it is necessary to convey our findings or help the reader act.
+
+- **Cut clutter:** Delete throat-clearing openers, lab-diary detours, duplicated caveats, and tables that repeat the adjacent chart verbatim.
+- **Avoid jargon:** Use plain English. Replace internal codebase names, raw enum keys, and unexplained acronyms with ordinary words; define unavoidable domain terms (`SF`, `DBU`, `RPU`, `HNSW`) in a short parenthetical on first use.
+- **Optimize for skimming:** Prefer short paragraphs (2-4 sentences), crisp 3-5 column tables, and concrete commands over dense blocks of prose.
 
 ---
 
@@ -530,7 +516,7 @@ Include 5-8 relevant tags:
 ### 1. Architecture/Design Post
 
 **Purpose**: Explain how BenchBox works internally
-**Length**: 1,500-2,500 words
+**Length**: 1,100-2,000 words (see canonical ranges above; exceed only when evidence requires it)
 **Tone**: Exploratory, educational
 
 **Essential elements**:
@@ -550,7 +536,7 @@ Include 5-8 relevant tags:
 ### 2. Methodology Guide
 
 **Purpose**: Teach benchmark design concepts using BenchBox as illustration
-**Length**: 1,500-2,500 words
+**Length**: 1,100-2,000 words (see canonical ranges above)
 **Tone**: Rigorous, helpful, educational
 
 **Essential elements**:
@@ -569,7 +555,7 @@ Include 5-8 relevant tags:
 ### 3. Tutorial/How-To Post
 
 **Purpose**: Help users accomplish specific tasks with BenchBox
-**Length**: 800-1,500 words
+**Length**: 650-1,100 words (see canonical ranges above)
 **Tone**: Helpful, step-by-step, encouraging
 
 **Essential elements**:
@@ -588,7 +574,7 @@ Include 5-8 relevant tags:
 ### 4. Technical Challenge Post
 
 **Purpose**: Share interesting problems and solutions in benchmark tooling
-**Length**: 1,500-2,500 words
+**Length**: 1,100-2,000 words (see canonical ranges above)
 **Tone**: Curious, problem-solving, community-oriented
 
 **Essential elements**:
@@ -607,7 +593,7 @@ Include 5-8 relevant tags:
 ### 5. BenchBox in Action Post
 
 **Purpose**: Demonstrate BenchBox's capabilities through real benchmark runs
-**Length**: 2,000-3,000 words
+**Length**: 1,100-2,000 words (see canonical ranges above; exceed only when multi-engine evidence requires it)
 **Tone**: Curious, evidence-based, neutral on platform performance
 
 **Essential elements**:
@@ -674,7 +660,9 @@ Include 5-8 relevant tags:
 
 ### Formatting
 
-- [ ] Heading hierarchy correct (H1 → H2 → H3); headings name the section's point without first-person pronouns
+- [ ] Heading hierarchy correct (H1 → H2 → H3); every reader-facing `##` and `###` section header is an imperative instruction to the reader (`## References` and `## Sources` are the only standard exceptions)
+- [ ] Every paragraph, bullet, sentence, and table is necessary to convey the finding (no triple openings, lab-diary clutter, or redundant summaries)
+- [ ] Plain, jargon-free English with unavoidable technical terms defined on first use
 - [ ] Code formatted with language specified
 - [ ] Tables readable and not too wide
 - [ ] Numbers formatted consistently
@@ -717,6 +705,7 @@ This style guide is informed by analysis of OSS blog best practices from:
 
 | Version | Date       | Changes                                                                                                        |
 | ------- | ---------- | -------------------------------------------------------------------------------------------------------------- |
+| 2.3     | 2026-12-27 | Codified imperative instructional section headers, lightweight single-pass structure (cutting triple-opening/conclusions boilerplate), necessity editing, and plain-English jargon removal. |
 | 2.2     | 2026-12-23 | Added a rule on sentence openings: no invented scenarios or "-ing" phrases.                                    |
 | 2.1     | 2026-08-29 | Voice examples lead with what to write. Sentence craft lives in VOICE_REFERENCE. Hedge rewrites removed. Punctuation glyphs described by codepoint. Publishing steps no longer call a missing validator. |
 | 2.0     | 2026-01-22 | Complete rewrite for OSS community voice. Removed analyst/commentator tone. Added neutral comparison guidance. |
@@ -726,4 +715,4 @@ This style guide is informed by analysis of OSS blog best practices from:
 
 ---
 
-*Last updated: 2026-12-23*
+*Last updated: 2026-12-27*

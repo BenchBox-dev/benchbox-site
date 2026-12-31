@@ -3,6 +3,7 @@ import { TuningSettingsDisclosure } from "@/components/TuningSettingsDisclosure"
 import type { RoutableProps } from "preact-router";
 import type { DetailResult, QueryDisplayTiming, QueryTiming, SortState } from "@/types";
 import type { ChartContext } from "@/lib/chartRegistry";
+import { hasMoneyFloatException, moneyStorageLabel } from "@/lib/moneyArithmetic";
 import { getDetailResult, getPrimaryMetricForBenchmark, resolveShortId } from "@/lib/duckdbQueries";
 import { humanizeBenchmark, errMsg, fmtScoreExact } from "@/utils";
 import { LoadingSpinner } from "@/components/LoadingSpinner";
@@ -25,6 +26,7 @@ import { useCorpusLabels } from "@/lib/useCorpusLabels";
 import { CapturedPlanViewer } from "@/components/CapturedPlanViewer";
 import { ChartPanel } from "@/components/ChartPanel";
 import { useDocumentTitle } from "@/lib/useDocumentTitle";
+import { TablesLabel } from "@/components/TablesLabel";
 import {
   canonicalPhase,
   formatEnumLabel,
@@ -304,6 +306,10 @@ export function ResultDetail({ resultId = "", source = "public" }: ResultDetailP
         meta={
           <>
             <RunDateChip runDate={detail.run_date} />
+            {detail.money_arithmetic && <span class="bb-meta-chip">{moneyStorageLabel(detail.money_arithmetic)}</span>}
+            {detail.money_float_exceptions && (
+              <span class="bb-meta-chip">Floating-point exceptions: {detail.money_float_exceptions}</span>
+            )}
             <span class="bb-meta-chip">
               {isLocal ? "Local preview ID" : "Public ID"} {visibleResultIdForRow(detail)}
             </span>
@@ -322,6 +328,7 @@ export function ResultDetail({ resultId = "", source = "public" }: ResultDetailP
                 tuningValidationStatus={detail.tuning_validation_status}
               />
             )}
+            <TablesLabel row={detail} class="bb-meta-chip" />
             {detail.visibility === "public-curated" && (
               <StatusBadge role="visibility" tone="success">Published</StatusBadge>
             )}
@@ -467,7 +474,8 @@ export function ResultDetail({ resultId = "", source = "public" }: ResultDetailP
                 </thead>
                 <tbody class="divide-y divide-[var(--bb-data-border)] bg-[var(--bb-surface-data)]">
                   {sortedMedians.map((q) => (
-                    <MedianRow key={q.query_id} timing={q} resultId={detail.result_id} />
+                    <MedianRow key={q.query_id} timing={q} resultId={detail.result_id}
+                      floatException={hasMoneyFloatException(q.query_id, detail.money_float_exceptions)} />
                   ))}
                 </tbody>
               </table>
@@ -476,7 +484,7 @@ export function ResultDetail({ resultId = "", source = "public" }: ResultDetailP
             )}
             {detail.queries.length > 0 && (
               <>
-              <PassStrip queries={detail.queries} limit={PASS_STRIP_DETAIL_LIMIT} embedded />
+              <PassStrip queries={detail.queries} limit={PASS_STRIP_DETAIL_LIMIT} embedded moneyFloatExceptions={detail.money_float_exceptions} />
               {!isLocal && withinRunBases !== null && (
                 <p class="mb-6 text-sm">
                   <a
@@ -533,7 +541,8 @@ export function ResultDetail({ resultId = "", source = "public" }: ResultDetailP
                     </thead>
                     <tbody class="divide-y divide-[var(--bb-data-border)] bg-[var(--bb-surface-data)]">
                       {sortedRawQueries.map((q, i) => (
-                        <QueryRow key={`${q.query_id}-${i}`} query={q} resultId={detail.result_id} />
+                        <QueryRow key={`${q.query_id}-${i}`} query={q} resultId={detail.result_id}
+                          floatException={hasMoneyFloatException(q.query_id, detail.money_float_exceptions)} />
                       ))}
                     </tbody>
                   </table>
@@ -583,7 +592,7 @@ function isPassingValidationStatus(status: string | null | undefined): boolean {
   return normalized === "pass" || normalized === "passed";
 }
 
-function MedianRow({ timing, resultId }: { timing: QueryDisplayTiming; resultId: string }) {
+function MedianRow({ timing, resultId, floatException }: { timing: QueryDisplayTiming; resultId: string; floatException: boolean }) {
   return (
     <tr class="hover:bg-[var(--bb-surface-data-muted)]">
       <td class="table-td font-mono font-medium">
@@ -594,6 +603,7 @@ function MedianRow({ timing, resultId }: { timing: QueryDisplayTiming; resultId:
         >
           {timing.query_id}
         </a>
+        {floatException && <span class="ml-2 font-sans text-xs">Floating-point exception</span>}
       </td>
       <td class="table-td font-mono">
         {formatLatencyMs(timing.display_ms).valueText}
@@ -603,7 +613,7 @@ function MedianRow({ timing, resultId }: { timing: QueryDisplayTiming; resultId:
   );
 }
 
-function QueryRow({ query, resultId }: { query: QueryTiming; resultId: string }) {
+function QueryRow({ query, resultId, floatException }: { query: QueryTiming; resultId: string; floatException: boolean }) {
   const tone = query.status === "pass" ? "success" : query.status === "fail" ? "danger" : "neutral";
 
   return (
@@ -616,6 +626,7 @@ function QueryRow({ query, resultId }: { query: QueryTiming; resultId: string })
         >
           {query.query_id}
         </a>
+        {floatException && <span class="ml-2 font-sans text-xs">Floating-point exception</span>}
       </td>
       <td class="table-td font-mono">{formatLatencyMs(query.duration_ms).valueText}</td>
       <td class="table-td">

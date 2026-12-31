@@ -92,7 +92,7 @@ All parameters are keyword arguments (the signature is `(**config)`).
 | `biglake_connection` | `str` or `None` | `None` | BigLake connection that Delta and Iceberg external tables need. |
 | `partitioning_field` | `str` or `None` | `None` | Column for `PARTITION BY DATE(...)`. Added to every table that `create_schema` creates. |
 | `clustering_fields` | `list[str]` | `[]` | Columns for `CLUSTER BY`, added to every table that `create_schema` creates. |
-| `force_recreate` | `bool` | `False` | Drop an existing dataset when a connection is created. |
+| `force_recreate` | `bool` | `False` | Drop an existing dataset when a connection is created, unless it holds other tables. |
 
 The adapter also accepts the keys every BenchBox adapter takes: see [Constructor Parameters](#constructor-parameters). Keys it does not recognise are accepted and ignored. The constructor reads no environment variables: `BIGQUERY_PROJECT` and `GOOGLE_CLOUD_PROJECT` are not consulted, so pass `project_id` yourself.
 
@@ -187,7 +187,7 @@ The values are stored as attributes of the same name (`BigQueryAdapter(project_i
 #### Connection and datasets
 
 <span id="benchbox.platforms.bigquery.BigQueryAdapter.create_connection"></span>
-**`create_connection(**connection_config) -> Any`**: Returns a `google.cloud.bigquery.Client` for `project_id` and `location`. Existing-dataset handling comes first: with `force_recreate=True` the dataset is dropped, and otherwise it is validated and kept if it passes (`database_was_reused` becomes `True`, and empty tables left by a failed earlier load are removed). Credentials come from the service-account file at `credentials_path`, or Application Default Credentials when it is `None`. The client runs `SELECT 1` to prove the connection works, so bad credentials or a wrong project raise here, as the underlying Google exception.
+**`create_connection(**connection_config) -> Any`**: Returns a `google.cloud.bigquery.Client` for `project_id` and `location`. Existing-dataset handling comes first: with `force_recreate=True` the dataset is dropped, unless it holds other tables, and otherwise it is validated and kept if it passes (`database_was_reused` becomes `True`). See [Existing Databases](../../cli/run.md#existing-databases) for the check and for when BenchBox replaces one that does not pass. Credentials come from the service-account file at `credentials_path`, or Application Default Credentials when it is `None`. The client runs `SELECT 1` to prove the connection works, so bad credentials or a wrong project raise here, as the underlying Google exception.
 
 <span id="benchbox.platforms.bigquery.BigQueryAdapter.close_connection"></span>
 **`close_connection(connection: Any) -> None`**: Closes the client and returns `None`. `None` is accepted. Errors about credentials, tokens or authentication during cleanup are suppressed; other errors are logged as warnings, not raised.

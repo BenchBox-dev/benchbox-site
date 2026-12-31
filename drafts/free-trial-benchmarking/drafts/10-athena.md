@@ -1,425 +1,122 @@
+---
+blogpost: true
+date: [TODO: set on publication]
+author: Joe Harris
+series: free-trial-benchmarking
+post_number: 10
+type: tutorial
+tags: [benchmarking, benchbox, tutorial, athena, aws, free-trial]
+meta_description: "Benchmark Amazon Athena with BenchBox using AWS Free Plan credits, Parquet tables, enforced workgroup cutoffs with OutputLocation, and four-pass budgeting."
+hold: "Pending live vendor verification and real BenchBox runs (2027 schedule)"
+---
+
 # Free trial benchmarking: Amazon Athena
 
-> Athena has no dedicated trial, but AWS Free Tier credits work. Here's how to run TPC-H benchmarks on AWS's serverless query engine with per-TB pricing.
+Amazon Athena has no standalone free trial, so new AWS accounts can apply up to $200 in 6-month AWS Free Plan credits toward Athena's $5/TiB query billing. Store tables in Parquet and enforce a workgroup byte cutoff with an explicit `OutputLocation`.
 
-**TL;DR**: Athena doesn't have a dedicated trial, but new AWS accounts get up to $200 in Free Tier credits over 6 months. Athena charges $5 per TB scanned, similar to BigQuery. Workgroup data scan limits prevent runaway costs. Partitioning and columnar formats (Parquet) can reduce costs 90%+.
+**TL;DR**: New AWS Free Plan accounts get up to $200 in credits over 6 months ($100 at sign-up plus up to $100 for qualifying activities). Create a bounded Athena workgroup, configure staging via `benchbox setup`, pass `--platform-option compute_resource=benchbox`, and measure full four-pass scan volume at SF 1 before scaling.
 
----
-
-## What you get
-
-**Trial details:**
-- **Dedicated trial**: None
-- **AWS Free Tier**: up to $200 in credits for new accounts, $100 at sign-up plus up to $100 more for completing activities, expiring 6 months after account creation and shared across all AWS services ([AWS Free Tier](https://aws.amazon.com/free/) and [FAQs](https://aws.amazon.com/free/free-tier-faqs/), retrieved 2026-12-20). Accounts that existed before the new sign-up experience should check the Credits page in the AWS Billing console; AWS states the Free Tier credits are for new customers only.
-- **Athena-specific free tier**: None (every query costs money)
-- **Credit card**: Required for AWS account
-
-**The Athena model:**
-
-Athena is AWS's serverless query engine built on Presto/Trino. Key characteristics:
-- No infrastructure to manage
-- Pay only for data scanned ($5/TB)
-- Queries run directly against S3 data
-- Supports standard SQL (ANSI SQL)
-- Integrates with AWS Glue Data Catalog
-
-**Pricing model: Per-TB scanned**
-
-| Component      | Cost                         |
-| -------------- | ---------------------------- |
-| Data scanned   | $5.00 per TB                 |
-| Minimum charge | 10 MB per query              |
-| DDL queries    | Free (CREATE, ALTER, DROP)   |
-| Failed queries | Free (no data scanned)       |
-| S3 storage     | Separate (standard S3 rates) |
-
-**Cost comparison with BigQuery:**
-- BigQuery: $6.25/TB scanned
-- Athena: $5.00/TB scanned
-- Athena is ~20% cheaper per TB, but lacks a permanent free tier
-
-**What happens when credits run out:**
-Queries continue at standard pay-per-query rates. No hard stop unless you configure workgroup limits.
+> [!NOTE]
+> Verify current AWS Free Plan service eligibility and regional Athena pricing on AWS documentation before signing up. Shared installation and result workflows live in the [series introduction](00-series-intro.md).
 
 ---
 
-## Explore with MCP
+## Check AWS Free Plan credits and Athena billing
 
-Before spending credits, use the MCP server to preview your benchmark runs:
-
-**Validate configuration:**
-
-> "Can I run TPC-H on Athena with my current setup?"
-
-The assistant calls `validate_config(platform="athena", benchmark="tpch")` and reports any issues with your AWS credentials or S3 bucket configuration.
-
-**Preview resource consumption:**
-
-> "What would a TPC-H SF1 run on Athena look like?"
-
-```
-# Example MCP dry_run response
-Platform: Amazon Athena
-Benchmark: TPC-H SF1
-Estimated data size: ~1 GB (Parquet compressed)
-Tables: 8 (nation, region, part, supplier, partsupp, customer, orders, lineitem)
-Queries: 22
-Phases: load, power
-
-Notes:
-- Data stored in S3, queried via Athena
-- Per-TB billing ($5/TB scanned)
-- Parquet format reduces scanned data significantly
-- Estimated cost: $2-5 depending on format
-```
-
-**Check cost optimization options:**
-
-> "How can I reduce Athena query costs for TPC-H?"
-
-Key optimizations:
-- Use Parquet or ORC format (columnar, compressed)
-- Partition tables by date columns
-- Use projection queries (SELECT specific columns, not *)
-- Enable workgroup query result reuse
+- **AWS Free Plan credits**: Up to $200 for new AWS accounts over 6 months, shared across eligible services[^4].
+- **Athena SQL pricing**: $5.00 per TiB (`1,048,576 MiB`) scanned, rounded up to the nearest MB, with a **10 MB minimum per query**; DDL statements are free, while S3 storage bills separately[^1].
+- **After credits or 6 months expire**: A standalone Free Plan account **closes** rather than switching automatically to pay-as-you-go billing (with a 90-day window to reopen by upgrading to Paid)[^4]. On a Paid Plan account, queries bill pay-as-you-go with no automatic cap unless you enforce workgroup cutoffs and AWS Budgets alerts[^2].
 
 ---
 
-## The game plan
+## Budget scans across all four default passes
 
-### Understanding Athena's pricing model
+At $5.00/TiB, the 10 MB minimum costs ~$0.00005 per query, 1 GiB costs ~$0.0049, and 1 TiB costs $5.00. Keep tables in compressed Parquet (BenchBox's Athena default) rather than CSV so Athena reads only referenced columns[^3].
 
-Like BigQuery, Athena charges per TB scanned:
-- **Query complexity doesn't matter**: Simple or complex, same data = same cost
-- **Data format matters hugely**: Parquet can reduce scanned data 90%+
-- **Partitioning helps**: Queries can skip irrelevant partitions
-- **Column selection helps**: Columnar formats only read needed columns
-
-**Pricing comparison:**
-
-| Format                 | SF1 Full Scan | Est. Cost |
-| ---------------------- | ------------- | --------- |
-| CSV (uncompressed)     | ~1 GB         | ~$0.005   |
-| Parquet (compressed)   | ~300 MB       | ~$0.0015  |
-| Parquet + partitioning | ~100 MB       | ~$0.0005  |
-
-At small scale factors, costs are minimal. At SF100+, format and partitioning become critical.
-
-### AWS Free Tier budget
-
-With up to $200 in AWS Free Tier credits (shared across all services):
-
-| Scale Factor | Est. TB Scanned    | Est. Cost | Runs Available |
-| ------------ | ------------------ | --------- | -------------- |
-| SF0.01       | ~0.001 TB          | ~$0.01    | ~20,000        |
-| SF1          | ~0.05 TB (Parquet) | ~$0.25    | ~800           |
-| SF10         | ~0.5 TB (Parquet)  | ~$2.50    | ~80            |
-| SF100        | ~5 TB (Parquet)    | ~$25      | ~8             |
-
-**Strategy**: Athena is extremely cost-effective for benchmarking. Even aggressive testing rarely exceeds $50.
-
-### The scaling progression
-
-1. **SF0.01 with Parquet**: Validate connectivity, schema, queries (pennies)
-2. **SF1 with Parquet**: First meaningful benchmark (~$0.25)
-3. **SF1 CSV vs Parquet**: Compare format impact on cost and performance
-4. **SF10 with Parquet**: Larger data volume (~$2.50)
+BenchBox runs **one warm-up and three measured passes by default** (up to 88 query executions for 22-query TPC-H). Check Athena's `DataScannedInBytes` across the full SF 1 run before projecting SF 10 spend.
 
 ---
 
-## BenchBox setup
+## Install BenchBox and configure Athena and S3
 
-### Install dependencies
+Grant your IAM principal scoped permissions for Athena workgroups and queries (`athena:CreateWorkGroup`, `athena:StartQueryExecution`, `athena:GetQueryExecution`, `athena:GetQueryResults`, `athena:GetWorkGroup`), Glue Data Catalog management on your benchmark databases (`glue:GetDatabases`, `glue:CreateDatabase`, `glue:GetDatabase`, `glue:GetTables`, `glue:CreateTable`, `glue:GetTable`, `glue:DeleteTable`, `glue:DeleteDatabase`), and S3 read/write access limited to your dedicated benchmark bucket.
 
-```bash
-uv add boto3 pyathena
-```
-
-### Configuration
-
-BenchBox reads Athena credentials from environment variables:
+Create an S3 bucket in your Athena region (`aws s3 mb s3://your-benchmark-bucket --region us-east-1`), prefer `AWS_PROFILE` over static access keys, install the Athena extra, and run `benchbox setup --platform athena` to save your region, workgroup, and S3 staging path:
 
 ```bash
-# AWS credentials
-export AWS_ACCESS_KEY_ID="your-access-key"
-export AWS_SECRET_ACCESS_KEY="your-secret-key"
-export AWS_REGION="us-east-1"
-
-# Athena configuration
-export ATHENA_S3_STAGING_DIR="s3://your-bucket/athena-results/"
-export ATHENA_DATABASE="benchbox"
-export ATHENA_WORKGROUP="primary"
-
-# S3 bucket for benchmark data
-export ATHENA_DATA_BUCKET="your-benchmark-data-bucket"
-```
-
-**Setting up S3 buckets:**
-
-You need two S3 locations:
-1. **Data bucket**: Where TPC-H tables are stored
-2. **Results bucket**: Where Athena writes query results
-
-```bash
-# Create buckets (same region as Athena)
-aws s3 mb s3://your-benchmark-data-bucket --region us-east-1
-aws s3 mb s3://your-athena-results-bucket --region us-east-1
-```
-
-**Setting up a workgroup with limits:**
-
-```bash
-aws athena create-work-group \
-  --name benchbox \
-  --configuration "BytesScannedCutoffPerQuery=10737418240" \
-  --description "BenchBox benchmarking with 10GB scan limit"
-```
-
-### Verify connection
-
-```bash
-# Quick connectivity test
-uv run python -c "
-import boto3
-import os
-
-athena = boto3.client('athena', region_name=os.environ.get('AWS_REGION', 'us-east-1'))
-result = athena.list_work_groups()
-print('Connected to Athena. Workgroups:', [wg['Name'] for wg in result['WorkGroups']])
-"
+uv add "benchbox[athena]"
+uv run benchbox setup --platform athena
 ```
 
 ---
 
-## Running the benchmarks
+## Run TPC-H on Amazon Athena
 
-### Step 1: Configure workgroup limits (recommended)
+### Create a bounded workgroup with an explicit OutputLocation
 
-Before benchmarking, set up a workgroup with data scan limits:
+When `EnforceWorkGroupConfiguration` is `true`, Athena requires `ResultConfiguration.OutputLocation` inside the workgroup definition (otherwise queries fail). Set a 10 GiB (`10,737,418,240` bytes, ~$0.05 max) per-query cutoff[^2]:
 
 ```bash
-# Create workgroup with 10GB per-query limit
 aws athena create-work-group \
   --name benchbox \
   --configuration '{
+    "ResultConfiguration": {
+      "OutputLocation": "s3://your-benchmark-bucket/athena-results/"
+    },
     "BytesScannedCutoffPerQuery": 10737418240,
     "EnforceWorkGroupConfiguration": true,
     "PublishCloudWatchMetricsEnabled": true
-  }'
+  }' \
+  --description "BenchBox benchmarking with 10 GiB per-query scan limit"
 ```
 
-This prevents any single query from scanning more than 10GB, limiting worst-case cost to $0.05.
+### Preview locally, validate at SF 0.01, and run SF 1
 
-### Step 2: Validate with SF0.01
+Select your guarded workgroup with `--platform-option compute_resource=benchbox` and point staging at your S3 bucket with `--platform-option s3_staging_dir=...` (BenchBox automatically names the Glue database from the benchmark and scale factor; `database` is not a CLI `--platform-option` key):
 
 ```bash
-benchbox run --platform athena --benchmark tpch --scale 0.01
+# Preview locally at $0
+uv run benchbox run --platform athena --benchmark tpch --scale 0.01 \
+  --platform-option compute_resource=benchbox \
+  --platform-option s3_staging_dir=s3://your-benchmark-bucket/athena-staging/ \
+  --dry-run ./preview
+
+# Validate SF 0.01
+uv run benchbox run --platform athena --benchmark tpch --scale 0.01 \
+  --platform-option compute_resource=benchbox \
+  --platform-option s3_staging_dir=s3://your-benchmark-bucket/athena-staging/ \
+  --phases generate,load,power --acknowledge-billable-platform \
+  --output ./benchmark_runs/athena-sf001
+
+# Baseline SF 1 (Parquet default)
+uv run benchbox run --platform athena --benchmark tpch --scale 1 \
+  --platform-option compute_resource=benchbox \
+  --platform-option s3_staging_dir=s3://your-benchmark-bucket/athena-staging/ \
+  --phases generate,load,power --acknowledge-billable-platform \
+  --output ./benchmark_runs/athena-sf1
 ```
 
-Expected output:
-```
-BenchBox v0.2.0
-Platform: Amazon Athena
-Benchmark: TPC-H SF0.01
-
-[INFO] Generating data (Parquet format)...
-[INFO] Uploading to S3...
-[INFO] Creating external tables...
-[INFO] Running power phase (22 queries)...
-[SUCCESS] Completed in 8m 45s
-
-Total data scanned: 12.3 MB
-Estimated cost: $0.0001
-
-Results saved to: benchmark_runs/results/tpch_sf001_athena_20260131_143022.json
-```
-
-**What BenchBox does automatically:**
-- Generates TPC-H data in Parquet format
-- Uploads to your S3 data bucket
-- Creates external tables in AWS Glue Data Catalog
-- Configures partitioning for large tables
-- Runs all 22 TPC-H queries
-- Reports data scanned and estimated cost
-- Validates results against reference answers
-
-### Step 3: Baseline at SF1
-
-```bash
-benchbox run --platform athena --benchmark tpch --scale 1
-```
-
-This typically scans 50-100 MB (Parquet) across all 22 queries, costing ~$0.25-0.50.
-
-### Step 4: Compare formats
-
-To understand the cost impact of data format:
-
-```bash
-# Generate data, then run against Athena with pre-generated data
-benchbox datagen --benchmark tpch --scale 1 --output ./data/tpch
-benchbox run --platform athena --benchmark tpch --scale 1 --data-dir ./data/tpch
-
-# Default run uses Parquet (no extra flags needed)
-benchbox run --platform athena --benchmark tpch --scale 1
-```
-
-### Running specific queries
-
-```bash
-# Run only the scan-heavy queries
-benchbox run --platform athena --benchmark tpch --scale 1 --queries Q1,Q6,Q12,Q14
-```
+If you later record a second SF 1 run with a different table format or partitioning layout in a separate output directory, compare both matching-scale `<output-dir>/results/*.json` files with `uv run benchbox compare`. Do not pass mismatched scale factors (such as SF 0.01 vs SF 1) to `benchbox compare`.
 
 ---
 
-## Reproducing and comparing
+## Avoid Athena scan-cost and cleanup traps
 
-### Find your previous runs
-
-> "Show me my recent Athena benchmark runs"
-
-Or via CLI:
+- **CSV instead of Parquet**: Always keep benchmark tables in compressed Parquet and partition large date-filtered tables[^3].
+- **`SELECT * ... LIMIT 10`**: `LIMIT` does not reduce bytes scanned on unpartitioned columns; project only needed columns and filter on partition keys[^3].
+- **No daily aggregate cap**: Athena caps individual queries only[^2]; pair your workgroup cutoff with an AWS Budget alert.
+- **Leftover S3 data and Glue metadata**: Archive your local JSON result files, delete only your benchmark S3 prefixes, then verify the exact Glue database name BenchBox created (`aws glue get-databases --query 'DatabaseList[].Name'`) before dropping it (`DROP DATABASE <benchbox_db_name> CASCADE;`):
 
 ```bash
-ls -la benchmark_runs/results/ | grep athena
+aws s3 rm s3://your-benchmark-bucket/athena-staging/ --recursive
+aws s3 rm s3://your-benchmark-bucket/athena-results/ --recursive
 ```
-
-### Analyze cost efficiency
-
-> "Which TPC-H queries scanned the most data on Athena?"
-
-```
-Data scanned by query (SF1, Parquet):
-
-Most expensive:
-- Q1: 45 MB (full lineitem scan)
-- Q6: 42 MB (lineitem with predicates)
-- Q12: 38 MB (lineitem + orders join)
-
-Most efficient:
-- Q2: 8 MB (small tables, selective)
-- Q11: 6 MB (supplier + partsupp)
-- Q22: 5 MB (customer subset)
-
-Total: 52 MB scanned, ~$0.26 cost
-```
-
-### Compare with other platforms
-
-> "Compare my Athena and Redshift Serverless TPC-H results"
-
-Both are AWS services with different pricing models:
-- Athena: Per-TB scanned, no idle cost
-- Redshift: Per-RPU-hour, capacity-based
-
----
-
-## Trial traps to avoid
-
-### 1. Using CSV instead of Parquet
-
-**The trap**: Storing TPC-H data as CSV. Athena scans the entire file for every query, even if you only need one column.
-
-**The fix**: Always use Parquet (or ORC). BenchBox defaults to Parquet. For manual data:
-```sql
-CREATE TABLE lineitem
-WITH (format = 'PARQUET', external_location = 's3://bucket/lineitem/')
-AS SELECT * FROM lineitem_csv;
-```
-
-### 2. SELECT * on large tables
-
-**The trap**: Running `SELECT * FROM lineitem LIMIT 10` still scans significant data because Athena reads all columns.
-
-**The fix**: Select only needed columns:
-```sql
-SELECT l_orderkey, l_quantity FROM lineitem LIMIT 10;
-```
-
-### 3. No workgroup limits
-
-**The trap**: A malformed query or missing partition filter scans your entire dataset unexpectedly.
-
-**The fix**: Set `BytesScannedCutoffPerQuery` in your workgroup:
-```bash
-aws athena update-work-group \
-  --work-group benchbox \
-  --configuration-updates "BytesScannedCutoffPerQuery=10737418240"
-```
-
-### 4. Forgetting S3 storage costs
-
-**The trap**: Focusing only on query costs while S3 storage accumulates.
-
-**The fix**: Clean up test data after benchmarking:
-```bash
-aws s3 rm s3://your-bucket/tpch-data/ --recursive
-```
-
-### 5. Not partitioning large tables
-
-**The trap**: Creating unpartitioned tables, forcing full scans for date-range queries.
-
-**The fix**: BenchBox partitions `lineitem` and `orders` by date. For manual tables:
-```sql
-CREATE TABLE lineitem (...)
-PARTITIONED BY (l_shipdate_year STRING)
-STORED AS PARQUET
-LOCATION 's3://bucket/lineitem/';
-```
-
-### Cleanup checklist before credits run out
-
-- [ ] Download result files from `benchmark_runs/results/`
-- [ ] Delete test data from S3: `aws s3 rm s3://bucket/tpch-data/ --recursive`
-- [ ] Delete Athena databases: `DROP DATABASE benchbox CASCADE`
-- [ ] Review CloudWatch metrics for query history
-- [ ] Note effective format and partitioning strategies
-
----
-
-## Cost reference
-
-Based on our testing with Parquet format:
-
-| Scale Factor | Data Size (Parquet) | Est. Scanned | Est. Cost |
-| ------------ | ------------------- | ------------ | --------- |
-| SF0.01       | ~10 MB              | ~12 MB       | ~$0.0001  |
-| SF1          | ~300 MB             | ~50 MB       | ~$0.25    |
-| SF10         | ~3 GB               | ~500 MB      | ~$2.50    |
-| SF100        | ~30 GB              | ~5 GB        | ~$25      |
-
-With CSV format, expect 5-10x higher scanned data and costs.
-
----
-
-## Summary
-
-Athena's per-TB pricing makes it extremely cost-effective for benchmarking. The keys to success:
-
-1. **Always use Parquet** (or ORC) format
-2. **Set workgroup limits** to prevent runaway queries
-3. **Partition large tables** by date columns
-4. **Clean up S3 data** after testing
-
-BenchBox handles format optimization, partitioning, and Glue Catalog integration. You focus on understanding Athena's query performance characteristics.
 
 ---
 
 ## References
 
 [^1]: [Amazon Athena Pricing](https://aws.amazon.com/athena/pricing/) - AWS Documentation
-[^2]: [Athena Workgroups](https://docs.aws.amazon.com/athena/latest/ug/workgroups.html) - AWS Documentation
-[^3]: [Athena Performance Tuning](https://docs.aws.amazon.com/athena/latest/ug/performance-tuning.html) - AWS Documentation
-
----
-
-*Questions or feedback? [Open an issue](https://github.com/oxbow-analytics/benchbox/issues) or join the discussion.*
-
----
-
-**Status**: First Draft
-**Word Count**: ~1,700
-**Series**: free-trial-benchmarking
-**Post Number**: 10
+[^2]: [Amazon Athena Workgroups](https://docs.aws.amazon.com/athena/latest/ug/workgroups.html) - AWS Documentation
+[^3]: [Top 10 Performance Tuning Tips for Amazon Athena](https://docs.aws.amazon.com/athena/latest/ug/performance-tuning.html) - AWS Documentation
+[^4]: [AWS Free Tier](https://aws.amazon.com/free/) and [AWS Free Tier FAQs](https://aws.amazon.com/free/free-tier-faqs/) - AWS Documentation

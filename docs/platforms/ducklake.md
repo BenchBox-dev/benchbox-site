@@ -140,6 +140,9 @@ benchbox run --platform ducklake --benchmark tpch --scale 0.1 --force
 
 This wipes the existing catalog metadata file and Parquet data, then rebuilds them.
 
+A forced run stops, and changes nothing, if the catalog holds tables or views that do not belong to the benchmark, or the
+data folder holds files that the catalog does not list, unless you add `--platform-option drop_unrelated_tables=true`.
+
 What `--force` clears depends on where the catalog and the data live:
 
 | Location | Cleared by `--force`? |

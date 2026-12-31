@@ -81,7 +81,7 @@ print(len(benchmark.get_queries()), len(benchmark.get_query_categories()))
 print(benchmark.get_data_source_benchmark())
 ```
 
-Output on the current development version:
+Output on 0.6.1:
 
 ```text
 223 32
@@ -671,7 +671,7 @@ from benchbox.core.read_primitives.dataframe_queries import SKIP_FOR_DATAFRAME
 print(SKIP_FOR_DATAFRAME)
 ```
 
-Output on the current development version:
+Output on 0.6.1:
 
 ```text
 ['optimizer_exists_to_semijoin', 'optimizer_in_to_exists', 'optimizer_scalar_subquery_flattening', 'approx_quantiles_array', 'approx_top_k_lineitem', 'sampling_system', 'sampling_system_random', 'sampling_system_random_topn', 'sampling_key']

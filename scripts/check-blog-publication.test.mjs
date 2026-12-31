@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { checkPublication, compareVersions, draftLinkFindings, draftReleaseFindings, isoFromPostDate, linkFindings, mutableDevelopLinkFindings, pinnedVersion, planFindings, postFindings, prereleaseFindings, releaseFindings, seriesFindings } from "./check-blog-publication.mjs";
+import { checkPublication, compareVersions, documentedBlogImageExceptions, draftFilenameLinkFindings, draftFrontMatterFindings, draftLinkFindings, draftReleaseFindings, isoFromPostDate, linkFindings, loadDocContracts, mutableDevelopLinkFindings, orphanBlogImageFindings, pinnedVersion, planFindings, platformOptionFindings, postFindings, prereleaseFindings, releaseFindings, retiredOrgUrlFindings, seriesFindings } from "./check-blog-publication.mjs";
 
 const NOW = Date.parse("2026-10-20");
 
@@ -11,6 +11,20 @@ function post(overrides = {}) {
   const front = { blogpost: "true", date: "October 7, 2026", author: "Joe Harris", tags: "benchbox, release", ...overrides };
   const lines = Object.entries(front).filter(([, value]) => value !== null).map(([key, value]) => `${key}: ${value}`);
   return `---\n${lines.join("\n")}\n---\n\n# Title\n`;
+}
+
+function draft(overrides = {}, body = "# Draft\n") {
+  const front = {
+    blogpost: "true",
+    date: "[TODO: set on publication]",
+    author: "Joe Harris",
+    type: "tutorial",
+    tags: "benchbox, methodology",
+    meta_description: '"Draft summary for verification tests."',
+    ...overrides,
+  };
+  const lines = Object.entries(front).filter(([, value]) => value !== null).map(([key, value]) => `${key}: ${value}`);
+  return `---\n${lines.join("\n")}\n---\n\n${body}`;
 }
 
 function index() {
@@ -82,9 +96,9 @@ test("queue and drafts must agree, and withheld rows need a hold field", () => {
   const root = fixture({
     "blog/index.md": index(),
     "drafts/PUBLICATION_SCHEDULE.md": schedule(row("queued", "-"), row("held", "-", "Publication withheld"), row("missing", "-")),
-    "drafts/s/drafts/queued.md": "---\nblogpost: true\n---\n# Q\n",
-    "drafts/s/drafts/held.md": "# H\n",
-    "drafts/s/drafts/orphan.md": "---\nhold: later\n---\n# O\n",
+    "drafts/s/drafts/queued.md": draft(),
+    "drafts/s/drafts/held.md": draft(),
+    "drafts/s/drafts/orphan.md": draft({ hold: "later" }),
   });
   try {
     const { findings } = checkPublication(root, NOW);
@@ -103,7 +117,7 @@ test("a hold field without a withheld row is refused", () => {
   const root = fixture({
     "blog/index.md": index(),
     "drafts/PUBLICATION_SCHEDULE.md": schedule(row("quiet", "-")),
-    "drafts/s/drafts/quiet.md": '---\nhold: "later"\n---\n# Q\n',
+    "drafts/s/drafts/quiet.md": draft({ hold: '"later"' }),
   });
   try {
     assert.deepEqual(checkPublication(root, NOW).findings, ["drafts/s/drafts/quiet.md: has a hold field but its queue row is not marked withheld"]);
@@ -117,7 +131,7 @@ test("time-sensitive rows need a verification mark and warn when stale or never 
   const root = fixture({
     "blog/index.md": index(),
     "drafts/PUBLICATION_SCHEDULE.md": schedule(row("bare", "-", notes), row("fresh", "2026-10-10", notes), row("old", "2026-08-01", notes), row("never", "never", notes), row("junk", "soon", notes)),
-    ...Object.fromEntries(["bare", "fresh", "old", "never", "junk"].map((name) => [`drafts/s/drafts/${name}.md`, "# X\n"])),
+    ...Object.fromEntries(["bare", "fresh", "old", "never", "junk"].map((name) => [`drafts/s/drafts/${name}.md`, draft()])),
   });
   try {
     const { findings, warnings } = checkPublication(root, NOW);
@@ -139,7 +153,7 @@ test("a consistent tree passes", () => {
     "blog/index.md": index(),
     "blog/2026-10-07-a.md": post(),
     "drafts/PUBLICATION_SCHEDULE.md": schedule(row("queued", "-")),
-    "drafts/s/drafts/queued.md": "# Q\n",
+    "drafts/s/drafts/queued.md": draft(),
     "drafts/s/outlines/series-plan.md": "[queued](../drafts/queued.md)\n",
   });
   try {
@@ -256,9 +270,9 @@ test("draft requires_release format and schedule-note consistency are enforced",
       row("wrong-key", "-", "Carries `requires_release: 0.6.0`"),
       row("matched", "-", "Requires BenchBox 0.6.0"),
     ),
-    "drafts/s/drafts/missing-key.md": "---\nblogpost: true\n---\n# M\n",
-    "drafts/s/drafts/wrong-key.md": "---\nrequires_release: 0.5.1\n---\n# W\n",
-    "drafts/s/drafts/matched.md": "---\nrequires_release: 0.6.0\n---\n# Ok\n",
+    "drafts/s/drafts/missing-key.md": draft(),
+    "drafts/s/drafts/wrong-key.md": draft({ requires_release: "0.5.1" }),
+    "drafts/s/drafts/matched.md": draft({ requires_release: "0.6.0" }),
   });
   try {
     assert.deepEqual(checkPublication(root, NOW, "0.5.1").findings.sort(), [
@@ -300,7 +314,7 @@ test("mutable develop links fail in published posts and warn in drafts", () => {
     "blog/index.md": index(),
     "blog/2026-10-07-live.md": `${post()}\nSee [live](${url}).\n`,
     "drafts/PUBLICATION_SCHEDULE.md": schedule(row("wip", "-")),
-    "drafts/s/drafts/wip.md": `---\nblogpost: true\n---\n# WIP\nSee [wip](${url}).\n`,
+    "drafts/s/drafts/wip.md": draft({}, `# WIP\nSee [wip](${url}).\n`),
   });
   try {
     const result = checkPublication(root, NOW, "0.5.1");
@@ -308,7 +322,7 @@ test("mutable develop links fail in published posts and warn in drafts", () => {
       `blog/2026-10-07-live.md:10: link ${url} targets mutable develop branch; pin a release tag, commit SHA, or site doc page`,
     ]);
     assert.deepEqual(result.warnings, [
-      `drafts/s/drafts/wip.md:5: link ${url} targets mutable develop branch; pin a release tag, commit SHA, or site doc page`,
+      `drafts/s/drafts/wip.md:11: link ${url} targets mutable develop branch; pin a release tag, commit SHA, or site doc page`,
     ]);
   } finally {
     rmSync(root, { recursive: true, force: true });
@@ -513,4 +527,305 @@ test("L2 parser handles CRLF/unterminated front matter, strict Markdown links wi
     }),
     ["drafts/s/drafts/01-double.md: draft is not linked from drafts/s/outlines/series-plan.md"],
   );
+});
+
+test("active draft frontmatter is enforced, forbids title/status, handles CRLF, and skips archived paths", () => {
+  const crlfValid = [
+    "---",
+    "blogpost: true",
+    "date: [TODO: set on publication]",
+    "author: Joe Harris",
+    "type: tutorial",
+    "tags: benchbox, testing",
+    'meta_description: "CRLF frontmatter stays valid."',
+    "---",
+    "",
+    "# Valid CRLF",
+  ].join("\r\n");
+  const findings = draftFrontMatterFindings([
+    { file: "drafts/s/drafts/ok.md", source: draft() },
+    { file: "drafts/s/drafts/crlf.md", source: crlfValid },
+    { file: "drafts/s/drafts/archived/legacy.md", source: "# Archived without frontmatter\n" },
+    { file: "drafts/s/archived/old.md", source: "# Also archived\n" },
+    { file: "drafts/s/drafts/missing.md", source: "# Bare draft\n" },
+    { file: "drafts/s/drafts/bad-yaml.md", source: "---\ntags: [a, b\n---\n# Broken\n" },
+    {
+      file: "drafts/s/drafts/incomplete.md",
+      source: draft({ blogpost: "false", author: null, tags: "[]", meta_description: '""', status: "draft", title: '"Forbidden"' }),
+    },
+  ]);
+  assert.deepEqual(findings, [
+    "drafts/s/drafts/missing.md: missing front matter",
+    "drafts/s/drafts/bad-yaml.md: invalid front matter YAML",
+    "drafts/s/drafts/incomplete.md: front matter needs blogpost: true",
+    "drafts/s/drafts/incomplete.md: front matter needs author",
+    "drafts/s/drafts/incomplete.md: front matter needs tags",
+    "drafts/s/drafts/incomplete.md: front matter needs non-empty meta_description",
+    "drafts/s/drafts/incomplete.md: front matter must not include status",
+    "drafts/s/drafts/incomplete.md: front matter must not include title",
+  ]);
+});
+
+test("informal held queue notes fail parity while parenthetical mentions of another held PR pass", () => {
+  const root = fixture({
+    "blog/index.md": index(),
+    "drafts/PUBLICATION_SCHEDULE.md": schedule(
+      row("informal-no-hold", "-", "Held 2026-12-20 pending review"),
+      row("informal-with-hold", "-", "Time-sensitive. Held 2026-12-20"),
+      row("split-note", "-", "Split from another study (PR #340 held on core branch)"),
+      row("proper-hold", "-", "Publication withheld pending sign-off"),
+    ),
+    "drafts/s/drafts/informal-no-hold.md": draft(),
+    "drafts/s/drafts/informal-with-hold.md": draft({ hold: '"review"' }),
+    "drafts/s/drafts/split-note.md": draft(),
+    "drafts/s/drafts/proper-hold.md": draft({ hold: '"sign-off"' }),
+  });
+  try {
+    assert.deepEqual(checkPublication(root, NOW).findings.sort(), [
+      'queue row "informal-no-hold": notes mark row held without Publication withheld and drafts/s/drafts/informal-no-hold.md has no hold field',
+      'queue row "informal-with-hold": drafts/s/drafts/informal-with-hold.md has a hold field; mark the queue row Publication withheld instead of informal held wording',
+      'queue row "informal-with-hold": time-sensitive rows need a Facts verified date or never',
+    ]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("retired GitHub org URLs fail outside code spans and fences while allowing pre-v0.4.0 personal repo links in old posts", () => {
+  const source = [
+    "---",
+    "blogpost: true",
+    "---",
+    "",
+    "See [old](https://github.com/oxbow-analytics/benchbox/issues).",
+    "See [mid](https://github.com/benchbox/benchbox).",
+    "See [personal](https://github.com/joeharris76/BenchBox/issues).",
+    "Inline code `https://github.com/joeharris76/BenchBox.git` is ignored.",
+    "```bash",
+    "git clone https://github.com/oxbow-analytics/benchbox",
+    "```",
+  ].join("\n");
+  assert.deepEqual(retiredOrgUrlFindings("drafts/s/drafts/01-a.md", source), [
+    "drafts/s/drafts/01-a.md:5: link https://github.com/oxbow-analytics/benchbox uses retired GitHub org; use BenchBox-dev/BenchBox",
+    "drafts/s/drafts/01-a.md:6: link https://github.com/benchbox/benchbox uses retired GitHub org; use BenchBox-dev/BenchBox",
+    "drafts/s/drafts/01-a.md:7: link https://github.com/joeharris76/BenchBox uses retired GitHub org; use BenchBox-dev/BenchBox",
+  ]);
+  assert.deepEqual(retiredOrgUrlFindings("blog/2026-02-15-old.md", source, { allowHistoricalPersonalRepo: true }), [
+    "blog/2026-02-15-old.md:5: link https://github.com/oxbow-analytics/benchbox uses retired GitHub org; use BenchBox-dev/BenchBox",
+    "blog/2026-02-15-old.md:6: link https://github.com/benchbox/benchbox uses retired GitHub org; use BenchBox-dev/BenchBox",
+  ]);
+  assert.deepEqual(retiredOrgUrlFindings("drafts/s/archived/legacy.md", source), []);
+});
+
+test("draft-filename links fail in published posts, warn in drafts, allow dated post links, and ignore code blocks", () => {
+  const body = [
+    "[Valid dated post](2026-10-07-valid.md)",
+    "[Valid dated relative](./2026-10-07-valid.md#sec)",
+    "[Bad draft link](01-next-post.md)",
+    "[Bad dotted draft](./02-another.md#top)",
+    "`[Inline code](03-ignored.md)`",
+    "```markdown",
+    "[Fenced code](04-ignored.md)",
+    "```",
+  ].join("\n");
+  assert.deepEqual(draftFilenameLinkFindings("blog/2026-10-08-live.md", `${post()}\n${body}\n`), [
+    "blog/2026-10-08-live.md:12: link 01-next-post.md targets a draft filename that breaks on publication",
+    "blog/2026-10-08-live.md:13: link ./02-another.md#top targets a draft filename that breaks on publication",
+  ]);
+  const root = fixture({
+    "blog/index.md": index(),
+    "blog/2026-10-07-valid.md": post(),
+    "blog/2026-10-08-live.md": `${post({ date: "October 8, 2026" })}\n[Valid](2026-10-07-valid.md)\n[Broken](01-peer.md)\n`,
+    "drafts/PUBLICATION_SCHEDULE.md": schedule(row("01-peer", "-"), row("02-other", "-")),
+    "drafts/s/drafts/01-peer.md": draft({}, "# Peer\n\nSee [other](02-other.md).\n"),
+    "drafts/s/drafts/02-other.md": draft({}, "# Other\n"),
+    "drafts/s/outlines/series-plan.md": "[1](../drafts/01-peer.md)\n[2](../drafts/02-other.md)\n",
+  });
+  try {
+    const result = checkPublication(root, NOW);
+    assert.deepEqual(result.findings, [
+      "blog/2026-10-08-live.md:11: link 01-peer.md targets a draft filename that breaks on publication",
+    ]);
+    assert.deepEqual(result.warnings, [
+      "drafts/s/drafts/01-peer.md:12: link 02-other.md targets a draft filename that breaks on publication",
+    ]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("orphaned blog/images files fail while referenced images and narrow ASSETS.md exceptions pass", () => {
+  const assetsSource = [
+    "| Path | Decision | Reason |",
+    "|---|---|---|",
+    "| `building-benchbox/images/comparison_template.png` | keep | Byte-identical to `blog/images/comparison_template.png`. No draft links to it, but the published copy is a public URL, so the pair stays together until the published one is retired. |",
+    "| `building-benchbox/images/other.png` | keep | Byte-identical to `blog/images/other.png` used by post 1. |",
+  ].join("\n");
+  assert.deepEqual([...documentedBlogImageExceptions(assetsSource)], ["comparison_template.png"]);
+  assert.deepEqual(
+    orphanBlogImageFindings({
+      blogImages: ["used.png", "comparison_template.png", "orphan.png", "other.png"],
+      posts: [{ name: "2026-10-07-a.md", source: `${post()}\n![Chart](images/used.png)\n` }],
+      assetsSource,
+    }),
+    [
+      "blog/images/orphan.png: image is not referenced by any published post in blog/",
+      "blog/images/other.png: image is not referenced by any published post in blog/",
+    ],
+  );
+  const root = fixture({
+    "blog/index.md": index(),
+    "blog/2026-10-07-a.md": `${post()}\n![Chart](images/used.png)\n`,
+    "blog/images/used.png": "png",
+    "blog/images/comparison_template.png": "png",
+    "blog/images/stray.png": "png",
+    "drafts/ASSETS.md": assetsSource,
+    "drafts/PUBLICATION_SCHEDULE.md": schedule(),
+  });
+  try {
+    assert.deepEqual(checkPublication(root, NOW).findings, [
+      "blog/images/stray.png: image is not referenced by any published post in blog/",
+    ]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("unnumbered and reference-style draft filename links are detected", () => {
+  const body = [
+    post(),
+    "See [SCD2](apply-changes-into-vs-standard-sql.md) and [Ref SCD2][scd].",
+    "",
+    "[scd]: apply-changes-into-vs-standard-sql.md",
+  ].join("\n");
+  assert.deepEqual(
+    draftFilenameLinkFindings("blog/2026-12-27-post.md", body, {
+      draftFiles: ["drafts/platform-deep-dives/drafts/apply-changes-into-vs-standard-sql.md"],
+    }),
+    [
+      "blog/2026-12-27-post.md:10: link apply-changes-into-vs-standard-sql.md targets a draft filename that breaks on publication",
+      "blog/2026-12-27-post.md:10: link apply-changes-into-vs-standard-sql.md targets a draft filename that breaks on publication",
+    ],
+  );
+});
+
+test("reference-style and multiline HTML images count as referenced in orphanBlogImageFindings", () => {
+  const refAndHtmlPost = [
+    post(),
+    "![Ref chart][ref-img]",
+    '<img src="images/html-img.png" alt="HTML chart">',
+    "<img",
+    '  alt="Multiline chart"',
+    '  src="images/multi-img.png"',
+    ">",
+    "",
+    "[ref-img]: images/ref-img.png",
+  ].join("\n");
+  assert.deepEqual(
+    orphanBlogImageFindings({
+      blogImages: ["ref-img.png", "html-img.png", "multi-img.png", "unused.png"],
+      posts: [{ name: "2026-10-07-a.md", source: refAndHtmlPost }],
+    }),
+    ["blog/images/unused.png: image is not referenced by any published post in blog/"],
+  );
+});
+
+test("negated public URL asset rows do not exempt orphaned blog images", () => {
+  const negatedAssets = [
+    "| Path | Decision | Reason |",
+    "|---|---|---|",
+    "| `s/images/x.png` | keep | Not a public URL; copy `blog/images/x.png` should not be exempted. |",
+  ].join("\n");
+  assert.deepEqual([...documentedBlogImageExceptions(negatedAssets)], []);
+});
+
+test("retired GitHub org URLs with query parameters are rejected", () => {
+  assert.deepEqual(
+    retiredOrgUrlFindings("drafts/s/drafts/01-a.md", "See https://github.com/oxbow-analytics/benchbox?tab=readme\n"),
+    ["drafts/s/drafts/01-a.md:1: link https://github.com/oxbow-analytics/benchbox uses retired GitHub org; use BenchBox-dev/BenchBox"],
+  );
+});
+
+test("active draft frontmatter requires date, type, and an H1 heading", () => {
+  assert.deepEqual(
+    draftFrontMatterFindings([
+      { file: "drafts/s/drafts/no-h1.md", source: draft({}, "Just body text without a heading.\n") },
+      { file: "drafts/s/drafts/no-date-type.md", source: draft({ date: null, type: null }) },
+    ]),
+    [
+      "drafts/s/drafts/no-h1.md: draft must include an H1 (# Title) heading",
+      "drafts/s/drafts/no-date-type.md: front matter needs date",
+      "drafts/s/drafts/no-date-type.md: front matter needs type",
+    ],
+  );
+});
+
+test("queue validation rejects invalid dates and tomorrow UTC while avoiding false hold matches", () => {
+  const root = fixture({
+    "blog/index.md": index(),
+    "drafts/PUBLICATION_SCHEDULE.md": schedule(
+      row("open-not-withheld", "2026-10-20", "Not withheld; ready for review"),
+      row("open-not-on-hold", "2026-10-20", "Not on hold; Evidence withheld for later appendix"),
+      row("bad-cal", "2026-02-30", "Time-sensitive"),
+      row("impossible", "2026-99-99", "Time-sensitive"),
+      row("tomorrow", "2026-10-21", "Time-sensitive"),
+    ),
+    "drafts/s/drafts/open-not-withheld.md": draft(),
+    "drafts/s/drafts/open-not-on-hold.md": draft(),
+    "drafts/s/drafts/bad-cal.md": draft(),
+    "drafts/s/drafts/impossible.md": draft(),
+    "drafts/s/drafts/tomorrow.md": draft(),
+  });
+  try {
+    assert.deepEqual(checkPublication(root, NOW).findings.sort(), [
+      'queue row "bad-cal": Facts verified date 2026-02-30 is not a valid calendar date',
+      'queue row "impossible": Facts verified date 2026-99-99 is not a valid calendar date',
+      'queue row "tomorrow": Facts verified date 2026-10-21 is in the future',
+    ]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("platformOptionFindings validates literal option keys even with placeholder or variable values", () => {
+  const contracts = {
+    platform_manifest: { aliases: {} },
+    execution: {
+      deployment_selector_platforms: ["firebolt"],
+      removed_options: [{ platform: "athena", key: "workgroup", replacement: "'compute_resource'" }],
+    },
+    platform_options: {
+      alias_index: { athena: {}, bigquery: {}, databricks: {} },
+      platforms: {
+        athena: {
+          compute_resource: { value_kind: "string", choices: null, default: null },
+          s3_staging_dir: { value_kind: "string", choices: null, default: null },
+        },
+        bigquery: {
+          storage_bucket: { value_kind: "string", choices: null, default: null },
+        },
+        databricks: {
+          compute_resource: { value_kind: "string", choices: null, default: null },
+        },
+      },
+    },
+  };
+  const cliDraft = [
+    draft(),
+    "```bash",
+    "benchbox run --platform athena --platform-option compute_resource=benchmarks",
+    "benchbox run --platform databricks --platform-option compute_resource=<warehouse-id>",
+    "benchbox run --platform athena --platform-option workgroup=benchmarks",
+    "benchbox run --platform bigquery --platform-option maximum_bytes_billed=107374182400",
+    "benchbox run --platform databricks --platform-option http_path=/sql/1.0/warehouses/<warehouse-id>",
+    "benchbox run --platform databricks --platform-option http_path=${HTTP_PATH}",
+    "```",
+  ].join("\n");
+  assert.deepEqual(platformOptionFindings("drafts/s/drafts/01-a.md", cliDraft, contracts), [
+    "drafts/s/drafts/01-a.md:15: option 'workgroup' for platform 'athena' was removed or deprecated",
+    "drafts/s/drafts/01-a.md:16: unknown --platform-option 'maximum_bytes_billed' for platform 'bigquery'",
+    "drafts/s/drafts/01-a.md:17: unknown --platform-option 'http_path' for platform 'databricks'",
+    "drafts/s/drafts/01-a.md:18: unknown --platform-option 'http_path' for platform 'databricks'",
+  ]);
+  assert.equal(loadDocContracts(os.tmpdir(), {}), null);
 });

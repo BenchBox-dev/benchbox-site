@@ -34,13 +34,13 @@ BenchBox checks each translation. If a target dialect would drop or change the s
 | DuckDB, PostgreSQL | All except `sampling_key` |
 | BigQuery | All except `sampling_bernoulli` and `sampling_key` |
 | Snowflake | `sampling_full_scan`, `sampling_limit`, `sampling_system`, `sampling_bernoulli`, `sampling_random_topn`, `sampling_topn` |
-| SQLite, Redshift, Firebolt | `sampling_full_scan`, `sampling_limit`, `sampling_random_filter`, `sampling_random_topn`, `sampling_topn` |
-| ClickHouse | SQLite's five, plus `sampling_key` when `lineitem` has a sampling key |
-| Databricks, Spark SQL | SQLite's five, plus `sampling_bernoulli`, written as `TABLESAMPLE (1 PERCENT)` |
-| Polars, pandas | SQLite's five, plus `sampling_bernoulli` |
+| Redshift, Firebolt | `sampling_full_scan`, `sampling_limit`, `sampling_random_filter`, `sampling_random_topn`, `sampling_topn` |
+| ClickHouse | Redshift's five, plus `sampling_key` when `lineitem` has a sampling key |
+| Databricks, Spark SQL | Redshift's five, plus `sampling_bernoulli`, written as `TABLESAMPLE (1 PERCENT)` |
+| Polars, pandas | Redshift's five, plus `sampling_bernoulli` |
 | PySpark DataFrames | `sampling_full_scan`, `sampling_limit`, `sampling_topn` |
 
-We ran these queries on DuckDB, SQLite, PostgreSQL, ClickHouse, Spark, Polars, pandas and BigQuery. For Snowflake, Redshift, Databricks and Firebolt, we checked the generated SQL but didn't run it on a live warehouse.
+We ran these queries on DuckDB, PostgreSQL, ClickHouse, Spark, Polars, pandas, BigQuery and Databricks. For Snowflake, Redshift and Firebolt, we checked the generated SQL but didn't run it on a live warehouse.
 
 BenchBox does not add a ClickHouse sampling key to the tables it loads, so `sampling_key` runs only on a table you created with `SAMPLE BY`. The Polars and pandas implementations of `sampling_random_filter` and `sampling_bernoulli` use the same row filter, so compare them as one method on those platforms.
 
@@ -50,7 +50,7 @@ BenchBox handles these differences for you. They matter when you write your own 
 
 - **DuckDB** needs the word `PERCENT`. `TABLESAMPLE SYSTEM (10 PERCENT)` samples about 10% of the table, but `SYSTEM (10)` returns 10 rows.
 - **BigQuery** supports `TABLESAMPLE SYSTEM` only. For a random row filter, use `WHERE RAND() < 0.01`. You can't sample a view.
-- **Snowflake and SQLite** return a 64-bit integer from `RANDOM()`, not a number between 0 and 1. A filter such as `RANDOM() < 0.01` therefore keeps about half the rows. BenchBox skips the filter queries on Snowflake and scales the value on SQLite.
+- **Snowflake and SQLite** return a 64-bit integer from `RANDOM()`, not a number between 0 and 1. A filter such as `RANDOM() < 0.01` therefore keeps about half the rows. BenchBox skips the filter queries on Snowflake.
 - **ClickHouse** uses `SAMPLE 1/10` instead of `TABLESAMPLE`. It works on `MergeTree` tables created with `SAMPLE BY`, and it selects the same rows every time.
 
 `TABLESAMPLE` runs before `WHERE`. A later filter, sort or limit can shrink a block sample, but it can't bring back rows from blocks that weren't selected.

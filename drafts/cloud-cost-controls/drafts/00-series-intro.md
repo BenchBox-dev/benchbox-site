@@ -1,79 +1,67 @@
+---
+blogpost: true
+date: [TODO: set on publication]
+author: Joe Harris
+series: cloud-cost-controls
+post_number: 0
+type: guide
+tags:
+  - cloud-cost-controls
+  - benchmarking
+  - aws
+  - bigquery
+  - snowflake
+  - databricks
+  - azure
+meta_description: "Practical cost guardrails for cloud analytics benchmarks on AWS, BigQuery, Snowflake, Databricks, and Azure with layered limits and verified CLI workflows."
+hold: "Time-sensitive cross-cloud pricing units, minimum billing rules, and vendor enforcement claims must be verified against live vendor documentation before 2027 publication."
+---
+
 # Cloud cost controls for benchmarking
 
-> Practical cost guardrails for running database benchmarks on AWS, GCP, Azure, Snowflake, and Databricks, with concrete dollar amounts and working CLI commands.
+A budget email can arrive after the benchmark finishes. Find out what stops the current query, what prevents the next one, and what keeps billing afterward.
 
-**TL;DR**: Cloud analytics services charge per-use (RPU-hours, terabytes scanned, credits, capacity units), not per-instance. Standard cost advice doesn't apply. This series covers service-specific cost controls for each major platform, following a consistent layered-defense pattern: hard limits at the service level, budget alerts for early warning, and account-wide backstops for unexpected charges.
-
----
-
-## Who this series is for
-
-Data engineers, database developers, and researchers running analytical benchmarks on cloud platforms. If you've ever been surprised by a cloud bill after a benchmark session, this series is for you.
-
-We focus on the specific challenges of benchmarking workloads: bursty compute, large data volumes, and the "I'll delete that later" problem. This is not general FinOps advice.
+**TL;DR**: Set native service caps first, add aggregate quotas and budget alerts second, and verify what keeps billing after queries stop before running any live cloud benchmark.
 
 ---
 
-## Series methodology
+## Apply the three-layer guardrail pattern
 
-Each post follows a consistent approach:
+Every runbook in this series follows one sequence in BenchBox (`v0.6.0+`):
 
-- **Scope**: Cost-control configuration patterns for benchmark workflows, not formal performance benchmark reports.
-- **Execution model**: BenchBox CLI with explicit phases (`load,power`) in non-interactive mode. Apply cost controls before running `benchbox run`.
-- **Cost figures**: Modeled from vendor list prices in cited references, not invoice exports from a single account. List prices are illustrative public rates for primary US regions as of early 2026. Confirm regional pricing before running benchmarks.
-- **Validation basis**: All CLI commands and configuration syntax validated against cited vendor documentation.
+1. Configure service-level caps before starting compute.
+2. Preview queries locally at $0 with `--dry-run ./preview`:
 
-We use a layered defense pattern across all platforms:
+```bash
+benchbox run --platform redshift --benchmark tpch --scale 1 --dry-run ./preview
+```
 
-1. **Layer 1: Service-specific limits** (hard caps that halt operations proactively)
-2. **Layer 2: Budget alerts** (early warning when spend trends above expectations)
-3. **Layer 3: Account-wide backstops** (circuit breakers for unexpected charges)
+3. Run live with `--non-interactive --acknowledge-billable-platform` only after caps are active. Remember that BenchBox's default power phase runs **one warm-up pass plus three measured iterations** (up to 88 query executions for 22-query TPC-H).
 
-The relative strength of each layer varies by platform. Some platforms (Snowflake, AWS) offer native enforcement at all layers. Others (Databricks) have informational-only budgets, making Layer 1 critical.
+![Cloud cost control guide comparing what bills, what limits or stops work, and what keeps billing across AWS, BigQuery, Snowflake, Databricks, and Azure](../images/layered_cost_controls.png)
 
----
-
-## The posts
-
-| # | Post | Platform | Key Insight |
-|---|------|----------|-------------|
-| 1 | [AWS cost controls for analytics benchmarks](01-aws-cost-controls-analytics-benchmarks.md) | Redshift Serverless, Athena, EMR Serverless | Service-specific usage-limit APIs that no existing tool wraps, plus Budget Actions as account-wide backstop |
-| 2 | [GCP cost controls for BigQuery benchmarking](02-gcp-bigquery-cost-controls.md) | BigQuery | `maximum_bytes_billed` per query, custom quotas per project, Pub/Sub automation for budget enforcement |
-| 3 | [Snowflake credit controls for testing](03-snowflake-credit-controls.md) | Snowflake | Resource monitors with suspend actions; 60-second auto-suspend minimum; right-sizing as cost lever |
-| 4 | [Databricks cost controls for benchmarking](04-databricks-cost-controls.md) | Databricks | The only platform where budgets are purely informational; cluster policies become your primary defense |
-| 5 | [Azure Synapse and Fabric cost controls](05-azure-synapse-fabric-cost-controls.md) | Synapse, Fabric | No auto-pause for dedicated pools; data processing limits for serverless; budget enforcement requires Logic Apps |
-| 6 | [The AWS Free Tier trap](06-aws-free-tier-trap.md) | AWS (general) | Organizations aggregate Free Tier; analytics services have no Free Tier at all |
+Cost examples across the series use illustrative US list rates from cited vendor docs; confirm your regional rates before running.
 
 ---
 
-## Cross-platform comparison
+## Pick your platform runbook and compare stop mechanisms
 
-| Aspect | AWS Redshift | GCP BigQuery | Snowflake | Databricks | Azure Synapse | Azure Fabric |
-|--------|--------------|--------------|-----------|------------|---------------|--------------|
-| Pricing unit | RPU-hours | Bytes scanned | Credits | DBU + cloud VM | DWU-hours / TB scanned | Capacity units |
-| Can budget stop spending? | Yes (IAM deny) | Custom (Pub/Sub) | Yes (suspend) | **No** | Custom (Logic App) | Custom (Logic App) |
-| Per-service hard limit | Usage limit API | max_bytes_billed + quota | Resource monitor | Cluster policy | Data processing limit (serverless) | None |
-| Auto-shutdown | Manual | N/A | 60s minimum | Auto-termination | Manual (dedicated) | Manual |
-| Minimum billing | 60 seconds | None | 60 seconds | Per-second | 1 hour (dedicated) | 1 minute |
+Start with [Post 6 (The AWS Free Tier trap)](06-aws-free-tier-trap.md) if you are opening a new AWS account, or jump to your platform runbook:
 
----
-
-## Reading guide
-
-**New to cloud benchmarking?** Start with Post 1 (AWS) for the full layered-defense walkthrough, then read the post for your platform.
-
-**Looking for a specific platform?** Jump directly to the relevant post. Each is self-contained.
-
-**Setting up a benchmark account?** Read Post 6 (Free Tier trap) first to avoid common billing surprises.
-
-All benchmark execution in this series uses BenchBox CLI. Use `benchbox run --dry-run` to validate configuration before incurring charges.
+| # | Runbook | Pricing unit | Service cap (Layer 1) | Can a budget stop spend? | Minimum billing |
+| --- | --- | --- | --- | --- | --- |
+| 1 | [AWS: Redshift, Athena, EMR](01-aws-cost-controls-analytics-benchmarks.md) | RPU-hr / TB scanned / vCPU+GB-hr | Redshift `deactivate` cap / Athena byte cutoff / EMR max capacity | Yes (Budget Actions IAM deny on listed actions) | 60s (Redshift, EMR) / 10 MB (Athena)[^aws] |
+| 2 | [GCP BigQuery](02-gcp-bigquery-cost-controls.md) | TiB scanned / slot-hours | Per-job `maximum_bytes_billed` + daily `QueryUsagePerDay` quota | No natively (Pub/Sub + Cloud Run unlink) | 10 MB per table and per query[^bq] |
+| 3 | [Snowflake](03-snowflake-credit-controls.md) | Credits | 60s auto-suspend + warehouse and account resource monitors | Yes (account resource monitor; default budgets notify, custom actions optional) | 60s per resume[^sf] |
+| 4 | [Databricks](04-databricks-cost-controls.md) | DBUs (+ cloud VMs on classic) | Warehouse auto-stop (SQL) / cluster policy (classic Spark) | **No** (alerts only, up to 24h lag) | Per-second |
+| 5 | [Azure Synapse & Fabric](05-azure-synapse-fabric-cost-controls.md) | DWU-hr / TB scanned / CU-hr | Scripted pause/suspend + Synapse Serverless TB limit | No natively (Action Group + Logic App) | 1 hr rounded up (Dedicated) / 10 MB (Serverless) / 1 min (Fabric)[^az] |
+| 6 | [The AWS Free Tier trap](06-aws-free-tier-trap.md) | Free Plan credits / idle infra | Plan check, Organizations rules, idle resource audits | Budget alert + manual/scripted teardown | Varies by service |
 
 ---
 
-*Questions or feedback? [Open an issue](https://github.com/benchbox/benchbox/issues) or join the discussion.*
+## References
 
----
-
-**Status**: Draft
-**Created**: 2026-03-02
-**Series**: Cloud Cost Controls for Benchmarking (Series Introduction)
+[^aws]: [Amazon Redshift Pricing](https://aws.amazon.com/redshift/pricing/), [Amazon Athena Pricing](https://aws.amazon.com/athena/pricing/), and [Amazon EMR Pricing](https://aws.amazon.com/emr/pricing/), AWS.
+[^bq]: [BigQuery Pricing](https://cloud.google.com/bigquery/pricing), Google Cloud. On-demand 10 MB minimum per referenced table and per query.
+[^sf]: [Understanding compute cost](https://docs.snowflake.com/en/user-guide/cost-understanding-compute), Snowflake Documentation.
+[^az]: [Azure Synapse Analytics Pricing](https://azure.microsoft.com/en-us/pricing/details/synapse-analytics/) and [Microsoft Fabric Pricing](https://azure.microsoft.com/en-us/pricing/details/microsoft-fabric/), Microsoft Azure.

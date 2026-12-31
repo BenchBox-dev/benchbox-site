@@ -2,9 +2,9 @@ import { expect, test } from "@playwright/test";
 import { fixtureIds, waitForDataLoaded, waitForShell } from "../support/fixtures";
 
 const SHORT_DUCKDB = fixtureIds.shortIds.duckdb;
-const SHORT_DATAFUSION = fixtureIds.shortIds.datafusion;
+const SHORT_SPARK = fixtureIds.shortIds.spark;
 const LONG_DUCKDB = fixtureIds.ids.duckdb;
-const LONG_DATAFUSION = fixtureIds.ids.datafusion;
+const LONG_SPARK = fixtureIds.ids.spark;
 
 test.describe("Compare", () => {
   test.describe.configure({ mode: "serial" });
@@ -12,14 +12,14 @@ test.describe("Compare", () => {
   test("@smoke loads /results/compare?ids=<a>,<b> and renders both platform cards", async ({
     page,
   }) => {
-    await page.goto(`/results/compare?ids=${SHORT_DUCKDB},${SHORT_DATAFUSION}`);
+    await page.goto(`/results/compare?ids=${SHORT_DUCKDB},${SHORT_SPARK}`);
     await waitForShell(page);
 
     await waitForDataLoaded(page, /TPC-H Comparison/);
 
     const main = page.getByRole("main");
     await expect(main.locator(`a[href="/results/r/${LONG_DUCKDB}"]`)).toBeVisible();
-    await expect(main.locator(`a[href="/results/r/${LONG_DATAFUSION}"]`)).toBeVisible();
+    await expect(main.locator(`a[href="/results/r/${LONG_SPARK}"]`)).toBeVisible();
 
     await expect(main.getByRole("heading", { name: /Query-level differences/ })).toBeVisible();
   });
@@ -27,7 +27,7 @@ test.describe("Compare", () => {
   test("the explicit trailing-slash compare route resolves the same comparison page", async ({
     page,
   }) => {
-    await page.goto(`/results/compare/?ids=${SHORT_DUCKDB},${SHORT_DATAFUSION}`);
+    await page.goto(`/results/compare/?ids=${SHORT_DUCKDB},${SHORT_SPARK}`);
     await waitForShell(page);
     await waitForDataLoaded(page, /TPC-H Comparison/);
 
@@ -36,7 +36,7 @@ test.describe("Compare", () => {
   });
 
   test("long-form IDs in the URL get rewritten to short IDs after load", async ({ page }) => {
-    const ids = [LONG_DUCKDB, LONG_DATAFUSION].map(encodeURIComponent).join(",");
+    const ids = [LONG_DUCKDB, LONG_SPARK].map(encodeURIComponent).join(",");
     await page.goto(`/results/compare?ids=${ids}`);
     await waitForShell(page);
     await waitForDataLoaded(page, /TPC-H Comparison/);
@@ -55,14 +55,14 @@ test.describe("Compare", () => {
   });
 
   test("the browser URL reproduces the selected comparison", async ({ page }) => {
-    await page.goto(`/results/compare?ids=${SHORT_DUCKDB},${SHORT_DATAFUSION}`);
+    await page.goto(`/results/compare?ids=${SHORT_DUCKDB},${SHORT_SPARK}`);
     await waitForDataLoaded(page, /TPC-H Comparison/);
     const sharedUrl = page.url();
     await page.goto("/results/");
     await page.goto(sharedUrl);
     await waitForDataLoaded(page, /TPC-H Comparison/);
     await expect(page.getByRole("main").locator(`a[href="/results/r/${LONG_DUCKDB}"]`)).toBeVisible();
-    await expect(page.getByRole("main").locator(`a[href="/results/r/${LONG_DATAFUSION}"]`)).toBeVisible();
+    await expect(page.getByRole("main").locator(`a[href="/results/r/${LONG_SPARK}"]`)).toBeVisible();
   });
 
   test("selecting two platforms on BenchmarkIndex routes to Compare via the sticky bar", async ({

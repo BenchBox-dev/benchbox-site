@@ -1,53 +1,32 @@
 ---
-title: "SCD Type 2: Declarative CDC vs Portable SQL MERGE"
-meta_description: "We tested whether Databricks AUTO CDC really replaces ~200 lines of MERGE for SCD Type 2: honest line counts, portable SQL, BenchBox numbers, and lock-in."
+blogpost: true
+date: [TODO: set on publication]
+author: Joe Harris
+series: platform-deep-dives
+type: deep-dive
 tags: [databricks, delta-lake, scd-type-2, merge, cdc, write-primitives, benchmarking, portability]
-status: draft
-date: 2026-06-30
+meta_description: "How much SQL does SCD Type 2 actually take? Compare declarative AUTO CDC against 20 lines of portable SQL, measure DuckDB 2.0.1 scaling, and weigh portability."
 ---
 
-# SCD Type 2: Declarative CDC vs Portable SQL MERGE
+# SCD Type 2: declarative CDC vs portable SQL
 
-> We reconstruct the portable SQL that Databricks' declarative CDC replaces, count it
-> honestly, measure it in BenchBox, and weigh convenience against portability.
+A basic Type 2 history update took 20 lines of SQL once the incoming changes were classified. Preparing those changes is the harder comparison. On DuckDB, our fixed 60-row batch took 2.89 ms against 1,500 customers and 4.44 ms against 150,000.
 
-**TL;DR**: Databricks' AUTO CDC (formerly APPLY CHANGES INTO) genuinely removes
-boilerplate and a class of Slowly Changing Dimension bugs, and that convenience is
-real. But it runs only on Databricks declarative pipelines, while the equivalent
-portable SQL runs unchanged across standard-DML engines such as DuckDB,
-PostgreSQL, Snowflake, and BigQuery (verified here on DuckDB). For a basic Type 2,
-that portable SQL is about 20 lines, not 200. The honest trade-off is convenience
-versus portability, not lines of code.
+**TL;DR**: A basic Slowly Changing Dimension (SCD) Type 2 close-and-insert takes 20 non-comment lines of standard SQL once changes are staged, not 200. Declarative `AUTO CDC` handles streaming ordering, deletes, and versioning in ~8 lines on Databricks pipelines (and Apache Spark 4.3 targets), trading dialect portability for pipeline ergonomics.
 
 ---
 
-## Introduction
+## Test the 200-line SCD Type 2 claim against real SQL
 
-A widely shared claim about Databricks' declarative change data capture (CDC) is that
-it replaces "~200 lines of MERGE logic" with a few declarative lines that handle
-inserts, updates, deletes, history, and record open and close automatically. Slowly
-Changing Dimension (SCD) Type 2 maintenance (closing the current version of a changed
-row and opening a new version, keyed on a business key) is the workload most often
-cited.
+Maintaining Slowly Changing Dimension (SCD) Type 2 history, closing the current version of a changed row and opening a new version keyed on a business key, is a common benchmark for declarative change data capture (CDC). Databricks' documentation and blog contrast ~6-10 lines of declarative pipeline code against 40-200+ lines of custom pipeline logic.[^blog]
 
-We wanted to test that claim fairly rather than restate it. So we did four things:
-reconstructed the real portable SQL the declarative form replaces, counted it
-honestly, measured the portable form in BenchBox, and characterized the declarative
-form from Databricks' primary documentation. We did not have a Databricks workspace
-to run a declarative pipeline, so everything we say about the declarative side is
-documentation-grounded and labeled as such. We never present it as a BenchBox
-measurement. Every number and behavior claim here traces to a dated entry in our
-verification log[^log].
+We counted the non-comment SQL lines of BenchBox 0.6.0's portable Type 2 operations and timed them across 100x dimension growth on DuckDB 2.0.1. Because we did not run a Databricks workspace, every statement about Databricks `AUTO CDC` below comes from Databricks' primary documentation rather than a BenchBox timing run.
 
-Two axes matter for this comparison, and we try to be honest about both:
-ergonomics and maintainability (lines of code, edge cases handled for you), and
-portability and lock-in (which engines can run it at all).
+## Compare the declarative and portable SQL side by side
 
-## The two forms, side by side
+### Read the eight-line AUTO CDC definition
 
-### Declarative: AUTO CDC
-
-The declarative form is concise. Databricks' own SCD Type 2 example reads[^cdc]:
+Databricks' SCD Type 2 example reads directly from a raw Change Data Feed (`users_cdf`) stream:[^cdc]
 
 ```sql
 CREATE OR REFRESH STREAMING TABLE users_history;
@@ -60,19 +39,11 @@ COLUMNS * EXCEPT (operation, sequenceNum)
 STORED AS SCD TYPE 2;
 ```
 
-That is two statements, eight lines as shown, with about six to seven lines of actual
-CDC logic, and it is genuinely doing a lot (more on that below). A naming note: this
-API was called APPLY CHANGES INTO and is now AUTO CDC,
-with the same syntax[^cdc]. It is part of what Databricks now calls Lakeflow Spark
-Declarative Pipelines, the product formerly known as Delta Live Tables[^dlt].
+That is two statements formatted across eight lines. Databricks renamed `APPLY CHANGES INTO` to `AUTO CDC` with identical syntax inside Lakeflow Spark Declarative Pipelines (formerly Delta Live Tables).[^cdc][^dlt]
 
-### Portable: MERGE / UPDATE plus INSERT
+### Inspect the portable UPDATE and INSERT pair
 
-The portable form is the SCD Type 2 operation we added to BenchBox's Write Primitives
-benchmark[^op]. SCD Type 2 produces two row events per changed business key: one
-UPDATE to close the old version, one INSERT to open the new one. Most engines cannot
-do both for the same matched key in a single MERGE statement, so the canonical idiom
-is an UPDATE followed by an INSERT:
+BenchBox's Write Primitives benchmark implements SCD Type 2 with two standard SQL statements: an `UPDATE` to close changed rows and an `INSERT` to open new versions.[^op] Even on engines with native `MERGE INTO`, one standard `MERGE` statement cannot emit both an update and an insert for the same matched source key without duplicating staged rows.
 
 ```sql
 -- 1. Close the current version of each changed business key
@@ -100,159 +71,62 @@ WHERE (s.change_type = 'new'
                   WHERE d2.c_custkey = s.c_custkey AND d2.is_current = true);
 ```
 
-This is portable standard SQL. It uses a business key (`c_custkey`), a current-version
-flag (`is_current`), validity timestamps (`valid_from` and `valid_to`), and a
-change-detection fingerprint (`row_hash`) to decide what changed. The close-and-insert
-uses standard DML (UPDATE plus INSERT), so it runs unchanged on engines that support a
-standard UPDATE: DuckDB (which we verify below), PostgreSQL, Snowflake, and BigQuery.
-Two documented exceptions apply. DataFusion is marked unsupported for this exact
-operation in BenchBox's Write Primitives catalog
-(`platform_overrides: {"datafusion": null}`)[^op], so it is skipped. ClickHouse has no
-standard UPDATE statement (row changes go through `ALTER TABLE ... UPDATE` mutations),
-so only the insert-only path (`merge_scd_type2_new_keys_only`) is portable there; the
-close-old step would need a mutation rewrite. Note the catalog currently marks only
-DataFusion unsupported, so BenchBox does not yet special-case ClickHouse: a ClickHouse
-run attempts the close-old ops (and errors on the UPDATE) rather than automatically
-restricting to the insert-only path. The same standard-DML scoping applies to
-the harness setup that seeds the dimension and change batch (it also uses string
-concatenation and CAST), so the portability claim is about standard-DML engines end to
-end, not just the operation.
+This SQL uses standard correlated `UPDATE` and `INSERT` syntax targeting SQL warehouses and databases (we executed and validated it on DuckDB 2.0.1; engines with DML limits carry explicit exclusions in BenchBox 0.6.0, with DataFusion skipping all three SCD Type 2 operations, ClickHouse running only the insert-only path, and QuestDB skipping `DELETE` and `INSERT ... ON CONFLICT` write primitives).[^op][^chfilter]
 
-### The honest line count
+### Count the write SQL, then add staging
 
-Here is where the "200 lines" claim deserves scrutiny. The portable basic Type 2 above
-is 20 lines of SQL, measured from the registry, not hand-counted[^log] (two of those
-lines are a `NOT EXISTS` guard that makes the insert idempotent on re-run). The
-declarative form is about 6 to 7 lines. So the real ratio for a basic Type 2 is closer
-to 3 to 1 than 11 to 1.
+Counted from BenchBox's YAML registry, the portable basic Type 2 write above is **20 non-comment SQL lines** (including two lines for the `NOT EXISTS` guard that keeps re-runs idempotent). However, the two examples do not start from identical inputs: `AUTO CDC` consumes a raw change feed, whereas BenchBox's portable SQL starts from a staged table that already carries `change_type`, `row_hash`, and `effective_ts`.
 
-Where does "200" come from? It is Databricks' own figure, but it is a range and it is
-about something larger. Their April 2026 post compares "~6-10 lines of declarative
-pipeline definition" to "40-200+ lines of custom pipeline logic"[^blog]. That upper
-bound describes full custom CDC pipeline logic, including the ordering, deduplication,
-and late-data handling that a production pipeline needs, not a basic close-and-insert.
-A separate "1,500 lines" figure that circulates is a named customer testimonial in the
-same post, not an official Databricks metric[^blog]. Worth noting too: Databricks has
-removed the full SCD Type 2 MERGE example from its own MERGE documentation and now
-points readers to AUTO CDC[^merge], so the side-by-side line count can no longer be
-sourced to one official code block.
+Databricks' April 2026 blog compares "~6-10 lines of declarative pipeline definition" to "40-200+ lines of custom pipeline logic."[^blog] That upper bound reflects full staging plus production CDC handling (deduplication, out-of-order sequencing, and late data), not just the final close-and-insert statements.
 
-## What the declarative form does for you
+## Account for the CDC edge cases AUTO CDC absorbs
 
-The convenience is real, and it is worth being specific about it. Beyond fewer lines,
-AUTO CDC handles several things automatically that the portable form leaves to you[^scd]:
+`AUTO CDC`'s value is less about line count than about absorbing error-prone streaming pipeline logic:[^scd]
 
-- Out-of-order events. `SEQUENCE BY` orders CDC events by a sequencing column, so late
-  or reordered records still produce a correct history.
-- Deletes. `APPLY AS DELETE WHEN <condition>` closes a record on a delete event.
-- Column projection. `COLUMNS * EXCEPT (...)` keeps bookkeeping columns out of the
-  tracked attributes.
-- Record versioning. SCD Type 2 automatically maintains `__START_AT` and `__END_AT`
-  columns for each version.
+- **Out-of-order events**: `SEQUENCE BY` orders late or shuffled events so version windows stay accurate.
+- **Deletes**: `APPLY AS DELETE WHEN <condition>` closes active records on delete markers.
+- **Column projection**: `COLUMNS * EXCEPT (...)` strips bookkeeping columns from tracked attributes.
+- **Version columns**: SCD Type 2 maintains `__START_AT` and `__END_AT` timestamps automatically.
 
-Our portable operation, by contrast, is a single ordered batch by design. It does not
-reorder out-of-sequence events or process delete markers; if you needed those, you
-would add window functions and extra predicates, and that is exactly the kind of code
-that grows toward the 40-200+ range. This is the declarative form's genuine advantage:
-it removes a class of SCD Type 2 bugs (incorrect ordering, missed record closing) that
-hand-written logic has to handle explicitly.
+BenchBox's portable operation assumes one pre-classified, ordered batch with no delete markers. Adding event reordering, deduplication, and deletes in plain SQL pushes length into the 40-200+ line range.
 
-## Portability and lock-in
+## Weigh declarative pipeline scope against SQL portability
 
-The other axis is where the trade-off bites. AUTO CDC requires a streaming source and
-runs on a Lakeflow declarative pipeline (the Pro, Advanced, or serverless edition)[^cdc].
-As of 2026 you no longer have to hand-author a pipeline: you can create and refresh
-standalone streaming tables from a Databricks SQL warehouse, and the system
-auto-provisions a serverless pipeline to do the processing[^standalone]. That is a real
-improvement in ergonomics. But the processing still happens on a Databricks serverless
-pipeline, not on warehouse compute, and not on any other engine. It is not a standalone
-statement you can run against an ordinary table, and it does not run on DuckDB,
-PostgreSQL, Snowflake, BigQuery, or ClickHouse.
+On Databricks, `AUTO CDC` requires a streaming source and runs on Lakeflow Spark Declarative Pipelines configured for **serverless, Pro, or Advanced** pipeline editions.[^cdc] Standalone streaming tables can also be created and refreshed from a Databricks SQL warehouse via an auto-provisioned serverless pipeline.[^standalone] Open-source **Apache Spark 4.3** also added `AUTO CDC` SCD Type 2 support on targets supporting row-level operations such as Apache Iceberg (`SPARK-58321`, `SPARK-58261`).[^spark43]
 
-The portable form runs on the standard-DML engines in that list (ClickHouse, lacking a
-standard UPDATE, needs the insert-only path or a mutation rewrite, as noted above). We
-can show the portable form concretely on one engine. BenchBox's standard run skips its
-entire MERGE category on DuckDB[^skip], because the execution filter excludes every
-operation written as `MERGE INTO`. Yet the portable SCD Type 2 operation, built from
-UPDATE and INSERT rather than `MERGE INTO`, runs on DuckDB and passes its correctness
-checks. It needs nothing beyond standard UPDATE and INSERT. That is the portability
-argument in miniature.
+Outside declarative Spark pipelines, plain `UPDATE` plus `INSERT` remains the portable pattern for engines that support standard SQL DML without a streaming pipeline runtime.
 
-## What we measured
+## Measure how portable SCD Type 2 scales on DuckDB
 
-We measured the portable form only. We have no Databricks workspace, so we ran no AUTO
-CDC pipeline and we claim no declarative timing or cost.
+We verified all three SCD Type 2 operations through the BenchBox 0.6.0 CLI on DuckDB 2.0.1:
 
-A methodology note on how we ran it. Because `benchbox run --platform duckdb` skips the
-MERGE category on DuckDB (the legacy operations use `MERGE INTO`)[^skip], we exercised
-the SCD Type 2 operation through BenchBox's operation API, the same path the integration
-tests use. We loaded real TPC-H data with DuckDB's native `dbgen`, let BenchBox seed the
-dimension and a mixed change batch (20 changed, 20 unchanged, 20 brand-new business
-keys), then ran each operation with the dimension reset to its seed state between runs.
+```bash
+benchbox run --platform duckdb --benchmark write_primitives --scale 0.01 \
+  --phases generate,load,power \
+  --queries merge_scd_type2_basic,merge_scd_type2_no_change,merge_scd_type2_new_keys_only \
+  --non-interactive
+```
 
-Results on DuckDB 1.5.5, Apple M4, in-memory, measured at BenchBox `develop` commit
-`6f5692490e` on 2026-11-02. All three scale points come from the same session. The numbers
-are the median per-operation write time the harness reports, excluding setup and
-reset[^log].
+Next, to isolate pure write time across 100x dimension growth without setup overhead, we ran those three operations via `WritePrimitives.execute_operation` on DuckDB 2.0.1 (Apple M4, 16 GB RAM, in-memory, 2026-12-27).[^log] Each scale loaded TPC-H data via DuckDB's `dbgen`, seeded a fixed 60-row mixed change batch (20 changed, 20 unchanged, 20 new keys), ran two warmups, and reset the customer dimension between timed runs.
 
-At SF0.01 (dimension of 1,500 current rows, median of 30 runs):
+![Portable SCD Type 2 median write times on DuckDB 2.0.1 across SF 0.01, SF 0.1, and SF 1.0](../images/scd2_duckdb_scaling.png)
 
-| Operation | median (ms) | min (ms) | p90 (ms) | validation |
-| --- | --- | --- | --- | --- |
-| Basic (close old plus insert new) | 2.160 | 1.927 | 2.291 | passed |
-| No change (idempotent re-run) | 1.282 | 1.199 | 1.344 | passed |
-| New keys only (insert only) | 0.689 | 0.651 | 0.720 | passed |
+Median write times in milliseconds (30 runs at SF 0.01; 15 runs each at SF 0.1 and SF 1.0; every run passed validation):
 
-At SF0.1 (dimension of 15,000 current rows, 10x larger, median of 15 runs):
+| Operation (60-row customer change batch) | SF 0.01 (1.5k rows) | SF 0.1 (15k rows) | SF 1.0 (150k rows) | 100x growth |
+| --- | ---: | ---: | ---: | ---: |
+| `merge_scd_type2_basic` (close old + insert new) | 2.890 | 3.198 | 4.440 | 1.54x |
+| `merge_scd_type2_no_change` (re-run, no changes) | 1.749 | 1.841 | 2.822 | 1.61x |
+| `merge_scd_type2_new_keys_only` (insert only) | 1.090 | 1.180 | 2.703 | 2.48x |
 
-| Operation | median (ms) | min (ms) | p90 (ms) | validation |
-| --- | --- | --- | --- | --- |
-| Basic (close old plus insert new) | 3.304 | 2.979 | 3.621 | passed |
-| No change (idempotent re-run) | 2.164 | 2.067 | 2.203 | passed |
-| New keys only (insert only) | 0.733 | 0.690 | 0.770 | passed |
+Expanding the customer dimension 100x from 1,500 to 150,000 rows raised `merge_scd_type2_basic` by 1.54x (2.890 ms to 4.440 ms). We did not profile the time split between batch overhead and dimension scans, so treat the sub-linear growth as an empirical result on this 60-row batch rather than a general scaling law.
 
-At SF1 (dimension of 150,000 current rows, 100x the first, median of 15 runs):
+## Match the SQL pattern to your primary constraint
 
-| Operation | median (ms) | min (ms) | p90 (ms) | validation |
-| --- | --- | --- | --- | --- |
-| Basic (close old plus insert new) | 10.774 | 10.456 | 11.153 | passed |
-| No change (idempotent re-run) | 9.383 | 9.115 | 9.546 | passed |
-| New keys only (insert only) | 0.856 | 0.803 | 0.976 | passed |
+- **Use `AUTO CDC`** when you run Databricks Lakeflow pipelines or Spark 4.3 declarative pipelines on a streaming CDC feed with out-of-order events and deletes.
+- **Use portable `UPDATE` + `INSERT`** when your stack targets engines outside Spark declarative pipelines, runs batch updates without a pipeline service, or requires explicit SQL control over validation.
 
-One observation stands out. The dimension grew 100x, but the basic operation rose only
-about 5x (2.2 ms to 10.8 ms). The per-decade rate is not constant: about 1.5x from SF0.01
-to SF0.1 (2.2 ms to 3.3 ms), then about 3.3x from SF0.1 to SF1 (3.3 ms to 10.8 ms). The
-curve bends upward as the dimension grows, so we do not claim it is flat. The change batch
-is fixed at 60 rows, and the cost that does not depend on the batch comes from the
-dimension scans in the close predicate and the validation. At the small scales the fixed
-batch dominates, and at SF1 the scans start to. The workload is change-batch-bound at
-small dimensions and increasingly dimension-scan-bound as the dimension grows, and it is
-far from linear in dimension size across this range. The insert-only path, which does
-not close existing rows, stays under 1 ms at every scale. These are single-machine,
-DuckDB-only numbers, and we present them as illustration of the portable operation working
-and validating, not as a platform ranking.
-
-## Convenience versus portability
-
-So which form should you reach for? We will not give a verdict, because it genuinely
-depends on the constraint you are optimizing for.
-
-The declarative form is a strong fit when your stack is Databricks-centric, when you are
-ingesting a streaming CDC feed with out-of-order events and deletes, and when removing
-boilerplate and a class of SCD Type 2 bugs is worth more than running anywhere else. Six
-declarative lines that handle ordering and record closing correctly are a real
-maintainability win.
-
-The portable form is a strong fit when portability is the point: benchmarking the same
-workload across engines, running without a pipeline runtime, keeping full control of the
-SQL, or running on an engine that does not support `MERGE INTO` at all. It is also the
-only option when "the same operation, everywhere" is a hard requirement, which is exactly
-why BenchBox models SCD Type 2 this way.
-
-## Methodology and limitations
-
-Anyone can reproduce the portable measurement. Load real TPC-H data with DuckDB's `dbgen`,
-set up the Write Primitives benchmark, and run the operation:
+## Reproduce the DuckDB timings and note the limits
 
 ```python
 import statistics
@@ -264,61 +138,30 @@ con = duckdb.connect(":memory:")
 con.execute(f"INSTALL tpch; LOAD tpch; CALL dbgen(sf={scale_factor});")
 wp = WritePrimitives(scale_factor=scale_factor, quiet=True)
 wp.setup(con, force=True)
-runs = [wp.execute_operation("merge_scd_type2_basic", con) for _ in range(iterations)]
+for _ in range(2):
+    wp.reset(con)
+    wp.execute_operation("merge_scd_type2_basic", con)
+runs = [wp.reset(con) or wp.execute_operation("merge_scd_type2_basic", con) for _ in range(iterations)]
 assert all(r.validation_passed for r in runs)
 print(statistics.median(r.write_duration_ms for r in runs))
 ```
 
-Each `execute_operation` call times only the write statements. It then runs validation and
-the operation's cleanup, which restores the dimension to its seed state, so successive runs
-start from the same data. The 90th percentile is the linearly interpolated one.
+Limits of this test:
 
-Limitations we want to be clear about:
-
-- No Databricks run. The declarative side is documentation-grounded only; we assert no
-  AUTO CDC timing or cost.
-- Single machine, DuckDB only, in-memory. The numbers illustrate the portable operation
-  working, not a cross-engine comparison.
-- Basic Type 2 only. Our line count compares one concrete portable implementation to one
-  documented declarative example. Both are basic Type 2 and exclude the production
-  hardening that the 40-200+ range covers.
-
-## Conclusions
-
-The "~200 lines of MERGE" framing is partly a strawman and partly fair. For a basic
-Type 2 close-and-insert, the portable SQL is about 20 lines, not 200, so the headline
-ratio is overstated. For a hardened production CDC pipeline that also handles ordering,
-deletes, and late data, the 40-200+ range is Databricks' own figure and is reasonable,
-and the declarative form absorbs that complexity for you.
-
-The more useful way to read the comparison is convenience versus portability. AUTO CDC
-buys you concise, correct-by-construction SCD Type 2 on Databricks. Portable SQL buys you
-the same history-tracking workload on any standard-DML engine, including ones that reject
-`MERGE INTO` (like DuckDB); engines without a standard UPDATE (such as ClickHouse) run
-the insert-only path unchanged and need a mutation rewrite for the close-old step. Both
-are legitimate choices; the right one depends on whether your constraint is
-maintainability inside one platform or portability across many.
-
-## Next steps
-
-The portable operation lives in BenchBox's Write Primitives benchmark[^op], and the full
-evidence behind every number here is in our verification log[^log]. We would love for
-others to run the portable form on other standard-DML engines like PostgreSQL, Snowflake,
-or BigQuery (and to try the insert-only path or a mutation rewrite on ClickHouse) and
-compare. Open an issue to share results or to discuss the methodology.
+- **No Databricks or Spark 4.3 run**: all `AUTO CDC` behavior comes from primary Databricks and Apache Spark documentation; we measured no declarative pipeline runtime or cost.
+- **DuckDB-only timing proof**: runs executed on DuckDB 2.0.1 in memory over TPC-H data generated via `dbgen` (derived from TPC-H data; not an official TPC benchmark result). They do not prove unchanged execution across every SQL warehouse without running them there.
+- **Staged batch scope**: the 20-line count covers the write statements on a pre-classified, ordered batch without staging, streaming deletes, or late-event reordering.
 
 ---
 
 ## References
 
-[^log]: Verification log for this post: `_blog/platform-deep-dives/research/apply-changes-into-vs-merge-verification-2026-06-27.md` (BenchBox repository). Contains the environment snapshot, source quotes, and line counts; it also holds the original 2026-06-30 measurement runs, which the scale tables in this post replace. The scale tables were re-measured on 2026-11-02 at BenchBox `develop` commit `6f5692490e` with DuckDB 1.5.5 (CPython 3.12.15, `uv run`), on an Apple M4 (10 cores, 16 GB), in-memory. Iterations: 30 at SF0.01, 15 at SF0.1, 15 at SF1, one process, scale points run in order. The machine was at least 90 percent CPU idle before the run. Documentation accessed 2026-06-29.
-[^cdc]: [Change data capture with AUTO CDC](https://docs.databricks.com/aws/en/ldp/cdc), Databricks documentation, accessed 2026-06-29. "The `AUTO CDC` APIs replace the `APPLY CHANGES` APIs and have the same syntax."
-[^dlt]: [What happened to Delta Live Tables (DLT)?](https://docs.databricks.com/aws/en/ldp/concepts/where-is-dlt), Databricks documentation, last updated 2026-06-15, accessed 2026-06-29.
-[^op]: Write Primitives SCD Type 2 operations (`merge_scd_type2_basic`, `merge_scd_type2_no_change`, `merge_scd_type2_new_keys_only`), BenchBox repository, `benchbox/core/write_primitives/catalog/operations.yaml`.
-[^scd]: [AUTO CDC INTO (pipelines) SQL reference](https://docs.databricks.com/aws/en/ldp/developer/ldp-sql-ref-apply-changes-into) and [What is change data capture?](https://docs.databricks.com/aws/en/ldp/what-is-change-data-capture), Databricks documentation, accessed 2026-06-29.
-[^blog]: [Stop hand-coding change data capture pipelines](https://www.databricks.com/blog/stop-hand-coding-change-data-capture-pipelines), Databricks blog, 2026-04-22, accessed 2026-06-29. Official figure: "~6-10 lines of declarative pipeline definition" versus "40-200+ lines of custom pipeline logic". The "1,500 lines" figure is a customer testimonial, not an official metric.
-[^merge]: [Upsert into a Delta Lake table using merge](https://docs.databricks.com/aws/en/delta/merge), Databricks documentation, accessed 2026-06-29. The SCD section now points to AUTO CDC rather than a hand-written SCD Type 2 MERGE example.
-[^standalone]: [Use standalone streaming tables](https://docs.databricks.com/aws/en/ldp/dbsql/streaming), Databricks documentation, accessed 2026-06-29. "You can create and refresh standalone streaming tables from a Databricks SQL warehouse... Instead, streaming tables rely on serverless pipelines for both creation and refresh."
-[^skip]: DuckDB execution-filter rule for Write Primitives, BenchBox repository, `benchbox/sql_compat/rules/execution_filter/duckdb_write_primitives.py`. The MERGE category is skipped on DuckDB because the legacy operations use `MERGE INTO`. The rule's skip reason cites DuckDB 1.3.2 rejecting that statement; the DuckDB 1.5.5 used for the measurements here accepts a plain `MERGE INTO`, so the skip is now a catalog decision rather than an engine limit.
-
-*Questions or feedback? Open an issue or join the discussion.*
+[^log]: Measured on 2026-12-27 with BenchBox 0.6.0, DuckDB 2.0.1, Python 3.12.15, Apple M4 (10 cores, 16 GB RAM, in-memory; 2 warmups, 30 runs at SF 0.01, 15 runs each at SF 0.1 and SF 1.0).
+[^cdc]: [Change data capture with AUTO CDC](https://docs.databricks.com/aws/en/ldp/cdc), Databricks documentation, re-verified 2026-12-27. Supports serverless, Pro, and Advanced pipeline editions.
+[^dlt]: [What happened to Delta Live Tables (DLT)?](https://docs.databricks.com/aws/en/ldp/concepts/where-is-dlt), Databricks documentation, re-verified 2026-12-27.
+[^op]: Write Primitives SCD Type 2 operations (`merge_scd_type2_basic`, `merge_scd_type2_no_change`, `merge_scd_type2_new_keys_only`), BenchBox `v0.6.0`, `benchbox/core/write_primitives/catalog/operations.yaml`.
+[^chfilter]: ClickHouse Write Primitives execution filter, BenchBox `v0.6.0`, `benchbox/sql_compat/rules/execution_filter/clickhouse_write_primitives.py`.
+[^scd]: [AUTO CDC INTO (pipelines) SQL reference](https://docs.databricks.com/aws/en/ldp/developer/ldp-sql-ref-apply-changes-into) and [What is change data capture?](https://docs.databricks.com/aws/en/ldp/what-is-change-data-capture), Databricks documentation, re-verified 2026-12-27.
+[^blog]: [Stop hand-coding change data capture pipelines](https://www.databricks.com/blog/stop-hand-coding-change-data-capture-pipelines), Databricks blog, 2026-04-22, re-verified 2026-12-27.
+[^standalone]: [Use standalone streaming tables](https://docs.databricks.com/aws/en/ldp/dbsql/streaming), Databricks documentation, re-verified 2026-12-27.
+[^spark43]: [Apache Spark 4.3.0 Release Notes](https://spark.apache.org/releases/spark-release-4-3-0.html), Apache Software Foundation (`SPARK-58321`, `SPARK-58261` AUTO CDC SCD Type 2 support).

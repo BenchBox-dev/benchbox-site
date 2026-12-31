@@ -3,7 +3,7 @@ import type { CollectionEntry } from "astro:content";
 import { render } from "astro:content";
 import Blog from "../../layouts/Blog.astro";
 import PostList from "./PostList.astro";
-import { AUTHORS, authorPath, formatBlogDate, neighbours, newestFirst, postPath, seriesOf, seriesTitle, tagPath, toPost } from "../../lib/blog.ts";
+import { AUTHORS, authorPath, formatBlogDate, listedInSeries, neighbours, newestFirst, postPath, seriesOf, seriesTitle, tagPath, toPost } from "../../lib/blog.ts";
 import { loadBlog } from "../../lib/blog-posts.ts";
 
 interface Props {
@@ -19,6 +19,7 @@ const nativeIndex = isIndex && post.data.nativeIndex === true;
 const posts = entry || nativeIndex ? (await loadBlog()).published : [];
 const { previous, next } = entry ? neighbours(posts, entry) : {};
 const siblings = entry ? seriesOf(posts, entry) : [];
+const listed = entry ? listedInSeries(siblings, entry) : [];
 const link = (target: typeof previous) => (target ? { label: target.title, href: postPath(target) } : undefined);
 ---
 
@@ -34,7 +35,12 @@ const link = (target: typeof previous) => (target ? { label: target.title, href:
   dateIso={entry?.date.toISOString().slice(0, 10)}
   tags={entry?.tags.map((tag) => ({ label: tag, href: tagPath(tag) })) ?? []}
   series={entry?.series && siblings.length > 1
-    ? { title: seriesTitle(entry.series), currentHref: postPath(entry), posts: siblings.map((sibling) => ({ label: sibling.title, href: postPath(sibling) })) }
+    ? {
+        title: seriesTitle(entry.series),
+        currentHref: postPath(entry),
+        firstNumber: siblings.indexOf(listed[0]) + 1,
+        posts: listed.map((sibling) => ({ label: sibling.title, href: postPath(sibling) })),
+      }
     : undefined}
   previous={link(previous)}
   next={link(next)}

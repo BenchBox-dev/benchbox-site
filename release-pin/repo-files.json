@@ -1,5 +1,5 @@
 {
-  "core_sha": "4d2731c413036025be5af7767f2b58c5ce59dd81",
+  "core_sha": "e5b58d942277086a66a81c3f721931357eda836d",
   "files": [
     {
       "path": ".claude/commands/blind-spot.md",
@@ -150,6 +150,14 @@
       "kind": "file"
     },
     {
+      "path": ".claude/skills/shared-review-protocol/references/blind-spots.md",
+      "kind": "file"
+    },
+    {
+      "path": ".claude/skills/shared-review-protocol/references/challenge.md",
+      "kind": "file"
+    },
+    {
       "path": ".claude/skills/shared-review-protocol/references/review-response.md",
       "kind": "file"
     },
@@ -214,6 +222,10 @@
       "kind": "file"
     },
     {
+      "path": ".claude/skills/todo/references/deliver.md",
+      "kind": "file"
+    },
+    {
       "path": ".claude/skills/todo/references/handoff.md",
       "kind": "file"
     },
@@ -230,7 +242,15 @@
       "kind": "file"
     },
     {
+      "path": ".claude/skills/todo/references/progress.md",
+      "kind": "file"
+    },
+    {
       "path": ".claude/skills/todo/references/queries.md",
+      "kind": "file"
+    },
+    {
+      "path": ".claude/skills/todo/references/reconcile.md",
       "kind": "file"
     },
     {
@@ -294,6 +314,18 @@
       "kind": "file"
     },
     {
+      "path": ".github/actions/tested-base/action.yml",
+      "kind": "file"
+    },
+    {
+      "path": ".github/actions/tpcdi-engine/action.yml",
+      "kind": "file"
+    },
+    {
+      "path": ".github/actions/tpcdi-engine/delta_jars.py",
+      "kind": "file"
+    },
+    {
       "path": ".github/changelog-paths.txt",
       "kind": "file"
     },
@@ -346,10 +378,6 @@
       "kind": "file"
     },
     {
-      "path": ".github/workflows/ci-text-edit-refresh.yml",
-      "kind": "file"
-    },
-    {
       "path": ".github/workflows/ci.yml",
       "kind": "file"
     },
@@ -395,6 +423,10 @@
     },
     {
       "path": ".github/workflows/green-unmerged-sweep.yml",
+      "kind": "file"
+    },
+    {
+      "path": ".github/workflows/incident-ownership.yml",
       "kind": "file"
     },
     {
@@ -479,6 +511,14 @@
     },
     {
       "path": ".github/workflows/todo-state-validate.yml",
+      "kind": "file"
+    },
+    {
+      "path": ".github/workflows/tpcdi-container-engines.yml",
+      "kind": "file"
+    },
+    {
+      "path": ".github/workflows/tpcdi-sf3-evidence.yml",
       "kind": "file"
     },
     {
@@ -3750,6 +3790,206 @@
       "kind": "file"
     },
     {
+      "path": "_project/analysis/organized-datagen-certification-0.4.10/RESULTS.md",
+      "kind": "file"
+    },
+    {
+      "path": "_project/analysis/organized-datagen-certification-0.4.10/cells/linux-amplab-sf1.json",
+      "kind": "file"
+    },
+    {
+      "path": "_project/analysis/organized-datagen-certification-0.4.10/cells/linux-amplab-sf10.json",
+      "kind": "file"
+    },
+    {
+      "path": "_project/analysis/organized-datagen-certification-0.4.10/cells/linux-clickbench-sf1.json",
+      "kind": "file"
+    },
+    {
+      "path": "_project/analysis/organized-datagen-certification-0.4.10/cells/linux-clickbench-sf10.json",
+      "kind": "file"
+    },
+    {
+      "path": "_project/analysis/organized-datagen-certification-0.4.10/cells/linux-coffeeshop-sf1.json",
+      "kind": "file"
+    },
+    {
+      "path": "_project/analysis/organized-datagen-certification-0.4.10/cells/linux-coffeeshop-sf10.json",
+      "kind": "file"
+    },
+    {
+      "path": "_project/analysis/organized-datagen-certification-0.4.10/cells/linux-h2odb-sf1.json",
+      "kind": "file"
+    },
+    {
+      "path": "_project/analysis/organized-datagen-certification-0.4.10/cells/linux-h2odb-sf10.json",
+      "kind": "file"
+    },
+    {
+      "path": "_project/analysis/organized-datagen-certification-0.4.10/cells/linux-joinorder_synthetic-sf1.json",
+      "kind": "file"
+    },
+    {
+      "path": "_project/analysis/organized-datagen-certification-0.4.10/cells/linux-joinorder_synthetic-sf10.json",
+      "kind": "file"
+    },
+    {
+      "path": "_project/analysis/organized-datagen-certification-0.4.10/cells/linux-ssb-sf1.json",
+      "kind": "file"
+    },
+    {
+      "path": "_project/analysis/organized-datagen-certification-0.4.10/cells/linux-ssb-sf10.json",
+      "kind": "file"
+    },
+    {
+      "path": "_project/analysis/organized-datagen-certification-0.4.10/cells/linux-tpcds-sf1.json",
+      "kind": "file"
+    },
+    {
+      "path": "_project/analysis/organized-datagen-certification-0.4.10/cells/linux-tpcds-sf10.json",
+      "kind": "file"
+    },
+    {
+      "path": "_project/analysis/organized-datagen-certification-0.4.10/cells/linux-tpch-sf1.json",
+      "kind": "file"
+    },
+    {
+      "path": "_project/analysis/organized-datagen-certification-0.4.10/cells/linux-tpch-sf10.json",
+      "kind": "file"
+    },
+    {
+      "path": "_project/analysis/organized-datagen-certification-0.4.10/cells/linux-tpch_skew-sf1.json",
+      "kind": "file"
+    },
+    {
+      "path": "_project/analysis/organized-datagen-certification-0.4.10/cells/linux-tpch_skew-sf10.json",
+      "kind": "file"
+    },
+    {
+      "path": "_project/analysis/organized-datagen-certification-0.4.10/cells/linux-tsbs_devops-sf1.json",
+      "kind": "file"
+    },
+    {
+      "path": "_project/analysis/organized-datagen-certification-0.4.10/cells/linux-tsbs_devops-sf10.json",
+      "kind": "file"
+    },
+    {
+      "path": "_project/analysis/organized-datagen-certification-0.4.10/cells/linux-vector_search-sf1.json",
+      "kind": "file"
+    },
+    {
+      "path": "_project/analysis/organized-datagen-certification-0.4.10/cells/linux-vector_search-sf10.json",
+      "kind": "file"
+    },
+    {
+      "path": "_project/analysis/organized-datagen-certification-0.4.10/cells/mac-amplab-sf1.json",
+      "kind": "file"
+    },
+    {
+      "path": "_project/analysis/organized-datagen-certification-0.4.10/cells/mac-amplab-sf10.json",
+      "kind": "file"
+    },
+    {
+      "path": "_project/analysis/organized-datagen-certification-0.4.10/cells/mac-clickbench-sf1.json",
+      "kind": "file"
+    },
+    {
+      "path": "_project/analysis/organized-datagen-certification-0.4.10/cells/mac-clickbench-sf10.json",
+      "kind": "file"
+    },
+    {
+      "path": "_project/analysis/organized-datagen-certification-0.4.10/cells/mac-coffeeshop-sf1.json",
+      "kind": "file"
+    },
+    {
+      "path": "_project/analysis/organized-datagen-certification-0.4.10/cells/mac-coffeeshop-sf10.json",
+      "kind": "file"
+    },
+    {
+      "path": "_project/analysis/organized-datagen-certification-0.4.10/cells/mac-h2odb-sf1.json",
+      "kind": "file"
+    },
+    {
+      "path": "_project/analysis/organized-datagen-certification-0.4.10/cells/mac-h2odb-sf10.json",
+      "kind": "file"
+    },
+    {
+      "path": "_project/analysis/organized-datagen-certification-0.4.10/cells/mac-joinorder_synthetic-sf1.json",
+      "kind": "file"
+    },
+    {
+      "path": "_project/analysis/organized-datagen-certification-0.4.10/cells/mac-joinorder_synthetic-sf10.json",
+      "kind": "file"
+    },
+    {
+      "path": "_project/analysis/organized-datagen-certification-0.4.10/cells/mac-ssb-sf1.json",
+      "kind": "file"
+    },
+    {
+      "path": "_project/analysis/organized-datagen-certification-0.4.10/cells/mac-ssb-sf10.json",
+      "kind": "file"
+    },
+    {
+      "path": "_project/analysis/organized-datagen-certification-0.4.10/cells/mac-tpcds-sf1.json",
+      "kind": "file"
+    },
+    {
+      "path": "_project/analysis/organized-datagen-certification-0.4.10/cells/mac-tpcds-sf10.json",
+      "kind": "file"
+    },
+    {
+      "path": "_project/analysis/organized-datagen-certification-0.4.10/cells/mac-tpch-sf1.json",
+      "kind": "file"
+    },
+    {
+      "path": "_project/analysis/organized-datagen-certification-0.4.10/cells/mac-tpch-sf10.json",
+      "kind": "file"
+    },
+    {
+      "path": "_project/analysis/organized-datagen-certification-0.4.10/cells/mac-tpch_skew-sf1.json",
+      "kind": "file"
+    },
+    {
+      "path": "_project/analysis/organized-datagen-certification-0.4.10/cells/mac-tpch_skew-sf10.json",
+      "kind": "file"
+    },
+    {
+      "path": "_project/analysis/organized-datagen-certification-0.4.10/cells/mac-tsbs_devops-sf1.json",
+      "kind": "file"
+    },
+    {
+      "path": "_project/analysis/organized-datagen-certification-0.4.10/cells/mac-tsbs_devops-sf10.json",
+      "kind": "file"
+    },
+    {
+      "path": "_project/analysis/organized-datagen-certification-0.4.10/cells/mac-vector_search-sf1.json",
+      "kind": "file"
+    },
+    {
+      "path": "_project/analysis/organized-datagen-certification-0.4.10/cells/mac-vector_search-sf10.json",
+      "kind": "file"
+    },
+    {
+      "path": "_project/analysis/organized-datagen-certification-0.4.10/first-round/mac-amplab-sf10.json",
+      "kind": "file"
+    },
+    {
+      "path": "_project/analysis/organized-datagen-certification-0.4.10/first-round/mac-clickbench-sf10.json",
+      "kind": "file"
+    },
+    {
+      "path": "_project/analysis/organized-datagen-certification-0.4.10/first-round/mac-coffeeshop-sf10.json",
+      "kind": "file"
+    },
+    {
+      "path": "_project/analysis/organized-datagen-certification-0.4.10/first-round/mac-h2odb-sf10.json",
+      "kind": "file"
+    },
+    {
+      "path": "_project/analysis/organized-datagen-certification-0.4.10/first-round/mac-joinorder_synthetic-sf10.json",
+      "kind": "file"
+    },
+    {
       "path": "_project/analysis/phase-3-promotion-metrics.md",
       "kind": "file"
     },
@@ -5114,6 +5354,10 @@
       "kind": "file"
     },
     {
+      "path": "_project/decisions/sql-fragments-in-shared-results-2026-12-30.md",
+      "kind": "file"
+    },
+    {
       "path": "_project/decisions/sqlglot-fork-transpilation-plan.md",
       "kind": "file"
     },
@@ -6062,6 +6306,10 @@
       "kind": "file"
     },
     {
+      "path": "_project/scripts/measure_part_sets.py",
+      "kind": "file"
+    },
+    {
       "path": "_project/scripts/migrate_clickhouse_labels.py",
       "kind": "file"
     },
@@ -6071,6 +6319,14 @@
     },
     {
       "path": "_project/scripts/mocker_compose_parity.sh",
+      "kind": "file"
+    },
+    {
+      "path": "_project/scripts/mocker_volume_inventory.py",
+      "kind": "file"
+    },
+    {
+      "path": "_project/scripts/organized_datagen_cases.py",
       "kind": "file"
     },
     {
@@ -6099,6 +6355,10 @@
     },
     {
       "path": "_project/scripts/pyproject.toml",
+      "kind": "file"
+    },
+    {
+      "path": "_project/scripts/qualify_part_set_spark.py",
       "kind": "file"
     },
     {
@@ -6135,6 +6395,10 @@
     },
     {
       "path": "_project/scripts/results_explorer_snapshot_invariants.py",
+      "kind": "file"
+    },
+    {
+      "path": "_project/scripts/results_lakesail_sail_version_correction.py",
       "kind": "file"
     },
     {
@@ -44026,7 +44290,7 @@
       "kind": "file"
     },
     {
-      "path": "benchbox/_vendor/benchbox_sqlglot-30.40.0.9-py3-none-any.whl.zip",
+      "path": "benchbox/_vendor/benchbox_sqlglot-30.41.0.14-py3-none-any.whl.zip",
       "kind": "file"
     },
     {
@@ -44126,6 +44390,10 @@
       "kind": "file"
     },
     {
+      "path": "benchbox/cli/commands/part_replace.py",
+      "kind": "file"
+    },
+    {
       "path": "benchbox/cli/commands/plan_history.py",
       "kind": "file"
     },
@@ -44174,6 +44442,10 @@
       "kind": "file"
     },
     {
+      "path": "benchbox/cli/commands/uploads.py",
+      "kind": "file"
+    },
+    {
       "path": "benchbox/cli/commands/visualize.py",
       "kind": "file"
     },
@@ -44191,6 +44463,10 @@
     },
     {
       "path": "benchbox/cli/database.py",
+      "kind": "file"
+    },
+    {
+      "path": "benchbox/cli/datagen_parts.py",
       "kind": "file"
     },
     {
@@ -44330,6 +44606,10 @@
       "kind": "file"
     },
     {
+      "path": "benchbox/cli/tpcdi_inputs.py",
+      "kind": "file"
+    },
+    {
       "path": "benchbox/cli/tuning.py",
       "kind": "file"
     },
@@ -44447,6 +44727,10 @@
     },
     {
       "path": "benchbox/core/analysis/models.py",
+      "kind": "file"
+    },
+    {
+      "path": "benchbox/core/analysis/sampling.py",
       "kind": "file"
     },
     {
@@ -44706,15 +44990,11 @@
       "kind": "file"
     },
     {
-      "path": "benchbox/core/data_organization/clustering.py",
-      "kind": "file"
-    },
-    {
       "path": "benchbox/core/data_organization/config.py",
       "kind": "file"
     },
     {
-      "path": "benchbox/core/data_organization/sorting.py",
+      "path": "benchbox/core/data_organization/validation.py",
       "kind": "file"
     },
     {
@@ -44751,6 +45031,14 @@
     },
     {
       "path": "benchbox/core/dataframe/engine.py",
+      "kind": "file"
+    },
+    {
+      "path": "benchbox/core/dataframe/fixed_quotient.py",
+      "kind": "file"
+    },
+    {
+      "path": "benchbox/core/dataframe/float_arrays.py",
       "kind": "file"
     },
     {
@@ -44831,6 +45119,10 @@
     },
     {
       "path": "benchbox/core/dataframe/validation.py",
+      "kind": "file"
+    },
+    {
+      "path": "benchbox/core/dataframe/window_spec.py",
       "kind": "file"
     },
     {
@@ -44967,6 +45259,10 @@
     },
     {
       "path": "benchbox/core/equivalence/builders/tsbs_devops.py",
+      "kind": "file"
+    },
+    {
+      "path": "benchbox/core/equivalence/builders/vector_search.py",
       "kind": "file"
     },
     {
@@ -45322,6 +45618,10 @@
       "kind": "file"
     },
     {
+      "path": "benchbox/core/loaded_data.py",
+      "kind": "file"
+    },
+    {
       "path": "benchbox/core/loaded_tables.py",
       "kind": "file"
     },
@@ -45402,7 +45702,19 @@
       "kind": "file"
     },
     {
+      "path": "benchbox/core/native_dialects.py",
+      "kind": "file"
+    },
+    {
       "path": "benchbox/core/native_organization.py",
+      "kind": "file"
+    },
+    {
+      "path": "benchbox/core/native_parts.py",
+      "kind": "file"
+    },
+    {
+      "path": "benchbox/core/native_table_parts.py",
       "kind": "file"
     },
     {
@@ -45471,6 +45783,18 @@
     },
     {
       "path": "benchbox/core/option_notices.py",
+      "kind": "file"
+    },
+    {
+      "path": "benchbox/core/part_guard.py",
+      "kind": "file"
+    },
+    {
+      "path": "benchbox/core/part_replace.py",
+      "kind": "file"
+    },
+    {
+      "path": "benchbox/core/part_source.py",
       "kind": "file"
     },
     {
@@ -45598,6 +45922,10 @@
       "kind": "file"
     },
     {
+      "path": "benchbox/core/query_plans/parsers/cedardb.py",
+      "kind": "file"
+    },
+    {
       "path": "benchbox/core/query_plans/parsers/clickhouse.py",
       "kind": "file"
     },
@@ -45623,6 +45951,10 @@
     },
     {
       "path": "benchbox/core/query_plans/parsers/firebolt.py",
+      "kind": "file"
+    },
+    {
+      "path": "benchbox/core/query_plans/parsers/polars.py",
       "kind": "file"
     },
     {
@@ -45659,6 +45991,10 @@
     },
     {
       "path": "benchbox/core/query_plans/parsers/sqlite.py",
+      "kind": "file"
+    },
+    {
+      "path": "benchbox/core/query_plans/parsers/text.py",
       "kind": "file"
     },
     {
@@ -45719,6 +46055,18 @@
     },
     {
       "path": "benchbox/core/read_primitives/queries.py",
+      "kind": "file"
+    },
+    {
+      "path": "benchbox/core/read_primitives/sampling.py",
+      "kind": "file"
+    },
+    {
+      "path": "benchbox/core/read_primitives/sampling_frames.py",
+      "kind": "file"
+    },
+    {
+      "path": "benchbox/core/read_primitives/sampling_sql.py",
       "kind": "file"
     },
     {
@@ -45878,6 +46226,10 @@
       "kind": "file"
     },
     {
+      "path": "benchbox/core/results/plan_diagnostics.py",
+      "kind": "file"
+    },
+    {
       "path": "benchbox/core/results/plans_companion.py",
       "kind": "file"
     },
@@ -45994,7 +46346,15 @@
       "kind": "file"
     },
     {
+      "path": "benchbox/core/results/tuning_compatibility.py",
+      "kind": "file"
+    },
+    {
       "path": "benchbox/core/results/tuning_summary.py",
+      "kind": "file"
+    },
+    {
+      "path": "benchbox/core/results/vector_search_evidence.py",
       "kind": "file"
     },
     {
@@ -46091,6 +46451,10 @@
     },
     {
       "path": "benchbox/core/simple_benchmark_mixin.py",
+      "kind": "file"
+    },
+    {
+      "path": "benchbox/core/spark_local.py",
       "kind": "file"
     },
     {
@@ -46214,11 +46578,83 @@
       "kind": "file"
     },
     {
+      "path": "benchbox/core/tpcdi/ci_cells.py",
+      "kind": "file"
+    },
+    {
       "path": "benchbox/core/tpcdi/compliance.py",
       "kind": "file"
     },
     {
       "path": "benchbox/core/tpcdi/config.py",
+      "kind": "file"
+    },
+    {
+      "path": "benchbox/core/tpcdi/database_hooks.py",
+      "kind": "file"
+    },
+    {
+      "path": "benchbox/core/tpcdi/dataframe/__init__.py",
+      "kind": "file"
+    },
+    {
+      "path": "benchbox/core/tpcdi/dataframe/common.py",
+      "kind": "file"
+    },
+    {
+      "path": "benchbox/core/tpcdi/dataframe/delta_warehouse.py",
+      "kind": "file"
+    },
+    {
+      "path": "benchbox/core/tpcdi/dataframe/export_session.py",
+      "kind": "file"
+    },
+    {
+      "path": "benchbox/core/tpcdi/dataframe/family/__init__.py",
+      "kind": "file"
+    },
+    {
+      "path": "benchbox/core/tpcdi/dataframe/family/cash_watches.py",
+      "kind": "file"
+    },
+    {
+      "path": "benchbox/core/tpcdi/dataframe/family/context.py",
+      "kind": "file"
+    },
+    {
+      "path": "benchbox/core/tpcdi/dataframe/family/customer.py",
+      "kind": "file"
+    },
+    {
+      "path": "benchbox/core/tpcdi/dataframe/family/finwire.py",
+      "kind": "file"
+    },
+    {
+      "path": "benchbox/core/tpcdi/dataframe/family/prospect.py",
+      "kind": "file"
+    },
+    {
+      "path": "benchbox/core/tpcdi/dataframe/family/runner.py",
+      "kind": "file"
+    },
+    {
+      "path": "benchbox/core/tpcdi/dataframe/family/staging.py",
+      "kind": "file"
+    },
+    {
+      "path": "benchbox/core/tpcdi/dataframe/family/static.py",
+      "kind": "file"
+    },
+    {
+      "path": "benchbox/core/tpcdi/dataframe/family/steps.py",
+      "kind": "file"
+    },
+    {
+      "path": "benchbox/core/tpcdi/dataframe/family/trade.py",
+      "kind": "file"
+    },
+    {
+      "path": "benchbox/core/tpcdi/dataframe/power.py",
       "kind": "file"
     },
     {
@@ -46458,6 +46894,10 @@
       "kind": "file"
     },
     {
+      "path": "benchbox/core/tpcdi/profile_columns.py",
+      "kind": "file"
+    },
+    {
       "path": "benchbox/core/tpcdi/reference_counts.py",
       "kind": "file"
     },
@@ -46478,6 +46918,14 @@
       "kind": "file"
     },
     {
+      "path": "benchbox/core/tpcdi/scope_dispositions.json",
+      "kind": "file"
+    },
+    {
+      "path": "benchbox/core/tpcdi/scope_table.py",
+      "kind": "file"
+    },
+    {
       "path": "benchbox/core/tpcdi/sources/__init__.py",
       "kind": "file"
     },
@@ -46494,11 +46942,19 @@
       "kind": "file"
     },
     {
+      "path": "benchbox/core/tpcdi/sources/input_layout.py",
+      "kind": "file"
+    },
+    {
       "path": "benchbox/core/tpcdi/sources/recount.py",
       "kind": "file"
     },
     {
       "path": "benchbox/core/tpcdi/sources/staging.py",
+      "kind": "file"
+    },
+    {
+      "path": "benchbox/core/tpcdi/step_timings.py",
       "kind": "file"
     },
     {
@@ -46674,11 +47130,23 @@
       "kind": "file"
     },
     {
+      "path": "benchbox/core/tpcds/qualification/replay.py",
+      "kind": "file"
+    },
+    {
+      "path": "benchbox/core/tpcds/qualification/row_evidence.py",
+      "kind": "file"
+    },
+    {
       "path": "benchbox/core/tpcds/qualification/runner.py",
       "kind": "file"
     },
     {
       "path": "benchbox/core/tpcds/qualification/summary.py",
+      "kind": "file"
+    },
+    {
+      "path": "benchbox/core/tpcds/qualification/verification.py",
       "kind": "file"
     },
     {
@@ -47510,6 +47978,10 @@
       "kind": "file"
     },
     {
+      "path": "benchbox/core/tuning/hnsw_settings.py",
+      "kind": "file"
+    },
+    {
       "path": "benchbox/core/tuning/interface.py",
       "kind": "file"
     },
@@ -47730,11 +48202,23 @@
       "kind": "file"
     },
     {
+      "path": "benchbox/core/vector_search/dataframe_queries.py",
+      "kind": "file"
+    },
+    {
       "path": "benchbox/core/vector_search/generator.py",
       "kind": "file"
     },
     {
       "path": "benchbox/core/vector_search/metrics.py",
+      "kind": "file"
+    },
+    {
+      "path": "benchbox/core/vector_search/oracle.py",
+      "kind": "file"
+    },
+    {
+      "path": "benchbox/core/vector_search/pgvector.py",
       "kind": "file"
     },
     {
@@ -47747,6 +48231,10 @@
     },
     {
       "path": "benchbox/core/vector_search/schema_specs.yaml",
+      "kind": "file"
+    },
+    {
+      "path": "benchbox/core/vector_search/workload.py",
       "kind": "file"
     },
     {
@@ -48190,6 +48678,10 @@
       "kind": "file"
     },
     {
+      "path": "benchbox/platforms/aws/_spark_results.py",
+      "kind": "file"
+    },
+    {
       "path": "benchbox/platforms/aws/athena_spark_adapter.py",
       "kind": "file"
     },
@@ -48246,6 +48738,10 @@
       "kind": "file"
     },
     {
+      "path": "benchbox/platforms/base/arrow_ingest.py",
+      "kind": "file"
+    },
+    {
       "path": "benchbox/platforms/base/arrow_result.py",
       "kind": "file"
     },
@@ -48267,6 +48763,10 @@
     },
     {
       "path": "benchbox/platforms/base/cloud_spark/mixins.py",
+      "kind": "file"
+    },
+    {
+      "path": "benchbox/platforms/base/cloud_spark/result_writer.py",
       "kind": "file"
     },
     {
@@ -48294,6 +48794,10 @@
       "kind": "file"
     },
     {
+      "path": "benchbox/platforms/base/dataset_upload.py",
+      "kind": "file"
+    },
+    {
       "path": "benchbox/platforms/base/ddl_helpers.py",
       "kind": "file"
     },
@@ -48306,7 +48810,19 @@
       "kind": "file"
     },
     {
+      "path": "benchbox/platforms/base/drop_scope.py",
+      "kind": "file"
+    },
+    {
       "path": "benchbox/platforms/base/execution.py",
+      "kind": "file"
+    },
+    {
+      "path": "benchbox/platforms/base/external_objects.py",
+      "kind": "file"
+    },
+    {
+      "path": "benchbox/platforms/base/external_scan.py",
       "kind": "file"
     },
     {
@@ -48319,6 +48835,10 @@
     },
     {
       "path": "benchbox/platforms/base/link_probe.py",
+      "kind": "file"
+    },
+    {
+      "path": "benchbox/platforms/base/local_sources.py",
       "kind": "file"
     },
     {
@@ -48395,6 +48915,10 @@
     },
     {
       "path": "benchbox/platforms/base/validation.py",
+      "kind": "file"
+    },
+    {
+      "path": "benchbox/platforms/base/vector_search.py",
       "kind": "file"
     },
     {
@@ -48502,6 +49026,10 @@
       "kind": "file"
     },
     {
+      "path": "benchbox/platforms/clickhouse_server_tpcdi.py",
+      "kind": "file"
+    },
+    {
       "path": "benchbox/platforms/cloud_shared.py",
       "kind": "file"
     },
@@ -48554,6 +49082,10 @@
       "kind": "file"
     },
     {
+      "path": "benchbox/platforms/databend_tpcdi.py",
+      "kind": "file"
+    },
+    {
       "path": "benchbox/platforms/databricks/__init__.py",
       "kind": "file"
     },
@@ -48590,11 +49122,23 @@
       "kind": "file"
     },
     {
+      "path": "benchbox/platforms/dataframe/dask_decimals.py",
+      "kind": "file"
+    },
+    {
       "path": "benchbox/platforms/dataframe/dask_df.py",
       "kind": "file"
     },
     {
+      "path": "benchbox/platforms/dataframe/dask_df_tpcdi.py",
+      "kind": "file"
+    },
+    {
       "path": "benchbox/platforms/dataframe/datafusion_df.py",
+      "kind": "file"
+    },
+    {
+      "path": "benchbox/platforms/dataframe/datafusion_df_tpcdi.py",
       "kind": "file"
     },
     {
@@ -48626,6 +49170,10 @@
       "kind": "file"
     },
     {
+      "path": "benchbox/platforms/dataframe/lakesail_df_tpcdi.py",
+      "kind": "file"
+    },
+    {
       "path": "benchbox/platforms/dataframe/paired.py",
       "kind": "file"
     },
@@ -48634,7 +49182,19 @@
       "kind": "file"
     },
     {
+      "path": "benchbox/platforms/dataframe/pandas_df_tpcdi.py",
+      "kind": "file"
+    },
+    {
       "path": "benchbox/platforms/dataframe/pandas_family.py",
+      "kind": "file"
+    },
+    {
+      "path": "benchbox/platforms/dataframe/pandas_family_etl.py",
+      "kind": "file"
+    },
+    {
+      "path": "benchbox/platforms/dataframe/pandas_family_expr.py",
       "kind": "file"
     },
     {
@@ -48650,11 +49210,19 @@
       "kind": "file"
     },
     {
+      "path": "benchbox/platforms/dataframe/polars_tpcdi.py",
+      "kind": "file"
+    },
+    {
       "path": "benchbox/platforms/dataframe/protocol.py",
       "kind": "file"
     },
     {
       "path": "benchbox/platforms/dataframe/pyspark_df.py",
+      "kind": "file"
+    },
+    {
+      "path": "benchbox/platforms/dataframe/pyspark_df_tpcdi.py",
       "kind": "file"
     },
     {
@@ -48710,6 +49278,10 @@
       "kind": "file"
     },
     {
+      "path": "benchbox/platforms/doris_tpcdi.py",
+      "kind": "file"
+    },
+    {
       "path": "benchbox/platforms/duckdb.py",
       "kind": "file"
     },
@@ -48727,6 +49299,10 @@
     },
     {
       "path": "benchbox/platforms/ducklake.py",
+      "kind": "file"
+    },
+    {
+      "path": "benchbox/platforms/ducklake_tpcdi.py",
       "kind": "file"
     },
     {
@@ -48770,7 +49346,15 @@
       "kind": "file"
     },
     {
-      "path": "benchbox/platforms/gizmosql_loading.py",
+      "path": "benchbox/platforms/gizmosql_tpcdi.py",
+      "kind": "file"
+    },
+    {
+      "path": "benchbox/platforms/hardcharger.py",
+      "kind": "file"
+    },
+    {
+      "path": "benchbox/platforms/hardcharger_tpcdi.py",
       "kind": "file"
     },
     {
@@ -48807,6 +49391,10 @@
     },
     {
       "path": "benchbox/platforms/motherduck.py",
+      "kind": "file"
+    },
+    {
+      "path": "benchbox/platforms/mysql_wire_tpcdi.py",
       "kind": "file"
     },
     {
@@ -48858,6 +49446,10 @@
       "kind": "file"
     },
     {
+      "path": "benchbox/platforms/postgresql_tpcdi.py",
+      "kind": "file"
+    },
+    {
       "path": "benchbox/platforms/presto.py",
       "kind": "file"
     },
@@ -48894,6 +49486,10 @@
       "kind": "file"
     },
     {
+      "path": "benchbox/platforms/pyspark_tpcdi.py",
+      "kind": "file"
+    },
+    {
       "path": "benchbox/platforms/questdb.py",
       "kind": "file"
     },
@@ -48915,10 +49511,6 @@
     },
     {
       "path": "benchbox/platforms/questdb_rewrites/aggregate_filter.py",
-      "kind": "file"
-    },
-    {
-      "path": "benchbox/platforms/questdb_rewrites/aggregate_sum_equality.py",
       "kind": "file"
     },
     {
@@ -48951,10 +49543,6 @@
     },
     {
       "path": "benchbox/platforms/questdb_rewrites/date_trunc_unit.py",
-      "kind": "file"
-    },
-    {
-      "path": "benchbox/platforms/questdb_rewrites/decimal_cast.py",
       "kind": "file"
     },
     {
@@ -49038,6 +49626,14 @@
       "kind": "file"
     },
     {
+      "path": "benchbox/platforms/redshift_history.py",
+      "kind": "file"
+    },
+    {
+      "path": "benchbox/platforms/shadow_publication_tpcdi.py",
+      "kind": "file"
+    },
+    {
       "path": "benchbox/platforms/singlestore.py",
       "kind": "file"
     },
@@ -49059,6 +49655,10 @@
     },
     {
       "path": "benchbox/platforms/spark_effective_config.py",
+      "kind": "file"
+    },
+    {
+      "path": "benchbox/platforms/spark_sql_tpcdi.py",
       "kind": "file"
     },
     {
@@ -49102,11 +49702,23 @@
       "kind": "file"
     },
     {
+      "path": "benchbox/platforms/starrocks_tpcdi.py",
+      "kind": "file"
+    },
+    {
+      "path": "benchbox/platforms/stream_load_labels.py",
+      "kind": "file"
+    },
+    {
       "path": "benchbox/platforms/timescaledb.py",
       "kind": "file"
     },
     {
       "path": "benchbox/platforms/trino.py",
+      "kind": "file"
+    },
+    {
+      "path": "benchbox/platforms/trino_tpcdi.py",
       "kind": "file"
     },
     {
@@ -49354,15 +49966,15 @@
       "kind": "file"
     },
     {
+      "path": "benchbox/sql_compat/rules/execution_filter/firebolt_read_primitives.py",
+      "kind": "file"
+    },
+    {
       "path": "benchbox/sql_compat/rules/execution_filter/lakesail_read_primitives.py",
       "kind": "file"
     },
     {
       "path": "benchbox/sql_compat/rules/execution_filter/lakesail_tpchavoc.py",
-      "kind": "file"
-    },
-    {
-      "path": "benchbox/sql_compat/rules/execution_filter/list_aggregate_tpchavoc.py",
       "kind": "file"
     },
     {
@@ -49430,7 +50042,15 @@
       "kind": "file"
     },
     {
+      "path": "benchbox/sql_compat/rules/query_adapter/cedardb_tpcdi_rewrites.py",
+      "kind": "file"
+    },
+    {
       "path": "benchbox/sql_compat/rules/query_adapter/clickhouse_local_tpcdi_rewrites.py",
+      "kind": "file"
+    },
+    {
+      "path": "benchbox/sql_compat/rules/query_adapter/clickhouse_server_tpcdi_rewrites.py",
       "kind": "file"
     },
     {
@@ -49446,6 +50066,18 @@
       "kind": "file"
     },
     {
+      "path": "benchbox/sql_compat/rules/query_adapter/dask_df_tpcdi_rewrites.py",
+      "kind": "file"
+    },
+    {
+      "path": "benchbox/sql_compat/rules/query_adapter/databend_tpcdi_rewrites.py",
+      "kind": "file"
+    },
+    {
+      "path": "benchbox/sql_compat/rules/query_adapter/datafusion_df_tpcdi_rewrites.py",
+      "kind": "file"
+    },
+    {
       "path": "benchbox/sql_compat/rules/query_adapter/datafusion_query_rewrites.py",
       "kind": "file"
     },
@@ -49458,6 +50090,10 @@
       "kind": "file"
     },
     {
+      "path": "benchbox/sql_compat/rules/query_adapter/doris_tpcdi_rewrites.py",
+      "kind": "file"
+    },
+    {
       "path": "benchbox/sql_compat/rules/query_adapter/doris_tpchavoc_rewrites.py",
       "kind": "file"
     },
@@ -49466,11 +50102,47 @@
       "kind": "file"
     },
     {
+      "path": "benchbox/sql_compat/rules/query_adapter/ducklake_tpcdi_rewrites.py",
+      "kind": "file"
+    },
+    {
+      "path": "benchbox/sql_compat/rules/query_adapter/gizmosql_tpcdi_rewrites.py",
+      "kind": "file"
+    },
+    {
+      "path": "benchbox/sql_compat/rules/query_adapter/hardcharger_tpcdi_rewrites.py",
+      "kind": "file"
+    },
+    {
+      "path": "benchbox/sql_compat/rules/query_adapter/lakesail_df_tpcdi_rewrites.py",
+      "kind": "file"
+    },
+    {
+      "path": "benchbox/sql_compat/rules/query_adapter/pandas_df_tpcdi_rewrites.py",
+      "kind": "file"
+    },
+    {
+      "path": "benchbox/sql_compat/rules/query_adapter/polars_tpcdi_rewrites.py",
+      "kind": "file"
+    },
+    {
       "path": "benchbox/sql_compat/rules/query_adapter/postgres_tpchavoc_rewrites.py",
       "kind": "file"
     },
     {
+      "path": "benchbox/sql_compat/rules/query_adapter/postgresql_tpcdi_rewrites.py",
+      "kind": "file"
+    },
+    {
       "path": "benchbox/sql_compat/rules/query_adapter/presto_tpchavoc_rewrites.py",
+      "kind": "file"
+    },
+    {
+      "path": "benchbox/sql_compat/rules/query_adapter/pyspark_df_tpcdi_rewrites.py",
+      "kind": "file"
+    },
+    {
+      "path": "benchbox/sql_compat/rules/query_adapter/pyspark_tpcdi_rewrites.py",
       "kind": "file"
     },
     {
@@ -49483,6 +50155,18 @@
     },
     {
       "path": "benchbox/sql_compat/rules/query_adapter/starrocks_query_rewrites.py",
+      "kind": "file"
+    },
+    {
+      "path": "benchbox/sql_compat/rules/query_adapter/starrocks_tpcdi_rewrites.py",
+      "kind": "file"
+    },
+    {
+      "path": "benchbox/sql_compat/rules/query_adapter/trino_tpcdi_rewrites.py",
+      "kind": "file"
+    },
+    {
+      "path": "benchbox/sql_compat/rules/query_adapter/velox_read_primitives_rewrites.py",
       "kind": "file"
     },
     {
@@ -49702,6 +50386,10 @@
       "kind": "file"
     },
     {
+      "path": "benchbox/utils/duckdb_paths.py",
+      "kind": "file"
+    },
+    {
       "path": "benchbox/utils/environment.py",
       "kind": "file"
     },
@@ -49746,10 +50434,6 @@
       "kind": "file"
     },
     {
-      "path": "benchbox/utils/format_selection.py",
-      "kind": "file"
-    },
-    {
       "path": "benchbox/utils/formatting.py",
       "kind": "file"
     },
@@ -49782,6 +50466,10 @@
       "kind": "file"
     },
     {
+      "path": "benchbox/utils/hive_paths.py",
+      "kind": "file"
+    },
+    {
       "path": "benchbox/utils/host_lock.py",
       "kind": "file"
     },
@@ -49806,11 +50494,23 @@
       "kind": "file"
     },
     {
+      "path": "benchbox/utils/open_table_files.py",
+      "kind": "file"
+    },
+    {
+      "path": "benchbox/utils/organized_publication.py",
+      "kind": "file"
+    },
+    {
       "path": "benchbox/utils/orphan_spin.py",
       "kind": "file"
     },
     {
       "path": "benchbox/utils/output_path.py",
+      "kind": "file"
+    },
+    {
+      "path": "benchbox/utils/part_publication.py",
       "kind": "file"
     },
     {
@@ -49871,6 +50571,10 @@
     },
     {
       "path": "benchbox/utils/singleflight_cache.py",
+      "kind": "file"
+    },
+    {
+      "path": "benchbox/utils/source_files.py",
       "kind": "file"
     },
     {
@@ -49970,6 +50674,10 @@
       "kind": "file"
     },
     {
+      "path": "docker/clickhouse/docker-compose.tpcdi.yml",
+      "kind": "file"
+    },
+    {
       "path": "docker/clickhouse/docker-compose.yml",
       "kind": "file"
     },
@@ -50030,6 +50738,10 @@
       "kind": "file"
     },
     {
+      "path": "docker/postgresql/init-pgvector.sql",
+      "kind": "file"
+    },
+    {
       "path": "docker/presto/catalog/hive.properties",
       "kind": "file"
     },
@@ -50066,6 +50778,10 @@
       "kind": "file"
     },
     {
+      "path": "docker/trino/catalog/iceberg.properties",
+      "kind": "file"
+    },
+    {
       "path": "docker/trino/catalog/memory.properties",
       "kind": "file"
     },
@@ -50095,6 +50811,14 @@
     },
     {
       "path": "docker/velox/entrypoint.sh",
+      "kind": "file"
+    },
+    {
+      "path": "docker/velox/fetch-delta.sh",
+      "kind": "file"
+    },
+    {
+      "path": "docker/velox/fetch-spark-connect.sh",
       "kind": "file"
     },
     {
@@ -50358,6 +51082,10 @@
       "kind": "file"
     },
     {
+      "path": "docs/internal/exact-money-evidence.md",
+      "kind": "file"
+    },
+    {
       "path": "docs/internal/gateway-uat-runbook.md",
       "kind": "file"
     },
@@ -50418,7 +51146,7 @@
       "kind": "file"
     },
     {
-      "path": "docs/internal/merge-queue-governance.md",
+      "path": "docs/internal/merge-and-trunk-governance.md",
       "kind": "file"
     },
     {
@@ -50518,6 +51246,10 @@
       "kind": "file"
     },
     {
+      "path": "docs/internal/tpcdi-engine-survey.md",
+      "kind": "file"
+    },
+    {
       "path": "docs/internal/tpcdi-platform-qualification.md",
       "kind": "file"
     },
@@ -50534,11 +51266,19 @@
       "kind": "file"
     },
     {
+      "path": "docs/operations/external-upload-cleanup.md",
+      "kind": "file"
+    },
+    {
       "path": "docs/operations/heavy-work-guard.md",
       "kind": "file"
     },
     {
       "path": "docs/operations/local-platform-provisioning.tsv",
+      "kind": "file"
+    },
+    {
+      "path": "docs/operations/part-set-datagen.md",
       "kind": "file"
     },
     {
@@ -50642,7 +51382,7 @@
       "kind": "file"
     },
     {
-      "path": "examples/dataframe/cudf_tpch.py",
+      "path": "examples/dataframe/cudf_ssb.py",
       "kind": "file"
     },
     {
@@ -50834,6 +51574,14 @@
       "kind": "file"
     },
     {
+      "path": "examples/getting_started/local/duckdb_semi_structured.py",
+      "kind": "file"
+    },
+    {
+      "path": "examples/getting_started/local/duckdb_semi_structured_layouts.py",
+      "kind": "file"
+    },
+    {
       "path": "examples/getting_started/local/duckdb_tpcds_power.py",
       "kind": "file"
     },
@@ -50911,10 +51659,6 @@
     },
     {
       "path": "examples/notebooks/snowflake_benchmarking.ipynb",
-      "kind": "file"
-    },
-    {
-      "path": "examples/notebooks/sqlite_benchmarking.ipynb",
       "kind": "file"
     },
     {
@@ -51182,6 +51926,10 @@
       "kind": "file"
     },
     {
+      "path": "examples/use_cases/sampling.py",
+      "kind": "file"
+    },
+    {
       "path": "examples/use_cases/vector_results.py",
       "kind": "file"
     },
@@ -51194,6 +51942,10 @@
       "kind": "file"
     },
     {
+      "path": "examples/use_cases/where_simplification.sh",
+      "kind": "file"
+    },
+    {
       "path": "landing/prompts/catalog.yaml",
       "kind": "file"
     },
@@ -51203,6 +51955,10 @@
     },
     {
       "path": "make/build.mk",
+      "kind": "file"
+    },
+    {
+      "path": "make/command-line-values.mk",
       "kind": "file"
     },
     {
@@ -51367,6 +52123,10 @@
     },
     {
       "path": "quality/sqlglot-typing/.gitkeep",
+      "kind": "file"
+    },
+    {
+      "path": "quality/tpcdi-scope-table.md",
       "kind": "file"
     },
     {
@@ -52838,6 +53598,10 @@
       "kind": "file"
     },
     {
+      "path": "results-data/bundles/lakesail-sail-version-correction.manifest.json",
+      "kind": "file"
+    },
+    {
       "path": "results-data/bundles/metadata_primitives_sf1_bigquery_sql_20260929_204456_e435b418.json",
       "kind": "file"
     },
@@ -54106,10 +54870,6 @@
       "kind": "file"
     },
     {
-      "path": "results-data/bundles/ssb/datafusion/sf0.01/ssb_sf001_datafusion_sql_20261206_070712_19926ade.plans.json",
-      "kind": "file"
-    },
-    {
       "path": "results-data/bundles/ssb/datafusion/sf0.1/ssb_sf01_datafusion_sql_20260901_122911_e8cf30ce.json",
       "kind": "file"
     },
@@ -54119,10 +54879,6 @@
     },
     {
       "path": "results-data/bundles/ssb/datafusion/sf0.1/ssb_sf01_datafusion_sql_20261206_064515_65ff8cdc.json",
-      "kind": "file"
-    },
-    {
-      "path": "results-data/bundles/ssb/datafusion/sf0.1/ssb_sf01_datafusion_sql_20261206_064515_65ff8cdc.plans.json",
       "kind": "file"
     },
     {
@@ -54207,10 +54963,6 @@
     },
     {
       "path": "results-data/bundles/ssb/trino/sf0.01/ssb_sf001_trino_sql_20261206_071144_0d7f8ae7.json",
-      "kind": "file"
-    },
-    {
-      "path": "results-data/bundles/ssb/trino/sf0.01/ssb_sf001_trino_sql_20261206_071144_0d7f8ae7.plans.json",
       "kind": "file"
     },
     {
@@ -54450,6 +55202,198 @@
       "kind": "file"
     },
     {
+      "path": "results-data/bundles/tpcdi/cedardb/sf3/tpcdi_sf3_cedardb_sql_20261225_221718_61143f33.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/cedardb/sf3/tpcdi_sf3_cedardb_sql_20261225_221718_61143f33.manifest.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/cedardb/sf3/tpcdi_sf3_cedardb_sql_20261226_054141_c6c35baf.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/cedardb/sf3/tpcdi_sf3_cedardb_sql_20261226_054141_c6c35baf.manifest.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/clickhouse-local/sf3/tpcdi_sf3_clickhouse_local_sql_20261220_054157_5484ad8d.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/clickhouse-local/sf3/tpcdi_sf3_clickhouse_local_sql_20261220_054157_5484ad8d.manifest.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/clickhouse-local/sf3/tpcdi_sf3_clickhouse_local_sql_20261223_102338_08a780dd.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/clickhouse-local/sf3/tpcdi_sf3_clickhouse_local_sql_20261223_102338_08a780dd.manifest.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/clickhouse-local/sf3/tpcdi_sf3_clickhouse_local_sql_20261224_081426_5e494e70.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/clickhouse-local/sf3/tpcdi_sf3_clickhouse_local_sql_20261224_081426_5e494e70.manifest.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/clickhouse-local/sf3/tpcdi_sf3_clickhouse_local_sql_20261225_221707_570a1b58.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/clickhouse-local/sf3/tpcdi_sf3_clickhouse_local_sql_20261225_221707_570a1b58.manifest.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/clickhouse-local/sf3/tpcdi_sf3_clickhouse_local_sql_20261226_054113_0cdf9dd6.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/clickhouse-local/sf3/tpcdi_sf3_clickhouse_local_sql_20261226_054113_0cdf9dd6.manifest.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/clickhouse-server/sf3/tpcdi_sf3_clickhouse_server_sql_20261226_054225_6530a366.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/clickhouse-server/sf3/tpcdi_sf3_clickhouse_server_sql_20261226_054225_6530a366.manifest.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/dask-df/sf3/tpcdi_sf3_dask_df_20261226_055006_65d15319.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/dask-df/sf3/tpcdi_sf3_dask_df_20261226_055006_65d15319.manifest.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/databend/sf3/tpcdi_sf3_databend_sql_20261226_062552_73b77618.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/databend/sf3/tpcdi_sf3_databend_sql_20261226_062552_73b77618.manifest.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/datafusion-df/sf3/tpcdi_sf3_datafusion_df_20261224_072847_3bcd1ffa.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/datafusion-df/sf3/tpcdi_sf3_datafusion_df_20261224_072847_3bcd1ffa.manifest.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/datafusion-df/sf3/tpcdi_sf3_datafusion_df_20261225_221653_23433ffd.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/datafusion-df/sf3/tpcdi_sf3_datafusion_df_20261225_221653_23433ffd.manifest.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/datafusion-df/sf3/tpcdi_sf3_datafusion_df_20261226_054052_adfd7517.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/datafusion-df/sf3/tpcdi_sf3_datafusion_df_20261226_054052_adfd7517.manifest.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/datafusion/sf3/tpcdi_sf3_datafusion_sql_20261220_054510_051c8e4f.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/datafusion/sf3/tpcdi_sf3_datafusion_sql_20261220_054510_051c8e4f.manifest.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/datafusion/sf3/tpcdi_sf3_datafusion_sql_20261223_094510_818a14d5.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/datafusion/sf3/tpcdi_sf3_datafusion_sql_20261223_094510_818a14d5.manifest.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/datafusion/sf3/tpcdi_sf3_datafusion_sql_20261224_082327_05ffcad7.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/datafusion/sf3/tpcdi_sf3_datafusion_sql_20261224_082327_05ffcad7.manifest.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/datafusion/sf3/tpcdi_sf3_datafusion_sql_20261225_221654_c0a31cf2.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/datafusion/sf3/tpcdi_sf3_datafusion_sql_20261225_221654_c0a31cf2.manifest.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/datafusion/sf3/tpcdi_sf3_datafusion_sql_20261226_054101_65e60238.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/datafusion/sf3/tpcdi_sf3_datafusion_sql_20261226_054101_65e60238.manifest.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/doris/sf3/tpcdi_sf3_doris_sql_20261225_222011_470655a0.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/doris/sf3/tpcdi_sf3_doris_sql_20261225_222011_470655a0.manifest.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/doris/sf3/tpcdi_sf3_doris_sql_20261226_054430_50dddc25.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/doris/sf3/tpcdi_sf3_doris_sql_20261226_054430_50dddc25.manifest.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/duckdb/sf3/tpcdi_sf3_duckdb_sql_20261223_094629_2ed5aa31.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/duckdb/sf3/tpcdi_sf3_duckdb_sql_20261223_094629_2ed5aa31.manifest.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/duckdb/sf3/tpcdi_sf3_duckdb_sql_20261224_072841_a9a6aee8.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/duckdb/sf3/tpcdi_sf3_duckdb_sql_20261224_072841_a9a6aee8.manifest.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/duckdb/sf3/tpcdi_sf3_duckdb_sql_20261225_221650_e8214dae.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/duckdb/sf3/tpcdi_sf3_duckdb_sql_20261225_221650_e8214dae.manifest.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/duckdb/sf3/tpcdi_sf3_duckdb_sql_20261226_054052_c7a93363.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/duckdb/sf3/tpcdi_sf3_duckdb_sql_20261226_054052_c7a93363.manifest.json",
+      "kind": "file"
+    },
+    {
       "path": "results-data/bundles/tpcdi/duckdb/sf5/tpcdi_sf5_duckdb_sql_20261208_155953_76f52b33.json",
       "kind": "file"
     },
@@ -54478,11 +55422,187 @@
       "kind": "file"
     },
     {
+      "path": "results-data/bundles/tpcdi/duckdb/sf5/tpcdi_sf5_duckdb_sql_20261223_100458_acfe5657.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/duckdb/sf5/tpcdi_sf5_duckdb_sql_20261223_100458_acfe5657.manifest.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/duckdb/sf5/tpcdi_sf5_duckdb_sql_20261224_080537_ef4ae01c.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/duckdb/sf5/tpcdi_sf5_duckdb_sql_20261224_080537_ef4ae01c.manifest.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/duckdb/sf5/tpcdi_sf5_duckdb_sql_20261225_221713_129dc33e.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/duckdb/sf5/tpcdi_sf5_duckdb_sql_20261225_221713_129dc33e.manifest.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/duckdb/sf5/tpcdi_sf5_duckdb_sql_20261226_054110_cf792548.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/duckdb/sf5/tpcdi_sf5_duckdb_sql_20261226_054110_cf792548.manifest.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/ducklake/sf3/tpcdi_sf3_ducklake_sql_20261226_054108_64a57902.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/ducklake/sf3/tpcdi_sf3_ducklake_sql_20261226_054108_64a57902.manifest.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/gizmosql/sf3/tpcdi_sf3_gizmosql_sql_20261226_054106_80db64b4.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/gizmosql/sf3/tpcdi_sf3_gizmosql_sql_20261226_054106_80db64b4.manifest.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/hardcharger/sf3/tpcdi_sf3_hardcharger_sql_20261226_054047_f45446db.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/hardcharger/sf3/tpcdi_sf3_hardcharger_sql_20261226_054047_f45446db.manifest.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/pandas-df/sf3/tpcdi_sf3_pandas_df_20261225_221829_868a8dcc.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/pandas-df/sf3/tpcdi_sf3_pandas_df_20261225_221829_868a8dcc.manifest.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/pandas-df/sf3/tpcdi_sf3_pandas_df_20261226_054209_2a5a0541.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/pandas-df/sf3/tpcdi_sf3_pandas_df_20261226_054209_2a5a0541.manifest.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/polars-df/sf3/tpcdi_sf3_polars_df_20261220_105206_03cc0dcc.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/polars-df/sf3/tpcdi_sf3_polars_df_20261220_105206_03cc0dcc.manifest.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/polars-df/sf3/tpcdi_sf3_polars_df_20261223_095704_6c8ab08f.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/polars-df/sf3/tpcdi_sf3_polars_df_20261223_095704_6c8ab08f.manifest.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/polars-df/sf3/tpcdi_sf3_polars_df_20261224_082448_d3372f3c.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/polars-df/sf3/tpcdi_sf3_polars_df_20261224_082448_d3372f3c.manifest.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/polars-df/sf3/tpcdi_sf3_polars_df_20261225_221653_5ae7bcce.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/polars-df/sf3/tpcdi_sf3_polars_df_20261225_221653_5ae7bcce.manifest.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/polars-df/sf3/tpcdi_sf3_polars_df_20261226_054046_d39ee164.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/polars-df/sf3/tpcdi_sf3_polars_df_20261226_054046_d39ee164.manifest.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/postgresql/sf3/tpcdi_sf3_postgresql_sql_20261225_224701_2314e10b.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/postgresql/sf3/tpcdi_sf3_postgresql_sql_20261225_224701_2314e10b.manifest.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/postgresql/sf3/tpcdi_sf3_postgresql_sql_20261226_062521_7050b80b.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/postgresql/sf3/tpcdi_sf3_postgresql_sql_20261226_062521_7050b80b.manifest.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/pyspark-df/sf3/tpcdi_sf3_pyspark_df_20261225_222004_5b2ea134.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/pyspark-df/sf3/tpcdi_sf3_pyspark_df_20261225_222004_5b2ea134.manifest.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/pyspark-df/sf3/tpcdi_sf3_pyspark_df_20261226_054323_ee65a287.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/pyspark-df/sf3/tpcdi_sf3_pyspark_df_20261226_054323_ee65a287.manifest.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/starrocks/sf3/tpcdi_sf3_starrocks_sql_20261225_222104_2106bdf0.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/starrocks/sf3/tpcdi_sf3_starrocks_sql_20261225_222104_2106bdf0.manifest.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/starrocks/sf3/tpcdi_sf3_starrocks_sql_20261226_054444_4c97c59e.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/starrocks/sf3/tpcdi_sf3_starrocks_sql_20261226_054444_4c97c59e.manifest.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcds/cedardb/sf1/tpcds_sf1_cedardb_sql_20261223_151533_7d672733.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcds/cedardb/sf1/tpcds_sf1_cedardb_sql_20261223_151533_7d672733.manifest.json",
+      "kind": "file"
+    },
+    {
       "path": "results-data/bundles/tpcds/clickhouse-local/sf1/tpcds_sf1_clickhouse_local_sql_20261001_142742_4eb148cf.json",
       "kind": "file"
     },
     {
       "path": "results-data/bundles/tpcds/clickhouse-local/sf1/tpcds_sf1_clickhouse_local_sql_20261001_142742_4eb148cf.manifest.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcds/clickhouse-local/sf1/tpcds_sf1_clickhouse_local_sql_20261223_141348_7f1521ac.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcds/clickhouse-local/sf1/tpcds_sf1_clickhouse_local_sql_20261223_141348_7f1521ac.manifest.json",
       "kind": "file"
     },
     {
@@ -54523,6 +55643,18 @@
     },
     {
       "path": "results-data/bundles/tpcds/duckdb/sf1/tpcds_sf1_duckdb_sql_20261001_142219_17603c19.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcds/duckdb/sf1/tpcds_sf1_duckdb_sql_20261223_152022_5f9e77f4.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcds/duckdb/sf1/tpcds_sf1_duckdb_sql_20261223_152022_5f9e77f4.manifest.json",
+      "kind": "file"
+    },
+    {
+      "path": "results-data/bundles/tpcds/duckdb/sf1/tpcds_sf1_duckdb_sql_20261223_152022_5f9e77f4.plans.json",
       "kind": "file"
     },
     {
@@ -55022,15 +56154,7 @@
       "kind": "file"
     },
     {
-      "path": "results-data/bundles/tpch/datafusion/sf0.01/tpch_sf001_datafusion_sql_20261202_042121_bf29d14c.plans.json",
-      "kind": "file"
-    },
-    {
       "path": "results-data/bundles/tpch/datafusion/sf0.01/tpch_sf001_datafusion_sql_20261206_064245_2f5029cd.json",
-      "kind": "file"
-    },
-    {
-      "path": "results-data/bundles/tpch/datafusion/sf0.01/tpch_sf001_datafusion_sql_20261206_064245_2f5029cd.plans.json",
       "kind": "file"
     },
     {
@@ -55042,19 +56166,11 @@
       "kind": "file"
     },
     {
-      "path": "results-data/bundles/tpch/datafusion/sf0.01/tpch_sf001_datafusion_sql_20261207_195620_ca86d5fd.plans.json",
-      "kind": "file"
-    },
-    {
       "path": "results-data/bundles/tpch/datafusion/sf0.01/tpch_sf001_datafusion_sql_20261217_210957_40093193.json",
       "kind": "file"
     },
     {
       "path": "results-data/bundles/tpch/datafusion/sf0.01/tpch_sf001_datafusion_sql_20261217_210957_40093193.manifest.json",
-      "kind": "file"
-    },
-    {
-      "path": "results-data/bundles/tpch/datafusion/sf0.01/tpch_sf001_datafusion_sql_20261217_210957_40093193.plans.json",
       "kind": "file"
     },
     {
@@ -55074,15 +56190,7 @@
       "kind": "file"
     },
     {
-      "path": "results-data/bundles/tpch/datafusion/sf0.1/tpch_sf01_datafusion_sql_20261202_041356_35023301.plans.json",
-      "kind": "file"
-    },
-    {
       "path": "results-data/bundles/tpch/datafusion/sf0.1/tpch_sf01_datafusion_sql_20261206_070906_48ce74b3.json",
-      "kind": "file"
-    },
-    {
-      "path": "results-data/bundles/tpch/datafusion/sf0.1/tpch_sf01_datafusion_sql_20261206_070906_48ce74b3.plans.json",
       "kind": "file"
     },
     {
@@ -55099,10 +56207,6 @@
     },
     {
       "path": "results-data/bundles/tpch/datafusion/sf0.1/tpch_sf01_datafusion_sql_20261217_211552_680c7bdb.manifest.json",
-      "kind": "file"
-    },
-    {
-      "path": "results-data/bundles/tpch/datafusion/sf0.1/tpch_sf01_datafusion_sql_20261217_211552_680c7bdb.plans.json",
       "kind": "file"
     },
     {
@@ -55242,15 +56346,7 @@
       "kind": "file"
     },
     {
-      "path": "results-data/bundles/tpch/polars-df/sf0.01/tpch_sf001_polars_df_20261202_041731_10152ebd.plans.json",
-      "kind": "file"
-    },
-    {
       "path": "results-data/bundles/tpch/polars-df/sf0.01/tpch_sf001_polars_df_20261206_070858_07e6939d.json",
-      "kind": "file"
-    },
-    {
-      "path": "results-data/bundles/tpch/polars-df/sf0.01/tpch_sf001_polars_df_20261206_070858_07e6939d.plans.json",
       "kind": "file"
     },
     {
@@ -55274,15 +56370,7 @@
       "kind": "file"
     },
     {
-      "path": "results-data/bundles/tpch/polars-df/sf0.1/tpch_sf01_polars_df_20261202_041503_b96766cf.plans.json",
-      "kind": "file"
-    },
-    {
       "path": "results-data/bundles/tpch/polars-df/sf0.1/tpch_sf01_polars_df_20261206_064554_b12c174d.json",
-      "kind": "file"
-    },
-    {
-      "path": "results-data/bundles/tpch/polars-df/sf0.1/tpch_sf01_polars_df_20261206_064554_b12c174d.plans.json",
       "kind": "file"
     },
     {
@@ -55326,19 +56414,11 @@
       "kind": "file"
     },
     {
-      "path": "results-data/bundles/tpch/trino/sf0.01/tpch_sf001_trino_sql_20261206_071102_c37840ec.plans.json",
-      "kind": "file"
-    },
-    {
       "path": "results-data/bundles/tpch/trino/sf0.01/tpch_sf001_trino_sql_20261217_204009_96acf4b3.json",
       "kind": "file"
     },
     {
       "path": "results-data/bundles/tpch/trino/sf0.01/tpch_sf001_trino_sql_20261217_204009_96acf4b3.manifest.json",
-      "kind": "file"
-    },
-    {
-      "path": "results-data/bundles/tpch/trino/sf0.01/tpch_sf001_trino_sql_20261217_204009_96acf4b3.plans.json",
       "kind": "file"
     },
     {
@@ -55543,18 +56623,6 @@
     },
     {
       "path": "results-data/bundles/tpch_sf01_polars_df_20260826_204211_f659fcbf.manifest.json",
-      "kind": "file"
-    },
-    {
-      "path": "results-data/bundles/tpch_sf01_polars_df_20261111_154204_3d7d3e84.json",
-      "kind": "file"
-    },
-    {
-      "path": "results-data/bundles/tpch_sf01_polars_df_20261111_154204_3d7d3e84.manifest.json",
-      "kind": "file"
-    },
-    {
-      "path": "results-data/bundles/tpch_sf01_polars_df_20261111_154204_3d7d3e84.plans.json",
       "kind": "file"
     },
     {
@@ -56562,6 +57630,10 @@
       "kind": "file"
     },
     {
+      "path": "scripts/changed_slow_tests.py",
+      "kind": "file"
+    },
+    {
       "path": "scripts/changelog_fragments.py",
       "kind": "file"
     },
@@ -56682,6 +57754,10 @@
       "kind": "file"
     },
     {
+      "path": "scripts/check_tpcdi_scope_table.py",
+      "kind": "file"
+    },
+    {
       "path": "scripts/check_untracked_handoffs.sh",
       "kind": "file"
     },
@@ -56695,10 +57771,6 @@
     },
     {
       "path": "scripts/ci_failures.py",
-      "kind": "file"
-    },
-    {
-      "path": "scripts/ci_text_edit_verdict.py",
       "kind": "file"
     },
     {
@@ -56731,6 +57803,10 @@
     },
     {
       "path": "scripts/cloud_verify.sh",
+      "kind": "file"
+    },
+    {
+      "path": "scripts/cloud_verify_log.py",
       "kind": "file"
     },
     {
@@ -56787,6 +57863,10 @@
     },
     {
       "path": "scripts/cross_engine_diff_artifact.py",
+      "kind": "file"
+    },
+    {
+      "path": "scripts/datagen_wheel_limits.py",
       "kind": "file"
     },
     {
@@ -56882,6 +57962,14 @@
       "kind": "file"
     },
     {
+      "path": "scripts/incident_ownership.py",
+      "kind": "file"
+    },
+    {
+      "path": "scripts/incident_response.py",
+      "kind": "file"
+    },
+    {
       "path": "scripts/linux_machine_run.sh",
       "kind": "file"
     },
@@ -56934,6 +58022,10 @@
       "kind": "file"
     },
     {
+      "path": "scripts/pr_combined_tree.py",
+      "kind": "file"
+    },
+    {
       "path": "scripts/pr_landing.py",
       "kind": "file"
     },
@@ -56975,6 +58067,10 @@
     },
     {
       "path": "scripts/publication/check_explorer_compat.py",
+      "kind": "file"
+    },
+    {
+      "path": "scripts/publication/check_tpcdi_digest_acceptance.py",
       "kind": "file"
     },
     {
@@ -57091,6 +58187,10 @@
     },
     {
       "path": "scripts/run_duckdb_version_matrix.py",
+      "kind": "file"
+    },
+    {
+      "path": "scripts/run_polars_22_study.sh",
       "kind": "file"
     },
     {
@@ -57238,6 +58338,10 @@
       "kind": "file"
     },
     {
+      "path": "scripts/tpcdi/check_sf3_evidence.py",
+      "kind": "file"
+    },
+    {
       "path": "scripts/tpcdi/check_subscale_result.py",
       "kind": "file"
     },
@@ -57254,7 +58358,19 @@
       "kind": "file"
     },
     {
+      "path": "scripts/tpcdi/doris_failed_reads.sh",
+      "kind": "file"
+    },
+    {
       "path": "scripts/tpcdi/downsample_staging.py",
+      "kind": "file"
+    },
+    {
+      "path": "scripts/tpcdi/evidence_rules.py",
+      "kind": "file"
+    },
+    {
+      "path": "scripts/tpcdi/local_server.py",
       "kind": "file"
     },
     {
@@ -57263,6 +58379,10 @@
     },
     {
       "path": "scripts/tpcdi/run_phases.py",
+      "kind": "file"
+    },
+    {
+      "path": "scripts/tpcdi/select_evidence_engines.py",
       "kind": "file"
     },
     {
@@ -57898,7 +59018,47 @@
       "kind": "file"
     },
     {
+      "path": "tests/fixtures/query_plans/azure_synapse_explain_sample.xml.meta.json",
+      "kind": "file"
+    },
+    {
       "path": "tests/fixtures/query_plans/bigquery_query_plan_sample.json",
+      "kind": "file"
+    },
+    {
+      "path": "tests/fixtures/query_plans/bigquery_query_plan_sample.json.meta.json",
+      "kind": "file"
+    },
+    {
+      "path": "tests/fixtures/query_plans/cedardb_captured_tpcds41.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/fixtures/query_plans/cedardb_captured_tpcds41.txt.meta.json",
+      "kind": "file"
+    },
+    {
+      "path": "tests/fixtures/query_plans/cedardb_captured_tpch11.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/fixtures/query_plans/cedardb_captured_tpch11.txt.meta.json",
+      "kind": "file"
+    },
+    {
+      "path": "tests/fixtures/query_plans/cedardb_captured_tpch13.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/fixtures/query_plans/cedardb_captured_tpch13.txt.meta.json",
+      "kind": "file"
+    },
+    {
+      "path": "tests/fixtures/query_plans/cedardb_captured_tpch9.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/fixtures/query_plans/cedardb_captured_tpch9.txt.meta.json",
       "kind": "file"
     },
     {
@@ -57931,6 +59091,10 @@
     },
     {
       "path": "tests/fixtures/query_plans/clickhouse_captured_union.txt.meta.json",
+      "kind": "file"
+    },
+    {
+      "path": "tests/fixtures/query_plans/clickhouse_chdb_actions_captured.json",
       "kind": "file"
     },
     {
@@ -58062,6 +59226,18 @@
       "kind": "file"
     },
     {
+      "path": "tests/fixtures/query_plans/databend_shapes_captured.json",
+      "kind": "file"
+    },
+    {
+      "path": "tests/fixtures/query_plans/datafusion_collectleft_inner_quantity.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/fixtures/query_plans/datafusion_collectleft_leftsemi.txt",
+      "kind": "file"
+    },
+    {
       "path": "tests/fixtures/query_plans/doris_captured_aggregate.txt",
       "kind": "file"
     },
@@ -58190,11 +59366,23 @@
       "kind": "file"
     },
     {
+      "path": "tests/fixtures/query_plans/duckdb_pushdown_filter.json",
+      "kind": "file"
+    },
+    {
       "path": "tests/fixtures/query_plans/fabric_warehouse_showplan_sample.txt",
       "kind": "file"
     },
     {
+      "path": "tests/fixtures/query_plans/fabric_warehouse_showplan_sample.txt.meta.json",
+      "kind": "file"
+    },
+    {
       "path": "tests/fixtures/query_plans/firebolt_explain_sample.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/fixtures/query_plans/firebolt_explain_sample.txt.meta.json",
       "kind": "file"
     },
     {
@@ -58246,7 +59434,23 @@
       "kind": "file"
     },
     {
+      "path": "tests/fixtures/query_plans/lakesail_shapes_captured.json",
+      "kind": "file"
+    },
+    {
       "path": "tests/fixtures/query_plans/motherduck_duckdb_explain_sample.json",
+      "kind": "file"
+    },
+    {
+      "path": "tests/fixtures/query_plans/motherduck_duckdb_explain_sample.json.meta.json",
+      "kind": "file"
+    },
+    {
+      "path": "tests/fixtures/query_plans/postgresql_analyze_nested_loop.json",
+      "kind": "file"
+    },
+    {
+      "path": "tests/fixtures/query_plans/postgresql_analyze_nested_loop.json.meta.json",
       "kind": "file"
     },
     {
@@ -58374,6 +59578,10 @@
       "kind": "file"
     },
     {
+      "path": "tests/fixtures/query_plans/snowflake_explain_sample.json.meta.json",
+      "kind": "file"
+    },
+    {
       "path": "tests/fixtures/query_plans/spark_captured_aggregate.txt",
       "kind": "file"
     },
@@ -58411,6 +59619,10 @@
     },
     {
       "path": "tests/fixtures/query_plans/spark_explain_sample.txt.meta.json",
+      "kind": "file"
+    },
+    {
+      "path": "tests/fixtures/query_plans/spark_shapes_captured.json",
       "kind": "file"
     },
     {
@@ -58454,6 +59666,14 @@
       "kind": "file"
     },
     {
+      "path": "tests/fixtures/query_plans/trino_distributed_orderby_sample.json",
+      "kind": "file"
+    },
+    {
+      "path": "tests/fixtures/query_plans/trino_distributed_orderby_sample.json.meta.json",
+      "kind": "file"
+    },
+    {
       "path": "tests/fixtures/query_plans/trino_explain_sample.json",
       "kind": "file"
     },
@@ -58463,6 +59683,10 @@
     },
     {
       "path": "tests/fixtures/query_plans/velox_explain_extended_sample.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/fixtures/query_plans/velox_explain_extended_sample.txt.meta.json",
       "kind": "file"
     },
     {
@@ -58690,6 +59914,14 @@
       "kind": "file"
     },
     {
+      "path": "tests/integration/core/test_tpcdi_concurrent_reader_visibility.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/integration/core/test_tpcdi_dataframe_family_scale.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/integration/core/test_tpcdi_etl_historical_staging_output.py",
       "kind": "file"
     },
@@ -58711,6 +59943,14 @@
     },
     {
       "path": "tests/integration/core/test_tpcdi_phases_staging_output.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/integration/core/test_tpcdi_polars_delta_visibility.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/integration/core/test_tpcdi_source_parts.py",
       "kind": "file"
     },
     {
@@ -58790,6 +60030,10 @@
       "kind": "file"
     },
     {
+      "path": "tests/integration/platforms/_redshift_cache_probe.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/integration/platforms/common.py",
       "kind": "file"
     },
@@ -58799,6 +60043,14 @@
     },
     {
       "path": "tests/integration/platforms/delta_live_helpers.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/integration/platforms/open_table_parity.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/integration/platforms/sales_totals.py",
       "kind": "file"
     },
     {
@@ -58902,6 +60154,10 @@
       "kind": "file"
     },
     {
+      "path": "tests/integration/platforms/test_hardcharger_live.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/integration/platforms/test_iceberg_format_live.py",
       "kind": "file"
     },
@@ -58911,6 +60167,10 @@
     },
     {
       "path": "tests/integration/platforms/test_influxdb_smoke.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/integration/platforms/test_lakesail_dataframe_queries.py",
       "kind": "file"
     },
     {
@@ -58942,6 +60202,10 @@
       "kind": "file"
     },
     {
+      "path": "tests/integration/platforms/test_pgvector_width_limits_live.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/integration/platforms/test_postgresql_live.py",
       "kind": "file"
     },
@@ -58970,7 +60234,15 @@
       "kind": "file"
     },
     {
+      "path": "tests/integration/platforms/test_questdb_database_marker.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/integration/platforms/test_questdb_date_difference.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/integration/platforms/test_questdb_exact_money.py",
       "kind": "file"
     },
     {
@@ -58979,6 +60251,10 @@
     },
     {
       "path": "tests/integration/platforms/test_questdb_parquet_load.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/integration/platforms/test_redshift_external_live.py",
       "kind": "file"
     },
     {
@@ -59010,6 +60286,10 @@
       "kind": "file"
     },
     {
+      "path": "tests/integration/platforms/test_spark_generated_open_tables_live.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/integration/platforms/test_spark_ledger_capture_live.py",
       "kind": "file"
     },
@@ -59022,6 +60302,10 @@
       "kind": "file"
     },
     {
+      "path": "tests/integration/platforms/test_starrocks_recreate_live.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/integration/platforms/test_starrocks_smoke.py",
       "kind": "file"
     },
@@ -59030,7 +60314,15 @@
       "kind": "file"
     },
     {
+      "path": "tests/integration/platforms/test_stream_load_exactly_once_live.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/integration/platforms/test_stub_installer_isolation.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/integration/platforms/test_tpcdi_stream_load_values_live.py",
       "kind": "file"
     },
     {
@@ -59194,6 +60486,10 @@
       "kind": "file"
     },
     {
+      "path": "tests/integration/test_direct_open_table_loading.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/integration/test_duckdb_integration.py",
       "kind": "file"
     },
@@ -59227,6 +60523,10 @@
     },
     {
       "path": "tests/integration/test_h2odb_cross_surface_equivalence.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/integration/test_hnsw_settings_database_reuse.py",
       "kind": "file"
     },
     {
@@ -59322,6 +60622,10 @@
       "kind": "file"
     },
     {
+      "path": "tests/integration/test_parquet_source_conversion.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/integration/test_phases_data_reuse.py",
       "kind": "file"
     },
@@ -59387,6 +60691,10 @@
     },
     {
       "path": "tests/integration/test_read_primitives_tpch_manifest_isolation.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/integration/test_recreate_protects_local_files.py",
       "kind": "file"
     },
     {
@@ -59651,6 +60959,10 @@
     },
     {
       "path": "tests/integration/validation/test_read_primitives_variant_parity.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/integration/validation/test_sampling_live.py",
       "kind": "file"
     },
     {
@@ -60498,6 +61810,10 @@
       "kind": "file"
     },
     {
+      "path": "tests/unit/cli/commands/test_compare_query_times.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/unit/cli/commands/test_download_answers_command.py",
       "kind": "file"
     },
@@ -60510,7 +61826,15 @@
       "kind": "file"
     },
     {
+      "path": "tests/unit/cli/commands/test_part_replace_cli.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/unit/cli/commands/test_plan_cli_no_mock_guardrail.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/cli/commands/test_plan_failure_readers.py",
       "kind": "file"
     },
     {
@@ -60555,6 +61879,10 @@
     },
     {
       "path": "tests/unit/cli/commands/test_tuning_group_cli.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/cli/commands/test_uploads_cli.py",
       "kind": "file"
     },
     {
@@ -60722,11 +62050,27 @@
       "kind": "file"
     },
     {
+      "path": "tests/unit/cli/test_dataframe_mode_table_format_option.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/unit/cli/test_dataframe_third_party_extension_option.py",
       "kind": "file"
     },
     {
       "path": "tests/unit/cli/test_datagen_native_default.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/cli/test_datagen_parts.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/cli/test_datagen_verify_digests.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/cli/test_datagen_verify_digests_datasets_medium.py",
       "kind": "file"
     },
     {
@@ -60786,11 +62130,19 @@
       "kind": "file"
     },
     {
+      "path": "tests/unit/cli/test_interactive_export_formats.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/unit/cli/test_load_failure_marker.py",
       "kind": "file"
     },
     {
       "path": "tests/unit/cli/test_logo.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/cli/test_native_file_layouts.py",
       "kind": "file"
     },
     {
@@ -60831,6 +62183,10 @@
     },
     {
       "path": "tests/unit/cli/test_output_control_static.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/cli/test_part_set_load_protection.py",
       "kind": "file"
     },
     {
@@ -60875,6 +62231,10 @@
     },
     {
       "path": "tests/unit/cli/test_quiet_mode.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/cli/test_redshift_external_options.py",
       "kind": "file"
     },
     {
@@ -60982,6 +62342,14 @@
       "kind": "file"
     },
     {
+      "path": "tests/unit/cli/test_table_format_codec.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/cli/test_table_format_exit_code_medium.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/unit/cli/test_tuning_dataframe_resolution.py",
       "kind": "file"
     },
@@ -61082,6 +62450,10 @@
       "kind": "file"
     },
     {
+      "path": "tests/unit/core/analysis/test_sampling.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/unit/core/analysis/test_statistics.py",
       "kind": "file"
     },
@@ -61163,6 +62535,10 @@
     },
     {
       "path": "tests/unit/core/cost/__init__.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/core/cost/conftest.py",
       "kind": "file"
     },
     {
@@ -61266,15 +62642,15 @@
       "kind": "file"
     },
     {
-      "path": "tests/unit/core/data_organization/test_bounded_sorting.py",
-      "kind": "file"
-    },
-    {
       "path": "tests/unit/core/data_organization/test_clustering.py",
       "kind": "file"
     },
     {
       "path": "tests/unit/core/data_organization/test_sorting.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/core/data_organization/test_validation.py",
       "kind": "file"
     },
     {
@@ -61311,6 +62687,10 @@
     },
     {
       "path": "tests/unit/core/dataframe/test_data_loader_cache_hygiene.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/core/dataframe/test_data_loader_write_layout.py",
       "kind": "file"
     },
     {
@@ -61466,6 +62846,10 @@
       "kind": "file"
     },
     {
+      "path": "tests/unit/core/datavault/test_exact_money_etl.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/unit/core/datavault/test_hash_functions.py",
       "kind": "file"
     },
@@ -61482,6 +62866,10 @@
       "kind": "file"
     },
     {
+      "path": "tests/unit/core/equivalence/conftest.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/unit/core/equivalence/test_cross_surface.py",
       "kind": "file"
     },
@@ -61495,6 +62883,14 @@
     },
     {
       "path": "tests/unit/core/equivalence/test_cross_surface_repeats.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/core/equivalence/test_dask_computed_results.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/core/equivalence/test_dask_cross_surface.py",
       "kind": "file"
     },
     {
@@ -61866,6 +63262,10 @@
       "kind": "file"
     },
     {
+      "path": "tests/unit/core/nyctaxi/test_exact_money.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/unit/core/nyctaxi/test_library_synthetic.py",
       "kind": "file"
     },
@@ -61915,6 +63315,10 @@
     },
     {
       "path": "tests/unit/core/primitives/__init__.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/core/primitives/test_bulk_load_prices.py",
       "kind": "file"
     },
     {
@@ -61982,7 +63386,15 @@
       "kind": "file"
     },
     {
+      "path": "tests/unit/core/query_plans/parsers/test_polars_parser.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/unit/core/query_plans/parsers/test_postgresql_parser.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/core/query_plans/parsers/test_printed_plan_fields.py",
       "kind": "file"
     },
     {
@@ -62062,6 +63474,14 @@
       "kind": "file"
     },
     {
+      "path": "tests/unit/core/read_primitives/test_exact_money_variants.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/core/read_primitives/test_firebolt_platform_skips.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/unit/core/read_primitives/test_pair_plans.py",
       "kind": "file"
     },
@@ -62098,6 +63518,18 @@
       "kind": "file"
     },
     {
+      "path": "tests/unit/core/read_primitives/test_sampling_capture.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/core/read_primitives/test_sampling_frames.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/core/read_primitives/test_sampling_sql.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/unit/core/read_primitives/test_simplification.py",
       "kind": "file"
     },
@@ -62119,6 +63551,10 @@
     },
     {
       "path": "tests/unit/core/read_primitives/test_velox_platform_skips.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/core/read_primitives/test_velox_query_rewrites.py",
       "kind": "file"
     },
     {
@@ -62310,6 +63746,10 @@
       "kind": "file"
     },
     {
+      "path": "tests/unit/core/results/test_money_identity.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/unit/core/results/test_normalizer.py",
       "kind": "file"
     },
@@ -62319,6 +63759,10 @@
     },
     {
       "path": "tests/unit/core/results/test_plan_companion_key_shape.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/core/results/test_plan_execution_binding.py",
       "kind": "file"
     },
     {
@@ -62430,11 +63874,19 @@
       "kind": "file"
     },
     {
+      "path": "tests/unit/core/results/test_result_filenames.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/unit/core/results/test_result_parity.py",
       "kind": "file"
     },
     {
       "path": "tests/unit/core/results/test_result_parity_medium.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/core/results/test_retired_strategies.py",
       "kind": "file"
     },
     {
@@ -62490,6 +63942,10 @@
       "kind": "file"
     },
     {
+      "path": "tests/unit/core/results/test_table_mode_identity.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/unit/core/results/test_template_evidence_summary.py",
       "kind": "file"
     },
@@ -62542,6 +63998,10 @@
       "kind": "file"
     },
     {
+      "path": "tests/unit/core/results/test_tuning_compatibility.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/unit/core/results/test_tuning_provenance_export.py",
       "kind": "file"
     },
@@ -62555,6 +64015,14 @@
     },
     {
       "path": "tests/unit/core/results/test_variant_comparability_end_to_end.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/core/results/test_vector_count_workload_revision.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/core/results/test_vector_search_portable_evidence.py",
       "kind": "file"
     },
     {
@@ -62574,6 +64042,10 @@
       "kind": "file"
     },
     {
+      "path": "tests/unit/core/runner/test_converted_file_ownership.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/unit/core/runner/test_dataframe_generation_memory_guard.py",
       "kind": "file"
     },
@@ -62583,6 +64055,18 @@
     },
     {
       "path": "tests/unit/core/runner/test_datagen_metrics.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/core/runner/test_default_codec.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/core/runner/test_interrupted_conversion.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/core/runner/test_legacy_replacement.py",
       "kind": "file"
     },
     {
@@ -62670,6 +64154,10 @@
       "kind": "file"
     },
     {
+      "path": "tests/unit/core/sql_compat/test_vector_search_admission.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/unit/core/ssb/__init__.py",
       "kind": "file"
     },
@@ -62707,6 +64195,10 @@
     },
     {
       "path": "tests/unit/core/ssb/test_ssb_schema_medium.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/core/test_api_table_file_layouts.py",
       "kind": "file"
     },
     {
@@ -62790,6 +64282,10 @@
       "kind": "file"
     },
     {
+      "path": "tests/unit/core/test_created_table_names.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/unit/core/test_cross_platform_validation.py",
       "kind": "file"
     },
@@ -62811,6 +64307,10 @@
     },
     {
       "path": "tests/unit/core/test_dataframe_benchmark_metadata.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/core/test_dataframe_decimal_runs.py",
       "kind": "file"
     },
     {
@@ -62859,6 +64359,10 @@
     },
     {
       "path": "tests/unit/core/test_dynamic_query_replay.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/core/test_exact_money.py",
       "kind": "file"
     },
     {
@@ -62914,6 +64418,10 @@
       "kind": "file"
     },
     {
+      "path": "tests/unit/core/test_hive_source_readers.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/unit/core/test_joinorder_benchmark.py",
       "kind": "file"
     },
@@ -62934,6 +64442,26 @@
       "kind": "file"
     },
     {
+      "path": "tests/unit/core/test_money_queries.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/core/test_money_schemas.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/core/test_native_dialects.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/core/test_native_parts.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/core/test_native_table_parts.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/unit/core/test_observed_engine_guard.py",
       "kind": "file"
     },
@@ -62947,6 +64475,14 @@
     },
     {
       "path": "tests/unit/core/test_parameter_parity.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/core/test_part_replace.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/core/test_part_source.py",
       "kind": "file"
     },
     {
@@ -63079,6 +64615,14 @@
     },
     {
       "path": "tests/unit/core/test_runner_manifest_reuse.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/core/test_runner_requested_parquet_paths.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/core/test_runner_reuse_missing_table_medium.py",
       "kind": "file"
     },
     {
@@ -63258,6 +64802,10 @@
       "kind": "file"
     },
     {
+      "path": "tests/unit/core/tpcdi/family_slice_fixtures.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/unit/core/tpcdi/test_answer_key.py",
       "kind": "file"
     },
@@ -63270,7 +64818,47 @@
       "kind": "file"
     },
     {
+      "path": "tests/unit/core/tpcdi/test_ci_cells.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/unit/core/tpcdi/test_compare_export.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/core/tpcdi/test_database_hooks.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/core/tpcdi/test_dataframe_family_cash_watches.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/core/tpcdi/test_dataframe_family_facts.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/core/tpcdi/test_dataframe_family_slice.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/core/tpcdi/test_dataframe_helpers.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/core/tpcdi/test_dataframe_historical_medium.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/core/tpcdi/test_dataframe_incremental_medium.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/core/tpcdi/test_dataframe_pyspark_timezone.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/core/tpcdi/test_dataframe_transform_imports.py",
       "kind": "file"
     },
     {
@@ -63306,11 +64894,27 @@
       "kind": "file"
     },
     {
+      "path": "tests/unit/core/tpcdi/test_input_layout.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/core/tpcdi/test_lakesail_server_version.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/unit/core/tpcdi/test_metric.py",
       "kind": "file"
     },
     {
+      "path": "tests/unit/core/tpcdi/test_mode_identity.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/unit/core/tpcdi/test_native_source.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/core/tpcdi/test_native_source_medium.py",
       "kind": "file"
     },
     {
@@ -63342,7 +64946,31 @@
       "kind": "file"
     },
     {
+      "path": "tests/unit/core/tpcdi/test_scale_limits.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/unit/core/tpcdi/test_schema_spec.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/core/tpcdi/test_scope_table.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/core/tpcdi/test_sf3_evidence.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/core/tpcdi/test_split_audit.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/core/tpcdi/test_sql_candidate_profiles.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/core/tpcdi/test_step_timings.py",
       "kind": "file"
     },
     {
@@ -63431,6 +65059,10 @@
     },
     {
       "path": "tests/unit/core/tpcds/test_dsqgen_template_staging.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/core/tpcds/test_exact_sales_totals.py",
       "kind": "file"
     },
     {
@@ -63602,6 +65234,10 @@
       "kind": "file"
     },
     {
+      "path": "tests/unit/core/tpcds/test_qualification_limit_boundary.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/unit/core/tpcds/test_qualification_null_spellings.py",
       "kind": "file"
     },
@@ -63610,7 +65246,15 @@
       "kind": "file"
     },
     {
+      "path": "tests/unit/core/tpcds/test_qualification_order_pre_override.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/unit/core/tpcds/test_qualification_parameter_choices.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/core/tpcds/test_qualification_replay.py",
       "kind": "file"
     },
     {
@@ -63714,11 +65358,23 @@
       "kind": "file"
     },
     {
+      "path": "tests/unit/core/tpcds_obt/test_tpcds_obt_loaded_money.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/core/tpcds_obt/test_tpcds_obt_mean_precision.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/unit/core/tpcds_obt/test_tpcds_obt_model.py",
       "kind": "file"
     },
     {
       "path": "tests/unit/core/tpcds_obt/test_tpcds_obt_native_only.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/core/tpcds_obt/test_tpcds_obt_parquet_codec.py",
       "kind": "file"
     },
     {
@@ -63914,6 +65570,14 @@
       "kind": "file"
     },
     {
+      "path": "tests/unit/core/tpchavoc/test_equivalence_waivers_and_skips.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/core/tpchavoc/test_postgres_schema.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/unit/core/tpchavoc/test_revenue_parameters.py",
       "kind": "file"
     },
@@ -64015,6 +65679,14 @@
     },
     {
       "path": "tests/unit/core/transactional/test_questdb_sql.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/core/transactional/test_staging_ownership.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/core/transactional/test_staging_ownership_dialects.py",
       "kind": "file"
     },
     {
@@ -64186,6 +65858,10 @@
       "kind": "file"
     },
     {
+      "path": "tests/unit/core/tuning/test_forgotten_tuning_records.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/unit/core/tuning/test_hash_canonicality.py",
       "kind": "file"
     },
@@ -64223,6 +65899,10 @@
     },
     {
       "path": "tests/unit/core/tuning/test_refresh_marker.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/core/tuning/test_refresh_marker_per_table.py",
       "kind": "file"
     },
     {
@@ -64294,11 +65974,19 @@
       "kind": "file"
     },
     {
+      "path": "tests/unit/core/tuning/test_tuning_metadata_real_engines.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/unit/core/tuning/test_tuning_mode_vocabulary.py",
       "kind": "file"
     },
     {
       "path": "tests/unit/core/tuning/test_tuning_reconciliation.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/core/tuning/test_tuning_records_without_delete.py",
       "kind": "file"
     },
     {
@@ -64322,7 +66010,19 @@
       "kind": "file"
     },
     {
+      "path": "tests/unit/core/vector_search/test_hnsw_tuning.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/core/vector_search/test_pgvector_input_limits.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/unit/core/vector_search/test_vector_benchmark.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/core/vector_search/test_vector_dataframe.py",
       "kind": "file"
     },
     {
@@ -64331,6 +66031,10 @@
     },
     {
       "path": "tests/unit/core/vector_search/test_vector_integration.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/core/vector_search/test_vector_oracle.py",
       "kind": "file"
     },
     {
@@ -64395,6 +66099,18 @@
     },
     {
       "path": "tests/unit/core/write_primitives/test_doris_write_primitives.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/core/write_primitives/test_exact_money_clickhouse_updates.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/core/write_primitives/test_exact_money_dataframe_stores.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/core/write_primitives/test_price_update_cleanup.py",
       "kind": "file"
     },
     {
@@ -64778,6 +66494,18 @@
       "kind": "file"
     },
     {
+      "path": "tests/unit/platforms/_object_store.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/platforms/_open_tables.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/platforms/_tsql_native_ddl.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/unit/platforms/aws/__init__.py",
       "kind": "file"
     },
@@ -64846,6 +66574,10 @@
       "kind": "file"
     },
     {
+      "path": "tests/unit/platforms/azure/test_livy_sql_results.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/unit/platforms/azure/test_spark_execution_utils.py",
       "kind": "file"
     },
@@ -64882,11 +66614,27 @@
       "kind": "file"
     },
     {
+      "path": "tests/unit/platforms/base/cloud_spark/test_staging_exact_files.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/platforms/base/cloud_spark/test_staging_identity.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/platforms/base/cloud_spark/test_staging_mixed_names.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/unit/platforms/base/test_adapter_dry_run.py",
       "kind": "file"
     },
     {
       "path": "tests/unit/platforms/base/test_adapter_query_skips.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/platforms/base/test_arrow_ingest.py",
       "kind": "file"
     },
     {
@@ -64922,6 +66670,10 @@
       "kind": "file"
     },
     {
+      "path": "tests/unit/platforms/base/test_dataset_upload.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/unit/platforms/base/test_delimited_null_loading.py",
       "kind": "file"
     },
@@ -64947,6 +66699,10 @@
     },
     {
       "path": "tests/unit/platforms/base/test_mysql_wire.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/platforms/base/test_open_table_uploads.py",
       "kind": "file"
     },
     {
@@ -64990,6 +66746,10 @@
       "kind": "file"
     },
     {
+      "path": "tests/unit/platforms/base/test_verified_format_loaders.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/unit/platforms/base/test_vortex_file_handler.py",
       "kind": "file"
     },
@@ -65003,6 +66763,10 @@
     },
     {
       "path": "tests/unit/platforms/cloud_spark/test_spark_external_table_mixin.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/platforms/conftest.py",
       "kind": "file"
     },
     {
@@ -65126,6 +66890,10 @@
       "kind": "file"
     },
     {
+      "path": "tests/unit/platforms/dataframe/test_dask_declared_types.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/unit/platforms/dataframe/test_dask_df_coverage.py",
       "kind": "file"
     },
@@ -65147,6 +66915,10 @@
     },
     {
       "path": "tests/unit/platforms/dataframe/test_dataframe_init.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/platforms/dataframe/test_datafusion_decimal_queries.py",
       "kind": "file"
     },
     {
@@ -65194,6 +66966,14 @@
       "kind": "file"
     },
     {
+      "path": "tests/unit/platforms/dataframe/test_exact_money.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/platforms/dataframe/test_exact_money_pandas.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/unit/platforms/dataframe/test_expression_family.py",
       "kind": "file"
     },
@@ -65203,6 +66983,10 @@
     },
     {
       "path": "tests/unit/platforms/dataframe/test_expression_family_coverage.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/platforms/dataframe/test_family_ordered_operations.py",
       "kind": "file"
     },
     {
@@ -65223,6 +67007,14 @@
     },
     {
       "path": "tests/unit/platforms/dataframe/test_lakesail_df.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/platforms/dataframe/test_loaded_data_record.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/platforms/dataframe/test_missing_values_in_filters.py",
       "kind": "file"
     },
     {
@@ -65251,6 +67043,10 @@
     },
     {
       "path": "tests/unit/platforms/dataframe/test_pandas_family_behavioral.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/platforms/dataframe/test_pandas_family_etl.py",
       "kind": "file"
     },
     {
@@ -65386,6 +67182,10 @@
       "kind": "file"
     },
     {
+      "path": "tests/unit/platforms/gcp/test_dataproc_results.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/unit/platforms/gcp/test_dataproc_serverless_adapter.py",
       "kind": "file"
     },
@@ -65450,6 +67250,14 @@
       "kind": "file"
     },
     {
+      "path": "tests/unit/platforms/pyspark/test_spark_table_registration.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/platforms/pyspark/test_vector_search_dataframe.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/unit/platforms/test_abc_conformance.py",
       "kind": "file"
     },
@@ -65490,6 +67298,10 @@
       "kind": "file"
     },
     {
+      "path": "tests/unit/platforms/test_athena_native_reload.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/unit/platforms/test_athena_singlestore_native_dialects.py",
       "kind": "file"
     },
@@ -65511,6 +67323,10 @@
     },
     {
       "path": "tests/unit/platforms/test_azure_synapse_adapter.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/platforms/test_azure_synapse_external_objects.py",
       "kind": "file"
     },
     {
@@ -65575,6 +67391,10 @@
     },
     {
       "path": "tests/unit/platforms/test_clickhouse_cloud_existence_probe.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/platforms/test_clickhouse_cloud_reset.py",
       "kind": "file"
     },
     {
@@ -65654,6 +67474,10 @@
       "kind": "file"
     },
     {
+      "path": "tests/unit/platforms/test_clickhouse_server_tpcdi.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/unit/platforms/test_clickhouse_statements.py",
       "kind": "file"
     },
@@ -65702,6 +67526,10 @@
       "kind": "file"
     },
     {
+      "path": "tests/unit/platforms/test_command_line_target.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/unit/platforms/test_composition_boundary_sql_prototypes.py",
       "kind": "file"
     },
@@ -65734,6 +67562,10 @@
       "kind": "file"
     },
     {
+      "path": "tests/unit/platforms/test_data_folder_names.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/unit/platforms/test_data_loading.py",
       "kind": "file"
     },
@@ -65754,11 +67586,23 @@
       "kind": "file"
     },
     {
+      "path": "tests/unit/platforms/test_database_marker_medium.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/unit/platforms/test_databend_adapter.py",
       "kind": "file"
     },
     {
       "path": "tests/unit/platforms/test_databend_bulk_load.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/platforms/test_databend_tpcdi_publish.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/platforms/test_databend_tpcdi_refusal.py",
       "kind": "file"
     },
     {
@@ -65802,7 +67646,15 @@
       "kind": "file"
     },
     {
+      "path": "tests/unit/platforms/test_databricks_shared_schema_reset.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/unit/platforms/test_databricks_sql_generation.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/platforms/test_databricks_upload_reuse.py",
       "kind": "file"
     },
     {
@@ -65838,11 +67690,19 @@
       "kind": "file"
     },
     {
+      "path": "tests/unit/platforms/test_datafusion_open_tables_medium.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/unit/platforms/test_datafusion_plan_capture.py",
       "kind": "file"
     },
     {
       "path": "tests/unit/platforms/test_datafusion_real_connection.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/platforms/test_datafusion_return_ranks.py",
       "kind": "file"
     },
     {
@@ -65866,6 +67726,14 @@
       "kind": "file"
     },
     {
+      "path": "tests/unit/platforms/test_direct_load_ownership.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/platforms/test_direct_schema_creation_ownership.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/unit/platforms/test_docker_runtime_metadata.py",
       "kind": "file"
     },
@@ -65879,6 +67747,14 @@
     },
     {
       "path": "tests/unit/platforms/test_doris_stream_load_null_handling.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/platforms/test_doris_tpcdi_hooks.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/platforms/test_drop_target_matches_checked_target.py",
       "kind": "file"
     },
     {
@@ -65906,7 +67782,15 @@
       "kind": "file"
     },
     {
+      "path": "tests/unit/platforms/test_duckdb_external_view_ownership.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/unit/platforms/test_duckdb_introspection.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/platforms/test_duckdb_literal_paths.py",
       "kind": "file"
     },
     {
@@ -65950,7 +67834,31 @@
       "kind": "file"
     },
     {
+      "path": "tests/unit/platforms/test_exact_money_sql_engines.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/platforms/test_exact_source_lists.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/unit/platforms/test_execute_operation_query.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/platforms/test_external_column_names.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/platforms/test_external_dataset_identity.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/platforms/test_external_exact_money.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/platforms/test_external_mode_safety.py",
       "kind": "file"
     },
     {
@@ -65958,7 +67866,15 @@
       "kind": "file"
     },
     {
+      "path": "tests/unit/platforms/test_external_upload_rollout.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/unit/platforms/test_fabric_lakehouse_adapter.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/platforms/test_fabric_snowpark_marker_medium.py",
       "kind": "file"
     },
     {
@@ -65967,6 +67883,10 @@
     },
     {
       "path": "tests/unit/platforms/test_fabric_warehouse_coverage.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/platforms/test_file_layout_reload.py",
       "kind": "file"
     },
     {
@@ -65998,6 +67918,10 @@
       "kind": "file"
     },
     {
+      "path": "tests/unit/platforms/test_forced_run_keeps_its_session.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/unit/platforms/test_generic_power_test.py",
       "kind": "file"
     },
@@ -66010,7 +67934,11 @@
       "kind": "file"
     },
     {
-      "path": "tests/unit/platforms/test_gizmosql_loading.py",
+      "path": "tests/unit/platforms/test_hardcharger.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/platforms/test_hardcharger_table_formats.py",
       "kind": "file"
     },
     {
@@ -66038,11 +67966,31 @@
       "kind": "file"
     },
     {
+      "path": "tests/unit/platforms/test_lakesail_database_replacement.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/unit/platforms/test_legacy_throughput_routing.py",
       "kind": "file"
     },
     {
+      "path": "tests/unit/platforms/test_load_only_keeps_generated_names.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/platforms/test_loaded_money_types.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/unit/platforms/test_local_platform_ctas_sort.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/platforms/test_managed_spark_upload_registration.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/platforms/test_managed_tuning_retirement.py",
       "kind": "file"
     },
     {
@@ -66067,6 +68015,14 @@
     },
     {
       "path": "tests/unit/platforms/test_multipart_header_statements.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/platforms/test_native_missing_sources.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/platforms/test_no_implicit_database_drop.py",
       "kind": "file"
     },
     {
@@ -66099,6 +68055,10 @@
     },
     {
       "path": "tests/unit/platforms/test_paradedb_adapter.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/platforms/test_parquet_registration_loaders.py",
       "kind": "file"
     },
     {
@@ -66230,6 +68190,10 @@
       "kind": "file"
     },
     {
+      "path": "tests/unit/platforms/test_presto_trino_open_tables.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/unit/platforms/test_presto_trino_plan_capture.py",
       "kind": "file"
     },
@@ -66247,6 +68211,10 @@
     },
     {
       "path": "tests/unit/platforms/test_psycopg2_mixin.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/platforms/test_pyspark_tpcdi.py",
       "kind": "file"
     },
     {
@@ -66311,6 +68279,10 @@
     },
     {
       "path": "tests/unit/platforms/test_questdb_keyless_aggregate_subquery.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/platforms/test_questdb_marker_medium.py",
       "kind": "file"
     },
     {
@@ -66410,6 +68382,10 @@
       "kind": "file"
     },
     {
+      "path": "tests/unit/platforms/test_recreate_protects_unrelated_tables.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/unit/platforms/test_redshift_adapter.py",
       "kind": "file"
     },
@@ -66422,7 +68398,19 @@
       "kind": "file"
     },
     {
+      "path": "tests/unit/platforms/test_redshift_drivers.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/unit/platforms/test_redshift_error_capture.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/platforms/test_redshift_external_run.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/platforms/test_redshift_external_tables.py",
       "kind": "file"
     },
     {
@@ -66434,7 +68422,15 @@
       "kind": "file"
     },
     {
+      "path": "tests/unit/platforms/test_redshift_statements_without_rows.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/unit/platforms/test_refreshed_database_reuse.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/platforms/test_refused_run_changes_nothing.py",
       "kind": "file"
     },
     {
@@ -66482,6 +68478,10 @@
       "kind": "file"
     },
     {
+      "path": "tests/unit/platforms/test_server_database_marker.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/unit/platforms/test_shared_database_sibling_tables.py",
       "kind": "file"
     },
@@ -66522,6 +68522,10 @@
       "kind": "file"
     },
     {
+      "path": "tests/unit/platforms/test_snowflake_external_tables.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/unit/platforms/test_snowflake_fixture_cleanup.py",
       "kind": "file"
     },
@@ -66546,6 +68550,10 @@
       "kind": "file"
     },
     {
+      "path": "tests/unit/platforms/test_snowflake_shared_schema_reset.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/unit/platforms/test_snowflake_sql_generation.py",
       "kind": "file"
     },
@@ -66555,6 +68563,10 @@
     },
     {
       "path": "tests/unit/platforms/test_sort_realized_by_ddl.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/platforms/test_source_file_names.py",
       "kind": "file"
     },
     {
@@ -66590,7 +68602,15 @@
       "kind": "file"
     },
     {
+      "path": "tests/unit/platforms/test_spark_local_task_attempts.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/unit/platforms/test_spark_plan_capture.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/platforms/test_spark_rerun_processes.py",
       "kind": "file"
     },
     {
@@ -66638,6 +68658,10 @@
       "kind": "file"
     },
     {
+      "path": "tests/unit/platforms/test_starrocks_tpcdi_hooks.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/unit/platforms/test_starrocks_tuning.py",
       "kind": "file"
     },
@@ -66651,6 +68675,14 @@
     },
     {
       "path": "tests/unit/platforms/test_starrocks_workload.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/platforms/test_storage_codecs.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/platforms/test_stream_load_exactly_once.py",
       "kind": "file"
     },
     {
@@ -66706,6 +68738,22 @@
       "kind": "file"
     },
     {
+      "path": "tests/unit/platforms/test_trino_tpcdi.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/platforms/test_tsql_native_text_lengths.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/platforms/test_tsql_native_text_lengths_medium.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/platforms/test_tuned_load_completion.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/unit/platforms/test_tuned_run_without_a_metadata_store.py",
       "kind": "file"
     },
@@ -66758,11 +68806,435 @@
       "kind": "file"
     },
     {
+      "path": "tests/unit/query_plans/parser_conformance/cedardb/aggregate_changed.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/cedardb/anti.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/cedardb/case.json",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/cedardb/filter.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/cedardb/filter_changed.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/cedardb/group_key_changed.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/cedardb/group_two_aggregates.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/cedardb/inner.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/cedardb/left.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/cedardb/limit.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/cedardb/limit_changed.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/cedardb/order_by.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/cedardb/order_changed.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/cedardb/semi.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/cedardb/subquery.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/cedardb/top_n.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/cedardb/two_column_join.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/cedardb/union.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/datafusion/aggregate_changed.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/datafusion/anti.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/datafusion/case.json",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/datafusion/filter.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/datafusion/filter_changed.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/datafusion/group_two_aggregates.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/datafusion/inner.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/datafusion/left.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/datafusion/limit.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/datafusion/limit_changed.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/datafusion/order_by.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/datafusion/order_changed.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/datafusion/semi.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/datafusion/subquery.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/datafusion/top_n.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/datafusion/two_column_join.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/datafusion/union.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/duckdb/aggregate_changed.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/duckdb/anti.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/duckdb/case.json",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/duckdb/filter.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/duckdb/filter_changed.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/duckdb/group_two_aggregates.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/duckdb/inner.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/duckdb/left.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/duckdb/limit.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/duckdb/limit_changed.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/duckdb/order_by.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/duckdb/order_changed.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/duckdb/semi.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/duckdb/subquery.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/duckdb/top_n.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/duckdb/two_column_join.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/duckdb/union.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/postgresql/aggregate_changed.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/postgresql/anti.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/postgresql/case.json",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/postgresql/filter.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/postgresql/filter_changed.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/postgresql/group_key_changed.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/postgresql/group_two_aggregates.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/postgresql/inner.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/postgresql/left.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/postgresql/limit.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/postgresql/limit_changed.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/postgresql/order_by.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/postgresql/order_changed.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/postgresql/semi.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/postgresql/subquery.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/postgresql/top_n.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/postgresql/two_column_join.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/postgresql/union.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/questdb/aggregate_changed.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/questdb/anti.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/questdb/case.json",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/questdb/filter.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/questdb/filter_changed.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/questdb/group_key_changed.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/questdb/group_two_aggregates.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/questdb/inner.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/questdb/left.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/questdb/limit.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/questdb/limit_changed.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/questdb/order_by.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/questdb/order_changed.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/questdb/semi.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/questdb/subquery.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/questdb/top_n.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/questdb/two_column_join.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/questdb/union.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/sqlite/aggregate_changed.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/sqlite/anti.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/sqlite/case.json",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/sqlite/filter.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/sqlite/filter_changed.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/sqlite/group_two_aggregates.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/sqlite/inner.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/sqlite/left.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/sqlite/limit.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/sqlite/limit_changed.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/sqlite/order_by.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/sqlite/order_changed.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/sqlite/semi.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/sqlite/subquery.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/sqlite/top_n.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/sqlite/two_column_join.txt",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/sqlite/union.txt",
+      "kind": "file"
+    },
+    {
       "path": "tests/unit/query_plans/test_azure_synapse_parser.py",
       "kind": "file"
     },
     {
       "path": "tests/unit/query_plans/test_bigquery_parser.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/test_captured_plan_content.py",
       "kind": "file"
     },
     {
@@ -66794,7 +69266,23 @@
       "kind": "file"
     },
     {
+      "path": "tests/unit/query_plans/test_parser_conformance.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/test_parser_operator_semantics.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/test_plan_parser_content.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/unit/query_plans/test_presto_trino_parser.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/query_plans/test_printed_differences.py",
       "kind": "file"
     },
     {
@@ -66902,6 +69390,10 @@
       "kind": "file"
     },
     {
+      "path": "tests/unit/scripts/explorer_pipeline/test_money_cohorts.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/unit/scripts/explorer_pipeline/test_natural_sort_key.py",
       "kind": "file"
     },
@@ -66959,6 +69451,10 @@
     },
     {
       "path": "tests/unit/scripts/explorer_pipeline/test_sequence_cohorts.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/scripts/explorer_pipeline/test_table_mode_cohorts.py",
       "kind": "file"
     },
     {
@@ -67086,6 +69582,14 @@
       "kind": "file"
     },
     {
+      "path": "tests/unit/scripts/test_changed_slow_selection.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/scripts/test_changed_slow_tests.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/unit/scripts/test_changelog_fragments.py",
       "kind": "file"
     },
@@ -67194,10 +69698,6 @@
       "kind": "file"
     },
     {
-      "path": "tests/unit/scripts/test_ci_text_edit_verdict.py",
-      "kind": "file"
-    },
-    {
       "path": "tests/unit/scripts/test_ci_unit_result.py",
       "kind": "file"
     },
@@ -67239,6 +69739,10 @@
     },
     {
       "path": "tests/unit/scripts/test_compare_warehouses.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/scripts/test_compare_warehouses_prospect_history.py",
       "kind": "file"
     },
     {
@@ -67306,6 +69810,10 @@
       "kind": "file"
     },
     {
+      "path": "tests/unit/scripts/test_datagen_wheel_limits.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/unit/scripts/test_december_polars_replay.py",
       "kind": "file"
     },
@@ -67335,6 +69843,10 @@
     },
     {
       "path": "tests/unit/scripts/test_docs_ownership.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/scripts/test_doris_failed_reads.py",
       "kind": "file"
     },
     {
@@ -67454,6 +69966,10 @@
       "kind": "file"
     },
     {
+      "path": "tests/unit/scripts/test_incident_ownership.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/unit/scripts/test_inert_paths.py",
       "kind": "file"
     },
@@ -67514,6 +70030,10 @@
       "kind": "file"
     },
     {
+      "path": "tests/unit/scripts/test_pr_combined_tree.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/unit/scripts/test_pr_landing.py",
       "kind": "file"
     },
@@ -67562,11 +70082,19 @@
       "kind": "file"
     },
     {
+      "path": "tests/unit/scripts/test_pyspark_sql_platform_id.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/unit/scripts/test_pytest_coverage_timeout.py",
       "kind": "file"
     },
     {
       "path": "tests/unit/scripts/test_pytest_shard_evidence.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/scripts/test_record_datagen_scale_evidence.py",
       "kind": "file"
     },
     {
@@ -67690,6 +70218,10 @@
       "kind": "file"
     },
     {
+      "path": "tests/unit/scripts/test_results_lakesail_sail_version_correction.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/unit/scripts/test_results_snowflake_warehouse_size_correction.py",
       "kind": "file"
     },
@@ -67731,6 +70263,14 @@
     },
     {
       "path": "tests/unit/scripts/test_seed_review_handoff.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/scripts/test_select_evidence_engines.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/scripts/test_select_evidence_engines_entry_point.py",
       "kind": "file"
     },
     {
@@ -67790,6 +70330,10 @@
       "kind": "file"
     },
     {
+      "path": "tests/unit/scripts/test_sqlglot_delivery_medium.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/unit/scripts/test_sqlglot_generator.py",
       "kind": "file"
     },
@@ -67811,6 +70355,10 @@
     },
     {
       "path": "tests/unit/scripts/test_sync_sqlglot_runtime.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/scripts/test_tested_merge_base.py",
       "kind": "file"
     },
     {
@@ -67847,6 +70395,10 @@
     },
     {
       "path": "tests/unit/scripts/test_todo_state_workflow.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/scripts/test_tpcdi_digest_acceptance.py",
       "kind": "file"
     },
     {
@@ -68202,10 +70754,6 @@
       "kind": "file"
     },
     {
-      "path": "tests/unit/sql_compat/test_sqlglot_dialect_translation_pins_medium.py",
-      "kind": "file"
-    },
-    {
       "path": "tests/unit/sql_compat/test_sqlglot_overlay_guard.py",
       "kind": "file"
     },
@@ -68395,6 +70943,10 @@
     },
     {
       "path": "tests/unit/test_lock_refusal_message.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/test_makefile_command_line_values.py",
       "kind": "file"
     },
     {
@@ -68754,10 +71306,6 @@
       "kind": "file"
     },
     {
-      "path": "tests/unit/tpchavoc/test_list_aggregate_compat.py",
-      "kind": "file"
-    },
-    {
       "path": "tests/unit/tpchavoc/test_presto_compat.py",
       "kind": "file"
     },
@@ -68974,10 +71522,6 @@
       "kind": "file"
     },
     {
-      "path": "tests/unit/utils/test_format_selection.py",
-      "kind": "file"
-    },
-    {
       "path": "tests/unit/utils/test_formatting.py",
       "kind": "file"
     },
@@ -69006,6 +71550,10 @@
       "kind": "file"
     },
     {
+      "path": "tests/unit/utils/test_hive_partitioned_parquet.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/unit/utils/test_iceberg_layout.py",
       "kind": "file"
     },
@@ -69030,6 +71578,14 @@
       "kind": "file"
     },
     {
+      "path": "tests/unit/utils/test_native_direct_open_tables.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/utils/test_native_direct_parquet.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/unit/utils/test_native_organization_all_benchmarks.py",
       "kind": "file"
     },
@@ -69047,6 +71603,14 @@
     },
     {
       "path": "tests/unit/utils/test_native_tpc_organization_wheel.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/utils/test_never_replaces_user_files.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/utils/test_organized_table_repair.py",
       "kind": "file"
     },
     {
@@ -69071,6 +71635,10 @@
     },
     {
       "path": "tests/unit/utils/test_quiet_console.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/utils/test_recorded_orders_sources.py",
       "kind": "file"
     },
     {
@@ -69118,6 +71686,10 @@
       "kind": "file"
     },
     {
+      "path": "tests/unit/utils/test_staged_output.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/unit/utils/test_stale_artifact_pruning.py",
       "kind": "file"
     },
@@ -69135,6 +71707,10 @@
     },
     {
       "path": "tests/unit/utils/test_tpc_compilation.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/utils/test_tpc_compiler_cache.py",
       "kind": "file"
     },
     {
@@ -69242,14 +71818,6 @@
       "kind": "file"
     },
     {
-      "path": "tests/unit/workflows/test_ci_text_edit_refresh_workflow.py",
-      "kind": "file"
-    },
-    {
-      "path": "tests/unit/workflows/test_ci_text_edit_skip.py",
-      "kind": "file"
-    },
-    {
       "path": "tests/unit/workflows/test_ci_verify_fast_duration_step.py",
       "kind": "file"
     },
@@ -69271,6 +71839,10 @@
     },
     {
       "path": "tests/unit/workflows/test_dev_loop_dashboard_workflow.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/workflows/test_docker_integration_processes.py",
       "kind": "file"
     },
     {
@@ -69314,6 +71886,10 @@
       "kind": "file"
     },
     {
+      "path": "tests/unit/workflows/test_omp_pin_bump_refresh.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/unit/workflows/test_omp_pin_bump_workflow.py",
       "kind": "file"
     },
@@ -69323,6 +71899,10 @@
     },
     {
       "path": "tests/unit/workflows/test_pr_attribution_workflow.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/workflows/test_pr_hold_gates.py",
       "kind": "file"
     },
     {
@@ -69383,6 +71963,10 @@
     },
     {
       "path": "tests/unit/workflows/test_site_inputs_workflow.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/unit/workflows/test_soundness_merge_digest_workflow.py",
       "kind": "file"
     },
     {
@@ -69462,6 +72046,10 @@
       "kind": "file"
     },
     {
+      "path": "tests/unit/workflows/test_verify_seed_intake_refusals.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/unit/workflows/test_windows_fast_workflow.py",
       "kind": "file"
     },
@@ -69518,6 +72106,10 @@
       "kind": "file"
     },
     {
+      "path": "tests/utilities/lakesail_server.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/utilities/leak_detector.py",
       "kind": "file"
     },
@@ -69531,6 +72123,10 @@
     },
     {
       "path": "tests/utilities/module_state_guard.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/utilities/money_plan.py",
       "kind": "file"
     },
     {
@@ -69582,6 +72178,10 @@
       "kind": "file"
     },
     {
+      "path": "tests/utilities/spark_row_counts.py",
+      "kind": "file"
+    },
+    {
       "path": "tests/utilities/sqlite_engine_pin.py",
       "kind": "file"
     },
@@ -69595,6 +72195,10 @@
     },
     {
       "path": "tests/utilities/tpcds_debug_utility.py",
+      "kind": "file"
+    },
+    {
+      "path": "tests/utilities/tuning_life_cycle.py",
       "kind": "file"
     },
     {
@@ -69750,6 +72354,14 @@
       "kind": "tree"
     },
     {
+      "path": ".github/actions/tested-base",
+      "kind": "tree"
+    },
+    {
+      "path": ".github/actions/tpcdi-engine",
+      "kind": "tree"
+    },
+    {
       "path": ".github/workflows",
       "kind": "tree"
     },
@@ -69879,6 +72491,18 @@
     },
     {
       "path": "_project/analysis/clickhouse-tuning-evidence-sf1/tpch-plans",
+      "kind": "tree"
+    },
+    {
+      "path": "_project/analysis/organized-datagen-certification-0.4.10",
+      "kind": "tree"
+    },
+    {
+      "path": "_project/analysis/organized-datagen-certification-0.4.10/cells",
+      "kind": "tree"
+    },
+    {
+      "path": "_project/analysis/organized-datagen-certification-0.4.10/first-round",
       "kind": "tree"
     },
     {
@@ -70507,6 +73131,14 @@
     },
     {
       "path": "benchbox/core/tpcdi",
+      "kind": "tree"
+    },
+    {
+      "path": "benchbox/core/tpcdi/dataframe",
+      "kind": "tree"
+    },
+    {
+      "path": "benchbox/core/tpcdi/dataframe/family",
       "kind": "tree"
     },
     {
@@ -71214,7 +73846,75 @@
       "kind": "tree"
     },
     {
+      "path": "results-data/bundles/tpcdi/cedardb",
+      "kind": "tree"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/cedardb/sf3",
+      "kind": "tree"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/clickhouse-local",
+      "kind": "tree"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/clickhouse-local/sf3",
+      "kind": "tree"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/clickhouse-server",
+      "kind": "tree"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/clickhouse-server/sf3",
+      "kind": "tree"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/dask-df",
+      "kind": "tree"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/dask-df/sf3",
+      "kind": "tree"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/databend",
+      "kind": "tree"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/databend/sf3",
+      "kind": "tree"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/datafusion",
+      "kind": "tree"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/datafusion-df",
+      "kind": "tree"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/datafusion-df/sf3",
+      "kind": "tree"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/datafusion/sf3",
+      "kind": "tree"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/doris",
+      "kind": "tree"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/doris/sf3",
+      "kind": "tree"
+    },
+    {
       "path": "results-data/bundles/tpcdi/duckdb",
+      "kind": "tree"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/duckdb/sf3",
       "kind": "tree"
     },
     {
@@ -71222,7 +73922,79 @@
       "kind": "tree"
     },
     {
+      "path": "results-data/bundles/tpcdi/ducklake",
+      "kind": "tree"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/ducklake/sf3",
+      "kind": "tree"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/gizmosql",
+      "kind": "tree"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/gizmosql/sf3",
+      "kind": "tree"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/hardcharger",
+      "kind": "tree"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/hardcharger/sf3",
+      "kind": "tree"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/pandas-df",
+      "kind": "tree"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/pandas-df/sf3",
+      "kind": "tree"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/polars-df",
+      "kind": "tree"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/polars-df/sf3",
+      "kind": "tree"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/postgresql",
+      "kind": "tree"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/postgresql/sf3",
+      "kind": "tree"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/pyspark-df",
+      "kind": "tree"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/pyspark-df/sf3",
+      "kind": "tree"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/starrocks",
+      "kind": "tree"
+    },
+    {
+      "path": "results-data/bundles/tpcdi/starrocks/sf3",
+      "kind": "tree"
+    },
+    {
       "path": "results-data/bundles/tpcds",
+      "kind": "tree"
+    },
+    {
+      "path": "results-data/bundles/tpcds/cedardb",
+      "kind": "tree"
+    },
+    {
+      "path": "results-data/bundles/tpcds/cedardb/sf1",
       "kind": "tree"
     },
     {
@@ -71959,6 +74731,34 @@
     },
     {
       "path": "tests/unit/query_plans",
+      "kind": "tree"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance",
+      "kind": "tree"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/cedardb",
+      "kind": "tree"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/datafusion",
+      "kind": "tree"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/duckdb",
+      "kind": "tree"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/postgresql",
+      "kind": "tree"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/questdb",
+      "kind": "tree"
+    },
+    {
+      "path": "tests/unit/query_plans/parser_conformance/sqlite",
       "kind": "tree"
     },
     {

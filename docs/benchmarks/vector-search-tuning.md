@@ -10,7 +10,7 @@ Q5 in the [Vector Search benchmark](vector-search.md) searches an HNSW index.
 A tuning file can set three index values for it on DuckDB and on PostgreSQL
 with `pgvector`. This guide shows how to set them and how to judge the result.
 
-BenchBox 0.6.0 and earlier do not have these settings.
+These settings need BenchBox 0.6.1 or later.
 
 > [!IMPORTANT]
 > Check recall before latency. A faster search that misses the true neighbors
@@ -23,7 +23,7 @@ The settings go under `platform_optimizations.hnsw_settings`:
 
 | Setting | Effect | DuckDB range | PostgreSQL range | Index rebuild? |
 | --- | --- | --- | --- | --- |
-| `ef_search` | Candidates examined per search | 1 to 10,000 | 1 to 1,000 | No |
+| `ef_search` | Candidates examined per search | 1 to 10,000 | 10 to 1,000 | No |
 | `m` | Links kept per vector | 2 to 100 | 2 to 100 | Yes |
 | `ef_construction` | Candidates examined while building | 1 to 10,000 | 4 to 1,000, and at least twice `m` | Yes |
 
@@ -35,6 +35,8 @@ The last column matters for your own database. There, you can change
 `ef_search` for a session and keep the index, but `m` and `ef_construction`
 are fixed when the index is created. BenchBox builds a new temporary index in
 every run, so a run that changes only `ef_search` still pays the setup cost.
+It does not reload the data: when only `hnsw_settings` change between runs,
+BenchBox keeps the loaded database.
 
 Set only the values you want to change. The engine keeps its default for the
 rest. Without `hnsw_settings`, all three stay at the engine defaults:
@@ -43,6 +45,11 @@ rest. Without `hnsw_settings`, all three stay at the engine defaults:
 | --- | ---: | ---: | ---: |
 | [DuckDB VSS](https://duckdb.org/docs/current/core_extensions/vss) | 64 | 16 | 128 |
 | [pgvector 0.8.7](https://github.com/pgvector/pgvector/blob/v0.8.7/README.md#hnsw) | 40 | 16 | 64 |
+
+If you omit `ef_search`, BenchBox sets it to the engine default for Q5, even
+if you set only `m` or `ef_construction`. It does not inherit the previous
+session value, including a PostgreSQL server, database or role override.
+BenchBox restores the previous session value after Q5, on success or error.
 
 ## Write the tuning file
 
@@ -109,19 +116,24 @@ For the baseline, use another database name and leave out `--tuning`.
 The end of each run prints the recall and the settings that produced it:
 
 ```text
-Q5 recall@10: 93.5% (duckdb-hnsw-ef_construction-200-ef_search-512-m-32)
+Q5 recall@10: 93.5% over 100 probes (duckdb-hnsw-ef_construction-200-ef_search-512-m-32)
 ```
 
-The name in brackets is the Q5 revision. The main result file has it in
-`benchmark.query_revisions`, and `benchmark.vector_search` holds:
+The name in brackets is the Q5 revision. It contains only the settings you
+explicitly requested, not the defaults BenchBox used for omitted settings.
+The main result file has the revision in `benchmark.query_revisions`, and
+`benchmark.vector_search` holds:
 
 - `recall_at_10` and `min_recall_at_10`: the mean and the lowest recall over
   100 probes.
 - `latency_ms`: Q5 latency. Compare it with Q1, the exact search, in the same run.
 - `table_copy_ms` and `index_build_ms`: the setup cost, which latency excludes.
+  PostgreSQL's index build time includes `ANALYZE`; DuckDB's does not.
 
-BenchBox reads each value back from the engine. If the engine reports a
-different value, Q5 fails.
+BenchBox checks the live HNSW settings while Q5's temporary index exists. If
+the engine reports a different value, Q5 fails. That check does not verify
+the layout of an existing database reused for the run. The whole-run tuning
+receipt can still report `applied_unverified`.
 
 ## What we measured
 
@@ -206,23 +218,32 @@ To test an engine upgrade, keep the settings the same in both runs.
 
 ## Errors
 
-BenchBox rejects a bad setting before it runs any query, and exits 1:
+BenchBox rejects a bad setting during configuration validation, before it
+generates data or opens the benchmark database, and exits 1:
 
 | Problem | Message |
 | --- | --- |
 | Unknown name | `'ef-search' is not one of ef_construction, ef_search, m; did you mean 'ef_search'?` |
 | Not a positive integer | `'ef_search' must be a positive integer, not '512'` |
-| Outside the engine's range | `'hnsw_settings' ef_search=20000 is outside the duckdb range 1 to 10000` |
+| Outside the engine's range (DuckDB) | `'hnsw_settings' ef_search=20000 is outside the duckdb range 1 to 10000` |
+| Outside the Q5 range (PostgreSQL) | `'hnsw_settings' ef_search=5 is outside the postgresql range 10 to 1000` |
 | `ef_construction` too low for `m` | `'hnsw_settings' ef_construction=64 must be at least twice m=64 on postgresql` |
 | Another platform | `'hnsw_settings' cannot be applied on platform 'clickhouse-local': only duckdb and postgresql have a verified Vector Search Q5 index` |
 | Another benchmark | `'hnsw_settings' apply only to Vector Search Q5, not to benchmark 'tpch'` |
 
+A refused run leaves an already loaded database as it was.
+
 The `ef_construction` rule also counts defaults. On PostgreSQL, setting only
 `m: 64` fails because `ef_construction` stays at 64.
 
-A value inside the range can still be unusable. On PostgreSQL, `ef_search: 5`
-passed validation, but the search returned fewer than ten rows, so Q5 failed and
-the run exited 1.
+PostgreSQL Q5 needs ten neighbors. Before the range check was tightened, a
+low search effort such as `ef_search: 5` could pass validation but fail Q5
+by returning fewer than ten rows. In the
+[live PostgreSQL check at `fb19db29d7`](https://github.com/BenchBox-dev/BenchBox/actions/runs/52313215082),
+`ef_search: 5` and `ef_search: 9` both exited 1 during validation.
+`ef_search: 10` exited 0 after `generate,load,power` and reported recall
+over 100 probes. This checks the lower bound, not the quality of that setting
+for your data.
 
 If Q5 is skipped, for example because an extension is missing, BenchBox logs a
 warning that the settings were not used. A skipped Q5 has no recall.

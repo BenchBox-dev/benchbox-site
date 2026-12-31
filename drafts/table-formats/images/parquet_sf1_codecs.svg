@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1250" height="608" viewBox="0 0 1250 608">
+<defs>
+<style>
+@font-face{font-family:"Martian Mono";src:local("Martian Mono") format("woff2");font-weight:400;font-stretch:75% 112.5%}
+@font-face{font-family:"Instrument Sans";src:local("Instrument Sans") format("woff2");font-weight:400 700}
+.h{font-family:"Martian Mono",monospace;font-stretch:87.5%;fill:#5c1a2e}
+.t{font-family:"Instrument Sans",sans-serif;fill:#4b2c3a}
+.m{font-family:"Instrument Sans",sans-serif;fill:#7d4656}
+.mono{font-family:"Martian Mono",monospace;font-stretch:87.5%;fill:#4b2c3a}
+.panel{fill:#f2e1d4;stroke:#d7bca8;stroke-width:1.5}
+.inset{fill:#f9f0e7;stroke:#d7bca8;stroke-width:1.2}
+.grid{stroke:#dfc6b4;stroke-width:1;stroke-dasharray:3 3}
+.axis{stroke:#b89782;stroke-width:1.2}
+.bar-zstd{fill:#2e6f5e}
+.bar-pq{fill:#5c1a2e}
+.bar-none{fill:#c9968a}
+</style>
+</defs>
+<rect width="1250" height="608" fill="#f9f0e7"/>
+
+<text x="44" y="48" class="h" font-size="22">Parquet codecs at TPC-H SF 1: storage size vs DuckDB 2.0.1 runtime</text>
+<text x="44" y="74" class="m" font-size="15">BenchBox 0.6.0 on Apple M4 (10 cores, 16 GB RAM, local SSD): 122,880 rows/group, raw TBL = 1,041.5 MiB</text>
+
+<!-- LEFT PANEL: On-disk storage size (MiB) + convert time -->
+<g transform="translate(44,96)">
+  <rect class="panel" x="0" y="0" width="570" height="466" rx="12"/>
+  <text x="22" y="34" class="h" font-size="16">On-disk storage size (MiB)</text>
+  <text x="22" y="56" class="m" font-size="13.5">Shorter is smaller (parentheses = benchbox convert time)</text>
+
+  <g transform="translate(22,76)">
+    <rect class="bar-zstd" x="0" y="0" width="12" height="12" rx="2"/>
+    <text x="18" y="11" class="t" font-size="13">zstd</text>
+    <rect class="bar-pq" x="68" y="0" width="12" height="12" rx="2"/>
+    <text x="86" y="11" class="t" font-size="13">snappy / gzip</text>
+    <rect class="bar-none" x="196" y="0" width="12" height="12" rx="2"/>
+    <text x="214" y="11" class="t" font-size="13">Uncompressed (none)</text>
+  </g>
+
+  <line class="axis" x1="126" y1="108" x2="126" y2="334"/>
+  <line class="grid" x1="226" y1="108" x2="226" y2="334"/>
+  <line class="grid" x1="326" y1="108" x2="326" y2="334"/>
+  <line class="grid" x1="426" y1="108" x2="426" y2="334"/>
+
+  <text x="126" y="356" class="mono" font-size="12.5" text-anchor="middle">0</text>
+  <text x="226" y="356" class="mono" font-size="12.5" text-anchor="middle">200</text>
+  <text x="326" y="356" class="mono" font-size="12.5" text-anchor="middle">400</text>
+  <text x="426" y="356" class="mono" font-size="12.5" text-anchor="middle">600 MiB</text>
+
+  <text x="116" y="142" class="t" font-size="14.5" text-anchor="end">gzip</text>
+  <rect class="bar-pq" x="126" y="122" width="123.4" height="30" rx="4"/>
+  <text x="258" y="142" class="mono" font-size="13">246.8 MiB (4.02 s)</text>
+
+  <text x="116" y="196" class="t" font-size="14.5" font-weight="700" text-anchor="end">zstd</text>
+  <rect class="bar-zstd" x="126" y="176" width="131.3" height="30" rx="4"/>
+  <text x="266" y="196" class="mono" font-size="13" style="fill:#2e6f5e">262.6 MiB (2.40 s)</text>
+
+  <text x="116" y="250" class="t" font-size="14.5" text-anchor="end">snappy</text>
+  <rect class="bar-pq" x="126" y="230" width="170.9" height="30" rx="4"/>
+  <text x="305" y="250" class="mono" font-size="13">341.7 MiB (2.44 s)</text>
+
+  <text x="116" y="304" class="t" font-size="14.5" text-anchor="end">none</text>
+  <rect class="bar-none" x="126" y="284" width="313.0" height="30" rx="4"/>
+  <text x="447" y="304" class="mono" font-size="13">626.0 MiB</text>
+
+  <rect class="inset" x="22" y="376" width="526" height="68" rx="8"/>
+  <text x="36" y="402" class="t" font-size="13.5" font-weight="700">Binary types + encodings cut raw text 40% before compression:</text>
+  <text x="36" y="426" class="m" font-size="13">Raw .tbl text is 1,041.5 MiB; uncompressed Parquet is 626.0 MiB (2.54 s).</text>
+</g>
+
+<!-- RIGHT PANEL: DuckDB 2.0.1 22-query median runtime (ms) -->
+<g transform="translate(636,96)">
+  <rect class="panel" x="0" y="0" width="570" height="466" rx="12"/>
+  <text x="22" y="34" class="h" font-size="16">DuckDB 2.0.1 query runtime (22 queries)</text>
+  <text x="22" y="56" class="m" font-size="13.5">Median total ms across 3 timed iterations after 1 warmup (shorter is faster)</text>
+
+  <g transform="translate(22,76)">
+    <rect class="bar-zstd" x="0" y="0" width="12" height="12" rx="2"/>
+    <text x="18" y="11" class="t" font-size="13">zstd (similar total, +10% geomean)</text>
+    <rect class="bar-none" x="260" y="0" width="12" height="12" rx="2"/>
+    <text x="278" y="11" class="t" font-size="13">none</text>
+    <rect class="bar-pq" x="334" y="0" width="12" height="12" rx="2"/>
+    <text x="352" y="11" class="t" font-size="13">Slower codecs</text>
+  </g>
+
+  <line class="axis" x1="126" y1="108" x2="126" y2="334"/>
+  <line class="grid" x1="226" y1="108" x2="226" y2="334"/>
+  <line class="grid" x1="326" y1="108" x2="326" y2="334"/>
+  <line class="grid" x1="426" y1="108" x2="426" y2="334"/>
+
+  <text x="126" y="356" class="mono" font-size="12.5" text-anchor="middle">0</text>
+  <text x="226" y="356" class="mono" font-size="12.5" text-anchor="middle">400</text>
+  <text x="326" y="356" class="mono" font-size="12.5" text-anchor="middle">800</text>
+  <text x="426" y="356" class="mono" font-size="12.5" text-anchor="middle">1,200 ms</text>
+
+  <text x="116" y="142" class="t" font-size="14.5" text-anchor="end">none</text>
+  <rect class="bar-none" x="126" y="122" width="161.1" height="30" rx="4"/>
+  <text x="296" y="142" class="mono" font-size="13">644.5 ms (23.3 ms gm)</text>
+
+  <text x="116" y="196" class="t" font-size="14.5" font-weight="700" text-anchor="end">zstd</text>
+  <rect class="bar-zstd" x="126" y="176" width="161.3" height="30" rx="4"/>
+  <text x="296" y="196" class="mono" font-size="13" style="fill:#2e6f5e">645.0 ms (25.6 ms gm)</text>
+
+  <text x="116" y="250" class="t" font-size="14.5" text-anchor="end">snappy</text>
+  <rect class="bar-pq" x="126" y="230" width="238.5" height="30" rx="4"/>
+  <text x="373" y="250" class="mono" font-size="13">953.8 ms (37.2 ms)</text>
+
+  <text x="116" y="304" class="t" font-size="14.5" text-anchor="end">gzip</text>
+  <rect class="bar-pq" x="126" y="284" width="308.8" height="30" rx="4"/>
+  <text x="443" y="304" class="mono" font-size="13">1,235.0 ms</text>
+
+  <rect class="inset" x="22" y="376" width="526" height="68" rx="8"/>
+  <text x="36" y="402" class="t" font-size="13.5" font-weight="700">External read_parquet views verified via duckdb_views():</text>
+  <text x="36" y="426" class="m" font-size="13">zstd cuts size 58% with nearly identical 22-query median (+10% geomean).</text>
+</g>
+
+<text x="44" y="588" class="m" font-size="12.5">Measured 2026-12-27 with BenchBox 0.6.0, DuckDB 2.0.1, PyArrow 24.0.0 (TPC-H SF 1 derived data, not an official TPC result)</text>
+<text x="1206" y="588" class="m" font-size="12.5" text-anchor="end">benchbox.dev</text>
+</svg>

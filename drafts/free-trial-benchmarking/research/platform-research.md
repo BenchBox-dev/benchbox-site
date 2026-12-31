@@ -665,98 +665,97 @@ Supports: SQL only
 ## Per-Post Checklist
 
 ### Post #0: Series Introduction
-- [x] Comparison table with all 9 platforms
-- [x] Constraint model categorization (credit/capacity/hybrid)
-- [x] Trial value ranking ($/day)
-- [x] BenchBox installation commands
-- [ ] MCP conversation example for platform discovery
+- [x] Comparison table with all 10 platforms (including Amazon Athena)
+- [x] Constraint model categorization (credit/per-query/capacity/hybrid)
+- [x] BenchBox v0.6.0 installation and `benchbox-mcp` setup commands
+- [ ] Live vendor term re-verification before lifting 2027 hold
+- [ ] MCP conversation example from real runs
 
 ### Post #1: Snowflake
-- [x] Trial details ($400/30 days)
+- [x] Trial details ($400/30 days planning figure)
 - [x] Warehouse sizing and credits/hour
 - [x] Auto-suspend best practices
 - [x] Feature limitations in trial
-- [x] Authentication options
+- [x] BenchBox v0.6.0 `SNOWFLAKE_USERNAME` and `benchbox[snowflake]` setup
 - [x] Trial traps
-- [x] Credit consumption estimates
-- [ ] Actual benchmark results
-- [ ] MCP conversation example
+- [ ] Live vendor pricing verification before lifting 2027 hold
+- [ ] Actual BenchBox v0.6.0+ benchmark results
 
 ### Post #2: Databricks
-- [x] Trial details ($400/14 days)
-- [x] DBU pricing by compute type
-- [x] Personal vs business email limitations
-- [x] Free Trial vs Free Edition comparison
+- [x] Trial details ($400 credits valid 28 days, verified 2026-12-20)
+- [x] Personal (50 DBU/hr) vs business email limitations
+- [x] Free Trial vs Free Edition comparison and post-trial rules (verified 2026-12-20)
+- [x] BenchBox v0.6.0 `benchbox[databricks]` and `benchbox[cloud-spark-databricks]` setup
 - [x] Trial traps
-- [x] Credit consumption estimates
-- [ ] Actual benchmark results
-- [ ] MCP conversation example
+- [ ] Live DBU rate card verification before lifting 2027 hold
+- [ ] Actual BenchBox v0.6.0+ benchmark results
 
 ### Post #3: BigQuery
-- [x] Trial + free tier details
-- [x] Per-TB pricing
-- [x] Sandbox limitations
-- [x] Cost optimization strategies
-- [x] Trial traps
-- [x] Credit consumption estimates
-- [ ] Actual benchmark results
-- [ ] MCP conversation example
+- [x] Trial + free tier details ($300/90 days + 1 TB/mo planning figure)
+- [x] Per-TB pricing and corrected SF 0.01 / SF 1 scale expectations
+- [x] Sandbox limitations and `BIGQUERY_PROJECT` v0.6.0 setup
+- [x] Cost optimization strategies and trial traps
+- [ ] Live vendor pricing verification before lifting 2027 hold
+- [ ] Actual BenchBox v0.6.0+ benchmark results
 
 ### Post #4: MotherDuck
-- [x] Trial + free tier details
-- [x] CU pricing model
-- [x] Authentication methods
-- [x] DuckDB version compatibility
+- [x] 7-day Business trial, $0 Lite (10 Pulse hrs/mo, 10 GB), $250/org/mo Business, 6 AWS + 2 Azure regions (verified 2026-12-20)
+- [x] Reconciled Lite Pulse-only vs Standard instance availability and DuckDB >=1.5 compatibility note
+- [x] BenchBox v0.6.0 `benchbox[duckdb]` and `MOTHERDUCK_TOKEN` setup
 - [x] Trial traps
-- [x] Credit consumption estimates
-- [ ] Actual benchmark results
-- [ ] MCP conversation example
+- [ ] Live verification of post-trial downgrade and storage-overage rules before lifting 2027 hold
+- [ ] Actual BenchBox v0.6.0+ benchmark results
 
 ### Post #5: Redshift Serverless
-- [x] Trial details ($300/90 days)
-- [x] RPU pricing by region
-- [x] Usage limits configuration
-- [x] Auto-pause behavior
+- [x] Trial details ($300/90 days planning figure)
+- [x] RPU-hour billing formula and daily usage limits (`create-usage-limit`)
+- [x] BenchBox v0.6.0 `REDSHIFT_USERNAME` and `AWS_DEFAULT_REGION` setup
 - [x] Trial traps
-- [x] Credit consumption estimates
-- [ ] Actual benchmark results
-- [ ] MCP conversation example
+- [ ] Live verification of regional RPU rates and 4 vs 8 RPU minimum before lifting 2027 hold
+- [ ] Actual BenchBox v0.6.0+ benchmark results
 
 ### Post #6: Starburst Galaxy
-- [x] Trial details ($500/30 days)
-- [x] Universal credit model
-- [x] Trino compatibility
+- [x] Trial details ($500/30 days planning figure)
+- [x] Universal credit model and local Trino pre-testing workflow
+- [x] BenchBox v0.6.0 `benchbox[trino]` and `STARBURST_*` setup
 - [x] Trial traps
-- [ ] Specific $/credit rates (contact sales)
-- [ ] Actual benchmark results
-- [ ] MCP conversation example
+- [ ] Specific $/credit rates (verify in Galaxy UI before lifting 2027 hold)
+- [ ] Actual BenchBox v0.6.0+ benchmark results
 
 ### Post #7: ClickHouse Cloud
-- [x] Trial details ($300/30 days)
-- [x] Per-minute billing model
-- [x] Idle timeout configuration
+- [x] Trial details ($300/30 days planning figure)
+- [x] Per-minute billing model and idle timeout configuration
+- [x] BenchBox v0.6.0 `benchbox[clickhouse-cloud]`, `--platform clickhouse-cloud`, and `CLICKHOUSE_CLOUD_*` setup
 - [x] Trial traps
-- [ ] Actual benchmark results
-- [ ] MCP conversation example
+- [ ] Live vendor pricing verification before lifting 2027 hold
+- [ ] Actual BenchBox v0.6.0+ benchmark results
 
 ### Post #8: Microsoft Fabric
-- [x] Trial details (64 CU/60 days)
-- [x] CU pricing model
-- [x] Throttling behavior
-- [x] Trial-specific limitations
+- [x] Trial details (64 CU/60 days planning figure)
+- [x] Progressive throttling behavior and capacity isolation
+- [x] BenchBox v0.6.0 `benchbox[fabric]` / `benchbox[cloud-spark-azure]` and `--platform-option` setup
 - [x] Trial traps
-- [ ] Actual benchmark results
-- [ ] MCP conversation example
+- [ ] Live vendor pricing and Spark autoscale verification before lifting 2027 hold
+- [ ] Actual BenchBox v0.6.0+ benchmark results
 
 ### Post #9: Firebolt
-- [x] Trial details ($200/30 days)
-- [x] FBU system (S=8, M=16)
-- [x] Per-second billing
-- [ ] Specific $/FBU rates by region
-- [ ] Actual benchmark results
-- [ ] MCP conversation example
+- [x] Trial details ($200/30 days planning figure)
+- [x] FBU billing formula (unverified $/FBU rates removed)
+- [x] BenchBox v0.6.0 `benchbox[firebolt]`, `--platform firebolt:cloud`, and `FIREBOLT_ACCOUNT_NAME`/`FIREBOLT_ENGINE_NAME` setup
+- [x] Trial traps
+- [ ] Specific $/FBU rates by region (verify on firebolt.io/pricing before lifting 2027 hold)
+- [ ] Actual BenchBox v0.6.0+ benchmark results
+
+### Post #10: Amazon Athena
+- [x] AWS Free Plan credits (up to $200 over 6 months, verified 2026-12-20)
+- [x] Corrected $5/TB and 10 MB minimum query math
+- [x] Workgroup `BytesScannedCutoffPerQuery` guardrails
+- [x] BenchBox v0.6.0 `benchbox[athena]`, `ATHENA_*` env vars, `--platform-option database=...`, and `--output` flag
+- [x] Trial traps
+- [ ] Live verification of Free Plan service limits and Athena rates before lifting 2027 hold
+- [ ] Actual BenchBox v0.6.0+ benchmark results
 
 ---
 
 *Research compiled: 2026-01-31*
-*Last updated: 2026-01-31*
+*Last updated: 2026-12-26 (all 11 drafts remediated for v0.6.0 accuracy, fabricated runs removed, held for 2027 live verification and real measurements)*

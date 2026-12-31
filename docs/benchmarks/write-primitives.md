@@ -162,7 +162,7 @@ The Write Primitives benchmark is designed for **broad platform compatibility** 
 
 **Architecture Decisions**:
 
-- **Platform Compatibility**: Works across analytical databases (ClickHouse, BigQuery, Snowflake, Databricks, Redshift) and embedded databases (DuckDB, SQLite)
+- **Platform Compatibility**: Works across analytical databases (ClickHouse, BigQuery, Snowflake, Databricks, Redshift) and embedded databases (DuckDB)
 - **Focused Testing**: Tests write operation performance and correctness independently from transaction semantics
 - **Clear Separation**: Transaction testing is handled by the separate [Transaction Primitives](transaction-primitives.md) benchmark
 
@@ -670,7 +670,7 @@ Write Primitives and Transaction Primitives are complementary benchmarks designe
 ### Transaction Primitives
 
 - **Focus**: Multi-statement transactions and ACID guarantees
-- **Platform support**: Designed for ACID-capable databases (PostgreSQL, MySQL, SQL Server - adapters not yet available; currently limited support via DuckDB/SQLite)
+- **Platform support**: Designed for ACID-capable databases (PostgreSQL, MySQL, SQL Server - adapters not yet available; currently limited support via DuckDB)
 - **Transaction requirements**: Required (tests transaction semantics)
 - **Operations**: 23 operations focused on ACID behavior
 - **Use case**: Testing transaction isolation, atomicity, consistency, durability

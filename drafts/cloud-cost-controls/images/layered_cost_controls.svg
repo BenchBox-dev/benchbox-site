@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1250 608" width="1250" height="608">
+  <defs>
+    <style>
+      .title { font-family: "Instrument Sans", -apple-system, BlinkMacSystemFont, sans-serif; font-size: 26px; font-weight: 700; fill: #0f172a; }
+      .subtitle { font-family: "Instrument Sans", -apple-system, BlinkMacSystemFont, sans-serif; font-size: 15px; font-weight: 500; fill: #475569; }
+      .col-head { font-family: "Instrument Sans", -apple-system, BlinkMacSystemFont, sans-serif; font-size: 16px; font-weight: 700; fill: #ffffff; }
+      .col-sub { font-family: "Instrument Sans", -apple-system, BlinkMacSystemFont, sans-serif; font-size: 12.5px; font-weight: 500; fill: #e2e8f0; }
+      .plat { font-family: "Instrument Sans", -apple-system, BlinkMacSystemFont, sans-serif; font-size: 16px; font-weight: 700; fill: #0f172a; }
+      .cell { font-family: "Instrument Sans", -apple-system, BlinkMacSystemFont, sans-serif; font-size: 14px; font-weight: 500; fill: #1e293b; }
+      .cell-sub { font-family: "Instrument Sans", -apple-system, BlinkMacSystemFont, sans-serif; font-size: 12.5px; font-weight: 500; fill: #475569; }
+      .mono { font-family: "Martian Mono", ui-monospace, SFMono-Regular, monospace; font-size: 12.5px; font-weight: 600; fill: #0f172a; }
+      .badge-yes { font-family: "Instrument Sans", -apple-system, BlinkMacSystemFont, sans-serif; font-size: 12.5px; font-weight: 700; fill: #166534; }
+      .badge-warn { font-family: "Instrument Sans", -apple-system, BlinkMacSystemFont, sans-serif; font-size: 12.5px; font-weight: 700; fill: #9a3412; }
+      .badge-no { font-family: "Instrument Sans", -apple-system, BlinkMacSystemFont, sans-serif; font-size: 12.5px; font-weight: 700; fill: #991b1b; }
+      .foot { font-family: "Instrument Sans", -apple-system, BlinkMacSystemFont, sans-serif; font-size: 13px; font-weight: 500; fill: #64748b; }
+    </style>
+  </defs>
+
+  <rect width="1250" height="608" fill="#f8fafc" />
+
+  <text x="36" y="44" class="title">Cloud analytics cost controls: three questions before you run</text>
+  <text x="36" y="68" class="subtitle">Verify what bills, what limits or stops work, and what keeps billing after queries finish</text>
+
+  <!-- Header bar -->
+  <rect x="36" y="88" width="194" height="54" rx="8" fill="#1e293b" />
+  <text x="52" y="113" class="col-head">Platform</text>
+  <text x="52" y="132" class="col-sub">Analytics service</text>
+
+  <rect x="238" y="88" width="286" height="54" rx="8" fill="#0369a1" />
+  <text x="254" y="113" class="col-head">1. What bills?</text>
+  <text x="254" y="132" class="col-sub">Primary compute or scan meter</text>
+
+  <rect x="532" y="88" width="356" height="54" rx="8" fill="#0f766e" />
+  <text x="548" y="113" class="col-head">2. What limits or stops work?</text>
+  <text x="548" y="132" class="col-sub">Native cap, timeout, or delayed alert</text>
+
+  <rect x="896" y="88" width="318" height="54" rx="8" fill="#b45309" />
+  <text x="912" y="113" class="col-head">3. What keeps billing?</text>
+  <text x="912" y="132" class="col-sub">Running work, idle infra, storage</text>
+
+  <!-- Row 1: AWS -->
+  <rect x="36" y="152" width="1178" height="78" rx="8" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5" />
+  <text x="52" y="185" class="plat">AWS Analytics</text>
+  <text x="52" y="206" class="cell-sub">Redshift · Athena · EMR</text>
+
+  <text x="254" y="183" class="cell">RPU-hr (60s min) · $5/TB scan</text>
+  <text x="254" y="205" class="cell-sub">EMR vCPU + GB-hr (1-min min)</text>
+
+  <rect x="548" y="164" width="128" height="22" rx="11" fill="#dcfce7" />
+  <text x="560" y="180" class="badge-yes">Native per-service</text>
+  <text x="548" y="205" class="cell">Redshift deactivate · Athena byte cap</text>
+  <text x="548" y="222" class="cell-sub">EMR maxCapacity · Budget IAM deny (delayed)</text>
+
+  <text x="912" y="183" class="cell">Active EMR/Redshift jobs</text>
+  <text x="912" y="205" class="cell-sub">S3, EBS, NAT Gateways, public IPv4</text>
+
+  <!-- Row 2: BigQuery -->
+  <rect x="36" y="238" width="1178" height="78" rx="8" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5" />
+  <text x="52" y="271" class="plat">GCP BigQuery</text>
+  <text x="52" y="292" class="cell-sub">On-Demand · Editions</text>
+
+  <text x="254" y="269" class="cell">Logical TiB scanned ($6.25/TiB)</text>
+  <text x="254" y="291" class="cell-sub">10 MB min/table &amp; query · Slot-hours</text>
+
+  <rect x="548" y="250" width="134" height="22" rx="11" fill="#dcfce7" />
+  <text x="560" y="266" class="badge-yes">Job &amp; daily quota</text>
+  <text x="548" y="291" class="cell">maximum_bytes_billed (bq / Python)</text>
+  <text x="548" y="308" class="cell-sub">QueryUsagePerDay quota (alerts do not stop)</text>
+
+  <text x="912" y="269" class="cell">Storage, BI Engine, egress</text>
+  <text x="912" y="291" class="cell-sub">Committed Editions baseline slots</text>
+
+  <!-- Row 3: Snowflake -->
+  <rect x="36" y="324" width="1178" height="78" rx="8" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5" />
+  <text x="52" y="357" class="plat">Snowflake</text>
+  <text x="52" y="378" class="cell-sub">Virtual Warehouses</text>
+
+  <text x="254" y="355" class="cell">Credits/sec by warehouse size</text>
+  <text x="254" y="377" class="cell-sub">60s minimum charge per resume</text>
+
+  <rect x="548" y="336" width="134" height="22" rx="11" fill="#dcfce7" />
+  <text x="560" y="352" class="badge-yes">Native hard stop</text>
+  <text x="548" y="377" class="cell">Resource monitors (SUSPEND)</text>
+  <text x="548" y="394" class="cell-sub">AUTO_SUSPEND = 60 · Default budgets notify</text>
+
+  <text x="912" y="355" class="cell">In-flight queries (on SUSPEND)</text>
+  <text x="912" y="377" class="cell-sub">Storage, serverless tasks, cloud services</text>
+
+  <!-- Row 4: Databricks -->
+  <rect x="36" y="410" width="1178" height="78" rx="8" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5" />
+  <text x="52" y="443" class="plat">Databricks</text>
+  <text x="52" y="464" class="cell-sub">SQL Warehouse · Spark</text>
+
+  <text x="254" y="441" class="cell">DBUs (+ separate cloud VMs</text>
+  <text x="254" y="463" class="cell-sub">on classic Spark; bundled on Serverless)</text>
+
+  <rect x="548" y="422" width="142" height="22" rx="11" fill="#fee2e2" />
+  <text x="560" y="438" class="badge-no">No budget hard stop</text>
+  <text x="548" y="463" class="cell">Warehouse auto-stop · Cluster policy</text>
+  <text x="548" y="480" class="cell-sub">Default budgets notify (up to 24h lag)</text>
+
+  <text x="912" y="441" class="cell">Already-running clusters</text>
+  <text x="912" y="463" class="cell-sub">Idle pool VMs, cloud storage, egress</text>
+
+  <!-- Row 5: Azure -->
+  <rect x="36" y="496" width="1178" height="78" rx="8" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5" />
+  <text x="52" y="529" class="plat">Azure Analytics</text>
+  <text x="52" y="550" class="cell-sub">Synapse · Fabric</text>
+
+  <text x="254" y="527" class="cell">DWU-hr (1h min) · $5/TB scan</text>
+  <text x="254" y="549" class="cell-sub">Fabric CU-hr (1m min) · Spark vCore</text>
+
+  <rect x="548" y="508" width="144" height="22" rx="11" fill="#ffedd5" />
+  <text x="560" y="524" class="badge-warn">Scripted pause / TB</text>
+  <text x="548" y="549" class="cell">Serverless TB cap · Scripted pause</text>
+  <text x="548" y="566" class="cell-sub">Budgets need Action Group + Logic App</text>
+
+  <text x="912" y="527" class="cell">Unpaused Dedicated SQL &amp; Fabric</text>
+  <text x="912" y="549" class="cell-sub">Open Studio tabs (Spark), OneLake storage</text>
+
+  <text x="36" y="596" class="foot">BenchBox default power phase runs 1 warm-up + 3 measured passes (up to 88 TPC-H executions). Always preview with --dry-run first.</text>
+</svg>

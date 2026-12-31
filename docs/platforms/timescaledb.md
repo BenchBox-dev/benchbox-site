@@ -40,7 +40,7 @@ Use your own PostgreSQL server with TimescaleDB extension installed.
 Use TigerData managed PostgreSQL service.
 
 - Requires SSL (`sslmode=require` by default)
-- Skips DROP/CREATE database management for managed environments
+- Skips DROP/CREATE database management for managed environments, so a forced run (`--force datagen`) stops instead
 - Uses `timescaledb:cloud` platform syntax
 - `TIGERDATA_*` environment variables are primary; `TIMESCALE_*` are also accepted as fallback
 

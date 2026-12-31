@@ -23,7 +23,9 @@ Organized output changes the physical layout that you measure. Do not compare a 
 
 ## Before you start
 
-- This page describes BenchBox releases after 0.6.0. BenchBox 0.6.0 does not have `--file-layout`.
+- This page needs BenchBox 0.6.1 or later. BenchBox 0.6.0 does not have `--file-layout`.
+- The examples need the DuckDB and ClickHouse packages, and Delta Lake and Iceberg output needs `table-formats`: `uv add benchbox --extra duckdb --extra clickhouse --extra table-formats`.
+- Sorted, clustered and partitioned Iceberg output also needs `uv add "pyiceberg[sql-sqlite]"`. The `table-formats` extra of BenchBox 0.6.1 does not include it, and the error message does not name it.
 - Organized output needs the native data generator, which is the default.
 - Use `benchbox run`. The `benchbox datagen` command has no sorting or layout options.
 - `--phases generate` creates data without running queries. Remove it, or name more phases, to load and query the data.
@@ -49,7 +51,9 @@ benchbox run --platform duckdb --benchmark tpch --scale 0.01 --phases generate \
 
 Organized Delta Lake and Iceberg tables are written under `organized/<format>/<random folder>/<table>`, so take the path from the dataset manifest, `_datagen_manifest.json`, instead of building it yourself.
 
-Only the tables that you organize are written by the organized path. Other tables are written as usual. For Delta Lake and Iceberg, BenchBox still converts those other tables from delimited files, so keep the `deltalake` or `pyiceberg` package installed.
+A sort or partition setting applies only to the named tables. Other tables keep their ordinary row order.
+
+Without a layout, BenchBox can write native Delta Lake and Iceberg tables directly. When you sort, cluster or partition only some tables, it writes the other tables as delimited files first and then converts them. The converted tables hold the same rows, but the delimited files stay in the output directory, so allow extra disk space. Parquet output does not have this limit. Some other workloads also need conversion, so keep the `deltalake` or `pyiceberg` package installed.
 
 To choose other columns or a descending order, list them under `sorting` for each table in a tuning file and pass it with `--tuning`.
 
@@ -74,7 +78,7 @@ table_tunings:
       order: 2
 ```
 
-The platform must support clustering tuning. DuckDB does not, and BenchBox rejects the file for it. These examples use ClickHouse, and its dependencies must be installed. Only the generate phase is shown. The key sections are turned off because BenchBox rejects foreign keys for ClickHouse.
+The platform must support clustering tuning. DuckDB does not, and BenchBox rejects the file for it. These examples use ClickHouse. Only the generate phase is shown, which needs the ClickHouse packages but no running server. The key sections are turned off because BenchBox rejects foreign keys for ClickHouse.
 
 Z-order is the default method:
 
@@ -143,7 +147,18 @@ If a tuning file lists `partitioning` columns and you give no `partition=` setti
 
 ## Several files for one table
 
-`parts=N` splits a table into files that each hold at most the table's rows divided by N. It needs `--presort`, a tuning file that orders the table, or `partition=`. With partitions, the number of files can differ from N.
+For a plain split on one machine, use `--file-layout parts=N` without a sort or partition setting. This works with native delimited files and Parquet. For example, generate and load TPC-H in one command:
+
+```bash
+benchbox run --platform duckdb --benchmark tpch --scale 0.01 --phases generate,load \
+  --table-format parquet --file-layout parts=2 --output ./data/plain-parts --non-interactive
+```
+
+Omit `--table-format parquet` for delimited files. Small tables such as `nation` and `region` stay whole. BenchBox records the files in the dataset manifest and loads them without a separate verification command.
+
+The part count does not start workers. To assign slices yourself or retry one slice, use [Generate selected parts](../reference/cli/datagen.md#generate-selected-parts) instead. That workflow requires `--verify-parts` before loading.
+
+When you also sort, cluster or partition, `parts=N` applies only to the tables you organize. With partitions, the number of files can differ from N.
 
 The files of a sorted table hold consecutive ranges of the sort column. Read in the order of their numbers, they give the whole table in sorted order.
 
@@ -170,6 +185,8 @@ benchbox run --platform duckdb --benchmark tpch --scale 0.01 --phases generate \
 
 Parquet, Delta Lake and Iceberg can be organized. Delta Lake output cannot hold typed `TIME` columns, which CoffeeShop `order_lines` has. Use Parquet or Iceberg for that benchmark.
 
+New CoffeeShop Iceberg tables store `order_lines.order_time` as a time of day with microsecond precision. Older converted tables can contain strings. Reuse does not change their type. To switch, generate into a fresh directory and check readers that expect strings before retiring the old data. Do not force a rewrite of the old directory.
+
 ### Benchmarks
 
 - TPC-H, TPC-DS, SSB, TPC-H Skew, H2O.ai, AMPLab, ClickBench, CoffeeShop, TSBS DevOps, vector search and the synthetic Join Order benchmark support organized output.
@@ -177,24 +194,37 @@ Parquet, Delta Lake and Iceberg can be organized. Delta Lake output cannot hold 
 - Benchmarks built on TPC-H data, such as the primitives benchmarks and TPC-Havoc, organize the TPC-H tables.
 - Data Vault layouts apply only to its TPC-H source files, not to the hub, link and satellite tables, so name TPC-H tables.
 - Downloaded source data, such as NYC Taxi or larger FlightData scales, is not organized. BenchBox warns that the layout applies only to synthetic data.
-- TPC-DS OBT is refused.
+- TPC-DS OBT can split Parquet files, its default, or delimited files in generation order. For delimited files, add `--benchmark-option output_format=dat` to `benchbox run`. It does not support sorting, clustering or partitioning. See [TPC-DS OBT source files](#tpc-ds-obt-source-files) before requesting several files.
 - TPC-DI takes layouts for its input files only. See [TPC-DI input files](#tpc-di-input-files).
+
+### TPC-DS OBT source files
+
+BenchBox 0.6.1 installs `benchbox-datagen` 0.5.1, which can split TPC-DS OBT files while it generates them:
+
+```bash
+benchbox run --platform duckdb --benchmark tpcds_obt --scale 0.01 --phases generate,load \
+  --table-format parquet --file-layout parts=2 --output ./data/obt-parts --non-interactive
+```
+
+BenchBox reads the numbered files listed in the manifest. Do not use `--datagen-part` for this benchmark.
 
 ### TPC-DI input files
 
-For TPC-DI, a layout changes a copy of the source files that the load reads. It does not organize the warehouse tables. Use it for evaluation.
+For TPC-DI, a layout changes the input files, not the warehouse tables. Use it for evaluation.
+
+At supported whole-number scales starting at 3, the generator can split six historical inputs while it writes them. BenchBox prepares the rest of the layout when it loads the data. Incremental batches stay whole.
 
 - `--file-layout` takes `sort=TABLE.COLUMN`, `cluster=TABLE.COLUMN` (two or more columns, Z-order) and `parts=N`. The tables are `Trade`, `TradeHistory`, `CashTransaction`, `HoldingHistory`, `WatchHistory` and `DailyMarket`. `parts=N` also splits `CustomerMgmt.xml` and the FINWIRE records.
 - `--table-format parquet` or `--compression zstd` loads those six files as Parquet or Zstandard text.
 - DuckDB, DataFusion, ClickHouse Local, Polars and pandas offer these options. Other platforms refuse them.
-- Give the options to the command that runs the `load` or `power` phase.
+- To split plain text, use `--file-layout parts=2` without a table format or compression. If you generate and load separately, specify the same layout both times.
 - A run with any of these options is a tuned, non-standard result. It has no `TPC_DI_RPS` and is never published or ranked.
 
 ### Platforms
 
 Hive-partitioned Parquet keeps the partition values only in folder names. BenchBox accepts it for `duckdb`, `polars`, `polars-df`, `pandas` and `pandas-df`. Delta Lake and Iceberg partitions are recorded in table metadata, so that limit does not apply to them. The platform must still support the format. See [table format guides](../guides/table-formats/index.md). Managed Spark staging also refuses Hive-partitioned Parquet.
 
-DataFrame runs on Polars, pandas and PySpark refuse sorted or organized data that has decimal columns, such as TPC-H data, so use a SQL platform or remove the layout option to run queries.
+DataFrame runs on Polars and pandas accept sorted and partitioned Parquet, including data with decimal columns. DataFrame runs refuse sorted or organized Delta Lake and Iceberg data before generating it. Use `--presort parquet-sorted` or a SQL platform instead.
 
 ### Refused combinations
 
@@ -202,7 +232,6 @@ BenchBox refuses a request that it cannot carry out. It does not silently drop t
 
 | You asked for | Message |
 | --- | --- |
-| `parts=N` with nothing to order or partition | `--file-layout parts=N needs --presort, a tuning file with file ordering, or partition=` |
 | `max-partitions=N` without a partition | `max-partitions requires partition=TABLE.COLUMN` |
 | A method without a mode | `--sorted-ingestion-method requires --sorted-ingestion-mode auto or force` |
 | `--presort parquet-sorted` with another format | `--presort parquet-sorted writes parquet files but --table-format asks for delta; name the same format in both` |
@@ -214,17 +243,21 @@ BenchBox refuses a request that it cannot carry out. It does not silently drop t
 | Hive Parquet on an unsupported platform | `datafusion cannot load Hive-partitioned Parquet; use one of duckdb, pandas, pandas-df, polars, polars-df, or add --presort delta-sorted or iceberg-sorted` |
 | Organization with `--datagen-backend legacy` | `Data organization requires the native datagen backend (--datagen-backend native); legacy generators do not support organized output.` |
 
-With `--file-layout`, you can also use `--table-format delta` or `iceberg` to avoid the Parquet platform limit. A misspelled table or column name produces an error that lists the valid names. A text partition column that holds NULLs or empty strings cannot be used for Parquet folders. Choose another column or write Iceberg.
+With a `partition=` setting, you can also use `--table-format delta` or `iceberg` to avoid the Parquet platform limit. `parts=N` on its own works only with delimited files and Parquet. A misspelled table or column name produces an error that lists the valid names. A text partition column that holds NULLs or empty strings cannot be used for Parquet folders. Choose another column or write Iceberg.
 
 ## Reuse and repair
 
-Run the same command with the same `--output` to reuse the data. BenchBox checks the SHA-256 digest of each organized data file.
+Run the same command with the same `--output` to reuse the data. BenchBox checks the requested layout, the manifest and the sizes of recorded files. For Delta Lake and Iceberg it also checks the table location and commit metadata. Ordinary reuse does not read every data file to recompute its SHA-256 digest. A same-size edit can go unnoticed. TPC-DI is the exception: it checks the digest of every input file.
 
-- If nothing changed, you see `Reusing benchmark data`.
-- If a file is missing or damaged, BenchBox reports that the cached data differs and regenerates what is needed. For an organized table split into several files, unchanged files keep their timestamps. Tables that you did not organize can be written again.
-- For Delta Lake and Iceberg, a repair creates a new version of the same table. Old data files stay on disk.
-- A copied or moved Iceberg dataset is generated again. It does not read files at its old location.
-- If you change the organization options, BenchBox regenerates the data.
+To check file contents, point `--verify-digests` at the directory containing `_datagen_manifest.json`:
+
+```bash
+benchbox datagen --verify-digests ./data/plain-parts/tpch_sf001
+```
+
+This check reads the files without repairing them. A missing digest, missing file or mismatch fails the check. Do not combine it with generation options. For a dataset from independent workers, [verify the parts](../reference/cli/datagen.md#generate-selected-parts) before loading.
+
+When a file is missing or has the wrong size, repeat the generation command. BenchBox can keep matching pieces of an organized table and regenerate the others. A different layout requires new output. If the contents changed or ownership is unclear, use a fresh directory rather than trying to overwrite the old files.
 
 ## Files BenchBox will not replace
 
@@ -234,13 +267,13 @@ BenchBox does not overwrite a data file that its dataset manifest does not list.
 Refusing to replace data/mine/tpch_sf001/lineitem.parquet: this dataset's manifest does not list it. Move it away or generate into a fresh directory.
 ```
 
-`--force` does not override this. Move the file away or choose a new `--output` folder. An extra file that does not collide with generated output is left in place, and reuse ignores it.
+`--force` does not override this. A listed name alone is not proof that BenchBox wrote the file now at that path. BenchBox also refuses to publish partitions through a symbolic link or into a table folder containing unrelated files. Move your files aside or choose a new `--output` folder. Keep the manifest and any recovery records until generation finishes.
 
 ## Go back to plain output
 
 Remove `--presort`, `--file-layout` and any tuning file that sorts, clusters or partitions. Then run again. The clearest way is to use a new `--output` folder.
 
-You can also reuse the old folder. BenchBox then writes plain data. After Delta Lake or Iceberg output, the `organized/` folder can remain on disk. Delete it yourself if you no longer need it.
+If you reuse the old folder, read the new manifest to find the active files. Old table versions or folders containing unrelated files can remain. Do not delete an entire `organized/` directory on the assumption that every file in it belongs to BenchBox.
 
 ## What it does not do
 

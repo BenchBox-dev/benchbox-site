@@ -150,6 +150,10 @@ export function yearGroups(posts: readonly BlogPost[]): Map<string, BlogPost[]> 
   return groupBy(posts, (post) => [String(post.date.getUTCFullYear())]);
 }
 
+export function monthGroups(posts: readonly BlogPost[]): Map<string, BlogPost[]> {
+  return groupBy(posts, (post) => [MONTHS[post.date.getUTCMonth()]]);
+}
+
 export function authorGroups(posts: readonly BlogPost[]): Map<string, BlogPost[]> {
   return groupBy(posts, (post) => [post.author]);
 }
@@ -168,9 +172,20 @@ export function seriesOf(posts: readonly BlogPost[], post: BlogPost): BlogPost[]
   return oldestFirst(posts.filter((candidate) => candidate.series === post.series));
 }
 
+const RELEASE_SERIES = "benchbox-releases";
+const EARLIER_RELEASES_LISTED = 5;
+
+export function listedInSeries(siblings: readonly BlogPost[], post: BlogPost): readonly BlogPost[] {
+  if (post.series !== RELEASE_SERIES) return siblings;
+  const position = siblings.findIndex((sibling) => sibling.slug === post.slug);
+  return siblings.slice(Math.max(0, position - EARLIER_RELEASES_LISTED), position + 1);
+}
+
+const SERIES_WORDS: Record<string, string> = { ai: "AI", benchbox: "BenchBox", and: "and" };
+
 export function seriesTitle(series: string): string {
   return series
     .split("-")
-    .map((word) => (word === "benchbox" ? "BenchBox" : word.charAt(0).toUpperCase() + word.slice(1)))
+    .map((word) => SERIES_WORDS[word] ?? word.charAt(0).toUpperCase() + word.slice(1))
     .join(" ");
 }

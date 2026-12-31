@@ -36,18 +36,18 @@ function writeContract(overrides = {}) {
 }
 
 describe("accepted read-model versions", () => {
-  it("are 17 through 25, one more than before", () => {
+  it("supports the legacy, money-aware and table-mode read models", () => {
     expect(MINIMUM_READ_MODEL_VERSION).toBe(17);
-    expect(LATEST_READ_MODEL_VERSION).toBe(25);
+    expect(LATEST_READ_MODEL_VERSION).toBe(27);
   });
 
-  it.each([24, 25])("accepts read model %i", (version) => {
+  it.each([24, 25, 26, 27])("accepts read model %i", (version) => {
     expect(readExplorerBuildContract(writeContract({ read_model_version: version })).read_model_version).toBe(version);
   });
 
-  it("rejects read model 26 and read model 16", () => {
-    expect(() => readExplorerBuildContract(writeContract({ read_model_version: 26 }))).toThrow(/17 through 25 expected, got 26/);
-    expect(() => readExplorerBuildContract(writeContract({ read_model_version: 16 }))).toThrow(/17 through 25 expected, got 16/);
+  it("rejects read models outside the supported range", () => {
+    expect(() => readExplorerBuildContract(writeContract({ read_model_version: 28 }))).toThrow(/17 through 27 expected, got 28/);
+    expect(() => readExplorerBuildContract(writeContract({ read_model_version: 16 }))).toThrow(/17 through 27 expected, got 16/);
   });
 });
 

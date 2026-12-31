@@ -2,8 +2,8 @@
 blogpost: true
 date: Mar 10, 2026
 author: Joe Harris
-series: building-benchbox
-post_number: 7
+series: benchbox-releases
+post_number: 4
 type: release-notes
 tags: benchbox, release, changelog, textcharts, table-formats, test-quality
 meta_description: "BenchBox v0.1.5: textcharts extracted to standalone library, Delta/Iceberg/Hudi loading, coverage theater replaced with mutation testing."
@@ -55,7 +55,7 @@ print(Histogram(data=data, title="CI Pipeline Stage Duration (seconds)").render(
 
 ### 1. Textcharts is now a standalone library
 
-We wrote about the extraction process in detail in [post #6](2026-03-10-extracting-textcharts.md). This section covers what shipped and what it means for BenchBox users.
+We wrote about the extraction process in detail in [a separate post](2026-03-10-extracting-textcharts.md). This section covers what shipped and what it means for BenchBox users.
 
 **What users see**: nothing breaks. The `benchbox visualize` command and MCP chart tools work exactly as before. Existing `benchbox.core.visualization.ascii.*` imports resolve through compatibility shims. No migration is required.
 
@@ -169,7 +169,7 @@ benchbox run --dry-run /dev/null --platform duckdb --benchmark tpch \
 
 v0.1.5 is a housekeeping release. We separated a library, cleaned up the format registry, and replaced coverage theater with tests that catch mutations.
 
-The textcharts extraction, which we covered in [post #6](2026-03-10-extracting-textcharts.md), ships here as a dependency change. For users, nothing looks different: charts render the same way, the same commands work. For the project, the boundary between "what to render" and "how to prepare the data" is now an explicit package contract instead of an implicit directory convention.
+The textcharts extraction, which we covered in [a separate post](2026-03-10-extracting-textcharts.md), ships here as a dependency change. For users, nothing looks different: charts render the same way, the same commands work. For the project, the boundary between "what to render" and "how to prepare the data" is now an explicit package contract instead of an implicit directory convention.
 
 The test quality work is less visible but equally important. Deleting 13 test files to improve quality feels counterintuitive, but the remaining tests are the ones that catch real regressions. Mutation testing with `mutmut` gives us a way to verify that going forward.
 
@@ -180,4 +180,4 @@ If you run into anything unexpected after upgrading, open an issue and we'll tak
 ## Reference
 
 - Changelog entry: `CHANGELOG.md` (`[0.1.5] - 2026-03-10`)
-- Post #6: ["Extracting textcharts from BenchBox exposed hidden coupling"](2026-03-10-extracting-textcharts.md)
+- Related post: ["Extracting textcharts from BenchBox exposed hidden coupling"](2026-03-10-extracting-textcharts.md)

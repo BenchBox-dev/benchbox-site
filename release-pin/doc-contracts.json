@@ -113,7 +113,7 @@
       "joinorder_synthetic": 113,
       "metadata_primitives": 62,
       "nyctaxi": 25,
-      "read_primitives": 213,
+      "read_primitives": 223,
       "semi_structured": 20,
       "ssb": 13,
       "tpcdi": 0,
@@ -153,7 +153,7 @@
       "write_primitives"
     ],
     "registry_summary": {
-      "dataframe_supported": 20,
+      "dataframe_supported": 22,
       "loader": 24,
       "public": 23,
       "support_status": {
@@ -235,7 +235,7 @@
       "read_primitives": true,
       "semi_structured": false,
       "ssb": true,
-      "tpcdi": false,
+      "tpcdi": true,
       "tpcds": true,
       "tpcds_obt": true,
       "tpch": true,
@@ -243,7 +243,7 @@
       "tpchavoc": true,
       "transaction_primitives": true,
       "tsbs_devops": true,
-      "vector_search": false,
+      "vector_search": true,
       "write_primitives": true
     }
   },
@@ -1156,7 +1156,17 @@
             "names": [
               "--benchmark"
             ],
-            "required": true
+            "required": false
+          },
+          {
+            "choices": null,
+            "hidden": false,
+            "is_flag": false,
+            "multiple": false,
+            "names": [
+              "--compression"
+            ],
+            "required": false
           },
           {
             "choices": [
@@ -1172,8 +1182,20 @@
             "required": false
           },
           {
+            "choices": null,
+            "hidden": false,
+            "is_flag": false,
+            "multiple": false,
+            "names": [
+              "--datagen-part"
+            ],
+            "required": false
+          },
+          {
             "choices": [
               "csv",
+              "delta",
+              "iceberg",
               "json",
               "parquet"
             ],
@@ -1203,7 +1225,7 @@
             "names": [
               "--scale"
             ],
-            "required": true
+            "required": false
           },
           {
             "choices": null,
@@ -1233,6 +1255,26 @@
             "names": [
               "--verbose",
               "-v"
+            ],
+            "required": false
+          },
+          {
+            "choices": null,
+            "hidden": false,
+            "is_flag": false,
+            "multiple": false,
+            "names": [
+              "--verify-digests"
+            ],
+            "required": false
+          },
+          {
+            "choices": null,
+            "hidden": false,
+            "is_flag": false,
+            "multiple": false,
+            "names": [
+              "--verify-parts"
             ],
             "required": false
           }
@@ -1789,6 +1831,56 @@
       },
       {
         "hidden": false,
+        "is_group": false,
+        "options": [
+          {
+            "choices": null,
+            "hidden": false,
+            "is_flag": false,
+            "multiple": false,
+            "names": [
+              "--expect-manifest-sha256"
+            ],
+            "required": false
+          },
+          {
+            "choices": null,
+            "hidden": false,
+            "is_flag": true,
+            "multiple": false,
+            "names": [
+              "--readers-stopped"
+            ],
+            "required": false
+          },
+          {
+            "choices": [
+              "complete",
+              "rollback"
+            ],
+            "hidden": false,
+            "is_flag": false,
+            "multiple": false,
+            "names": [
+              "--recover"
+            ],
+            "required": false
+          },
+          {
+            "choices": null,
+            "hidden": false,
+            "is_flag": false,
+            "multiple": false,
+            "names": [
+              "--with"
+            ],
+            "required": false
+          }
+        ],
+        "path": "benchbox replace-part-set"
+      },
+      {
+        "hidden": false,
         "is_group": true,
         "options": [],
         "path": "benchbox report"
@@ -2334,6 +2426,16 @@
           },
           {
             "choices": null,
+            "hidden": true,
+            "is_flag": false,
+            "multiple": false,
+            "names": [
+              "--datagen-part"
+            ],
+            "required": false
+          },
+          {
+            "choices": null,
             "hidden": false,
             "is_flag": false,
             "multiple": false,
@@ -2349,6 +2451,16 @@
             "multiple": false,
             "names": [
               "--execution-engine"
+            ],
+            "required": false
+          },
+          {
+            "choices": null,
+            "hidden": true,
+            "is_flag": false,
+            "multiple": false,
+            "names": [
+              "--file-layout"
             ],
             "required": false
           },
@@ -3386,6 +3498,16 @@
             "is_flag": true,
             "multiple": false,
             "names": [
+              "--released-build"
+            ],
+            "required": false
+          },
+          {
+            "choices": null,
+            "hidden": false,
+            "is_flag": true,
+            "multiple": false,
+            "names": [
               "--self-run"
             ],
             "required": false
@@ -3652,6 +3774,34 @@
             "choices": null,
             "hidden": false,
             "is_flag": false,
+            "multiple": true,
+            "names": [
+              "--delete"
+            ],
+            "required": false
+          },
+          {
+            "choices": null,
+            "hidden": false,
+            "is_flag": true,
+            "multiple": false,
+            "names": [
+              "--yes",
+              "-y"
+            ],
+            "required": false
+          }
+        ],
+        "path": "benchbox uploads"
+      },
+      {
+        "hidden": false,
+        "is_group": false,
+        "options": [
+          {
+            "choices": null,
+            "hidden": false,
+            "is_flag": false,
             "multiple": false,
             "names": [
               "--config"
@@ -3871,7 +4021,7 @@
             "benchbox run --platform pandas --benchmark tpch --mode dataframe --scale 0.1",
             "benchbox run --platform datafusion --benchmark tpch --mode dataframe",
             "benchbox run --platform dask --benchmark tpch --mode dataframe --scale 1  # Distributed",
-            "benchbox run --platform cudf --benchmark tpch --mode dataframe  # GPU-accelerated"
+            "benchbox run --platform cudf --benchmark ssb --mode dataframe  # GPU-accelerated"
           ],
           "Databricks": [
             "benchbox run --platform databricks --benchmark tpch \\",
@@ -4246,6 +4396,24 @@
           "standard"
         ]
       },
+      "hardcharger": {
+        "declared": {
+          "auto": {
+            "class": "adaptive"
+          },
+          "force": {
+            "class": "distributed"
+          },
+          "off": {
+            "class": "standard"
+          }
+        },
+        "selectable": [
+          "auto",
+          "force",
+          "off"
+        ]
+      },
       "pg-duckdb": {
         "declared": {
           "duckdb": {
@@ -4519,6 +4687,8 @@
         "--compression": "not-yet-demanded",
         "--concurrency": "security-scoped",
         "--datagen-backend": "not-yet-demanded",
+        "--datagen-part": "not-yet-demanded",
+        "--file-layout": "not-yet-demanded",
         "--force": "security-scoped",
         "--funding": "not-yet-demanded",
         "--gateway": "security-scoped",
@@ -4946,8 +5116,8 @@
     ],
     "counts": {
       "core-generated": 3,
-      "core-only": 117,
-      "site-owned": 335
+      "core-only": 121,
+      "site-owned": 338
     },
     "site_owned": [
       "docs/CLI_REFERENCE.md",
@@ -4981,6 +5151,7 @@
       "docs/benchmarks/read-primitives-approximate-functions.md",
       "docs/benchmarks/read-primitives.md",
       "docs/benchmarks/real-world-benchmarks.md",
+      "docs/benchmarks/semi-structured.md",
       "docs/benchmarks/sf1-calibrated-sizes.md",
       "docs/benchmarks/ssb.md",
       "docs/benchmarks/support-status.md",
@@ -5137,6 +5308,7 @@
       "docs/platforms/firebolt.md",
       "docs/platforms/gcp-dataproc.md",
       "docs/platforms/gizmosql.md",
+      "docs/platforms/hardcharger.md",
       "docs/platforms/index.md",
       "docs/platforms/influxdb.md",
       "docs/platforms/lakesail.md",
@@ -5213,6 +5385,7 @@
       "docs/reference/python-api/benchmarks/mixins.md",
       "docs/reference/python-api/benchmarks/nyctaxi.md",
       "docs/reference/python-api/benchmarks/read-primitives.md",
+      "docs/reference/python-api/benchmarks/semi-structured.md",
       "docs/reference/python-api/benchmarks/ssb.md",
       "docs/reference/python-api/benchmarks/tpcdi.md",
       "docs/reference/python-api/benchmarks/tpcds-obt.md",
@@ -5394,6 +5567,7 @@
       "fabric",
       "firebolt",
       "gizmosql",
+      "hardcharger",
       "influxdb",
       "lakesail",
       "mcp",
@@ -5420,7 +5594,7 @@
       "pattern": "(?P<prefix>Current\\s+release\\s*:?\\s*)(?P<marker>`?)v?(?P<version>\\d+\\.\\d+\\.\\d+(?:-[\\w\\.]+|(?:a|b|rc)\\d+)?)(?P=marker)(?P<suffix>[\\.]?)",
       "version_group": "version"
     },
-    "version": "0.6.0"
+    "version": "0.6.1"
   },
   "path_privacy": {
     "cases": [
@@ -6057,6 +6231,18 @@
       },
       {
         "adapter": {
+          "class_name": "HardchargerAdapter",
+          "module": "benchbox.platforms.hardcharger",
+          "registration_order": 50
+        },
+        "aliases": [],
+        "key": "hardcharger",
+        "support_status": "beta",
+        "supports_dataframe": false,
+        "supports_sql": true
+      },
+      {
+        "adapter": {
           "class_name": "InfluxDBAdapter",
           "module": "benchbox.platforms.influxdb",
           "registration_order": 30
@@ -6527,6 +6713,7 @@
         "aws_region": "region",
         "iam_role": "job_role"
       },
+      "hardcharger": {},
       "influxdb": {},
       "lakesail": {},
       "motherduck": {},
@@ -6581,6 +6768,12 @@
           "choices": null,
           "default": null,
           "value_kind": "string"
+        },
+        "drop_unrelated_tables": {
+          "aliases": [],
+          "choices": null,
+          "default": null,
+          "value_kind": "boolean"
         },
         "force_recreate": {
           "aliases": [],
@@ -6656,6 +6849,12 @@
           "default": null,
           "value_kind": "string"
         },
+        "drop_unrelated_tables": {
+          "aliases": [],
+          "choices": null,
+          "default": null,
+          "value_kind": "boolean"
+        },
         "force_recreate": {
           "aliases": [],
           "choices": null,
@@ -6730,6 +6929,12 @@
           "default": null,
           "value_kind": "string"
         },
+        "drop_unrelated_tables": {
+          "aliases": [],
+          "choices": null,
+          "default": null,
+          "value_kind": "boolean"
+        },
         "force_recreate": {
           "aliases": [],
           "choices": null,
@@ -6791,6 +6996,12 @@
           "choices": null,
           "default": null,
           "value_kind": "string"
+        },
+        "drop_unrelated_tables": {
+          "aliases": [],
+          "choices": null,
+          "default": null,
+          "value_kind": "boolean"
         },
         "force_recreate": {
           "aliases": [],
@@ -6871,6 +7082,12 @@
           "choices": null,
           "default": null,
           "value_kind": "string"
+        },
+        "drop_unrelated_tables": {
+          "aliases": [],
+          "choices": null,
+          "default": null,
+          "value_kind": "boolean"
         },
         "effective_cache_size": {
           "aliases": [],
@@ -6969,6 +7186,12 @@
           "choices": null,
           "default": null,
           "value_kind": "string"
+        },
+        "drop_unrelated_tables": {
+          "aliases": [],
+          "choices": null,
+          "default": null,
+          "value_kind": "boolean"
         },
         "fetch_mode": {
           "aliases": [],
@@ -7072,6 +7295,12 @@
           "choices": null,
           "default": null,
           "value_kind": "string"
+        },
+        "drop_unrelated_tables": {
+          "aliases": [],
+          "choices": null,
+          "default": null,
+          "value_kind": "boolean"
         },
         "force_recreate": {
           "aliases": [],
@@ -7177,6 +7406,12 @@
           "default": null,
           "value_kind": "string"
         },
+        "drop_unrelated_tables": {
+          "aliases": [],
+          "choices": null,
+          "default": null,
+          "value_kind": "boolean"
+        },
         "fetch_mode": {
           "aliases": [],
           "choices": [
@@ -7241,6 +7476,12 @@
           "choices": null,
           "default": null,
           "value_kind": "string"
+        },
+        "drop_unrelated_tables": {
+          "aliases": [],
+          "choices": null,
+          "default": null,
+          "value_kind": "boolean"
         },
         "force_recreate": {
           "aliases": [],
@@ -7348,6 +7589,12 @@
           "default": null,
           "value_kind": "string"
         },
+        "drop_unrelated_tables": {
+          "aliases": [],
+          "choices": null,
+          "default": null,
+          "value_kind": "boolean"
+        },
         "force_recreate": {
           "aliases": [],
           "choices": null,
@@ -7391,6 +7638,12 @@
           "choices": null,
           "default": null,
           "value_kind": "string"
+        },
+        "drop_unrelated_tables": {
+          "aliases": [],
+          "choices": null,
+          "default": null,
+          "value_kind": "boolean"
         },
         "force_recreate": {
           "aliases": [],
@@ -7471,6 +7724,12 @@
           "choices": null,
           "default": null,
           "value_kind": "string"
+        },
+        "drop_unrelated_tables": {
+          "aliases": [],
+          "choices": null,
+          "default": null,
+          "value_kind": "boolean"
         },
         "dsn": {
           "aliases": [],
@@ -7568,6 +7827,12 @@
           "choices": null,
           "default": null,
           "value_kind": "string"
+        },
+        "drop_unrelated_tables": {
+          "aliases": [],
+          "choices": null,
+          "default": null,
+          "value_kind": "boolean"
         },
         "force_recreate": {
           "aliases": [],
@@ -7670,6 +7935,12 @@
           "default": null,
           "value_kind": "string"
         },
+        "drop_unrelated_tables": {
+          "aliases": [],
+          "choices": null,
+          "default": null,
+          "value_kind": "boolean"
+        },
         "force_recreate": {
           "aliases": [],
           "choices": null,
@@ -7713,6 +7984,12 @@
           "choices": null,
           "default": null,
           "value_kind": "string"
+        },
+        "drop_unrelated_tables": {
+          "aliases": [],
+          "choices": null,
+          "default": null,
+          "value_kind": "boolean"
         },
         "fetch_mode": {
           "aliases": [],
@@ -7791,6 +8068,12 @@
           "default": null,
           "value_kind": "string"
         },
+        "drop_unrelated_tables": {
+          "aliases": [],
+          "choices": null,
+          "default": null,
+          "value_kind": "boolean"
+        },
         "force_recreate": {
           "aliases": [],
           "choices": null,
@@ -7828,6 +8111,12 @@
           "choices": null,
           "default": null,
           "value_kind": "string"
+        },
+        "drop_unrelated_tables": {
+          "aliases": [],
+          "choices": null,
+          "default": null,
+          "value_kind": "boolean"
         },
         "force_recreate": {
           "aliases": [],
@@ -7927,6 +8216,12 @@
           "default": null,
           "value_kind": "string"
         },
+        "drop_unrelated_tables": {
+          "aliases": [],
+          "choices": null,
+          "default": null,
+          "value_kind": "boolean"
+        },
         "exec_mem_limit": {
           "aliases": [],
           "choices": null,
@@ -8012,6 +8307,12 @@
           "choices": null,
           "default": null,
           "value_kind": "string"
+        },
+        "drop_unrelated_tables": {
+          "aliases": [],
+          "choices": null,
+          "default": null,
+          "value_kind": "boolean"
         },
         "fetch_mode": {
           "aliases": [],
@@ -8112,6 +8413,12 @@
           "default": null,
           "value_kind": "string"
         },
+        "drop_unrelated_tables": {
+          "aliases": [],
+          "choices": null,
+          "default": null,
+          "value_kind": "boolean"
+        },
         "force_recreate": {
           "aliases": [],
           "choices": null,
@@ -8133,6 +8440,17 @@
         "metadata_path": {
           "aliases": [],
           "choices": null,
+          "default": null,
+          "value_kind": "string"
+        },
+        "parquet_compression": {
+          "aliases": [],
+          "choices": [
+            "gzip",
+            "none",
+            "snappy",
+            "zstd"
+          ],
           "default": null,
           "value_kind": "string"
         },
@@ -8216,6 +8534,12 @@
           "default": null,
           "value_kind": "string"
         },
+        "drop_unrelated_tables": {
+          "aliases": [],
+          "choices": null,
+          "default": null,
+          "value_kind": "boolean"
+        },
         "force_recreate": {
           "aliases": [],
           "choices": null,
@@ -8247,6 +8571,12 @@
           "choices": null,
           "default": null,
           "value_kind": "string"
+        },
+        "drop_unrelated_tables": {
+          "aliases": [],
+          "choices": null,
+          "default": null,
+          "value_kind": "boolean"
         },
         "force_recreate": {
           "aliases": [],
@@ -8291,6 +8621,12 @@
           "choices": null,
           "default": null,
           "value_kind": "string"
+        },
+        "drop_unrelated_tables": {
+          "aliases": [],
+          "choices": null,
+          "default": null,
+          "value_kind": "boolean"
         },
         "force_recreate": {
           "aliases": [],
@@ -8347,6 +8683,12 @@
           "choices": null,
           "default": null,
           "value_kind": "string"
+        },
+        "drop_unrelated_tables": {
+          "aliases": [],
+          "choices": null,
+          "default": null,
+          "value_kind": "boolean"
         },
         "force_recreate": {
           "aliases": [],
@@ -8458,6 +8800,12 @@
           "default": null,
           "value_kind": "string"
         },
+        "drop_unrelated_tables": {
+          "aliases": [],
+          "choices": null,
+          "default": null,
+          "value_kind": "boolean"
+        },
         "engine_type": {
           "aliases": [],
           "choices": null,
@@ -8557,6 +8905,12 @@
           "choices": null,
           "default": null,
           "value_kind": "string"
+        },
+        "drop_unrelated_tables": {
+          "aliases": [],
+          "choices": null,
+          "default": null,
+          "value_kind": "boolean"
         },
         "fetch_mode": {
           "aliases": [],
@@ -8677,6 +9031,12 @@
           "default": null,
           "value_kind": "string"
         },
+        "drop_unrelated_tables": {
+          "aliases": [],
+          "choices": null,
+          "default": null,
+          "value_kind": "boolean"
+        },
         "force_recreate": {
           "aliases": [],
           "choices": null,
@@ -8752,6 +9112,137 @@
           "value_kind": "string"
         }
       },
+      "hardcharger": {
+        "allow_insecure_connection": {
+          "aliases": [],
+          "choices": null,
+          "default": false,
+          "value_kind": "boolean"
+        },
+        "allow_unverified_reuse": {
+          "aliases": [],
+          "choices": null,
+          "default": false,
+          "value_kind": "boolean"
+        },
+        "auth_token": {
+          "aliases": [],
+          "choices": null,
+          "default": null,
+          "value_kind": "string"
+        },
+        "catalog": {
+          "aliases": [],
+          "choices": null,
+          "default": null,
+          "value_kind": "string"
+        },
+        "driver_auto_install": {
+          "aliases": [],
+          "choices": null,
+          "default": false,
+          "value_kind": "boolean"
+        },
+        "driver_version": {
+          "aliases": [],
+          "choices": null,
+          "default": null,
+          "value_kind": "string"
+        },
+        "drop_unrelated_tables": {
+          "aliases": [],
+          "choices": null,
+          "default": null,
+          "value_kind": "boolean"
+        },
+        "fetch_mode": {
+          "aliases": [],
+          "choices": [
+            "arrow",
+            "rows"
+          ],
+          "default": null,
+          "value_kind": "string"
+        },
+        "force_recreate": {
+          "aliases": [],
+          "choices": null,
+          "default": null,
+          "value_kind": "boolean"
+        },
+        "host": {
+          "aliases": [],
+          "choices": null,
+          "default": "localhost",
+          "value_kind": "string"
+        },
+        "password": {
+          "aliases": [],
+          "choices": null,
+          "default": null,
+          "value_kind": "string"
+        },
+        "plan_capture_timeout_seconds": {
+          "aliases": [],
+          "choices": null,
+          "default": null,
+          "value_kind": "integer"
+        },
+        "plan_max_depth": {
+          "aliases": [],
+          "choices": null,
+          "default": null,
+          "value_kind": "integer"
+        },
+        "port": {
+          "aliases": [],
+          "choices": null,
+          "default": 31337,
+          "value_kind": "integer"
+        },
+        "query_timeout": {
+          "aliases": [],
+          "choices": null,
+          "default": 0,
+          "value_kind": "integer"
+        },
+        "schema": {
+          "aliases": [],
+          "choices": null,
+          "default": null,
+          "value_kind": "string"
+        },
+        "session_settings": {
+          "aliases": [],
+          "choices": null,
+          "default": null,
+          "value_kind": "string"
+        },
+        "tls": {
+          "aliases": [],
+          "choices": null,
+          "default": true,
+          "value_kind": "boolean"
+        },
+        "tls_ca_cert": {
+          "aliases": [],
+          "choices": null,
+          "default": null,
+          "value_kind": "string"
+        },
+        "tls_skip_verify": {
+          "aliases": [],
+          "choices": null,
+          "default": false,
+          "value_kind": "boolean"
+        },
+        "username": {
+          "aliases": [],
+          "choices": null,
+          "default": null,
+          "value_kind": "string"
+        }
+      },
       "influxdb": {
         "database": {
           "aliases": [],
@@ -8770,6 +9261,12 @@
           "choices": null,
           "default": null,
           "value_kind": "string"
+        },
+        "drop_unrelated_tables": {
+          "aliases": [],
+          "choices": null,
+          "default": null,
+          "value_kind": "boolean"
         },
         "fetch_mode": {
           "aliases": [],
@@ -8854,6 +9351,12 @@
           "default": null,
           "value_kind": "string"
         },
+        "drop_unrelated_tables": {
+          "aliases": [],
+          "choices": null,
+          "default": null,
+          "value_kind": "boolean"
+        },
         "endpoint": {
           "aliases": [],
           "choices": null,
@@ -8907,6 +9410,12 @@
           "default": null,
           "value_kind": "string"
         },
+        "drop_unrelated_tables": {
+          "aliases": [],
+          "choices": null,
+          "default": null,
+          "value_kind": "boolean"
+        },
         "force_recreate": {
           "aliases": [],
           "choices": null,
@@ -8944,6 +9453,12 @@
           "choices": null,
           "default": null,
           "value_kind": "string"
+        },
+        "drop_unrelated_tables": {
+          "aliases": [],
+          "choices": null,
+          "default": null,
+          "value_kind": "boolean"
         },
         "dtype_backend": {
           "aliases": [],
@@ -8998,6 +9513,12 @@
           "choices": null,
           "default": null,
           "value_kind": "string"
+        },
+        "drop_unrelated_tables": {
+          "aliases": [],
+          "choices": null,
+          "default": null,
+          "value_kind": "boolean"
         },
         "effective_cache_size": {
           "aliases": [],
@@ -9108,6 +9629,12 @@
           "choices": null,
           "default": null,
           "value_kind": "string"
+        },
+        "drop_unrelated_tables": {
+          "aliases": [],
+          "choices": null,
+          "default": null,
+          "value_kind": "boolean"
         },
         "duckdb_db_path": {
           "aliases": [],
@@ -9225,6 +9752,12 @@
           "default": null,
           "value_kind": "string"
         },
+        "drop_unrelated_tables": {
+          "aliases": [],
+          "choices": null,
+          "default": null,
+          "value_kind": "boolean"
+        },
         "effective_cache_size": {
           "aliases": [],
           "choices": null,
@@ -9338,6 +9871,12 @@
           "default": null,
           "value_kind": "string"
         },
+        "drop_unrelated_tables": {
+          "aliases": [],
+          "choices": null,
+          "default": null,
+          "value_kind": "boolean"
+        },
         "force_recreate": {
           "aliases": [],
           "choices": null,
@@ -9387,6 +9926,12 @@
           "choices": null,
           "default": null,
           "value_kind": "string"
+        },
+        "drop_unrelated_tables": {
+          "aliases": [],
+          "choices": null,
+          "default": null,
+          "value_kind": "boolean"
         },
         "enable_timescale": {
           "aliases": [],
@@ -9474,6 +10019,12 @@
           "default": null,
           "value_kind": "string"
         },
+        "drop_unrelated_tables": {
+          "aliases": [],
+          "choices": null,
+          "default": null,
+          "value_kind": "boolean"
+        },
         "force_recreate": {
           "aliases": [],
           "choices": null,
@@ -9548,6 +10099,12 @@
           "default": null,
           "value_kind": "string"
         },
+        "drop_unrelated_tables": {
+          "aliases": [],
+          "choices": null,
+          "default": null,
+          "value_kind": "boolean"
+        },
         "fetch_mode": {
           "aliases": [],
           "choices": [
@@ -9580,6 +10137,17 @@
           "choices": null,
           "default": null,
           "value_kind": "integer"
+        },
+        "table_format": {
+          "aliases": [],
+          "choices": [
+            "delta",
+            "iceberg",
+            "orc",
+            "parquet"
+          ],
+          "default": null,
+          "value_kind": "string"
         }
       },
       "quanton": {
@@ -9617,6 +10185,12 @@
           "choices": null,
           "default": null,
           "value_kind": "string"
+        },
+        "drop_unrelated_tables": {
+          "aliases": [],
+          "choices": null,
+          "default": null,
+          "value_kind": "boolean"
         },
         "force_recreate": {
           "aliases": [],
@@ -9677,6 +10251,12 @@
           "choices": null,
           "default": null,
           "value_kind": "string"
+        },
+        "drop_unrelated_tables": {
+          "aliases": [],
+          "choices": null,
+          "default": null,
+          "value_kind": "boolean"
         },
         "force_recreate": {
           "aliases": [],
@@ -9758,6 +10338,27 @@
           "default": null,
           "value_kind": "string"
         },
+        "drop_unrelated_tables": {
+          "aliases": [],
+          "choices": null,
+          "default": null,
+          "value_kind": "boolean"
+        },
+        "external_schema": {
+          "aliases": [],
+          "choices": null,
+          "default": null,
+          "value_kind": "string"
+        },
+        "external_table_action": {
+          "aliases": [],
+          "choices": [
+            "attach",
+            "create"
+          ],
+          "default": "attach",
+          "value_kind": "string"
+        },
         "force_recreate": {
           "aliases": [],
           "choices": null,
@@ -9813,6 +10414,12 @@
           "choices": null,
           "default": null,
           "value_kind": "string"
+        },
+        "drop_unrelated_tables": {
+          "aliases": [],
+          "choices": null,
+          "default": null,
+          "value_kind": "boolean"
         },
         "force_recreate": {
           "aliases": [],
@@ -9888,6 +10495,12 @@
           "default": null,
           "value_kind": "string"
         },
+        "drop_unrelated_tables": {
+          "aliases": [],
+          "choices": null,
+          "default": null,
+          "value_kind": "boolean"
+        },
         "force_recreate": {
           "aliases": [],
           "choices": null,
@@ -9925,6 +10538,12 @@
             "https"
           ],
           "default": "https",
+          "value_kind": "string"
+        },
+        "iceberg_catalog": {
+          "aliases": [],
+          "choices": null,
+          "default": null,
           "value_kind": "string"
         },
         "iceberg_external_volume": {
@@ -9977,6 +10596,12 @@
           "default": null,
           "value_kind": "string"
         },
+        "drop_unrelated_tables": {
+          "aliases": [],
+          "choices": null,
+          "default": null,
+          "value_kind": "boolean"
+        },
         "force_recreate": {
           "aliases": [],
           "choices": null,
@@ -10020,6 +10645,12 @@
           "choices": null,
           "default": null,
           "value_kind": "string"
+        },
+        "drop_unrelated_tables": {
+          "aliases": [],
+          "choices": null,
+          "default": null,
+          "value_kind": "boolean"
         },
         "fetch_mode": {
           "aliases": [],
@@ -10086,6 +10717,12 @@
           "default": null,
           "value_kind": "string"
         },
+        "drop_unrelated_tables": {
+          "aliases": [],
+          "choices": null,
+          "default": null,
+          "value_kind": "boolean"
+        },
         "force_recreate": {
           "aliases": [],
           "choices": null,
@@ -10124,6 +10761,12 @@
           "default": null,
           "value_kind": "string"
         },
+        "drop_unrelated_tables": {
+          "aliases": [],
+          "choices": null,
+          "default": null,
+          "value_kind": "boolean"
+        },
         "force_recreate": {
           "aliases": [],
           "choices": null,
@@ -10161,6 +10804,12 @@
           "choices": null,
           "default": null,
           "value_kind": "string"
+        },
+        "drop_unrelated_tables": {
+          "aliases": [],
+          "choices": null,
+          "default": null,
+          "value_kind": "boolean"
         },
         "force_recreate": {
           "aliases": [],
@@ -10241,6 +10890,12 @@
           "choices": null,
           "default": null,
           "value_kind": "string"
+        },
+        "drop_unrelated_tables": {
+          "aliases": [],
+          "choices": null,
+          "default": null,
+          "value_kind": "boolean"
         },
         "force_recreate": {
           "aliases": [],
@@ -10328,6 +10983,12 @@
           "default": null,
           "value_kind": "string"
         },
+        "drop_unrelated_tables": {
+          "aliases": [],
+          "choices": null,
+          "default": null,
+          "value_kind": "boolean"
+        },
         "force_recreate": {
           "aliases": [],
           "choices": null,
@@ -10389,6 +11050,12 @@
           "choices": null,
           "default": null,
           "value_kind": "string"
+        },
+        "drop_unrelated_tables": {
+          "aliases": [],
+          "choices": null,
+          "default": null,
+          "value_kind": "boolean"
         },
         "effective_cache_size": {
           "aliases": [],
@@ -10494,6 +11161,12 @@
           "default": null,
           "value_kind": "string"
         },
+        "drop_unrelated_tables": {
+          "aliases": [],
+          "choices": null,
+          "default": null,
+          "value_kind": "boolean"
+        },
         "force_recreate": {
           "aliases": [],
           "choices": null,
@@ -10567,6 +11240,12 @@
           "choices": null,
           "default": null,
           "value_kind": "string"
+        },
+        "drop_unrelated_tables": {
+          "aliases": [],
+          "choices": null,
+          "default": null,
+          "value_kind": "boolean"
         },
         "endpoint": {
           "aliases": [],
@@ -10650,23 +11329,23 @@
         "dataframe": 4,
         "distributed": 6,
         "embedded": 1,
-        "olap": 7,
+        "olap": 8,
         "relational": 1,
         "timeseries": 3
       },
       "dataframe_capable": 18,
       "dataframe_only": 4,
       "dual_mode": 14,
-      "sql_capable": 49,
+      "sql_capable": 50,
       "support_status": {
-        "beta": 28,
+        "beta": 29,
         "deprecated": 1,
         "document_only": 0,
         "experimental": 19,
         "repo_only": 0,
         "stable": 5
       },
-      "total": 53
+      "total": 54
     },
     "entries": {
       "athena": {
@@ -10885,6 +11564,14 @@
         "supports_dataframe": true,
         "supports_sql": true
       },
+      "hardcharger": {
+        "category": "olap",
+        "display_name": "Hardcharger",
+        "requires_cloud_storage": false,
+        "support_status": "beta",
+        "supports_dataframe": false,
+        "supports_sql": true
+      },
       "influxdb": {
         "category": "timeseries",
         "display_name": "InfluxDB",
@@ -11097,8 +11784,8 @@
     "support_status_snapshot": {
       "beta": {
         "dataframe": 3,
-        "entries": 28,
-        "sql": 27
+        "entries": 29,
+        "sql": 28
       },
       "deprecated": {
         "dataframe": 0,
@@ -11753,7 +12440,9 @@
       "design/future-state/prune-publishing-subsystem/README.md",
       "design/future-state/remove-release-tooling-from-wheel/README.md",
       "internal/",
+      "operations/external-upload-cleanup.md",
       "operations/heavy-work-guard.md",
+      "operations/part-set-datagen.md",
       "operations/run-safety.md",
       "platforms/workaround-index.md",
       "reference/threat-model.md",
@@ -11818,10 +12507,12 @@
       "development/tuning-introspection-receipts.md",
       "operations/ci-local-parity.md",
       "operations/concurrency-proof-matrix.md",
+      "operations/external-upload-cleanup.md",
       "operations/fast-lane-budget.md",
       "operations/guards-fix.md",
       "operations/heavy-work-guard.md",
       "operations/mcp-remote-security.md",
+      "operations/part-set-datagen.md",
       "operations/run-safety.md",
       "operations/uat-framework.md",
       "operations/uat-local-provisioning.md",
@@ -11832,7 +12523,7 @@
       "operations"
     ]
   },
-  "result_schema_version": "2.14",
+  "result_schema_version": "2.17",
   "schema_version": 1,
   "sf1_calibrated_sizes": {
     "compression": "none",
@@ -11864,7 +12555,7 @@
       "vector_search",
       "write_primitives"
     ],
-    "measured_at": "2026-11-22",
+    "measured_at": "2026-12-29",
     "scale_factor": 1.0,
     "sizes": {
       "amplab": 679784321,
@@ -11885,10 +12576,10 @@
       "tpch": 1092043700,
       "tpch_skew": 1072122706,
       "tpchavoc": 1092043700,
-      "transaction_primitives": 1572580199,
+      "transaction_primitives": 1457725304,
       "tsbs_devops": 919665111,
       "vector_search": 1342083621,
-      "write_primitives": 1572580199
+      "write_primitives": 1457725304
     },
     "tolerance": 0.05
   },

@@ -35,6 +35,18 @@ describe("compareCohortPartition", () => {
     expect(incompatible.map((r) => r.id)).toEqual([1, 3]);
   });
 
+  it("keeps external runs out of a native selection and treats a missing table mode as native", () => {
+    const run = { benchmark: "tpch", scale_factor: 0.1, phase: "power" };
+    const rows = [
+      { id: 1, ...run, table_mode: "native" },
+      { id: 2, ...run, table_mode: null },
+      { id: 3, ...run, table_mode: "external", external_format: "parquet" },
+      { id: 4, ...run, table_mode: "external", external_format: "iceberg" },
+    ];
+    expect(compareCohortPartition(rows, sig).compatible.map((row) => row.id)).toEqual([1, 2]);
+    expect(compareCohortPartition(rows, compareCohortSignatureForRow(rows[2]!)).compatible.map((row) => row.id)).toEqual([3, 4]);
+  });
+
   it("ignores primary_metric when one side is missing", () => {
     const rows = [
       { id: 1, benchmark: "tpch", scale_factor: 0.1, phase: "power" },

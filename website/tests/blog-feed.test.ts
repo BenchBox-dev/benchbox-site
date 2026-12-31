@@ -5,7 +5,7 @@ import { XMLParser, XMLValidator } from "fast-xml-parser";
 import { parse } from "yaml";
 import { describe, expect, it } from "vitest";
 import { absoluteUrls, buildAtomFeed, feedHtml } from "../src/lib/atom.ts";
-import { authorPath, feedCategory, neighbours, slugify, splitDrafts, tagGroups, tagPath, toPost, type BlogPost } from "../src/lib/blog.ts";
+import { authorPath, feedCategory, listedInSeries, neighbours, seriesOf, slugify, splitDrafts, tagGroups, tagPath, toPost, type BlogPost } from "../src/lib/blog.ts";
 
 const websiteRoot = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const blogRoot = path.join(websiteRoot, "..", "blog");
@@ -133,6 +133,23 @@ describe("blog urls", () => {
     const groups = tagGroups([earlier, later]);
     expect(groups.get("duckdb")).toEqual([later, earlier]);
     expect(groups.get("benchmarking")).toEqual([earlier]);
+  });
+});
+
+describe("series lists", () => {
+  const inSeries = (series: string) =>
+    [1, 2, 3, 4, 5, 6, 7, 8].map((day) => toPost({ id: `blog/${series}-${day}`, data: { title: `Post ${day}`, date: `Mar ${day}, 2026`, series } }));
+  const listedTitles = (posts: BlogPost[], index: number) => listedInSeries(seriesOf(posts, posts[index]), posts[index]).map((post) => post.title);
+
+  it("shows a release post the five releases before it and none after", () => {
+    const releases = inSeries("benchbox-releases");
+    expect(listedTitles(releases, 7)).toEqual(["Post 3", "Post 4", "Post 5", "Post 6", "Post 7", "Post 8"]);
+    expect(listedTitles(releases, 2)).toEqual(["Post 1", "Post 2", "Post 3"]);
+    expect(listedTitles(releases, 0)).toEqual(["Post 1"]);
+  });
+
+  it("shows every post in any other series", () => {
+    expect(listedTitles(inSeries("benchbox-in-action"), 0)).toHaveLength(8);
   });
 });
 

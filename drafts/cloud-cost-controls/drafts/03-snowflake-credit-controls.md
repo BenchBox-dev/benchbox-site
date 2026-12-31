@@ -1,156 +1,63 @@
+---
+blogpost: true
+date: [TODO: set on publication]
+author: Joe Harris
+series: cloud-cost-controls
+post_number: 3
+type: tutorial
+tags:
+  - snowflake
+  - cloud-cost-controls
+  - resource-monitors
+  - cost-management
+  - benchmarking
+  - sql
+meta_description: "Snowflake benchmark cost controls: 60-second auto-suspend, statement timeouts, daily or monthly resource monitors, and Snowflake Budgets for serverless spend."
+hold: "Time-sensitive Snowflake credit rates, edition pricing, and Budgets/resource monitor rules must be verified against official Snowflake documentation before 2027 publication."
+---
+
 # Snowflake credit controls for testing
 
 *Part 3 of the Cloud Cost Controls for Benchmarking series*
 
-> Resource monitors, warehouse auto-suspend, and query timeout for predictable benchmark costs.
+Snowflake charges per active virtual warehouse second, with a 60-second minimum charge on every resume. Short auto-suspend and resource monitors stop runaway warehouses before a budget email arrives.
 
-**TL;DR**: Snowflake's credit-based pricing makes warehouse sizing and auto-suspend configuration the primary cost levers. Resource monitors with suspend actions provide hard credit limits per warehouse or account. Combined with aggressive auto-suspend (60 seconds minimum), these controls create layered protection for benchmark workloads.
+**TL;DR**: Lower `AUTO_SUSPEND` from 600s to 60s, set statement timeouts, attach warehouse and account resource monitors (`SUSPEND`), use Snowflake Budgets to track supported credit consumption and notify an owner, and track storage charges separately.
 
-*For series methodology, pricing scope, and cross-platform comparison, see the [series introduction](00-series-intro.md).*
+*For the three-layer model and cross-cloud table, see the [series introduction](00-series-intro.md).*
 
----
-
-## Why Snowflake benchmarks need cost controls
-
-Snowflake's per-second billing and automatic scaling seem cost-friendly until a benchmark runs longer than expected. At approximately $2-4 per credit (depending on edition and region)[^1], costs accumulate based on warehouse size and runtime.
-
-The numbers add up quickly:
-
-| Warehouse Size | Credits/Hour | Cost/Hour @ $2/credit |
-|----------------|--------------|----------------------|
-| X-Small | 1 | $2 |
-| Small | 2 | $4 |
-| Medium | 4 | $8 |
-| Large | 8 | $16 |
-| X-Large | 16 | $32 |
-| 2X-Large | 32 | $64 |
-
-A benchmark that runs for an hour on an X-Large warehouse costs $32. If auto-suspend is set to the default 10 minutes and you step away between query batches, those idle minutes accumulate charges too.
-
-**The specific challenges for benchmarking**:
-
-- **Auto-suspend delay**: Default is 600 seconds (10 minutes). Warehouses stay active and consuming credits even when idle.
-- **No native daily spending limit**: Snowflake doesn't have a "max credits per day" setting. Resource monitors provide quotas, but they're monthly or weekly by default.
-- **Query queuing**: An undersized warehouse queues queries, extending runtime and accumulating more credits than a properly sized warehouse would.
-- **Right-sizing uncertainty**: It's not obvious which warehouse size matches your workload until you've run it.
-
-**Pricing context by edition**:
-
-| Edition | On-Demand ($/credit) | Key Features |
-|---------|---------------------|--------------|
-| Standard | ~$2.00 | Core features, 1-day Time Travel |
-| Enterprise | ~$2.50 | 90-day Time Travel, multi-cluster |
-| Business Critical | ~$3.00 | Enhanced security, customer-managed keys |
-
-Exact pricing varies by cloud provider (AWS, Azure, GCP) and region. Annual commitments reduce per-credit costs but require upfront commitment[^1].
+**Permissions split**:
+- **Solo developer (Layer 1)**: Can set session `STATEMENT_TIMEOUT_IN_SECONDS` and `QUERY_TAG`, and manage dedicated warehouses if granted `MODIFY`.
+- **Account admin (Layers 2-3)**: Needs `ACCOUNTADMIN` to create resource monitors, attach them, raise exhausted quotas, and activate Snowflake Budgets.
 
 ---
 
-## What drives benchmark costs
+## Calculate credit burn before sizing a warehouse
 
-Unlike BigQuery (charged per-TB scanned) or Athena (same), Snowflake charges based on compute time. Understanding the cost drivers helps set appropriate controls.
+Snowflake bills active virtual warehouses per second, and hourly credit burn doubles at every size tier[^2]:
 
-### Warehouse size
+| Warehouse Size | Credits/Hour |
+| --- | ---: |
+| X-Small | 1 |
+| Small | 2 |
+| Medium | 4 |
+| Large | 8 |
+| X-Large | 16 |
+| 2X-Large | 32 |
 
-Each warehouse size doubles both the compute capacity and the credit consumption:
+Per-credit prices vary by Snowflake edition (Standard, Enterprise, Business Critical), cloud provider, and region; confirm current rates in Snowflake's Service Consumption Table before setting dollar budgets[^1].
 
-| Size | Credits/Hour | Relative to X-Small |
-|------|--------------|---------------------|
-| X-Small | 1 | 1x |
-| Small | 2 | 2x |
-| Medium | 4 | 4x |
-| Large | 8 | 8x |
-| X-Large | 16 | 16x |
-| 2X-Large | 32 | 32x |
-| 3X-Large | 64 | 64x |
-| 4X-Large | 128 | 128x |
+BenchBox runs **one warm-up pass and three measured iterations by default** (up to 88 query executions for TPC-H). Test adjacent warehouse sizes on a short query subset first: an undersized warehouse that spills to disk can burn more total credits than a larger warehouse that finishes twice as fast.
 
-**Right-sizing for TPC-H** (planning baseline):
-- SF1 (~1GB): X-Small or Small sufficient
-- SF10 (~10GB): Small or Medium recommended
-- SF100 (~100GB): Large or X-Large for reasonable runtimes
-- SF1000 (~1TB): X-Large or larger
+### Distinguish `AUTO_SUSPEND = 60` from the 60-second resume minimum
 
-An undersized warehouse runs slower and consumes credits longer. An oversized warehouse completes faster but burns through credits at a higher rate. There's often a sweet spot where the faster completion time of a larger warehouse actually costs less than an undersized one running longer.
-
-### Auto-suspend behavior
-
-Warehouses consume credits whenever they're running, regardless of whether queries are actively executing. The auto-suspend setting controls how long a warehouse stays active after the last query completes.
-
-- **Default**: 600 seconds (10 minutes)
-- **Minimum**: 60 seconds (1 minute)
-- **Disabled**: 0 or NULL (not recommended for benchmarks)
-
-Each time a warehouse resumes from suspended state, it incurs a 60-second minimum charge[^2]. For an X-Small warehouse at $2/credit, that's about $0.033 per resume; for an X-Large at $32/hour, about $0.53. For bursty workloads, very frequent suspend/resume cycles can cost more than leaving the warehouse running briefly. In practice, 60-second auto-suspend is a good starting point for benchmark-focused warehouses.
-
-### Storage (separate from compute)
-
-Storage costs are charged separately and are typically a small fraction of total cost:
-
-- ~$23/TB/month (AWS US regions)[^1]
-- TPC-H at SF100 (~100GB) = ~$2.30/month storage
-
-Storage costs don't have credit quotas. Resource monitors only control compute credits.
+Warehouses default to 600 seconds (10 minutes) of idle time before suspending. Lowering `AUTO_SUSPEND` to 60 seconds cuts idle burn between runs[^4]. Separately, Snowflake charges a **60-second minimum** each time a suspended warehouse resumes, then bills per second[^2]. Continuous benchmark sweeps stay warm anyway, while 5-minute pauses stop paying idle compute.
 
 ---
 
-## Layered cost controls
+## Create a guarded benchmark warehouse
 
-Following the same layered approach from our AWS and GCP posts:
-
-```text
-+-----------------------------------------------------------+
-|  Layer 3: Account-level resource monitor (suspend)         |
-|  - Credit quota for entire account                         |
-|  - Suspend all warehouses at threshold                     |
-+-----------------------------------------------------------+
-|  Layer 2: Warehouse-level resource monitor (notify)        |
-|  - Credit quota per warehouse                              |
-|  - Email alerts at thresholds                              |
-+-----------------------------------------------------------+
-|  Layer 1: Warehouse configuration (hard limits)            |
-|  - Auto-suspend (60 seconds for benchmarks)                |
-|  - Statement timeout (max query runtime)                   |
-|  - Warehouse size (right-size for workload)                |
-+-----------------------------------------------------------+
-```
-
-**Why layers matter**: Layer 1 minimizes idle credit consumption and catches runaway queries. Layer 2 provides early warning when a specific warehouse approaches its budget. Layer 3 is the circuit breaker that stops all compute when total account credits are exhausted.
-
----
-
-## Warehouse-level controls
-
-### Auto-suspend configuration
-
-```sql
--- Aggressive auto-suspend for benchmark warehouses
-ALTER WAREHOUSE benchmark_wh SET
-  AUTO_SUSPEND = 60,  -- 1 minute (minimum allowed)
-  AUTO_RESUME = TRUE;
-```
-
-**Behavior**: Warehouse suspends 60 seconds after the last query completes. `AUTO_RESUME = TRUE` means the next query automatically resumes the warehouse (with a 1-2 second delay).
-
-**Default is 600 seconds (10 minutes)**. For BI/query warehouses with frequent ad-hoc queries, longer suspend times make sense to retain cached data. For benchmark warehouses with bursty workloads, 60 seconds is appropriate.
-
-**Trade-off**: More frequent resume cycles mean more 60-second minimum charges. If you're running queries every 30 seconds, the warehouse stays active anyway. If you have 5-minute gaps between batches, short auto-suspend saves significant credits.
-
-### Statement timeout
-
-```sql
--- Prevent runaway queries
-ALTER WAREHOUSE benchmark_wh SET
-  STATEMENT_TIMEOUT_IN_SECONDS = 1800;  -- 30 minutes
-```
-
-**Behavior**: Queries exceeding 30 minutes are automatically canceled. This catches inefficient queries during benchmark development without requiring intervention.
-
-For TPC-H, most queries complete in seconds to minutes depending on scale factor and warehouse size. A 30-minute timeout provides headroom while catching obviously stuck queries.
-
-### Creating a benchmark warehouse
-
-Putting these settings together when creating a new warehouse:
+Create a dedicated benchmark warehouse with 60-second auto-suspend, suspended startup, and a 30-minute statement timeout[^4][^6]:
 
 ```sql
 CREATE WAREHOUSE benchmark_wh
@@ -161,53 +68,42 @@ CREATE WAREHOUSE benchmark_wh
   STATEMENT_TIMEOUT_IN_SECONDS = 1800;
 ```
 
-`INITIALLY_SUSPENDED = TRUE` means the warehouse doesn't start consuming credits immediately upon creation. It only activates when the first query runs.
+During interactive debugging, tighten the session timeout and tag queries so `SNOWFLAKE.ACCOUNT_USAGE.QUERY_HISTORY` attributes every run:
+
+```sql
+ALTER SESSION SET STATEMENT_TIMEOUT_IN_SECONDS = 600;
+ALTER SESSION SET QUERY_TAG = 'tpch-sf10-power-run';
+```
 
 ---
 
-## Resource monitors
+## Choose which warehouses to suspend
 
-Resource monitors are Snowflake's primary mechanism for credit quotas. They can trigger notifications and actions when credit consumption reaches defined thresholds.
+### Attach daily warehouse and monthly account monitors
 
-**Important**: When a resource monitor triggers SUSPEND, warehouses stop accepting new queries. To resume operations, you'll need ACCOUNTADMIN privileges to either increase the credit quota, adjust the threshold, or wait for the quota reset period. Plan accordingly if you're not the account admin.
+Resource monitors enforce hard stops on virtual warehouses (`DAILY`, `WEEKLY`, `MONTHLY`, `YEARLY`, or `NEVER`, resetting at midnight UTC; up to 5 `NOTIFY`, 1 `SUSPEND`, and 1 `SUSPEND_IMMEDIATE` trigger per monitor)[^3][^5].
 
+- Prefer `SUSPEND` (lets in-flight queries finish before blocking new ones) over `SUSPEND_IMMEDIATE` (cancels running queries mid-flight; reserve for emergency ceilings like `110 PERCENT`).
+- **Account-monitor restriction**: Snowflake allows `NOTIFY_USERS` **only on warehouse-level monitors**, using Snowflake user identifiers whose email addresses are verified; an account-level monitor must leave `NOTIFY_USERS` unset (it notifies `ACCOUNTADMIN` users who opted into alerts)[^5].
+- **Account-monitor blast radius**: Assigning an account monitor suspends **every** user warehouse on the account when the quota hits 100%, not just `benchmark_wh`.
 
-
-### Creating a resource monitor
+Switch to `ACCOUNTADMIN` before creating and attaching monitors:
 
 ```sql
-CREATE RESOURCE MONITOR benchmark_monitor
+USE ROLE ACCOUNTADMIN;
+
+CREATE RESOURCE MONITOR wh_daily_monitor
   WITH
-    CREDIT_QUOTA = 100
-    FREQUENCY = MONTHLY
+    CREDIT_QUOTA = 25
+    FREQUENCY = DAILY
     START_TIMESTAMP = IMMEDIATELY
+    NOTIFY_USERS = (BENCHMARK_ADMIN)
     TRIGGERS
-      ON 50 PERCENT DO NOTIFY
       ON 80 PERCENT DO NOTIFY
       ON 100 PERCENT DO SUSPEND;
-```
 
-**Trigger actions**:
+ALTER WAREHOUSE benchmark_wh SET RESOURCE_MONITOR = wh_daily_monitor;
 
-| Action | Behavior |
-|--------|----------|
-| NOTIFY | Send notification to account admins. No impact on warehouses. |
-| SUSPEND | Suspend warehouses after running queries complete. New queries queue. |
-| SUSPEND_IMMEDIATE | Suspend warehouses immediately, cancel running queries. |
-
-**Which suspend action to use**: For benchmarks, prefer SUSPEND over SUSPEND_IMMEDIATE. SUSPEND lets in-progress queries finish (preserving results), while SUSPEND_IMMEDIATE cancels them mid-flight. Use SUSPEND_IMMEDIATE only as an emergency measure when a runaway query is actively consuming credits and you need it stopped now.
-
-**Limits per monitor**:
-- Up to 5 NOTIFY triggers at different thresholds
-- 1 SUSPEND trigger
-- 1 SUSPEND_IMMEDIATE trigger
-
-### Account-level monitor
-
-An account-level monitor applies to all warehouses in the account:
-
-```sql
--- Create the monitor
 CREATE RESOURCE MONITOR account_monitor
   WITH
     CREDIT_QUOTA = 100
@@ -217,206 +113,58 @@ CREATE RESOURCE MONITOR account_monitor
       ON 80 PERCENT DO NOTIFY
       ON 100 PERCENT DO SUSPEND;
 
--- Attach to account (requires ACCOUNTADMIN)
 ALTER ACCOUNT SET RESOURCE_MONITOR = account_monitor;
 ```
 
-**Only one account-level monitor** can be active at a time. It serves as the backstop for all compute across the account.
+Once `SUSPEND` fires, the affected warehouse rejects new queries until `ACCOUNTADMIN` raises the quota or the schedule resets.
 
-### Warehouse-level monitor
+### Enable Snowflake Budgets with explicit notifications
 
-Warehouse-level monitors provide granular control over specific warehouses:
+Resource monitors count warehouse credits and warehouse-associated cloud services credits (before the 10% daily cloud-services adjustment), but they cannot suspend serverless features (such as Snowpipe or automatic clustering) or Reader accounts[^3]. Snowflake Budgets track supported **credit consumption** across warehouses and serverless features; track storage charges (~$23/TB-month illustrative US AWS on-demand[^1]) separately. Create (or reuse) an email notification integration with verified recipients before activating the account root budget and calling `SET_EMAIL_NOTIFICATIONS` (activating and setting a limit alone does not send emails)[^7]:
 
 ```sql
--- Create warehouse-specific monitor
-CREATE RESOURCE MONITOR wh_monitor
-  WITH
-    CREDIT_QUOTA = 50
-    FREQUENCY = MONTHLY
-    TRIGGERS
-      ON 80 PERCENT DO NOTIFY
-      ON 100 PERCENT DO SUSPEND;
+USE ROLE ACCOUNTADMIN;
 
--- Attach to specific warehouse
-ALTER WAREHOUSE benchmark_wh SET RESOURCE_MONITOR = wh_monitor;
+CREATE NOTIFICATION INTEGRATION IF NOT EXISTS benchbox_email_int
+  TYPE = EMAIL
+  ENABLED = TRUE
+  ALLOWED_RECIPIENTS = ('you@example.com');
+
+CALL SNOWFLAKE.LOCAL.ACCOUNT_ROOT_BUDGET!ACTIVATE();
+CALL SNOWFLAKE.LOCAL.ACCOUNT_ROOT_BUDGET!SET_SPENDING_LIMIT(100);
+CALL SNOWFLAKE.LOCAL.ACCOUNT_ROOT_BUDGET!SET_EMAIL_NOTIFICATIONS(
+  'benchbox_email_int',
+  'you@example.com'
+);
 ```
 
-**Multiple warehouse-level monitors** can exist, each assigned to different warehouses. If both an account-level and warehouse-level monitor exist, either one triggering SUSPEND will stop the warehouse.
-
-### Frequency options
-
-Resource monitors can reset on different schedules:
-
-| Frequency | Reset |
-|-----------|-------|
-| DAILY | Midnight UTC |
-| WEEKLY | Midnight UTC on first day of week |
-| MONTHLY | Midnight UTC on first day of month |
-| YEARLY | Midnight UTC on first day of year |
-| NEVER | Never resets (accumulates indefinitely) |
-
-For benchmark workloads, MONTHLY is typical. DAILY provides tighter control but requires higher administrative overhead if the quota is hit.
+Default Snowflake Budgets notify only (optional custom actions can invoke stored procedures when configured); resource monitors remain the native warehouse hard stop. Note also that the shortest monitor reset period is `DAILY` (no hourly reset).
 
 ---
 
-## Query-level controls
+## Run BenchBox against your guarded Snowflake warehouse
 
-### Query timeout
+Preview locally, then target `BENCHMARK_WH` with `--platform-option compute_resource=BENCHMARK_WH`:
 
-In addition to warehouse-level timeout, you can set session-level limits:
+```bash
+benchbox run --platform snowflake --benchmark tpch --scale 1 \
+    --platform-option compute_resource=BENCHMARK_WH --dry-run ./preview
 
-```sql
--- Session-level timeout
-ALTER SESSION SET STATEMENT_TIMEOUT_IN_SECONDS = 600;  -- 10 minutes
+benchbox run --platform snowflake --benchmark tpch --scale 1 \
+    --platform-option compute_resource=BENCHMARK_WH \
+    --phases load,power --non-interactive --acknowledge-billable-platform
 ```
 
-This applies to queries in the current session only. Useful for interactive debugging where you want tighter limits than the warehouse default.
-
-**Tip: query tagging for cost attribution**. Set `ALTER SESSION SET QUERY_TAG = 'tpch-sf10-power-run'` before benchmark runs, then query `snowflake.account_usage.query_history` to see where credits went. This doesn't control costs but helps with post-run analysis.
-
----
-
-## Comparison with AWS and GCP
-
-| Aspect | AWS (Redshift Serverless) | GCP (BigQuery) | Snowflake |
-|--------|--------------------------|----------------|-----------|
-| Pricing unit | RPU-hours | Bytes scanned | Credits |
-| Per-service limit | Usage limit API | max_bytes_billed | Resource monitor |
-| Auto-shutdown | Manual | N/A (serverless) | Auto-suspend |
-| Native budget action | Yes (IAM deny) | Pub/Sub required | Suspend action |
-| Granularity | Workgroup | Project/query | Warehouse/account |
-| Minimum billing | 60 seconds | None | 60 seconds |
-
-**Key differences from AWS/GCP**: Snowflake is credit-time based (not bytes scanned), supports native suspend actions through resource monitors, and gives direct warehouse sizing control. Storage charges are separate from monitor quotas.
-
----
-
-## Complete setup example
-
-Putting all three layers together for a 100-credit/month benchmark budget:
-
-### Layer 1: Warehouse configuration
-
-```sql
--- Create appropriately sized warehouse with aggressive controls
-CREATE WAREHOUSE benchmark_wh
-  WAREHOUSE_SIZE = 'MEDIUM'
-  AUTO_SUSPEND = 60
-  AUTO_RESUME = TRUE
-  INITIALLY_SUSPENDED = TRUE
-  STATEMENT_TIMEOUT_IN_SECONDS = 1800;
-```
-
-### Layer 2: Warehouse monitor (notify at 80%)
-
-```sql
--- Early warning for this specific warehouse
-CREATE RESOURCE MONITOR wh_monitor
-  WITH
-    CREDIT_QUOTA = 80
-    FREQUENCY = MONTHLY
-    TRIGGERS
-      ON 80 PERCENT DO NOTIFY;
-
-ALTER WAREHOUSE benchmark_wh SET RESOURCE_MONITOR = wh_monitor;
-```
-
-### Layer 3: Account backstop (suspend at 100%)
-
-```sql
--- Account-wide circuit breaker
-CREATE RESOURCE MONITOR account_monitor
-  WITH
-    CREDIT_QUOTA = 100
-    FREQUENCY = MONTHLY
-    TRIGGERS
-      ON 80 PERCENT DO NOTIFY
-      ON 100 PERCENT DO SUSPEND;
-
-ALTER ACCOUNT SET RESOURCE_MONITOR = account_monitor;
-```
-
-### Resulting protection
-
-| Layer | Control | Limit | Action |
-|-------|---------|-------|--------|
-| 1 | Auto-suspend | 60 seconds idle | Warehouse suspends |
-| 1 | Statement timeout | 30 minutes | Query canceled |
-| 2 | Warehouse monitor | 80 credits | Email notification |
-| 3 | Account monitor | 100 credits | All warehouses suspend |
-
-With this setup, idle compute suspends quickly, runaway queries time out, and account-wide consumption stops at the defined monitor threshold.
-
----
-
-## Limitations
-
-**What resource monitors don't cover**:
-
-- **Storage costs**: Charged separately, no credit quota available
-- **Serverless features**: Snowpipe, tasks, and other serverless compute consume credits outside warehouse monitors
-- **Cloud services layer**: Metadata operations consume credits (usually < 10% of total)
-- **Reader accounts**: Consumption by reader accounts doesn't count against your monitors
-
-**Resource monitor caveats**:
-
-- **ACCOUNTADMIN required**: Only ACCOUNTADMIN role can create resource monitors
-- **One account-level monitor**: Can only have one active account-level monitor
-- **Not designed for hourly control**: Minimum frequency is DAILY; finer granularity requires manual monitoring
-- **Resuming suspended warehouses**: Requires ACCOUNTADMIN to either increase quota or adjust threshold
-
-## Conclusions
-
-Snowflake's credit-based pricing makes warehouse configuration the primary cost lever. Unlike byte-scanned pricing (BigQuery, Athena), costs scale with compute time and warehouse size.
-
-**Key takeaways**:
-
-1. **Auto-suspend is your first line of defense**. Set to 60 seconds for benchmark warehouses to minimize idle credit consumption.
-
-2. **Resource monitors provide credit quotas**. Use warehouse-level monitors for granular control and an account-level monitor as the backstop.
-
-3. **Right-size your warehouse**. An undersized warehouse runs longer and may cost more than a properly sized one completing faster.
-
-4. **Statement timeout catches runaway queries**. Set a reasonable timeout (e.g., 30 minutes) to prevent queries from running indefinitely.
-
-**Estimated credit consumption for TPC-H** (rough planning ranges based on warehouse size and expected runtimes, not measured benchmarks; actual consumption depends on query complexity, caching, and data layout):
-
-| Scale Factor | Recommended Size | Power Run (est. credits) |
-|--------------|-----------------|-------------------------|
-| SF1 | X-Small | 0.05-0.3 |
-| SF10 | Small/Medium | 0.3-1.5 |
-| SF100 | Large/X-Large | 2-8 |
-| SF1000 | X-Large/2X-Large | 8-30 |
-
-**Next steps**:
-
-- Review warehouse auto-suspend settings (10 minutes default can be expensive)
-- Create resource monitors appropriate to your budget before running benchmarks
-- Tag queries for post-run cost attribution
+**Next in series**: [Databricks cost controls for benchmarking](04-databricks-cost-controls.md) covers SQL warehouse caps, classic cluster policies, and dual billing where budgets only alert.
 
 ---
 
 ## References
 
-[^1]: [Snowflake Pricing](https://www.snowflake.com/en/pricing/), Snowflake. On-demand pricing varies by edition, cloud provider, and region.
-
-[^2]: [Understanding compute cost](https://docs.snowflake.com/en/user-guide/cost-understanding-compute), Snowflake Documentation. Warehouse sizes and credit consumption.
-
-[^3]: [Working with resource monitors](https://docs.snowflake.com/en/user-guide/resource-monitors), Snowflake Documentation. NOTIFY, SUSPEND, SUSPEND_IMMEDIATE actions.
-
-[^4]: [Warehouse considerations](https://docs.snowflake.com/en/user-guide/warehouses-considerations), Snowflake Documentation. Auto-suspend minimum 60 seconds.
-
-[^5]: [CREATE RESOURCE MONITOR](https://docs.snowflake.com/en/sql-reference/sql/create-resource-monitor), Snowflake Documentation. SQL syntax and options.
-
-[^6]: [Cost controls for warehouses](https://docs.snowflake.com/en/user-guide/cost-controlling-controls), Snowflake Documentation. Statement timeout, auto-suspend best practices.
-
----
-
-*Questions or feedback? [Open an issue](https://github.com/benchbox/benchbox/issues) or join the discussion.*
-
----
-
-**Status**: First Draft
-**Word Count**: 2470
-**Created**: 2026-01-31
-**Series**: Cloud Cost Controls for Benchmarking (Post 3: Snowflake)
+[^1]: [Snowflake Pricing](https://www.snowflake.com/en/pricing/), Snowflake. On-demand credit and storage pricing by edition, cloud provider, and region.
+[^2]: [Understanding compute cost](https://docs.snowflake.com/en/user-guide/cost-understanding-compute), Snowflake Documentation. Warehouse sizes, credit rates, and 60-second resume minimum.
+[^3]: [Working with resource monitors](https://docs.snowflake.com/en/user-guide/resource-monitors), Snowflake Documentation. `NOTIFY`, `SUSPEND`, and `SUSPEND_IMMEDIATE` triggers, cloud services credit counting, and reset frequencies.
+[^4]: [Warehouse considerations](https://docs.snowflake.com/en/user-guide/warehouses-considerations), Snowflake Documentation. Auto-suspend configuration and caching trade-offs.
+[^5]: [CREATE RESOURCE MONITOR](https://docs.snowflake.com/en/sql-reference/sql/create-resource-monitor), Snowflake Documentation. `NOTIFY_USERS` must be null for account-level assignment.
+[^6]: [Controlling cost](https://docs.snowflake.com/en/user-guide/cost-controlling-controls), Snowflake Documentation. Statement timeouts and warehouse guardrails.
+[^7]: [Monitoring credit usage with Budgets](https://docs.snowflake.com/en/user-guide/budgets), Snowflake Documentation. Activating account budgets and configuring notification integrations.

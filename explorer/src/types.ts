@@ -1,4 +1,6 @@
 import type { HardwareFields } from "@/lib/hardwareClass";
+import type { MoneyArithmeticFields } from "@/lib/moneyArithmetic";
+import type { TableModeFields } from "@/lib/tableMode";
 import type { TpcDiPhaseRates } from "@/lib/tpcDi";
 
 export interface Environment {
@@ -79,7 +81,8 @@ export interface CombinedCohortFields {
 
 export type TranslatorVersionSource = "recorded" | "attested" | "not_recorded" | "not_applicable";
 
-export interface DetailResult extends CostDeploymentFields, CombinedCohortFields, HardwareFields {
+export interface DetailResult
+  extends CostDeploymentFields, CombinedCohortFields, HardwareFields, TableModeFields, MoneyArithmeticFields {
   result_id: string;
   benchmark: string;
   scale_factor: number;
@@ -165,7 +168,9 @@ export interface PercentileStats {
   p99: number;
 }
 
-export interface PlatformRow extends CostDeploymentFields, CombinedCohortFields {
+export interface PlatformRow extends CostDeploymentFields, CombinedCohortFields, TableModeFields, MoneyArithmeticFields {
+  cohort_key?: string;
+  rank?: number | null;
   result_id: string;
   short_id: string;
   platform_id: string;
@@ -255,7 +260,7 @@ export interface MetaPlatform {
   n_cohorts: number;
 }
 
-export interface MetaCohortPlatform {
+export interface MetaCohortPlatform extends MoneyArithmeticFields {
   platform_id: string;
   variant_id?: string | null;
   variant_label?: string | null;
@@ -276,7 +281,7 @@ export interface MetaCohortPlatform {
   ranking_exclusion_reason: string | null;
 }
 
-export interface MetaCohort {
+export interface MetaCohort extends TableModeFields {
   key: string;
   benchmark: string;
   scale_factor: number;

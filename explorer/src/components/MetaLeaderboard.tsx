@@ -1,4 +1,6 @@
+import { NATIVE_TABLES, tableModeOf } from "@/lib/tableMode";
 import { RunDateChip } from "@/components/RunAge";
+import { moneyStorageLabel } from "@/lib/moneyArithmetic";
 import type { JSX } from "preact";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { route } from "preact-router";
@@ -352,6 +354,11 @@ export function MetaLeaderboard({
                         <span class="text-[10px] font-normal normal-case tracking-normal text-[var(--bb-data-fg-subtle)]">
                           {cohortMetricSublabel(cohort)}
                         </span>
+                        {cohort.platforms?.some((row) => row.money_arithmetic) && (
+                          <span class="text-xs font-normal normal-case">
+                            {[...new Set(cohort.platforms.map((row) => moneyStorageLabel(row.money_arithmetic)).filter(Boolean))].join(" · ")}
+                          </span>
+                        )}
                         {allExcludedReason && (
                           <span
                             class="mt-1 max-w-56 text-[10px] font-normal normal-case leading-snug tracking-normal text-[var(--bb-data-fg-muted)]"
@@ -452,7 +459,7 @@ export function MetaLeaderboard({
                             href={receiptHref}
                             aria-label={
                               mode === "speedup" && cellState.kind === "ranked"
-                                ? `${cellText(cellState.rank, cohort, mode)}; ${nativeMetricText(cellState.rank, cohort)}`
+                                ? `${cellText(cellState.rank, cohort, mode)}; ${measuredValueText(cellState.rank, cohort)}`
                                 : undefined
                             }
                             class="font-mono no-underline hover:text-[var(--bb-accent-hover)]"
@@ -661,10 +668,11 @@ function cellText(rank: MetaRank, cohort: MetaCohort, mode: MetaLeaderboardMode)
   return cohort.primary_order === "desc" ? fmtScoreCompact(rank.metric_value) : fmtGeomean(rank.metric_value);
 }
 
-function nativeMetricText(rank: MetaRank, cohort: MetaCohort): string {
-  if (rank.metric_value === null || rank.metric_value === undefined) return "Native value unavailable";
+function measuredValueText(rank: MetaRank, cohort: MetaCohort): string {
+  const name = tableModeOf(cohort) === NATIVE_TABLES ? "Native" : "Measured";
+  if (rank.metric_value === null || rank.metric_value === undefined) return `${name} value unavailable`;
   const value = cohort.primary_order === "desc" ? fmtScoreCompact(rank.metric_value) : fmtGeomean(rank.metric_value);
-  return `Native: ${value}`;
+  return `${name}: ${value}`;
 }
 
 function exactMetricTitle(rank: MetaRank | undefined, cohort: MetaCohort): string | null {
@@ -818,7 +826,7 @@ function renderCellValue(
       <span>
         <span class="block font-medium text-[var(--bb-data-fg-primary)]">{text}</span>
         <span class="mt-0.5 block text-[10px] font-normal text-[var(--bb-data-fg-muted)]">
-          {nativeMetricText(rank, cohort)}
+          {measuredValueText(rank, cohort)}
         </span>
       </span>
     );
@@ -863,9 +871,9 @@ function describeCell(
   }
   const rank = state.rank;
   const text = cellText(rank, cohort, mode);
-  const nativeSuffix = mode === "speedup" ? `; ${nativeMetricText(rank, cohort)}` : "";
+  const measuredSuffix = mode === "speedup" ? `; ${measuredValueText(rank, cohort)}` : "";
   const age = runAgeText(runAge);
-  return `${platform.platform} ${MODE_LABELS[mode].toLowerCase()} for ${cohort.label}: ${text}${nativeSuffix}${age ? `; ${age}` : ""}`;
+  return `${platform.platform} ${MODE_LABELS[mode].toLowerCase()} for ${cohort.label}: ${text}${measuredSuffix}${age ? `; ${age}` : ""}`;
 }
 
 function runAgeText(runAge: string | null): string | null {

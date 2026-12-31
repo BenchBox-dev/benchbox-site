@@ -1,0 +1,159 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1250" height="608" viewBox="0 0 1250 608">
+<defs>
+<style>
+@font-face{font-family:"Martian Mono";src:local("Martian Mono") format("woff2");font-weight:400;font-stretch:75% 112.5%}
+@font-face{font-family:"Instrument Sans";src:local("Instrument Sans") format("woff2");font-weight:400 700}
+.h{font-family:"Martian Mono",monospace;font-stretch:87.5%;fill:#5c1a2e}
+.t{font-family:"Instrument Sans",sans-serif;fill:#4b2c3a}
+.m{font-family:"Instrument Sans",sans-serif;fill:#7d4656}
+.mono{font-family:"Martian Mono",monospace;font-stretch:87.5%;fill:#4b2c3a}
+.panel{fill:#f2e1d4;stroke:#d7bca8;stroke-width:1.5}
+.inset{fill:#f9f0e7;stroke:#d7bca8;stroke-width:1.2}
+.grid{stroke:#dfc6b4;stroke-width:1;stroke-dasharray:3 3}
+.axis{stroke:#b89782;stroke-width:1.2}
+.sep{stroke:#b89782;stroke-width:1.2;stroke-dasharray:5 4}
+.bar-pq{fill:#5c1a2e}
+.bar-vtx{fill:#2e6f5e}
+.bar-tbl{fill:#9e5368}
+.bar-ref{fill:#6e98c9}
+.bar-none{fill:#c9968a}
+</style>
+</defs>
+<rect width="1250" height="608" fill="#f9f0e7"/>
+
+<text x="44" y="48" class="h" font-size="22">TPC-H SF 1 formats: storage size vs DuckDB 2.0.1 query time</text>
+<text x="44" y="74" class="m" font-size="15">BenchBox 0.6.0 on Apple M4 (16 GB RAM, local SSD): converted storage (left) and 22-query median runtime (right)</text>
+
+<!-- LEFT PANEL: Storage size in MiB (raw TBL = 1,041.5 MiB) -->
+<g transform="translate(44,96)">
+  <rect class="panel" x="0" y="0" width="570" height="466" rx="12"/>
+  <text x="22" y="34" class="h" font-size="16">On-disk storage size (MiB)</text>
+  <text x="22" y="55" class="m" font-size="13">Shorter is smaller (raw TBL = 1,041.5 MiB; parens = convert s)</text>
+
+  <g transform="translate(22,72)">
+    <rect class="bar-pq" x="0" y="0" width="12" height="12" rx="2"/>
+    <text x="17" y="10.5" class="t" font-size="12.5">Parquet</text>
+    <rect class="bar-vtx" x="82" y="0" width="12" height="12" rx="2"/>
+    <text x="99" y="10.5" class="t" font-size="12.5">Vortex</text>
+    <rect class="bar-tbl" x="158" y="0" width="12" height="12" rx="2"/>
+    <text x="175" y="10.5" class="t" font-size="12.5">Table formats (Delta / Iceberg / DuckLake)</text>
+  </g>
+
+  <line class="axis" x1="154" y1="98" x2="154" y2="416"/>
+  <line class="grid" x1="250" y1="98" x2="250" y2="416"/>
+  <line class="grid" x1="346" y1="98" x2="346" y2="416"/>
+  <line class="grid" x1="442" y1="98" x2="442" y2="416"/>
+
+  <text x="154" y="438" class="mono" font-size="12" text-anchor="middle">0</text>
+  <text x="250" y="438" class="mono" font-size="12" text-anchor="middle">200</text>
+  <text x="346" y="438" class="mono" font-size="12" text-anchor="middle">400</text>
+  <text x="442" y="438" class="mono" font-size="12" text-anchor="middle">600 MiB</text>
+
+  <!-- 10 bars, step=31px, y0=106, h=20 -->
+  <text x="146" y="121" class="t" font-size="13" font-weight="600" text-anchor="end">Delta (zstd)</text>
+  <rect class="bar-tbl" x="154" y="106" width="110.7" height="20" rx="3"/>
+  <text x="272" y="121" class="mono" font-size="12">230.7 MiB (4.5s)</text>
+
+  <text x="146" y="152" class="t" font-size="13" text-anchor="end">Iceberg (zstd)</text>
+  <rect class="bar-tbl" x="154" y="137" width="113.4" height="20" rx="3"/>
+  <text x="275" y="152" class="mono" font-size="12">236.2 MiB (5.2s)</text>
+
+  <text x="146" y="183" class="t" font-size="13" text-anchor="end">Parquet (gzip)</text>
+  <rect class="bar-pq" x="154" y="168" width="118.5" height="20" rx="3"/>
+  <text x="280" y="183" class="mono" font-size="12">246.8 MiB (4.0s)</text>
+
+  <text x="146" y="214" class="t" font-size="13" font-weight="600" text-anchor="end">Vortex</text>
+  <rect class="bar-vtx" x="154" y="199" width="121.3" height="20" rx="3"/>
+  <text x="283" y="214" class="mono" font-size="12" style="fill:#2e6f5e">252.7 MiB (5.2s)</text>
+
+  <text x="146" y="245" class="t" font-size="13" font-weight="600" text-anchor="end">Parquet (zstd)</text>
+  <rect class="bar-pq" x="154" y="230" width="126.0" height="20" rx="3"/>
+  <text x="287" y="245" class="mono" font-size="12" style="fill:#5c1a2e">262.6 MiB (2.4s)</text>
+
+  <text x="146" y="276" class="t" font-size="13" text-anchor="end">Iceberg (snappy)</text>
+  <rect class="bar-tbl" x="154" y="261" width="147.4" height="20" rx="3"/>
+  <text x="309" y="276" class="mono" font-size="12">307.2 MiB (5.3s)</text>
+
+  <text x="146" y="307" class="t" font-size="13" text-anchor="end">Delta (snappy)</text>
+  <rect class="bar-tbl" x="154" y="292" width="148.6" height="20" rx="3"/>
+  <text x="310" y="307" class="mono" font-size="12">309.5 MiB (4.4s)</text>
+
+  <text x="146" y="338" class="t" font-size="13" text-anchor="end">DuckLake (conv)</text>
+  <rect class="bar-tbl" x="154" y="323" width="162.4" height="20" rx="3"/>
+  <text x="324" y="338" class="mono" font-size="12">338.3 MiB (4.7s)</text>
+
+  <text x="146" y="369" class="t" font-size="13" text-anchor="end">Parquet (snappy)</text>
+  <rect class="bar-pq" x="154" y="354" width="164.0" height="20" rx="3"/>
+  <text x="325" y="369" class="mono" font-size="12">341.7 MiB (2.4s)</text>
+
+  <text x="146" y="400" class="t" font-size="13" text-anchor="end">Parquet (none)</text>
+  <rect class="bar-none" x="154" y="385" width="300.5" height="20" rx="3"/>
+  <text x="462" y="400" class="mono" font-size="12">626.0 MiB</text>
+</g>
+
+<!-- RIGHT PANEL: DuckDB 2.0.1 22-query median total (ms), split Loaded vs External -->
+<g transform="translate(636,96)">
+  <rect class="panel" x="0" y="0" width="570" height="466" rx="12"/>
+  <text x="22" y="34" class="h" font-size="16">DuckDB 2.0.1 query runtime (22 queries)</text>
+  <text x="22" y="55" class="m" font-size="13">Median total ms across 3 iterations after 1 warmup (shorter is faster)</text>
+
+  <line class="axis" x1="154" y1="88" x2="154" y2="412"/>
+  <line class="grid" x1="254" y1="88" x2="254" y2="412"/>
+  <line class="grid" x1="354" y1="88" x2="354" y2="412"/>
+  <line class="grid" x1="454" y1="88" x2="454" y2="412"/>
+
+  <text x="154" y="434" class="mono" font-size="12" text-anchor="middle">0</text>
+  <text x="254" y="434" class="mono" font-size="12" text-anchor="middle">400</text>
+  <text x="354" y="434" class="mono" font-size="12" text-anchor="middle">800</text>
+  <text x="454" y="434" class="mono" font-size="12" text-anchor="middle">1,200 ms</text>
+
+  <!-- Group 1: Loaded native / catalog platforms -->
+  <text x="162" y="84" class="t" font-size="12.5" font-weight="700" style="fill:#3b5d85">Loaded platform runs (separate from convert)</text>
+
+  <text x="146" y="109" class="t" font-size="13" font-weight="600" text-anchor="end">DuckDB native</text>
+  <rect class="bar-ref" x="154" y="94" width="73.2" height="20" rx="3"/>
+  <text x="235" y="109" class="mono" font-size="12">292.8 ms (3.3s load)</text>
+
+  <text x="146" y="139" class="t" font-size="13" text-anchor="end">DuckLake plat.</text>
+  <rect class="bar-ref" x="154" y="124" width="144.8" height="20" rx="3"/>
+  <text x="306" y="139" class="mono" font-size="12">579.2 ms (1.3s load)</text>
+
+  <line class="sep" x1="22" y1="158" x2="548" y2="158"/>
+
+  <!-- Group 2: External file scans -->
+  <text x="162" y="177" class="t" font-size="12.5" font-weight="700">External file scans (read_vortex / read_parquet / delta_scan)</text>
+
+  <text x="146" y="203" class="t" font-size="13" font-weight="600" text-anchor="end">Vortex</text>
+  <rect class="bar-vtx" x="154" y="188" width="108.9" height="20" rx="3"/>
+  <text x="270" y="203" class="mono" font-size="12" style="fill:#2e6f5e">435.6 ms (fastest ext)</text>
+
+  <text x="146" y="233" class="t" font-size="13" text-anchor="end">Parquet (none)</text>
+  <rect class="bar-none" x="154" y="218" width="161.1" height="20" rx="3"/>
+  <text x="322" y="233" class="mono" font-size="12">644.5 ms</text>
+
+  <text x="146" y="263" class="t" font-size="13" font-weight="600" text-anchor="end">Parquet (zstd)</text>
+  <rect class="bar-pq" x="154" y="248" width="161.3" height="20" rx="3"/>
+  <text x="323" y="263" class="mono" font-size="12" style="fill:#5c1a2e">645.0 ms</text>
+
+  <text x="146" y="293" class="t" font-size="13" text-anchor="end">Parquet (snappy)</text>
+  <rect class="bar-pq" x="154" y="278" width="238.5" height="20" rx="3"/>
+  <text x="400" y="293" class="mono" font-size="12">953.8 ms</text>
+
+  <text x="146" y="323" class="t" font-size="13" text-anchor="end">Delta (snappy)</text>
+  <rect class="bar-tbl" x="154" y="308" width="292.9" height="20" rx="3"/>
+  <text x="454" y="323" class="mono" font-size="12">1,171.7 ms</text>
+
+  <text x="146" y="353" class="t" font-size="13" text-anchor="end">Parquet (gzip)</text>
+  <rect class="bar-pq" x="154" y="338" width="308.8" height="20" rx="3"/>
+  <text x="470" y="353" class="mono" font-size="12">1,235.0 ms</text>
+
+  <text x="146" y="383" class="t" font-size="13" text-anchor="end">Delta (zstd)</text>
+  <rect class="bar-tbl" x="154" y="368" width="318.5" height="20" rx="3"/>
+  <text x="480" y="383" class="mono" font-size="12">1,273.8 ms</text>
+
+  <text x="22" y="454" class="m" font-size="12">Note: DuckDB external mode rejects Iceberg in BenchBox 0.6.0.</text>
+</g>
+
+<text x="44" y="588" class="m" font-size="12.5">Source: drafts/table-formats/research/format-measurements-v060-2026-12-27.md (DuckDB 2.0.1, PyArrow 24.0.0, deltalake 1.7.0, vortex-data 0.99.0)</text>
+<text x="1206" y="588" class="m" font-size="12.5" text-anchor="end">benchbox.dev</text>
+</svg>

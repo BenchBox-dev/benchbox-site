@@ -2,8 +2,8 @@
 blogpost: true
 date: Mar 3, 2026
 author: Joe Harris
-series: building-benchbox
-post_number: 5
+series: generating-data-and-queries
+post_number: 1
 type: architecture-design
 tags: benchbox, duckdb, tpch, benchmarking, methodology, comparison, workflow
 meta_description: "DuckDB's tpch extension and BenchBox both run TPC-H, but they answer different questions. We compare scope, workflow control, and timing boundaries."

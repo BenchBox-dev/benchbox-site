@@ -76,6 +76,7 @@ In result bundles from schema 2.15, `benchmark.vector_search` reports:
   probes that the index serves badly.
 - `recall_probes`: the number of probes scored, always 100.
 - `table_copy_ms` and `index_build_ms`: the setup cost, which Q5 latency excludes.
+  PostgreSQL's index build time includes `ANALYZE`; DuckDB's does not.
 - `latency_ms`: p50, plus p95 with at least 20 measurements and p99 with at
   least 100.
 - `queries_per_second`: measured calls divided by their total execution time in seconds.
@@ -85,7 +86,9 @@ In result bundles from schema 2.15, `benchmark.vector_search` reports:
 BenchBox scores recall after the timed queries, so scoring does not change the
 timings. If any probe cannot be scored through the index, Q5 fails. Results
 from schemas 2.13 and 2.14 hold recall for probe 1 only. Do not compare that
-recall with the 100-probe mean.
+recall with the 100-probe mean. The run summary and `benchbox compare` name the
+number of probes, and `compare` reports recall as not comparable when the two
+results used different numbers.
 
 Latency is still a serial rate for repeated searches with **one probe**, not
 concurrent serving throughput. Results from before schema 2.13 repeated Q1 for
@@ -157,7 +160,12 @@ The three commands generate 1,000,000, 198,656 and 163,770 vectors respectively.
 
 | Option       | Default | Description                    |
 | ------------ | ------: | ------------------------------ |
-| `dimensions` | 128 | Positive embedding width, up to 65,536. A larger width fails when data is generated. |
+| `dimensions` | 128 | Positive embedding width, up to 65,536. BenchBox refuses a larger width. PostgreSQL has [lower limits](#postgresql-limits). |
+
+Each width other than 128 has its own ranking, trend and Results Explorer
+group, and its label ends with the width, for example
+`vector-count-scaled-1536`. Stored results of such a width that did not record
+it are left out of rankings, trends and regression checks.
 
 ## Platform Support
 
@@ -168,13 +176,23 @@ does not establish that a platform can create the schema, load the embeddings,
 and run all six queries. For known restrictions, see the
 [compatibility matrix](../compat/capability-matrix.md).
 
+On DuckDB and MotherDuck, use `--table-mode native` for Vector Search.
+External CSV and Parquet views do not preserve the fixed width of each
+embedding. BenchBox refuses that combination before generating data rather
+than timing a conversion on every row. Native tables do not by themselves
+enable Q5, which needs an index on a supported engine.
+
 BenchBox refuses a platform only when it has a known Vector Search failure, and
-the message gives the reason. BigQuery, CedarDB, DataFusion SQL, QuestDB,
-Redshift, SQLite and Snowflake are refused. BigQuery cannot load repeated vector
-fields from CSV, CedarDB cannot create a vector extension, and Snowflake cannot
-`COPY INTO` a `VECTOR` column directly. Other SQL platforms can start a run, but
-that is not a claim that BenchBox has tested them.
-StarRocks versions before 3.4 skip Q2 because they lack `l2_distance`.
+the message gives the reason. BigQuery, CedarDB, DataFusion SQL, DuckLake,
+LakeSail, pg_duckdb, pg_mooncake, QuestDB, Redshift, Snowflake, SQLite and
+TimescaleDB are refused. For example, BigQuery cannot load repeated vector
+fields from CSV, CedarDB cannot create a vector extension, DuckLake cannot store
+fixed-size arrays, and Snowflake cannot `COPY INTO` a `VECTOR` column directly.
+Other SQL platforms can start a run, but that is not a claim that BenchBox has
+tested them.
+StarRocks versions before 3.4 skip Q2 because they lack `l2_distance`. On
+StarRocks, BenchBox 0.6.0 and earlier reported the squared Q2 distance. The
+neighbors and their order were correct.
 
 In DataFrame mode, pandas, Polars and PySpark run the five exact queries
 (Q1–Q4 and Q6). They do not provide an indexed Q5 measurement.
@@ -184,8 +202,22 @@ BenchBox does not enable `pgvector`. Run `CREATE EXTENSION vector` in an empty
 target database first. If BenchBox creates the database, or replaces it with
 `--force datagen`, run it in `template1` instead.
 PostgreSQL reports recall only when the plan uses the cosine HNSW index.
+On a small table, PostgreSQL may choose a table scan instead, and then Q5 is
+skipped.
 Schema 2.15 distinguishes PostgreSQL evidence from DuckDB VSS evidence.
-Compare Q5 results only within the same index backend.
+Compare Q5 results only within the same index backend and vector width.
+
+### PostgreSQL limits
+
+BenchBox skips Q5 above 2,000 dimensions, because a `pgvector` HNSW index
+supports no more. The exact queries still run.
+
+BenchBox refuses these runs before it generates data:
+
+- More than 16,000 dimensions, the limit of the `pgvector` `vector` type.
+- More than 2,000 dimensions when Q5 is the only query requested.
+- `--table-format`, `--presort`, `--file-layout` or a file layout in a tuning
+  file, because BenchBox cannot load vectors into PostgreSQL from Parquet.
 
 ## Scenario cookbook
 

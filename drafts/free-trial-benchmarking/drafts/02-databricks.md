@@ -1,350 +1,123 @@
+---
+blogpost: true
+date: [TODO: set on publication]
+author: Joe Harris
+series: free-trial-benchmarking
+post_number: 2
+type: tutorial
+tags: [benchmarking, benchbox, tutorial, databricks, free-trial, spark]
+meta_description: "Benchmark Databricks' 28-day $400 trial with BenchBox across SQL Warehouse and Spark DataFrame modes, serverless trial limits, and dual DBU plus VM billing."
+hold: "Pending live vendor verification and real BenchBox runs (2027 schedule)"
+---
+
 # Free trial benchmarking: Databricks
 
-> Databricks offers up to $400 in credits, valid for 28 days from the start of the trial. Here's how to run meaningful benchmarks inside that window.
+Databricks offers up to $400 in trial credits valid for 28 days from sign-up. Know whether your trial workspace is serverless-only or includes classic cloud compute before planning cluster comparisons.
 
-**TL;DR**: Databricks gives you up to $400 in credits valid for 28 days from the start of your trial. Use a business email for full capabilities (personal emails limit you to 50 DBU/hr). Jobs compute is 3-4x cheaper than All-Purpose. BenchBox supports both SQL and DataFrame modes.
+**TL;DR**: Databricks grants up to $400 in Databricks Unit (DBU) credits for 28 days (Free Edition is non-commercial with no credits). Save workspace details via `benchbox setup`, resize your SQL Warehouse directly if your trial allows only one warehouse, and track cloud VM bills separately on classic compute.
 
----
-
-## What you get
-
-**Trial details:**
-- **Credits**: $400 DBU credits
-- **Duration**: Credits valid for 28 days from the start of the trial ([Databricks docs](https://docs.databricks.com/aws/en/getting-started/free-trial), retrieved 2026-12-20)
-- **Credit card**: Not required for signup
-- **Cloud**: Choose AWS, Azure, or GCP at signup
-
-**Critical limitation: Personal vs. business email**
-
-| Aspect           | Personal Email        | Business Email  |
-| ---------------- | --------------------- | --------------- |
-| Max compute      | 50 DBU/hr             | Unlimited       |
-| GPU access       | No                    | Yes             |
-| External network | Limited               | Full            |
-| Use case         | Learning, small tests | Full evaluation |
-
-If you're evaluating Databricks for production use, sign up with a business email. The 50 DBU/hr limit with personal emails restricts cluster sizes and significantly impacts benchmark capability.
-
-**Free Trial vs. Free Edition:**
-
-| Aspect         | Free Trial          | Free Edition        |
-| -------------- | ------------------- | ------------------- |
-| Target         | Business evaluation | Students, hobbyists |
-| Duration       | 28 days (credits)   | Ongoing             |
-| Credits        | $400                | None (fair usage)   |
-| Commercial use | Yes                 | No                  |
-| Support/SLA    | Covered             | Not covered         |
-
-**What happens when trial ends:**
-What happens depends on how you signed up. If you signed up from databricks.com and have not added a payment method, you must add one to keep using Databricks, and assets such as notebooks, jobs and dashboards are deleted 60 days after the trial ends if you do not upgrade. If you signed up through AWS Marketplace, the account switches to pay-as-you-go billed through AWS ([Databricks docs](https://docs.databricks.com/aws/en/getting-started/free-trial), retrieved 2026-12-20).
+> [!NOTE]
+> Verify current trial terms, per-DBU rates, and workspace compute limits on Databricks' documentation before signing up. Shared installation and result workflows live in the [series introduction](00-series-intro.md).
 
 ---
 
-## Explore with MCP
+## Check Databricks trial limits and signup tiers
 
-Before spending DBUs, use the MCP server to preview your benchmark runs:
+Databricks provides up to $400 in DBU credits for 28 days[^1]:
 
-**Validate configuration:**
+| Aspect | Personal email signup | Business email signup |
+| --- | --- | --- |
+| Default compute quota | 50 DBU/hr; serverless-only and often limited to one SQL warehouse | Higher workspace quota; classic compute requires a classic-enabled cloud workspace |
+| GPU access | No | Subject to cloud account quota |
+| External network | Limited | Full (on classic-enabled cloud workspaces) |
 
-> "Can I run TPC-H on Databricks with my current setup?"
+Unlike the 28-day commercial **Free Trial**, Databricks **Free Edition**[^3] is ongoing with fair-usage limits and is restricted to non-commercial learning and hobby use.
 
-The assistant calls `validate_config(platform="databricks", benchmark="tpch")` and reports any issues with your SQL warehouse connection or missing dependencies.
-
-**Preview resource consumption:**
-
-> "What would a TPC-H SF1 run on Databricks look like?"
-
-```
-# Example MCP dry_run response
-Platform: Databricks (SQL Warehouse)
-Benchmark: TPC-H SF1
-Estimated data size: ~1 GB
-Tables: 8 (nation, region, part, supplier, partsupp, customer, orders, lineitem)
-Queries: 22
-Phases: load, power
-
-Notes:
-- Uses Delta Lake format for optimal performance
-- Data generation: ~30 seconds
-- Load phase: Creates tables in Unity Catalog
-- Power phase: Runs all 22 queries sequentially
-```
-
-**Check available modes:**
-
-> "What's the difference between Databricks SQL and DataFrame modes in BenchBox?"
-
-BenchBox supports both:
-- **SQL mode** (`databricks`): Uses SQL Warehouse, standard TPC-H SQL
-- **DataFrame mode** (`databricks-df`): Uses Spark clusters, PySpark DataFrame operations
+Post-trial behavior depends on your signup path[^1]: direct `databricks.com` trials pause until you add a payment method, and Databricks deletes workspace assets (notebooks, jobs, dashboards) 60 days later if you do not upgrade. AWS Marketplace trials switch automatically to pay-as-you-go billing on your AWS account.
 
 ---
 
-## The game plan
+## Distinguish serverless SQL from classic compute billing
 
-### The 28-day constraint
+On **Serverless SQL Warehouses**, the per-DBU rate includes underlying compute. On **classic compute** (Jobs Compute, All-Purpose clusters, or Classic SQL Warehouses), trial credits cover DBUs only while your AWS, Azure, or GCP account bills underlying VMs and cloud storage separately[^2].
 
-With credits valid for 28 days, you still need to be efficient. Here's a suggested schedule:
-
-| Day   | Activity                     | DBUs (est.) |
-| ----- | ---------------------------- | ----------- |
-| 1     | Setup, validate SF0.01       | 2-5         |
-| 2-3   | SF1 baseline runs            | 10-20       |
-| 4-5   | Warehouse sizing experiments | 20-40       |
-| 6-7   | SF10 runs                    | 40-80       |
-| 8-10  | Specific query analysis      | 20-40       |
-| 11-28 | Buffer, exploration          | Remaining   |
-
-This leaves substantial credits for experimentation while ensuring you capture meaningful benchmark data.
-
-### DBU costs by compute type
-
-**Critical insight**: All-Purpose compute costs 3-4x more than Jobs compute per DBU.
-
-| Compute Type  | DBU Rate       | Use Case                        |
-| ------------- | -------------- | ------------------------------- |
-| Jobs Compute  | $0.15/DBU      | Batch workloads, scheduled jobs |
-| All-Purpose   | $0.40-0.55/DBU | Interactive development         |
-| SQL Warehouse | $0.22-0.55/DBU | SQL analytics                   |
-
-For benchmarking, SQL Warehouses or Jobs Compute give you the most runs per credit. All-Purpose clusters burn through credits quickly.
-
-### The scaling progression
-
-1. **SF0.01 on Small warehouse**: Validate connectivity, schema, queries (10-15 minutes, ~2 DBU)
-2. **SF1 on Small warehouse**: First meaningful benchmark (30-60 minutes, ~10 DBU)
-3. **SF1 on Medium warehouse**: Compare warehouse scaling (30-60 minutes, ~15 DBU)
-4. **SF10 on Medium warehouse**: Longer run, larger data (2-4 hours, ~40 DBU)
+Pace the 28-day clock cleanly: validate SF 0.01 (~10 MB) on a 2X-Small or X-Small SQL Warehouse with Unity Catalog volume staging first, capture an SF 1 baseline, then resize your warehouse (or compare `databricks-df` if your trial workspace supports classic Spark clusters) before attempting SF 10.
 
 ---
 
-## BenchBox setup
+## Install Databricks extras and save credentials
 
-### Install dependencies
+Install the extra matching your execution mode:
 
 ```bash
-uv add databricks-sql-connector
+# SQL Warehouse mode (--platform databricks)
+uv add "benchbox[databricks]"
+
+# Optional DataFrame mode (--platform databricks-df), requires a Spark cluster
+uv add "benchbox[cloud-spark-databricks]"
 ```
 
-### Configuration
-
-BenchBox reads Databricks credentials from environment variables:
-
-```bash
-# SQL Warehouse configuration
-export DATABRICKS_HOST="https://your-workspace.cloud.databricks.com"
-export DATABRICKS_HTTP_PATH="/sql/1.0/warehouses/your-warehouse-id"
-export DATABRICKS_TOKEN="your-personal-access-token"
-
-# Optional: specify catalog and schema
-export DATABRICKS_CATALOG="main"
-export DATABRICKS_SCHEMA="benchbox"
-```
-
-**Finding your SQL Warehouse HTTP path:**
-1. Open Databricks workspace
-2. Go to SQL Warehouses
-3. Click on your warehouse
-4. Copy the "HTTP path" from Connection Details
-
-**Creating a Personal Access Token:**
-1. Click your username (top right)
-2. User Settings → Developer → Access tokens
-3. Generate new token
-
-### Verify connection
-
-```bash
-# Quick connectivity test
-uv run python -c "
-from databricks import sql
-import os
-
-conn = sql.connect(
-    server_hostname=os.environ['DATABRICKS_HOST'].replace('https://', ''),
-    http_path=os.environ['DATABRICKS_HTTP_PATH'],
-    access_token=os.environ['DATABRICKS_TOKEN']
-)
-cursor = conn.cursor()
-cursor.execute('SELECT current_catalog()')
-print('Connected to Databricks:', cursor.fetchone()[0])
-cursor.close()
-conn.close()
-"
-```
+Run `uv run benchbox setup --platform databricks` to save your workspace hostname, personal access token, SQL Warehouse HTTP path (found under **SQL Warehouses -> your warehouse -> Connection Details**), and default Unity Catalog `catalog` and `schema`. Those fields are saved via `benchbox setup`, **not** passed as `--platform-option` keys (`http_path`, `catalog`, and `schema` are invalid CLI `--platform-option` keys).
 
 ---
 
-## Running the benchmarks
+## Run TPC-H on Databricks
 
-### Step 1: Validate with SF0.01
-
-```bash
-benchbox run --platform databricks --benchmark tpch --scale 0.01
-```
-
-Expected output:
-```
-BenchBox v0.2.0
-Platform: Databricks SQL Warehouse
-Benchmark: TPC-H SF0.01
-
-[INFO] Generating data...
-[INFO] Creating schema and loading data (Delta Lake)...
-[INFO] Running power phase (22 queries)...
-[SUCCESS] Completed in 12m 07s
-
-Results saved to: benchmark_runs/results/tpch_sf001_databricks_20260131_143022.json
-```
-
-**What BenchBox does automatically:**
-- Creates the benchmark catalog/schema in Unity Catalog
-- Generates TPC-H data
-- Creates Delta Lake tables with optimized settings
-- Applies OPTIMIZE and ZORDER for better query performance
-- Runs all 22 TPC-H queries
-- Validates results against reference answers
-
-### Step 2: Baseline at SF1
+Set a short auto-stop timeout (for example, 10 minutes) on your SQL Warehouse before starting. Loading requires a Unity Catalog staging volume; pass the same `compute_resource`, `uc_catalog`, `uc_schema`, and `uc_volume` options to both the `--dry-run` preview and the live runs (or save equivalent staging defaults during `benchbox setup`):
 
 ```bash
-benchbox run --platform databricks --benchmark tpch --scale 1
+export WAREHOUSE_ID="your-warehouse-id"
+
+# Preview locally at $0
+uv run benchbox run --platform databricks --benchmark tpch --scale 0.01 \
+  --platform-option "compute_resource=$WAREHOUSE_ID" \
+  --platform-option uc_catalog=main --platform-option uc_schema=benchbox \
+  --platform-option uc_volume=staging --dry-run ./preview
+
+# Validate SF 0.01
+uv run benchbox run --platform databricks --benchmark tpch --scale 0.01 \
+  --platform-option "compute_resource=$WAREHOUSE_ID" \
+  --platform-option uc_catalog=main --platform-option uc_schema=benchbox \
+  --platform-option uc_volume=staging \
+  --phases generate,load,power --acknowledge-billable-platform \
+  --output ./benchmark_runs/databricks-sf001
+
+# Baseline SF 1 on SQL Warehouse
+uv run benchbox run --platform databricks --benchmark tpch --scale 1 \
+  --platform-option "compute_resource=$WAREHOUSE_ID" \
+  --platform-option uc_catalog=main --platform-option uc_schema=benchbox \
+  --platform-option uc_volume=staging \
+  --phases generate,load,power --acknowledge-billable-platform \
+  --output ./benchmark_runs/databricks-sf1-xs
 ```
 
-This takes 30-60 minutes on a small SQL warehouse.
+### Resize your warehouse or test Spark DataFrame mode
 
-### Step 3: Try DataFrame mode
-
-Databricks is one of the few platforms where BenchBox supports DataFrame mode:
+If your personal serverless trial allows only one SQL Warehouse, resize it in place (for example, from 2X-Small to Small) and rerun with `--phases power` to compare compute tiers without reloading:
 
 ```bash
-benchbox run --platform databricks-df --benchmark tpch --scale 1
+uv run benchbox run --platform databricks --benchmark tpch --scale 1 \
+  --platform-option "compute_resource=$WAREHOUSE_ID" \
+  --phases power --acknowledge-billable-platform \
+  --output ./benchmark_runs/databricks-sf1-s
+
+uv run benchbox compare \
+  ./benchmark_runs/databricks-sf1-xs/results/*.json \
+  ./benchmark_runs/databricks-sf1-s/results/*.json
 ```
 
-DataFrame mode uses PySpark operations instead of SQL. This can be useful for:
-- Comparing SQL vs. DataFrame performance characteristics
-- Evaluating Spark's DataFrame API
-- Understanding optimizer differences
-
-### Running specific queries
-
-```bash
-# Run only the join-heavy queries
-benchbox run --platform databricks --benchmark tpch --scale 1 --queries Q2,Q8,Q9,Q21
-```
+If your workspace includes classic Spark clusters and Databricks Connect, you can also compare `--platform databricks-df` at SF 1 by passing `--platform-option "compute_resource=$CLUSTER_ID"`.
 
 ---
 
-## Reproducing and comparing
+## Avoid Databricks billing traps
 
-### Find your previous runs
+- **Dual billing on classic compute**: Monitor both the Databricks Account Console usage view and your AWS, Azure, or GCP billing dashboard so VM and storage charges do not surprise you.
+- **Idle warehouses and clusters**: Set short auto-stop on every SQL Warehouse and short auto-termination on any classic Spark cluster.
 
-> "Show me my recent Databricks benchmark runs"
+### Export results and terminate compute before day 28
 
-Or via CLI:
-
-```bash
-ls -la benchmark_runs/results/ | grep databricks
-```
-
-### Compare SQL vs. DataFrame
-
-If you ran both modes:
-
-> "Compare my SQL and DataFrame runs on Databricks"
-
-```
-Comparison: SQL Warehouse vs DataFrame (PySpark)
-
-Overall:
-- SQL total: 38m 12s
-- DataFrame total: 45m 33s
-
-Notable differences:
-- Q2: SQL 2m 10s, DataFrame 4m 30s (DataFrame 2x slower)
-- Q17: SQL 3m 45s, DataFrame 3m 20s (DataFrame slightly faster)
-- Q21: SQL 8m 12s, DataFrame 10m 05s (SQL faster on correlated subquery)
-
-Notes:
-- SQL uses Photon engine (optimized C++)
-- DataFrame uses standard Spark execution
-```
-
-### Compare warehouse sizes
-
-> "How did my SF1 results change between Small and Medium warehouses?"
-
----
-
-## Trial traps to avoid
-
-### 1. Using a personal email
-
-**The trap**: Signing up with gmail.com or similar limits you to 50 DBU/hr, which restricts cluster sizes and makes larger benchmarks impractical.
-
-**The fix**: Use a business email. If you don't have one, consider whether the Free Edition (ongoing, but non-commercial) meets your needs for initial learning.
-
-### 2. Using All-Purpose compute for benchmarks
-
-**The trap**: All-Purpose clusters cost 3-4x more per DBU than Jobs compute. A benchmark that costs 10 DBU on Jobs costs 30-40 DBU on All-Purpose.
-
-**The fix**: Use SQL Warehouses for SQL benchmarks. They're optimized for analytical queries and cost less than All-Purpose.
-
-### 3. Forgetting about cloud infrastructure costs
-
-**The trap**: Databricks charges DBUs, but your cloud provider (AWS/Azure/GCP) also charges for the underlying VMs. Trial credits cover DBUs only.
-
-**The fix**: Monitor both Databricks usage (in the workspace) and cloud provider billing. For trial evaluation, cloud costs are typically small, but be aware they exist.
-
-### 4. Rushing the 28-day window
-
-**The trap**: Trying to do everything in the first few days, burning credits on mistakes, then having nothing left for follow-up experiments.
-
-**The fix**: Pace yourself. Days 1-3 for setup and validation, days 4-10 for systematic benchmarking, days 11-28 for buffer and exploration.
-
-### 5. Not using Delta Lake optimizations
-
-**The trap**: Creating basic tables without OPTIMIZE or ZORDER, resulting in slower queries and misleading benchmark results.
-
-**The fix**: BenchBox applies Delta Lake optimizations automatically. If running manual queries, use:
-```sql
-OPTIMIZE your_table ZORDER BY (key_column);
-```
-
-### Cleanup checklist before trial ends
-
-- [ ] Download result files from `benchmark_runs/results/`
-- [ ] Export notebooks with analysis
-- [ ] Document SQL Warehouse configurations that worked well
-- [ ] Note any Unity Catalog or Delta Lake learnings
-- [ ] Decide: configure cloud billing or let trial expire
-
----
-
-## DBU consumption reference
-
-Based on our testing with Small SQL Warehouses:
-
-| Scale Factor | Load Time | Query Time | Total Time | Est. DBUs |
-| ------------ | --------- | ---------- | ---------- | --------- |
-| SF0.01       | ~5 min    | ~7 min     | ~12 min    | 2-3       |
-| SF1          | ~15 min   | ~35 min    | ~50 min    | 8-12      |
-| SF10         | ~45 min   | ~3 hours   | ~4 hours   | 35-50     |
-
-DBU consumption varies by warehouse size and cluster configuration. These estimates assume a Small SQL Warehouse (2x-Small nodes). Larger warehouses consume more DBUs per hour but complete faster.
-
----
-
-## Summary
-
-Databricks' credits are valid for 28 days, so use the time deliberately. The keys to success:
-
-1. **Use a business email** for full trial capabilities
-2. **Use SQL Warehouses** (not All-Purpose) for cost-effective benchmarking
-3. **Pace your evaluation** across the full 28 days
-4. **Try both SQL and DataFrame modes** if comparing execution paths
-
-BenchBox handles Delta Lake optimization, Unity Catalog setup, and query validation. You focus on understanding how Databricks performs at different scales.
+Archive your JSON result files and query profiles, stop all SQL Warehouses and clusters, clear temporary Unity Catalog volumes and cloud staging buckets, and note the 60-day post-trial deletion clock on direct signups.
 
 ---
 
@@ -353,14 +126,3 @@ BenchBox handles Delta Lake optimization, Unity Catalog setup, and query validat
 [^1]: [Databricks Free Trial](https://docs.databricks.com/aws/en/getting-started/free-trial) - Databricks Documentation
 [^2]: [Databricks Pricing](https://www.databricks.com/product/pricing) - Databricks
 [^3]: [Free Trial vs Free Edition](https://docs.databricks.com/aws/en/getting-started/free-trial-vs-free-edition) - Databricks Documentation
-
----
-
-*Questions or feedback? [Open an issue](https://github.com/oxbow-analytics/benchbox/issues) or join the discussion.*
-
----
-
-**Status**: First Draft
-**Word Count**: ~1,700
-**Series**: free-trial-benchmarking
-**Post Number**: 2

@@ -223,6 +223,14 @@ benchbox compare BASELINE.json CURRENT.json [OPTIONS]
 - `--output FILE`: Save comparison output to file instead of stdout
 - `--show-all-queries`: Show all query comparisons (default: only regressions/improvements)
 
+### Tuning Differences
+
+From BenchBox 0.6.1, `compare` checks whether two result files used the same tuning. It prints a warning when the
+tuning differs, and a note when the files do not record enough to tell, for example when a tuned run reused an existing
+database. Both say that the changes may come from the tuning. The comparison still runs, and the check does not change
+the exit status. JSON output reports the check under `tuning_compatibility`, with a `status` of `same`, `different` or
+`unknown`.
+
 ### Output Formats
 
 **Text** (default), Human-readable comparison report

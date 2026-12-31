@@ -127,7 +127,7 @@ Local mode:
 | --- | --- | --- | --- |
 | `database_path` | `str` or `None` | `None` | Directory for persistent chDB storage; `.chdb` is appended if the name does not end with it. `None` keeps the data in memory. |
 | `data_path` | `str` or `None` | `None` | Recorded and reported by `get_platform_info`; it does not select where data is stored. |
-| `force_recreate` | `bool` | `False` | Delete an existing database directory when a connection is created. |
+| `force_recreate` | `bool` | `False` | Delete an existing database directory when a connection is created, unless it holds other tables or files. |
 
 The adapter also accepts the keys every BenchBox adapter takes: see [Constructor Parameters](#constructor-parameters). Keys it does not recognise are accepted and ignored. Server-mode keys passed in local mode are accepted and not used; in local mode `host`, `port`, `database`, `username`, `password`, `secure` and `compression` read back as `None`.
 
