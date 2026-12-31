@@ -325,6 +325,8 @@ adapter = SQLiteAdapter(database_path="benchmark.db")
 
 The first adapter uses an in-memory database. The second uses a file-based database.
 
+SQLite refuses every benchmark that has DECIMAL columns, such as TPC-H and TPC-DS. See [SQLite supported benchmarks](sqlite.md#supported-benchmarks).
+
 ---
 
 ## LakeSail Sail
