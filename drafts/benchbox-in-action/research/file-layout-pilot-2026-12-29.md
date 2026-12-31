@@ -2,7 +2,7 @@
 
 Pilot measurements behind two outlines:
 
-- [BenchBox v0.6.1 release overview](../../building-benchbox/outlines/29-v0-6-1-release-overview.md)
+- [BenchBox v0.6.1 release overview](../../benchbox-releases/outlines/11-v0-6-1-release-overview.md)
 - [Sort, split or partition](../outlines/13-sort-split-or-partition.md)
 
 > [!WARNING]
