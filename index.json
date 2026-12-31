@@ -1217,12 +1217,17 @@
       "title": "Verify final native Vector Search width guidance after BenchBox adopts byte caps"
     },
     "vector-search-post-8-release-evidence": {
-      "claim": null,
+      "claim": {
+        "expires_at": "2027-01-01T21:19:57Z",
+        "generation": "ee465c505fea4981a6ec0e96ba206ba8",
+        "renewals": 0,
+        "worker": "vector-posts-release-20261231"
+      },
       "needs": [
         "vector-search-cookbook-release-parity"
       ],
       "priority": "medium",
-      "status": "open",
+      "status": "active",
       "title": "Check Vector Search post 8 against released examples before publication"
     },
     "vector-search-released-claims": {
