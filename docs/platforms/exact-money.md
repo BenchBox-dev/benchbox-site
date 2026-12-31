@@ -78,13 +78,15 @@ case. This list leaves out pandas and Dask DataFrames, which use floating point 
 | Write Primitives | Approximate price sketches | The results are estimates |
 
 When an amount is compared with an average or a multiple of one, an amount exactly equal to the threshold can fall on
-the wrong side. BenchBox tested the comparisons in TPC-H Q22 and TPC-DS Q1, Q6, Q30, Q32, Q65, Q81 and Q92 on generated
-data at scale factor 1, without the queries' other filters. It found no wrong row, but ties remain possible.
+the wrong side. BenchBox tested the comparisons in TPC-DS Q1, Q6, Q30, Q32, Q65, Q81 and Q92 on generated data at scale
+factor 1, without the queries' other filters. It found no wrong row, but ties remain possible. The other queries were not
+tested for this.
 
 ### QuestDB ratios
 
 QuestDB adds exact amounts and then calculates some final ratios in floating point: TPC-H Q8 and all TPC-Havoc Q8
-variants, and TPC-DS Q2, Q11, Q12, Q20, Q31, Q36, Q47, Q53, Q57, Q58, Q59, Q63, Q74, Q89 and Q98.
+variants, TPC-Havoc `1_v4` and `1_v7`, and TPC-DS Q2, Q11, Q12, Q20, Q31, Q36, Q47, Q53, Q54, Q57, Q58, Q59, Q63, Q74, Q89
+and Q98.
 
 ### ClickHouse fractional multipliers
 

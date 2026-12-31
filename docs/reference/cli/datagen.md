@@ -27,9 +27,9 @@ benchbox datagen --benchmark <name> --scale <sf> [OPTIONS]
 **Optional:**
 
 - `--output PATH`: Output directory for generated data
-- `--format [parquet|csv|json|delta|iceberg]`: Data format. Omit it for the generator's delimited output. In BenchBox 0.6.0 this option has no effect.
-  - `parquet`: TPC-H, TPC-DS, TPC-DS OBT, SSB, TPC-H Skew, H2ODB, Vector Search, CoffeeShop, ClickBench, synthetic Join Order, AMPLab, TSBS DevOps, synthetic NYC Taxi and FlightData, Read Primitives, Write Primitives, Transaction Primitives, Data Vault, TPC-Havoc and AI Primitives write Parquet directly. Write Primitives and Transaction Primitives also write the CSV files that their bulk-load tests read. TPC-DI generates text inputs; request conversion when you load them with `benchbox run`.
-  - `delta`, `iceberg`: Write complete tables, or selected parts with `--datagen-part`. Semi-Structured, Write Primitives and Transaction Primitives cannot generate these formats; use Parquet or omit the option.
+- `--format [parquet|csv|json|delta|iceberg]`: Data format. Omit it for the generator's default output: delimited files, or Parquet for TPC-DS OBT. In BenchBox 0.6.0 this option has no effect.
+  - `parquet`: TPC-H, TPC-DS, TPC-DS OBT, SSB, TPC-H Skew, H2ODB, Vector Search, CoffeeShop, ClickBench, synthetic Join Order, AMPLab, TSBS DevOps, synthetic NYC Taxi and FlightData, Read Primitives, Write Primitives, Transaction Primitives, Data Vault, TPC-Havoc and AI Primitives write Parquet directly. Write Primitives and Transaction Primitives also write the CSV files that their bulk-load tests read. TPC-DI generates text inputs and refuses `--format`; for Parquet inputs, use `benchbox run --table-format parquet`.
+  - `delta`, `iceberg`: Write complete tables, or selected parts with `--datagen-part`. Semi-Structured, Write Primitives and Transaction Primitives cannot generate these formats; use Parquet or omit the option. TPC-DI cannot generate or load them.
   - `csv`, `json`: Refused with an error. Earlier versions printed a note and wrote the default delimited output. Remove the option to keep those files.
 - `--compression CODEC`: Parquet codec with `--format parquet`, `delta` or `iceberg` (`snappy`, `gzip`, `zstd`, `none`; default `zstd`). Otherwise it sets the compression of delimited files. Selected parts accept only `zstd` or `none` for delimited files. See [Compression and generator options](#compression-and-generator-options).
 - `--seed INT`: Random seed for reproducible data generation
@@ -58,7 +58,7 @@ The commands generate TPC-H data at scale factor 0.1, TPC-DS data with a specifi
 ## Generate selected parts
 
 This feature needs BenchBox 0.6.1 or later.
-Install the same BenchBox build and its pinned `benchbox-datagen` version on every worker.
+Install the same BenchBox build and the same `benchbox-datagen` version on every worker.
 
 Use this workflow when you would otherwise assign a child number to each `dbgen` or `dsdgen` process.
 BenchBox writes only the requested parts. Your scheduler starts the workers. Use a shared filesystem
@@ -157,6 +157,8 @@ It also refuses:
   [`--file-layout parts=N`](../../usage/organized-data-generation.md#tpc-ds-obt-source-files).
 - NYC Taxi at any scale, and FlightData at scale 0.1 or above, because they download source files. Part mode does
   not substitute synthetic data for a download.
+- Benchmarks built on another benchmark's data: TPC-Havoc, Data Vault, and the Read, Write, Transaction, Metadata
+  and AI Primitives.
 - Sorting, clustering, partitioning and `--file-layout`.
 - `--timeout`, `--force`, dry runs, the legacy generator and phases other than generation.
 

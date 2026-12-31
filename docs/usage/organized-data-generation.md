@@ -192,7 +192,7 @@ New CoffeeShop Iceberg tables store `order_lines.order_time` as a time of day wi
 - Benchmarks built on TPC-H data, such as the primitives benchmarks and TPC-Havoc, organize the TPC-H tables.
 - Data Vault layouts apply only to its TPC-H source files, not to the hub, link and satellite tables, so name TPC-H tables.
 - Downloaded source data, such as NYC Taxi or larger FlightData scales, is not organized. BenchBox warns that the layout applies only to synthetic data.
-- TPC-DS OBT can split delimited or Parquet files in generation order. It does not support sorting, clustering or partitioning. See [TPC-DS OBT source files](#tpc-ds-obt-source-files) before requesting several files.
+- TPC-DS OBT can split Parquet files, its default, or delimited files in generation order. For delimited files, add `--benchmark-option output_format=dat` to `benchbox run`. It does not support sorting, clustering or partitioning. See [TPC-DS OBT source files](#tpc-ds-obt-source-files) before requesting several files.
 - TPC-DI takes layouts for its input files only. See [TPC-DI input files](#tpc-di-input-files).
 
 ### TPC-DS OBT source files
@@ -241,11 +241,11 @@ BenchBox refuses a request that it cannot carry out. It does not silently drop t
 | Hive Parquet on an unsupported platform | `datafusion cannot load Hive-partitioned Parquet; use one of duckdb, pandas, pandas-df, polars, polars-df, or add --presort delta-sorted or iceberg-sorted` |
 | Organization with `--datagen-backend legacy` | `Data organization requires the native datagen backend (--datagen-backend native); legacy generators do not support organized output.` |
 
-With `--file-layout`, you can also use `--table-format delta` or `iceberg` to avoid the Parquet platform limit. A misspelled table or column name produces an error that lists the valid names. A text partition column that holds NULLs or empty strings cannot be used for Parquet folders. Choose another column or write Iceberg.
+With a `partition=` setting, you can also use `--table-format delta` or `iceberg` to avoid the Parquet platform limit. `parts=N` on its own works only with delimited files and Parquet. A misspelled table or column name produces an error that lists the valid names. A text partition column that holds NULLs or empty strings cannot be used for Parquet folders. Choose another column or write Iceberg.
 
 ## Reuse and repair
 
-Run the same command with the same `--output` to reuse the data. BenchBox checks the requested layout, the manifest and the sizes of recorded files. For Delta Lake and Iceberg it also checks the table location and commit metadata. Ordinary reuse does not read every data file to recompute its SHA-256 digest. A same-size edit can go unnoticed.
+Run the same command with the same `--output` to reuse the data. BenchBox checks the requested layout, the manifest and the sizes of recorded files. For Delta Lake and Iceberg it also checks the table location and commit metadata. Ordinary reuse does not read every data file to recompute its SHA-256 digest. A same-size edit can go unnoticed. TPC-DI is the exception: it checks the digest of every input file.
 
 To check file contents, point `--verify-digests` at the directory containing `_datagen_manifest.json`:
 
