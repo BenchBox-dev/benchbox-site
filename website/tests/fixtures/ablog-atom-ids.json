@@ -11,6 +11,14 @@
   ],
   "entries": [
     {
+      "id": "https://benchbox.dev/blog/blog/2027-01-07-two-top-100-queries.html",
+      "links": [
+        {
+          "href": "https://benchbox.dev/blog/2027-01-07-two-top-100-queries.html"
+        }
+      ]
+    },
+    {
       "id": "https://benchbox.dev/blog/blog/2027-01-05-limit-is-not-sampling.html",
       "links": [
         {
@@ -79,14 +87,6 @@
       "links": [
         {
           "href": "https://benchbox.dev/blog/2026-11-07-why-benchbox-ships-its-own-sqlglot-fork.html"
-        }
-      ]
-    },
-    {
-      "id": "https://benchbox.dev/blog/blog/2026-11-06-v0-5-0-release-overview.html",
-      "links": [
-        {
-          "href": "https://benchbox.dev/blog/2026-11-06-v0-5-0-release-overview.html"
         }
       ]
     }
