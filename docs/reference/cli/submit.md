@@ -46,7 +46,7 @@ Running `benchbox submit --output ./submission` creates this layout:
 ```text
 submission/
 ├── bundle/
-│   ├── <result>.json           # verbatim copy of the canonical result file
+│   ├── <result>.json           # anonymized copy of the result file
 │   ├── <result>.plans.json     # companion file - only if present
 │   └── <result>.tuning.json    # companion file - only if present
 ├── <result>.manifest.json      # metadata and hashes for validation

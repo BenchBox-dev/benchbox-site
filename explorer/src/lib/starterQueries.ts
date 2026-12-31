@@ -12,6 +12,7 @@ export interface StarterQuery {
   label: string;
   description: string;
   sql: string;
+  nativeTablesAlias?: "" | "br." | "r." | "c.";
 }
 
 export const STARTER_QUERY_CATEGORIES: Record<StarterQueryCategory, string> = {
@@ -39,6 +40,7 @@ LIMIT 25;`,
     category: "results",
     label: "Best display geomean per platform, per benchmark",
     description: "Lowest display_geomean_ms for each (benchmark, scale_factor, platform).",
+    nativeTablesAlias: "",
     sql: `SELECT benchmark, scale_factor, platform,
        MIN(display_geomean_ms) AS best_display_geomean_ms,
        COUNT(*)                AS runs
@@ -52,6 +54,7 @@ ORDER BY benchmark, scale_factor, best_display_geomean_ms ASC;`,
     category: "cost_and_deployment",
     label: "Normalized cost leaderboard",
     description: "Comparable cloud runs ranked by normalized cost and deployment type.",
+    nativeTablesAlias: "",
     sql: `SELECT benchmark, scale_factor, platform,
        normalized_cost_usd, cost_status, cost_model_version,
        cloud_provider, cloud_region, warehouse_size, instance_type, storage_format
@@ -83,6 +86,7 @@ ORDER BY runs DESC, cost_status, cloud_provider, region;`,
     category: "per_query_timings",
     label: "Slowest queries for a platform",
     description: "Top 20 per-query display timings for DuckDB on TPC-H SF0.1. Edit the WHERE clause to retarget.",
+    nativeTablesAlias: "r.",
     sql: `SELECT t.query_id, t.display_ms, t.sample_count, r.result_id
 FROM bench.query_display_timings t
 JOIN bench.results r USING (result_id)
@@ -108,19 +112,22 @@ ORDER BY iter, stream;`,
     category: "cohort_comparisons",
     label: "Ranking leaderboard",
     description: "Ranked platforms within a (benchmark, scale_factor, phase) ranking using the persisted ranks.",
-    sql: `SELECT rank, platform, platform_version, tuning_mode, trust_label,
-       power_score, display_geomean_ms, cost_usd
-FROM bench.benchmark_rankings
-WHERE benchmark = 'tpch'
-  AND scale_factor = 0.1
-  AND phase = 'power'
-ORDER BY rank NULLS LAST, display_geomean_ms ASC;`,
+    nativeTablesAlias: "br.",
+    sql: `SELECT br.rank, br.platform, r.platform_version, br.tuning_mode, br.trust_label,
+       br.power_score, br.display_geomean_ms, br.cost_usd
+FROM bench.benchmark_rankings br
+JOIN bench.results r USING (result_id)
+WHERE br.benchmark = 'tpch'
+  AND br.scale_factor = 0.1
+  AND br.phase = 'power'
+ORDER BY br.rank NULLS LAST, br.display_geomean_ms ASC;`,
   },
   {
     id: "cohort_query_matrix",
     category: "cohort_comparisons",
     label: "Ranking query-timing matrix",
     description: "Platform × query timing grid for a ranking - the same cells used by the benchmark matrix UI.",
+    nativeTablesAlias: "c.",
     sql: `SELECT c.platform_id, c.query_id, c.display_ms
 FROM bench.benchmark_matrix_cells c
 WHERE c.benchmark = 'tpch'
@@ -133,6 +140,7 @@ ORDER BY c.platform_id, c.query_id;`,
     category: "cohort_comparisons",
     label: "Platform coverage across rankings",
     description: "How many rankings each platform appears in, via the meta-leaderboard's cohort_metadata table.",
+    nativeTablesAlias: "",
     sql: `SELECT platform_id, platform,
        COUNT(DISTINCT cohort_key) AS cohorts_entered,
        AVG(rank)                  AS avg_rank
@@ -156,6 +164,7 @@ ORDER BY trust_label, tuning_mode;`,
     category: "trust_and_tuning",
     label: "Ranking-eligible rows only",
     description: "Filter to results that meet the canonical ranking-eligibility rule used by the leaderboard.",
+    nativeTablesAlias: "",
     sql: `SELECT benchmark, scale_factor, platform, trust_label, tuning_mode,
        display_geomean_ms, power_score, run_date
 FROM bench.results
@@ -202,7 +211,12 @@ ORDER BY duration_s DESC;`,
   },
 ];
 
-export function starterQueriesByCategory(): Record<StarterQueryCategory, StarterQuery[]> {
+function withNativeTablesOnly(query: StarterQuery): StarterQuery {
+  if (query.nativeTablesAlias === undefined) return query;
+  return { ...query, sql: query.sql.replace(/^WHERE .*$/m, `$&\n  AND ${query.nativeTablesAlias}table_mode = 'native'`) };
+}
+
+export function starterQueriesByCategory(hasTableModes = false): Record<StarterQueryCategory, StarterQuery[]> {
   const grouped: Record<StarterQueryCategory, StarterQuery[]> = {
     results: [],
     cost_and_deployment: [],
@@ -211,6 +225,6 @@ export function starterQueriesByCategory(): Record<StarterQueryCategory, Starter
     trust_and_tuning: [],
     detail_drilldown: [],
   };
-  for (const query of STARTER_QUERIES) grouped[query.category].push(query);
+  for (const query of STARTER_QUERIES) grouped[query.category].push(hasTableModes ? withNativeTablesOnly(query) : query);
   return grouped;
 }

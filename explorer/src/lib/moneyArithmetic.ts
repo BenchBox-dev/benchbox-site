@@ -3,6 +3,20 @@ export interface MoneyArithmeticFields {
   money_float_exceptions?: string | null;
 }
 
+export type MoneyRankingClass = "exact" | "float" | "unknown";
+
+const MONEY_RANKING_CLASSES: readonly MoneyRankingClass[] = ["exact", "float", "unknown"];
+
+export function moneyRankingClass(state: MoneyArithmeticFields["money_arithmetic"]): MoneyRankingClass | null {
+  if (!state) return null;
+  return state === "none" ? "exact" : state;
+}
+
+export function moneyRankingClasses(rows: readonly MoneyArithmeticFields[]): MoneyRankingClass[] {
+  const present = new Set(rows.map((row) => moneyRankingClass(row.money_arithmetic)));
+  return MONEY_RANKING_CLASSES.filter((candidate) => present.has(candidate));
+}
+
 export function moneyStorageLabel(state: MoneyArithmeticFields["money_arithmetic"]): string | null {
   switch (state) {
     case "exact": return "Exact money storage";

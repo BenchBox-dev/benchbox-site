@@ -94,6 +94,8 @@ const ALLOWED_COLUMNS = new Set([
   "storage_format",
   "physical_rendering_id",
   "storage_tier",
+  "table_mode",
+  "external_format",
   "power_score_source",
   "is_ranking_eligible",
   "has_plans",

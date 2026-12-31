@@ -289,6 +289,7 @@ export function runScopeDifferences(rows: readonly CompareCohortRow[]): string[]
     ["scale factor", signatures.map((signature) => (signature.scaleFactor === "" ? "" : formatScaleFactor(signature.scaleFactor)))],
     ["phase", signatures.map((signature) => signature.phase)],
     ["stream count", signatures.map((signature) => (signature.streamCount === "" ? "" : `${signature.streamCount} streams`))],
+    ["tables", signatures.map((signature) => signature.tableMode)],
   ];
   return dimensions.flatMap(([name, values]) => {
     const distinct = [...new Set(values)];

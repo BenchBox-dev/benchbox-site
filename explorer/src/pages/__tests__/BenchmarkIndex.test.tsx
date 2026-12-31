@@ -952,7 +952,7 @@ describe("BenchmarkIndex", () => {
       .mocked(queryRows)
       .mock.calls.find(([sql]) => {
         const s = String(sql).replace(/\s+/g, " ").trim();
-        return s.includes("bench.results") && s.includes("WHERE");
+        return s.includes("bench.results") && s.includes("WHERE") && s.includes("ORDER BY run_date");
       });
     const resultSql = String(resultCall?.[0]);
     expect(resultSql).toContain("CASE WHEN benchmark = 'star_schema' THEN 'ssb'");
@@ -1524,5 +1524,32 @@ describe("BenchmarkIndex", () => {
       await waitFor(() => expect(screen.getByTestId("list-r1")).toBeTruthy());
       expect(screen.queryByTestId("list-r2")).toBeNull();
     });
+  });
+});
+
+describe("BenchmarkIndex charts across money storage", () => {
+  const platforms = [
+    ["r1", "DuckDB", "duckdb", "exact"],
+    ["r2", "SQLite", "sqlite", "float"],
+  ] as const;
+  const rows = platforms.map(([result_id, platform, platform_id, money_arithmetic]) => ({
+    ...RESULT_ROWS[0]!, result_id, platform, platform_id, money_arithmetic,
+  }));
+  const rankings = platforms.map(([result_id, platform, platform_id, money_arithmetic]) => ({
+    ...RANKING_ROWS[0]!, result_id, platform, platform_id, money_arithmetic, cohort_key: `stored-${money_arithmetic}`,
+  }));
+  const analysis = () => document.getElementById("benchmark-section-analysis")!;
+
+  it("draws one money storage group at a time when the address names none", async () => {
+    vi.mocked(queryRows).mockImplementation(defaultImpl(rows, rankings, []));
+    render(<BenchmarkIndex benchmark="tpch" />);
+    await waitFor(() => expect(analysis()).toHaveTextContent("DuckDB"));
+    expect(analysis()).not.toHaveTextContent("SQLite");
+    const picker = screen.getByRole("group", { name: "Money storage shown in charts" });
+
+    fireEvent.click(within(picker).getByRole("button", { name: /Floating-point money storage/ }));
+
+    await waitFor(() => expect(analysis()).toHaveTextContent("SQLite"));
+    expect(analysis()).not.toHaveTextContent("DuckDB");
   });
 });

@@ -88,10 +88,10 @@ DuckDB eliminated the scan in both forms. The scan counter was unavailable, not 
 
 ## Compare SQL and DataFrames
 
-Run the same filters through SQLite and the native Polars DataFrame API:
+Run the same filters through DuckDB and the native Polars DataFrame API:
 
 ```bash
-for platform in sqlite polars-df; do
+for platform in duckdb polars-df; do
   benchbox run --platform "$platform" --benchmark read_primitives \
     --scale 0.01 --seed 42 --iterations 2 --non-interactive \
     --queries optimizer_simplify_redundant_lower,optimizer_simplify_impossible_range \
@@ -99,11 +99,11 @@ for platform in sqlite polars-df; do
 done
 ```
 
-SQLite 3.53.1 and Polars 2.1.0 (ten threads) both returned 30,085 for the redundant bound and zero for the contradiction, matching their references. Both reported `plan_comparison: unknown`.
+DuckDB 2.0.1 and Polars 2.2.0 both returned 30,085 for the redundant bound and zero for the contradiction, matching their references. Both reported `plan_comparison: unknown`.
 
-On SQLite the constant-false reference took a median of 0.008 ms and the impossible range took 2.176 ms. Before attributing the gap to an optimizer rule, look at `settings.layout.indexes`. This table had three indexes, with `l_quantity` among the indexed columns. That tells us an index was available, not whether SQLite used it. Polars reported no native plan metrics. Neither run establishes that the engine avoided a scan.
+On DuckDB the constant-false reference took a median of 0.352 ms and the impossible range took 0.360 ms. On Polars they took 1.365 ms and 1.718 ms. Neither run captured a plan, so these timings don't show whether an engine avoided a scan.
 
-Paired plan comparisons are available for DuckDB and PostgreSQL. SQLite, DataFusion SQL, ClickHouse Local, Polars and pandas can supply paired results without that plan evidence. For NULL-sensitive cases check dialect semantics before comparing engines. In particular, [ClickHouse treats NULL in IN lists differently](https://clickhouse.com/docs/sql-reference/operators/in#null-processing). BenchBox skips `optimizer_simplify_null_not_in` there.
+Paired plan comparisons are available for DuckDB and PostgreSQL. DataFusion SQL, ClickHouse Local, Polars and pandas can supply paired results without that plan evidence. For NULL-sensitive cases check dialect semantics before comparing engines. In particular, [ClickHouse treats NULL in IN lists differently](https://clickhouse.com/docs/sql-reference/operators/in#null-processing). BenchBox skips `optimizer_simplify_null_not_in` there.
 
 ## Find the width where behavior changes
 

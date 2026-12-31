@@ -234,7 +234,7 @@ Planned platform and benchmark additions, including DataFrame support expansion 
 - **Queries**: 112 write operations across 6 categories (INSERT, UPDATE, DELETE, BULK_LOAD, MERGE, DDL)
 - **Schema**: TPC-H schema with 16 category-based staging tables
 - **Scale**: Configurable via scale factors
-- **Platform Support**: Broad (ClickHouse, BigQuery, Snowflake, Databricks, Redshift, DuckDB, SQLite)
+- **Platform Support**: Broad (ClickHouse, BigQuery, Snowflake, Databricks, Redshift, DuckDB)
 - **Use Cases**: Write performance testing, MERGE/UPSERT optimization, CDC workloads, ETL validation
 
 #### [Transaction Primitives](transaction-primitives.md)
@@ -246,7 +246,7 @@ Planned platform and benchmark additions, including DataFrame support expansion 
 - **Queries**: 23 transaction operations (COMMIT, ROLLBACK, SAVEPOINT, isolation levels)
 - **Schema**: TPC-H schema with transaction staging tables
 - **Scale**: Configurable via scale factors
-- **Platform Support**: Designed for ACID databases (PostgreSQL, MySQL, SQL Server - adapters planned; currently limited support via DuckDB/SQLite)
+- **Platform Support**: Designed for ACID databases (PostgreSQL, MySQL, SQL Server - adapters planned; currently limited support via DuckDB)
 - **Use Cases**: Transaction isolation testing, ACID compliance validation, concurrency testing
 
 #### [Metadata Primitives](metadata-primitives.md)

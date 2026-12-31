@@ -4,7 +4,7 @@ import type { RoutableProps } from "preact-router";
 import { route } from "preact-router";
 import type { BenchmarkSummary, PlatformRow, SortDirection, SortState } from "@/types";
 import type { ResultRow } from "@/lib/duckdbQueries";
-import { moneyStorageLabel } from "@/lib/moneyArithmetic";
+import { moneyRankingClass, moneyRankingClasses, moneyStorageLabel, type MoneyRankingClass } from "@/lib/moneyArithmetic";
 import {
   getBenchmarkSummaryFromDuckDB,
   listBenchmarksWithPublicResults,
@@ -54,6 +54,11 @@ import { DERIVED_POWER_NOTE, isDerivedPowerScore } from "@/lib/powerScoreSource"
 import { TPC_DI_METRIC_NAME, isTpcDiBenchmark } from "@/lib/tpcDi";
 import { NotFound } from "@/pages/NotFound";
 import { useDocumentTitle } from "@/lib/useDocumentTitle";
+import { TablesLabel, tablesFilterFields } from "@/components/TablesLabel";
+import { platformPageHref } from "@/lib/resultLinks";
+import { EXTERNAL_TABLES, platformWithTables, type TableMode } from "@/lib/tableMode";
+import { benchmarkHasRankedExternalResults } from "@/lib/tableModeQueries";
+import { useTableMode } from "@/lib/useTableMode";
 import {
   canonicalBenchmarkSlug,
   canonicalPhase,
@@ -209,7 +214,9 @@ function isResultTimingDisplayable(row: ResultRow): boolean {
 export function BenchmarkIndex({ benchmark = "" }: BenchmarkIndexProps) {
   const canonicalBenchmark = canonicalBenchmarkSlug(benchmark);
   const title = humanizeBenchmark(canonicalBenchmark);
-  const [results, setResults] = useState<ResultRow[] | null>(null);
+  const { tableMode, hasExternalRanking, setTableMode } = useTableMode(benchmarkHasRankedExternalResults, canonicalBenchmark);
+  const [loadedResults, setLoadedResults] = useState<{ tableMode: TableMode; rows: ResultRow[] } | null>(null);
+  const results = loadedResults?.tableMode === tableMode ? loadedResults.rows : null;
   const [platformVersionDomainResults, setPlatformVersionDomainResults] = useState<ResultRow[] | null>(null);
   const [summary, setSummary] = useState<BenchmarkSummary | null>(null);
   const [summaryError, setSummaryError] = useState<string | null>(null);
@@ -239,6 +246,7 @@ export function BenchmarkIndex({ benchmark = "" }: BenchmarkIndexProps) {
   const money = moneyParam === "exact" || moneyParam === "float" || moneyParam === "unknown" || moneyParam === "none"
     ? moneyParam
     : null;
+  const [chartMoneyChoice, setChartMoneyChoice] = useState<MoneyRankingClass | null>(null);
   const requestedSf = singleFacetValue(facets.scale_factor);
   const phaseFilter = singleFacetValue(facets.phase, "power") ?? "power";
   const tuningFilter = singleFacetValue(facets.tuning_mode, "all") ?? "all";
@@ -337,11 +345,12 @@ export function BenchmarkIndex({ benchmark = "" }: BenchmarkIndexProps) {
   const [resultsRetryToken, setResultsRetryToken] = useState(0);
 
   useEffect(() => {
+    if (tableMode === null) return;
     let cancelled = false;
     setError(null);
-    listResults(benchmarkResultWhere, { includeHardware: true })
-      .then((r) => {
-        if (!cancelled) setResults(r);
+    listResults(benchmarkResultWhere, { includeHardware: true, tableMode })
+      .then((rows) => {
+        if (!cancelled) setLoadedResults({ tableMode, rows });
       })
       .catch((err: unknown) => {
         if (!cancelled) setError(errMsg(err));
@@ -349,15 +358,15 @@ export function BenchmarkIndex({ benchmark = "" }: BenchmarkIndexProps) {
     return () => {
       cancelled = true;
     };
-  }, [benchmarkResultWhere, resultsRetryToken]);
+  }, [benchmarkResultWhere, resultsRetryToken, tableMode]);
 
   useEffect(() => {
-    if (facets.platform_version.length === 0) {
+    if (facets.platform_version.length === 0 || tableMode === null) {
       setPlatformVersionDomainResults(null);
       return;
     }
     let cancelled = false;
-    listResults(benchmarkVersionDomainWhere)
+    listResults(benchmarkVersionDomainWhere, { tableMode })
       .then((rows) => {
         if (!cancelled) setPlatformVersionDomainResults(rows);
       })
@@ -367,7 +376,7 @@ export function BenchmarkIndex({ benchmark = "" }: BenchmarkIndexProps) {
     return () => {
       cancelled = true;
     };
-  }, [benchmarkVersionDomainWhere, facets.platform_version]);
+  }, [benchmarkVersionDomainWhere, facets.platform_version, tableMode]);
 
   useEffect(() => {
     let cancelled = false;
@@ -474,7 +483,7 @@ export function BenchmarkIndex({ benchmark = "" }: BenchmarkIndexProps) {
               : best,
           );
   const showWorkloadSelector = workloadRevisions.some((revision) => revision !== null);
-  const summaryKey = JSON.stringify([benchmark, effectiveSf, effectivePhase, effectiveStreams, sequence, effectiveWorkloadRevision]);
+  const summaryKey = JSON.stringify([benchmark, effectiveSf, effectivePhase, effectiveStreams, sequence, effectiveWorkloadRevision, tableMode]);
   const hasSpecSequenceRows =
     specSequenceIds !== null &&
     allBenchmarkResults.some(
@@ -501,7 +510,7 @@ export function BenchmarkIndex({ benchmark = "" }: BenchmarkIndexProps) {
   }, [effectiveWorkloadRevision, requestedWorkloadRevision, results, setWorkloadFilter]);
 
   useEffect(() => {
-    if (!results || phases.length === 0) return;
+    if (!results || phases.length === 0 || tableMode === null) return;
     let cancelled = false;
     setSelectedIds(new Set());
     setSummary(null);
@@ -515,6 +524,7 @@ export function BenchmarkIndex({ benchmark = "" }: BenchmarkIndexProps) {
       effectiveStreams,
       sequence,
       effectiveWorkloadRevision,
+      tableMode,
     )
       .then((s) => {
         if (!cancelled) {
@@ -533,7 +543,7 @@ export function BenchmarkIndex({ benchmark = "" }: BenchmarkIndexProps) {
     return () => {
       cancelled = true;
     };
-  }, [results, specSequenceIds, benchmark, effectiveSf, effectivePhase, effectiveStreams, sequence, effectiveWorkloadRevision]);
+  }, [results, specSequenceIds, benchmark, effectiveSf, effectivePhase, effectiveStreams, sequence, effectiveWorkloadRevision, tableMode]);
 
   useEffect(() => {
     if (!requestedSection || requestedSection !== "list" || summaryLoading || settledSummaryKey !== summaryKey) return;
@@ -680,10 +690,20 @@ export function BenchmarkIndex({ benchmark = "" }: BenchmarkIndexProps) {
       }
     : null;
   const excludedRows = filteredSummary?.platforms.filter((row) => !isTimingDisplayable(row)) ?? [];
-  const rankingCohorts = new Set(filteredSummary?.platforms.flatMap((row) => row.cohort_key ? [row.cohort_key] : []));
+  const chartMoneyClasses = moneyRankingClasses(filteredSummary?.platforms ?? []);
+  const chartMoney = chartMoneyChoice && chartMoneyClasses.includes(chartMoneyChoice)
+    ? chartMoneyChoice
+    : chartMoneyClasses[0];
+  const chartSummary: BenchmarkSummary | null = filteredSummary && chartMoneyClasses.length > 1
+    ? {
+        ...filteredSummary,
+        platforms: filteredSummary.platforms.filter((row) => moneyRankingClass(row.money_arithmetic) === chartMoney),
+      }
+    : filteredSummary;
+  const rankingCohorts = new Set(chartSummary?.platforms.flatMap((row) => row.cohort_key ? [row.cohort_key] : []));
   const rankGateReason = rankingCohorts.size > 1
     ? "These results belong to separate published ranking cohorts. Ranks are only comparable within a cohort."
-    : filteredSummary ? formatCohortExclusion(filteredSummary) : null;
+    : chartSummary ? formatCohortExclusion(chartSummary) : null;
   const compareEligibilityByResultId = new Map(
     (filteredSummary?.platforms ?? []).map((row) => [row.result_id, row] as const),
   );
@@ -738,6 +758,7 @@ export function BenchmarkIndex({ benchmark = "" }: BenchmarkIndexProps) {
     facets.trust_tier.length === 0 ? "all" : facets.trust_tier.length === 1 ? facets.trust_tier[0]! : "__multiple__";
 
   const benchmarkCohortFilterFields: CohortFilterFieldSpec[] = [
+    ...tablesFilterFields("benchmark-tables-filter", { tableMode, hasExternalRanking, setTableMode }),
     {
       id: "scale-filter",
       label: "Scale",
@@ -919,6 +940,7 @@ export function BenchmarkIndex({ benchmark = "" }: BenchmarkIndexProps) {
                 {sequence === SPEC_SEQUENCE ? ` ${SPEC_SEQUENCE_LABEL}` : ""}
               </span>
               {effectiveWorkloadRevision && <span class="bb-meta-chip">{effectiveWorkloadRevision}</span>}
+              {tableMode === EXTERNAL_TABLES && <span class="bb-meta-chip">External tables</span>}
             </>
           ) : undefined
         }
@@ -1082,15 +1104,35 @@ export function BenchmarkIndex({ benchmark = "" }: BenchmarkIndexProps) {
 
       <ExcludedRunsDisclosure rows={excludedRows} />
 
-      {filteredSummary && filteredSummary.platforms.length > 0 && (
+      {chartSummary && chartSummary.platforms.length > 0 && (
         <section id="benchmark-section-analysis" class="mt-8 scroll-mt-24" aria-labelledby="benchmark-heading-analysis">
           <h2 id="benchmark-heading-analysis" class="mb-3 text-lg font-semibold text-[var(--bb-data-fg-primary)]">
             Analysis
           </h2>
+          {chartMoneyClasses.length > 1 && (
+            <div
+              role="group"
+              aria-label="Money storage shown in charts"
+              class="mb-3 flex flex-wrap items-center gap-2 text-sm"
+            >
+              <span class="text-[var(--bb-data-fg-muted)]">Charts and ranks show one money storage group at a time:</span>
+              {chartMoneyClasses.map((candidate) => (
+                <button
+                  key={candidate}
+                  type="button"
+                  class={`btn text-xs ${candidate === chartMoney ? "btn-primary" : "btn-secondary"}`}
+                  aria-pressed={candidate === chartMoney}
+                  onClick={() => setChartMoneyChoice(candidate)}
+                >
+                  {moneyStorageLabel(candidate)}
+                </button>
+              ))}
+            </div>
+          )}
           <ChartPanel
             context={{
               kind: "summary",
-              summary: filteredSummary,
+              summary: chartSummary,
               historical: historicalEntries,
             }}
             summaryLayout="long"
@@ -1114,7 +1156,7 @@ export function BenchmarkIndex({ benchmark = "" }: BenchmarkIndexProps) {
           }
           items={selectedCompareRows.map((row) => ({
             id: compareIdForRow(row),
-            platform: row.platform,
+            platform: platformWithTables(row),
             benchmarkLabel: humanizeBenchmark(summaryWithResultMetadata?.benchmark ?? benchmark),
             scaleFactor: summaryWithResultMetadata?.scale_factor ?? effectiveSf,
             phase: summaryWithResultMetadata?.phase ?? effectivePhase,
@@ -1605,10 +1647,11 @@ function BenchmarkRow({
       <td class="table-td min-w-[11rem]">
         <RunIdentityLabel
           label={runIdentityLabel}
-          href={`/results/p/${entry.platform_id}/`}
+          href={platformPageHref(entry)}
           class="block max-w-[20rem] truncate no-underline"
           title={platformVersionTitle(entry)}
         />
+        <TablesLabel row={entry} class="mt-1 block text-xs text-[var(--bb-data-fg-muted)]" />
         <CorpusLabelList
           state={corpusLabels}
           resultId={entry.result_id}

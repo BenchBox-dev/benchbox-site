@@ -406,6 +406,23 @@ describe("Query", () => {
     expect(incompatible.title).toContain("primary metric");
   });
 
+  it("labels external runs and keeps them out of a native compare selection", async () => {
+    schemaColumns = [...BASE_SCHEMA_COLUMNS, { name: "table_mode", type: "VARCHAR" }, { name: "external_format", type: "VARCHAR" }];
+    resultRows = [
+      { ...BASE_ROWS[0]!, result_id: "n1", table_mode: "native", external_format: null },
+      { ...BASE_ROWS[0]!, result_id: "x1", table_mode: "external", external_format: "parquet" },
+      { ...BASE_ROWS[0]!, result_id: "n2", table_mode: "native", external_format: null },
+    ];
+
+    render(<Query />);
+    await waitFor(() => expect(screen.getAllByTestId("tables-label")).toHaveLength(1));
+    expect(screen.getByTestId("tables-label")).toHaveTextContent("Tables: External (Parquet)");
+
+    fireEvent.click(screen.getByTestId("query-compare-checkbox-n1"));
+    await waitFor(() => expect(screen.queryByTestId("query-compare-checkbox-x1")).toBeNull());
+    expect(screen.getByTestId("query-compare-checkbox-n2")).not.toBeDisabled();
+  });
+
   it("disables Query Workbench compare selection for non-comparable rows", async () => {
     resultRows = [
       BASE_ROWS[0]!,
