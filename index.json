@@ -863,10 +863,15 @@
       "title": "Pin the next core release through the default docs:pin path and confirm the status matrix corrects itself"
     },
     "js-yaml-advisory-ghsa-2xrw-20261230": {
-      "claim": null,
+      "claim": {
+        "expires_at": "2027-01-01T01:34:31Z",
+        "generation": "7b6cd35bbf384c35904f09032d6091bd",
+        "renewals": 0,
+        "worker": "mcp:omp-coding-agent:joe@joe-mac-mini.local:1e3d8422ff53219facd4dffa"
+      },
       "needs": [],
       "priority": "high",
-      "status": "open",
+      "status": "active",
       "title": "Update js-yaml for GHSA-2xrw-5p2q-h55j so pull requests pass the dependency audit"
     },
     "keep-next-level-with-main": {
