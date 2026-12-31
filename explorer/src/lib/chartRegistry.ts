@@ -1,7 +1,9 @@
 import { hasCostEstimate } from "@/lib/costDisplay";
+import type { MoneyArithmeticFields } from "@/lib/moneyArithmetic";
 import type { BenchmarkSummary, DetailResult, PlatformRow } from "@/types";
 import { assignRunColorSlots } from "@/lib/chartTheme";
 import { canonicalPhase } from "@/lib/displayLabels";
+import { tableModeFields } from "@/lib/tableMode";
 import {
   isScoreMetric,
   isTimingDisplayable,
@@ -10,7 +12,8 @@ import {
   type PrimaryMetric,
 } from "@/lib/displayEligibility";
 
-export interface ChartHistoricalEntry {
+export interface ChartHistoricalEntry extends MoneyArithmeticFields {
+  storage_format?: string | null;
   result_id: string;
   benchmark: string;
   scale_factor: number;
@@ -365,6 +368,7 @@ function detailToPlatformRow(detail: DetailResult): PlatformRow {
     short_id: detail.result_id.slice(0, 8),
     platform_id: detail.platform_id,
     platform: detail.platform,
+    ...tableModeFields(detail),
     platform_version: detail.platform_version,
     tuning_mode: detail.tuning_mode,
     tuning_hash: detail.tuning_hash,

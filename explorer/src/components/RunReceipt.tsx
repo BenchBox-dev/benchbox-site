@@ -1,5 +1,6 @@
 import { formatLatencyMs, formatScaleFactor } from "@/lib/metricFormatters";
 import { useState } from "preact/hooks";
+import { EXTERNAL_TABLES, NATIVE_TABLES, tableModeOf, tablesValue } from "@/lib/tableMode";
 import type { ComponentChildren } from "preact";
 import type { DetailResult } from "@/types";
 import { humanizeBenchmark, shortHash } from "@/utils";
@@ -286,6 +287,7 @@ export function RunReceipt({
         ...(detail.variant_label || outcome?.observedEngine
           ? [variantRow(detail.variant_label || detail.platform, outcome?.observedEngine ?? null)]
           : []),
+        ...(tableModeOf(detail) === NATIVE_TABLES ? [] : [recordedRow("Tables", tablesValue(detail))]),
         ...(outcome ? [recordedRow("Comparison version", outcome.comparisonVersion)] : []),
         detail.platform_version ? recordedRow("Platform version", <VersionLabel version={detail.platform_version} />) : missingRow("Platform version"),
         detail.driver_version ? recordedRow("Driver version", <VersionLabel version={detail.driver_version} />) : missingRow("Driver version"),
@@ -756,6 +758,8 @@ export function planDownloadUrl(detail: Pick<DetailResult, "plans_published" | "
   return detail.bundle_download_url.replace(/\.json$/, ".plans.json");
 }
 
+const TABLE_FORMAT_OPTIONS: readonly string[] = ["parquet", "vortex", "delta", "iceberg"];
+
 function buildReproduceCommand(detail: DetailResult) {
   const parts = [
     "benchbox run",
@@ -764,6 +768,10 @@ function buildReproduceCommand(detail: DetailResult) {
     `--scale ${detail.scale_factor}`,
   ];
   if (detail.test_type) parts.push(`--phases ${detail.test_type}`);
+  if (tableModeOf(detail) === EXTERNAL_TABLES) {
+    parts.push(`--table-mode ${EXTERNAL_TABLES}`);
+    if (TABLE_FORMAT_OPTIONS.includes(detail.external_format ?? "")) parts.push(`--table-format ${detail.external_format}`);
+  }
   return parts.join(" ");
 }
 

@@ -641,7 +641,7 @@ describe("duckdbQueries - SQL targets and parameters", () => {
     expect(sql).toMatch(/instance_or_warehouse/);
     expect(sql).toMatch(/storage_format/);
     expect(sql.match(/COALESCE\(/g)).toHaveLength(1);
-    expect(sql).not.toMatch(/WHERE/);
+    expect(sql).not.toContain("platform_id = ?");
     expect(params).toBeUndefined();
   });
 

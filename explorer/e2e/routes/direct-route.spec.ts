@@ -96,10 +96,21 @@ test.describe("direct route parity", () => {
     await expect(receipt).toContainText("1 warning");
     await expect(receipt).not.toContainText("1 warnings");
 
-    await page.goto(`/results/compare?ids=${SHORT_DUCKDB},${SHORT_DUCKDB_TUNED},${SHORT_DATAFUSION}`);
+    await page.goto(`/results/compare?ids=${SHORT_DUCKDB},${SHORT_DUCKDB_TUNED},${fixtureIds.shortIds.spark}`);
     await waitForDataElement(page, page.getByRole("heading", { name: /^TPC-H Comparison$/ }));
     await expect(guardrails).toContainText("3 warnings");
     await expect(receipt).toContainText("3 warnings");
     await expect(guardrails).not.toContainText(/coverage\.\./i);
+  });
+
+  test("direct route compare does not rank runs that differ in money arithmetic", async ({ page }) => {
+    await page.goto(`/results/compare?ids=${SHORT_DUCKDB},${SHORT_DATAFUSION}`);
+    await waitForShell(page);
+    await waitForDataElement(page, page.getByRole("heading", { name: /^TPC-H Comparison$/ }));
+    await expect(page.getByRole("region", { name: "Compare guardrails" })).toContainText(
+      "The summary does not rank these runs because runs differ in money arithmetic.",
+    );
+    await expect(page.getByRole("region", { name: "Comparison checks" })).toContainText("Money arithmetic");
+    await expect(page.getByRole("main")).toContainText("No winner named");
   });
 });

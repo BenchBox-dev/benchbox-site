@@ -336,15 +336,19 @@ describe("SummaryChartOverview readable layout", () => {
           kind: "summary",
           summary: makeSummary(),
           historical: [
-            historyEntry({ result_id: "h1", platform_id: "duckdb", platform: "DuckDB" }),
-            historyEntry({ result_id: "h2", platform_id: "sqlite", platform: "SQLite" }),
+            historyEntry({ result_id: "h1", platform_id: "duckdb", platform: "DuckDB", money_arithmetic: "exact" }),
+            historyEntry({ result_id: "h2", platform_id: "duckdb", platform: "DuckDB", money_arithmetic: "float", run_date: "2026-04-02" }),
           ],
         }}
       />,
     );
-    const trendThumbnail = container.querySelector("[data-testid='summary-chart-preview-time_series']") as HTMLElement;
-    expect(trendThumbnail.textContent).toContain("Not enough history for a trend");
-    expect(trendThumbnail.querySelector("svg")).toBeNull();
+    const card = container.querySelector<HTMLDetailsElement>("[data-testid='summary-chart-preview-time_series']")!;
+    expect(card.textContent).toContain("Not enough history for a trend");
+    expect(card.querySelector("svg")).toBeNull();
+    card.open = true;
+    fireEvent(card, new Event("toggle"));
+    expect(card.textContent).toContain("Not enough historical data for a trend chart");
+    expect(card.querySelector("[data-testid='time-series-series']")).toBeNull();
   });
 
   it("shows the cost empty message instead of a lone dot when only one run has a normalized cost", () => {

@@ -10,6 +10,7 @@ import {
   preserveUniqueAfterTruncation,
   type RunIdentitySource,
 } from "@/lib/runIdentity";
+import { tableModeFields, tableModeOf } from "@/lib/tableMode";
 import { resultIdentityAriaLabel, resultReceiptHref } from "@/lib/resultLinks";
 
 export { preserveUniqueAfterTruncation } from "@/lib/runIdentity";
@@ -46,6 +47,13 @@ function uniqueFastestCounts(
 export function RankTable({ summary, preserveOrder = false }: Props) {
   const { platforms, query_ids } = summary;
   if (platforms.length === 0 || query_ids.length === 0) return null;
+  if (new Set(platforms.map(tableModeOf)).size > 1) {
+    return (
+      <p role="status" class="text-sm text-[var(--bb-data-fg-muted)]">
+        Runs on native and external tables are not ranked against each other.
+      </p>
+    );
+  }
   const sortedQueryIds = preserveOrder ? query_ids : sortQueryIds(query_ids);
   const rankableCellCount = countRankableTimingCells(platforms, sortedQueryIds);
 
@@ -67,6 +75,7 @@ export function RankTable({ summary, preserveOrder = false }: Props) {
   const headerIdentitySources: RunIdentitySource[] = platforms.map((p) => ({
     result_id: p.result_id,
     platform: p.platform,
+    ...tableModeFields(p),
     platform_version: p.platform_version,
     run_date: p.run_date,
     trust_label: p.trust_label,

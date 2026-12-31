@@ -1048,4 +1048,12 @@ describe("RunReceipt origin", () => {
     expect(within(receipt).getByText("Origin")).toBeTruthy();
     expect(within(receipt).getByText(expected)).toBeTruthy();
   });
+
+  it.each([
+    ["parquet", "--table-mode external --table-format parquet"],
+    ["tbl", "--table-mode external"],
+  ])("reproduces an external %s run on external tables", (format, options) => {
+    render(<RunReceipt detail={makeDetail({ table_mode: "external", external_format: format })} />);
+    expect(screen.getByText(`benchbox run --platform duckdb --benchmark tpch --scale 0.1 --phases power ${options}`)).toBeTruthy();
+  });
 });

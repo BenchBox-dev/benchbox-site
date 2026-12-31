@@ -70,6 +70,7 @@ import { TrustBadge, ValidationBadge } from "@/components/TrustBadge";
 import { FundingChip } from "@/components/FundingChip";
 import { TuningBadge, tuningLabel } from "@/components/TuningBadge";
 import { TimeSeries } from "@/components/TimeSeries";
+import { moneyStorageLabel } from "@/lib/moneyArithmetic";
 import { ProvenanceLegend } from "@/components/ProvenanceLegend";
 import { TableScrollHint } from "@/components/TableScrollHint";
 import { DataTable } from "@/components/DataTable";
@@ -83,6 +84,10 @@ import { platformVersionDisplay } from "@/lib/versionLabel";
 import { PageHeader } from "@/components/PageHeader";
 import type { SortState } from "@/types";
 import { useDocumentTitle } from "@/lib/useDocumentTitle";
+import { TablesLabel, tablesFilterFields } from "@/components/TablesLabel";
+import { platformWithTables, type TableMode } from "@/lib/tableMode";
+import { platformHasRankedExternalResults } from "@/lib/tableModeQueries";
+import { useTableMode } from "@/lib/useTableMode";
 import { VersionView } from "@/components/VersionView";
 import { formatRunIdentitiesForCohort } from "@/lib/runIdentity";
 import {
@@ -260,7 +265,12 @@ function platformCompareGuidanceMessage(
 export function PlatformIndex({ platform = "" }: PlatformIndexProps) {
   const resultsScrollerRef = useRef<HTMLDivElement>(null);
   const corpusLabels = useCorpusLabels();
-  const [rows, setRows] = useState<PlatformIndexRowRow[] | null>(null);
+  const { tableMode, hasExternalRanking, setTableMode } = useTableMode(
+    platformHasRankedExternalResults,
+    canonicalPlatformRouteKey(platform),
+  );
+  const [loadedRows, setLoadedRows] = useState<{ tableMode: TableMode; rows: PlatformIndexRowRow[] } | null>(null);
+  const rows = loadedRows?.tableMode === tableMode ? loadedRows.rows : null;
   const [basis, setBasis] = useUrlState(BASIS_URL_KEY, DEFAULT_BASIS, basisSerde);
   const basisCache = useRef(new Map<string, DetailResult>());
   const [basisDetails, setBasisDetails] = useState<Map<string, DetailResult>>(new Map());
@@ -368,17 +378,18 @@ export function PlatformIndex({ platform = "" }: PlatformIndexProps) {
   useDocumentTitle(`${platformDisplayName} · BenchBox Results`);
 
   useEffect(() => {
+    if (tableMode === null) return;
     let cancelled = false;
     setError(null);
-    getPlatformIndexRows()
+    getPlatformIndexRows(undefined, tableMode)
       .then(async (r) => {
         if (cancelled) return;
         if (r.length > 0) {
-          setRows(r);
+          setLoadedRows({ tableMode, rows: r });
           return;
         }
-        const retried = await getPlatformIndexRows();
-        if (!cancelled) setRows(retried);
+        const retried = await getPlatformIndexRows(undefined, tableMode);
+        if (!cancelled) setLoadedRows({ tableMode, rows: retried });
       })
       .catch((err: unknown) => {
         if (!cancelled) setError(errMsg(err));
@@ -386,7 +397,7 @@ export function PlatformIndex({ platform = "" }: PlatformIndexProps) {
     return () => {
       cancelled = true;
     };
-  }, [rowsRetryToken]);
+  }, [rowsRetryToken, tableMode]);
 
   useEffect(() => {
     if (!rows) return;
@@ -642,6 +653,7 @@ export function PlatformIndex({ platform = "" }: PlatformIndexProps) {
   );
 
   const platformCohortFilterFields: CohortFilterFieldSpec[] = [
+    ...tablesFilterFields("platform-tables-filter", { tableMode, hasExternalRanking, setTableMode }),
     {
       id: "platform-filter-benchmark",
       testId: "platform-filter-benchmark",
@@ -1130,7 +1142,7 @@ export function PlatformIndex({ platform = "" }: PlatformIndexProps) {
           }
           items={selectedRows.map((row) => ({
             id: row.result_id,
-            platform: row.platform,
+            platform: platformWithTables(row),
             benchmarkLabel: humanizeBenchmark(row.benchmark),
             scaleFactor: row.scale_factor,
             phase: row.phase,
@@ -1240,13 +1252,23 @@ function buildTrendCohorts(rows: PlatformIndexRowRow[]): TrendCohort[] {
   const groups = new Map<string, TrendCohort>();
   for (const row of rows) {
     const primaryMetric = normalizeTrendMetric(row.primary_metric);
-    const key = `${row.benchmark}-sf${row.scale_factor}-${row.phase}${row.stream_count == null ? "" : `-${row.stream_count}streams`}-${primaryMetric}`;
+    const metricKey = `${row.benchmark}-sf${row.scale_factor}-${row.phase}${row.stream_count == null ? "" : `-${row.stream_count}streams`}-${primaryMetric}`;
+    const key = row.cohort_key || row.money_arithmetic != null
+      ? JSON.stringify([row.cohort_key ?? metricKey, primaryMetric, row.money_arithmetic,
+          row.money_float_exceptions, row.storage_format])
+      : metricKey;
     let cohort = groups.get(key);
     if (!cohort) {
       const metricDescription = trendMetricDescription(primaryMetric);
       cohort = {
         key,
-        label: `${humanizeBenchmark(row.benchmark)} · ${formatScaleFactor(row.scale_factor)} · ${formatPhaseWithStreams(row.phase, row.stream_count)} · ${metricDescription}`,
+        label: [
+          humanizeBenchmark(row.benchmark),
+          formatScaleFactor(row.scale_factor),
+          formatPhaseWithStreams(row.phase, row.stream_count),
+          metricDescription,
+          moneyStorageLabel(row.money_arithmetic),
+        ].filter(Boolean).join(" · "),
         primaryMetric,
         metricDescription,
         observationCount: 0,
@@ -1505,6 +1527,7 @@ function PlatformRow({ entry, runIdentityLabel, versionLabel, checked, onToggle,
         >
           {versionLabel}
         </a>
+        <TablesLabel row={entry} class="mt-1 block text-xs text-[var(--bb-data-fg-muted)]" />
         {(isValidationNotClean(entry.validation_status) || entryOverrideRules.length > 0) && (
           <div class="mt-0.5" data-testid={`platform-validation-flag-${entry.result_id}`}>
             <ValidationBadge

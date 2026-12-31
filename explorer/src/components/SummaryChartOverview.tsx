@@ -37,7 +37,6 @@ import {
   secondaryScoreMetrics,
   summarizeChartDatasetExclusions,
   validPrimaryMetricValue,
-  type PrimaryMetric,
 } from "@/lib/displayEligibility";
 import { combinedDisclosures, hasNonTransactionalSteps } from "@/lib/combinedDisclosure";
 import { formatRunIdentitiesForCohort, formatRunIdentityLabelsForCohort } from "@/lib/runIdentity";
@@ -49,6 +48,8 @@ import { RankGateNotice } from "@/components/RankGateNotice";
 import { QueryHistogram } from "@/components/QueryHistogram";
 import { CostScatter } from "@/components/CostScatter";
 import { TimeSeries } from "@/components/TimeSeries";
+import { historicalSeries } from "@/lib/historicalSeries";
+import { useCorpusLabels } from "@/lib/useCorpusLabels";
 import { PercentileLadder } from "@/components/PercentileLadder";
 import { StackedPhase } from "@/components/StackedPhase";
 import { CDFChart } from "@/components/CDFChart";
@@ -911,25 +912,13 @@ function MiniPhases({ summary }: { summary: BenchmarkSummary }) {
 
 function MiniTrend({ summary, historical }: { summary: BenchmarkSummary; historical: ChartHistoricalEntry[] }) {
   const metric = normalizePrimaryMetric(summary.ranking?.primary_metric);
-  const byPlatform = new Map<string, ChartHistoricalEntry[]>();
-  historical.forEach((entry) => {
-    const group = byPlatform.get(entry.platform_id) ?? [];
-    group.push(entry);
-    byPlatform.set(entry.platform_id, group);
-  });
-  const series = Array.from(byPlatform.values())
-    .slice(0, 6)
-    .map((entries) =>
-      entries
-        .filter((entry) => isValidTimingValue(trendEntryValue(entry, metric)))
-        .sort((a, b) => a.run_date.localeCompare(b.run_date)),
-    )
-    .filter((points) => points.length >= 2);
+  const { labels } = useCorpusLabels();
+  const series = historicalSeries(historical, metric, labels).slice(0, 6);
   if (series.length === 0) return <MiniUnavailable label="Not enough history for a trend" />;
-  const slotByPlatformId = assignRunColorSlots(
-    series.map((points) => ({ result_id: points[0]!.platform_id, platform_id: points[0]!.platform_id, platform: points[0]!.platform })),
+  const slots = assignRunColorSlots(
+    series.map(({ key, platformId, label }) => ({ result_id: key, platform_id: platformId, platform: label })),
   );
-  const values = series.flat().map((entry) => trendEntryValue(entry, metric) as number);
+  const values = series.flatMap(({ points }) => points.map(({ value }) => value));
   const min = Math.min(...values);
   const max = Math.max(...values);
   const span = max - min || 1;
@@ -943,23 +932,24 @@ function MiniTrend({ summary, historical }: { summary: BenchmarkSummary; histori
         aria-label="Trend thumbnail"
       >
         <line x1="8" y1="76" x2="232" y2="76" stroke="var(--bb-chart-grid)" />
-        {series.map((points, index) => {
-          const d = points.map((entry, pointIndex) => {
-            const x = 12 + (pointIndex / Math.max(points.length - 1, 1)) * 216;
-            const normalized = ((trendEntryValue(entry, metric) as number) - min) / span;
+        {series.map(({ key, points }, index) => {
+          const d = points.map(({ value }, pointIndex) => {
+            const x = points.length === 1 ? 120 : 12 + (pointIndex / (points.length - 1)) * 216;
+            const normalized = (value - min) / span;
             const y = primaryMetricHigherIsBetter(metric) ? 10 + (1 - normalized) * 62 : 10 + normalized * 62;
             return `${pointIndex === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`;
           }).join(" ");
-          const slot = slotByPlatformId.get(points[0]!.platform_id) ?? index;
-          return <path key={index} d={d} fill="none" stroke={paletteColor(slot)} stroke-width="1.5" />;
+          const color = paletteColor(slots.get(key) ?? index);
+          if (points.length === 1) {
+            const normalized = (points[0]!.value - min) / span;
+            const y = primaryMetricHigherIsBetter(metric) ? 10 + (1 - normalized) * 62 : 10 + normalized * 62;
+            return <circle key={key} cx="120" cy={y} r="2" fill={color} />;
+          }
+          return <path key={key} d={d} fill="none" stroke={color} stroke-width="1.5" />;
         })}
       </svg>
     </MiniFrame>
   );
-}
-
-function trendEntryValue(entry: ChartHistoricalEntry, metric: PrimaryMetric): number | null {
-  return primaryMetricValue(entry, metric);
 }
 
 function MiniRanks({ summary }: { summary: BenchmarkSummary }) {
