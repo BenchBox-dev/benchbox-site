@@ -4,6 +4,11 @@
     "The owner approves the wording.",
     "The live post promises only what v0.6.1 supports, and says that layouts apply to the source files."
   ],
+  "acceptance_met": [
+    "Support is re-checked against current core develop, or the v0.6.1 tag if released, before the text changes.",
+    "The owner approves the wording.",
+    "The live post promises only what v0.6.1 supports, and says that layouts apply to the source files."
+  ],
   "description": "blog/2026-12-22-rebuilding-tpc-di-in-benchbox.md says that sorting, partitioning and clustering of TPC-DI data will all be possible in v0.6.1. The v0.6.1 documentation on next (docs/usage/organized-data-generation.md) says that TPC-DI input layouts do not offer partition=, and that a layout changes a copy of the source files, not the warehouse tables. Core #5550 adds splitting into numbered files, which is not partitioning.\n\nProposed wording, awaiting owner approval: In v0.6.0, TPC-DI data cannot be sorted, partitioned, or clustered. Version 0.6.1 will add sorting and clustering for the source files, but not partitioning. In v0.6.0, requesting any of these options prints:",
   "links": [
     "https://github.com/BenchBox-dev/benchbox-site/pull/466",
@@ -25,6 +30,14 @@
       "generation": "063035e85ee84538bb821fe462a8f7e3",
       "op": "take",
       "op_id": "c28823a75b9cfb52fbb4f281d4cf3599",
+      "session_id": "528730fe15114203af64b5a85e3ca58a"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:1e3d8422ff53219facd4dffa",
+      "at": "2026-12-31T02:07:05Z",
+      "client": "omp-coding-agent",
+      "op": "update",
+      "op_id": "f683bc9405184b64ae56664d9e026a8e",
       "session_id": "528730fe15114203af64b5a85e3ca58a"
     }
   ]
