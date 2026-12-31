@@ -10,10 +10,15 @@ BenchBox stores, adds, subtracts and multiplies money as exact decimals. To calc
 exact amounts first and divides once at the end. Some queries do not follow this rule. They are
 [listed below](#queries-that-use-floating-point).
 
+**pandas and Dask DataFrames are the exception.** Outside TPC-DI, they load and calculate money in floating point, as in
+0.6.0, because exact decimals made some of their queries too slow or too large. Their results are labelled as
+floating-point money and rank apart from exact results. TPC-DI stays exact on both.
+
 ## Comparing with earlier results
 
-DataFrame, QuestDB, NYC Taxi and Data Vault results from versions before 0.6.1 may differ, because those versions used
-floating point for some amounts. Do not compare them with results from 0.6.1 or later.
+Polars, DataFusion, PySpark and LakeSail DataFrame results, and QuestDB, NYC Taxi and Data Vault results, from versions
+before 0.6.1 may differ, because those versions used floating point for some amounts. Do not compare them with results
+from 0.6.1 or later.
 
 - DataFusion SQL results from before 0.5.0 also used floating point, because those versions converted decimal columns
   when they loaded text files. The Results Explorer labels them as floating-point money.
@@ -22,8 +27,6 @@ floating point for some amounts. Do not compare them with results from 0.6.1 or 
 - BenchBox regenerates NYC Taxi and Data Vault datasets, and rebuilds each cached DataFrame dataset once.
 - QuestDB stores money as `DECIMAL`. An earlier load that stored it as `DOUBLE` is not reused. Add `--force datagen` once
   to replace it.
-- pandas and Dask runs are slower. In one test at TPC-H scale factor 0.1, pandas went from 0.7 to 4.3 seconds and Dask
-  from 2.0 to 10.3 seconds. Most of the extra time goes to queries that add decimals over many small groups.
 
 ## What has been tested
 
@@ -39,10 +42,9 @@ A result covers only the cases listed. A platform that shares code with a tested
 | Trino | SQL | TPC-DI, and Delta Lake and Iceberg loads |
 | QuestDB | SQL | Sums and products on small tables, and TPC-H Parquet totals |
 | DuckLake, PostgreSQL, Hardcharger, StarRocks, Databend, Doris, PySpark | SQL | TPC-DI only |
-| Polars, pandas, DataFusion | DataFrame | TPC-DI, TPC-H and TPC-DS |
-| Dask | DataFrame | TPC-DI, TPC-H and TPC-DS, except TPC-DS Q75, which exceeded the time limit |
-| PySpark | DataFrame | TPC-DI, loading, and TPC-H Q8, Q11 and Q15 |
-| LakeSail | DataFrame | TPC-DI only |
+| Polars, DataFusion, PySpark | DataFrame | TPC-DI, TPC-H and TPC-DS |
+| LakeSail | DataFrame | TPC-DI and TPC-DS |
+| pandas, Dask | DataFrame | TPC-DI only. Money is floating point in every other benchmark |
 | Presto, SingleStore, TimescaleDB, ParadeDB | SQL | Loaded totals for some formats, but no query arithmetic |
 
 The TPC-DI tests ran at scale factor 3 and compared every exported warehouse table with DuckDB. The DataFrame query
@@ -56,7 +58,7 @@ columns. See the [SQLite](sqlite.md) and [cuDF](cudf.md) pages.
 ## Queries that use floating point
 
 BenchBox keeps each query's published formula, so some still use floating point. The stored amounts are exact in every
-case.
+case. This list leaves out pandas and Dask DataFrames, which use floating point throughout.
 
 | Benchmark | Queries | What is floating point |
 |---|---|---|
@@ -69,7 +71,7 @@ case.
 | TPC-DS, TPC-DS OBT | Q58 | Totals are divided by their average |
 | TPC-Havoc | `11_v1`, `11_v2`, `22_v1` to `22_v10` | An amount is compared with an average or a multiple of one |
 | NYC Taxi | `passenger-count-analysis`, `cross-fare-comparison`, `tip-analysis`, `revenue-by-payment-type`, `hvfhv-base-dispatch-patterns`, `hvfhv-driver-pay-analysis` | A ratio is averaged over trips |
-| Read Primitives | `decimal_arithmetic` | DataFusion SQL and platforms that run the query in DuckDB, including pg_duckdb and pg_mooncake, return the unit price in floating point. pg_duckdb with `execution_engine=postgres` returns a decimal. ClickHouse returns a decimal and drops anything below one cent. DataFrame engines keep 23 decimal places. |
+| Read Primitives | `decimal_arithmetic` | DataFusion SQL and platforms that run the query in DuckDB, including pg_duckdb and pg_mooncake, return the unit price in floating point. pg_duckdb with `execution_engine=postgres` returns a decimal. ClickHouse returns a decimal and drops anything below one cent. The other DataFrame engines keep 23 decimal places. |
 | Read Primitives | `statistical_variance_stddev`, `statistical_correlation`, `timeseries_trend_analysis`, `statistical_percentiles` | Statistics of exact amounts |
 | H2ODB | Q9 | A statistic of exact amounts |
 | Transaction Primitives | `transaction_nested_subquery_updates` | An average is multiplied by 1.5 and stored |
