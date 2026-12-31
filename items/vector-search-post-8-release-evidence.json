@@ -13,6 +13,7 @@
     "Verify: every number matches the source page, links and rendered page are checked, lint:blog and site CI pass, and the reviewed PR is merged to next. Before publication, rerun the commands on the released wheel and correct any difference.",
     "Guardrails: no invented measurements, automatic VSS install, raw bundles, direct main edit, publication, deployment or cloud use."
   ],
+  "closing_note": "Merged in site #612 (0147ed833d) to next. BenchBox 0.6.1 is on PyPI and contains #5225, #5228 and #5317, so requires_release 0.6.1 is correct.\n\nThe post commands ran on the released wheel, outside any checkout, at all four sizes. Single-run recall@10 was 0.62, 0.32, 0.21 and 0.04, against published medians of 0.60, 0.31, 0.21 and 0.05. The upgrade checks ran from the v0.6.1 source: recall exited 0, latency exited 3 and a mismatched pair exited 4, as described. The tuning guide's DuckDB example reached 0.93. Nothing in the post needed correcting.\n\nNot rerun: the one-million-vector DuckDB 1.5.5 and 2.0.1 comparison, and the tuning guide's PostgreSQL run.\n\nLeft for the owner: a publication date. Nothing was published or deployed.",
   "context": "2026-12-23: criteria rewritten to match owner decision 1; the previous text still asked whether to keep the old trace. Core evidence: BenchBox #5225, #5228 and #5244, and site #473.\n\n2026-12-23: site PR #476 merged into next as b9309e6f. The draft, outline, images, alt text, series plan and queue now use the measurements in docs/benchmarks/vector-search.md. The run, recall-check and compare commands exited 0 on BenchBox develop with DuckDB 2.0.1; mean recall@10 at 10,000 vectors was 0.58 and 0.60. requires_release is provisionally 0.6.1. An independent review was addressed and site CI passed. Not published, no date set.\n\n2026-12-23: site PR #486 merged into next as 6e284685. The owner reviewed the draft and chose the final wording edits. It adds the 1,000,000-vector DuckDB 1.5.5 and 2.0.1 comparison, also on the docs page, and a short ef_search passage. The ef_search figures are the one exception to the docs-page-only rule for numbers: they are labelled development measurements from a temporary script. Still waiting for the release: set requires_release, rerun the commands on the released build, and get a publication date from the owner.\n\n2026-12-25: release gate checked and still closed. GitHub and PyPI both list 0.6.0 (2026-12-19) as the latest release. #5225 and #5228 merged into develop on 2026-12-23, after that release. requires_release stays at the provisional 0.6.1.\n\n2026-12-28: hosted Linux amd64 proof on BenchBox 3cf2382580, Spark 4.0.2, Gluten 1.6.0, benchbox-datagen 0.4.11. Q1, Q2, Q3, Q4 and Q6 all ran natively on velox:remote at SF 0.01 and 0.1. The completed adaptive plans agree with the receipt and all IDs, order and scores passed the independent oracle. This is evidence for those exact SQL cases, not Q5, emulation performance, a wheel test, or a general native guarantee. Starting the container is not proof. https://github.com/BenchBox-dev/benchbox/actions/runs/52353221063/job/161925981986\n\n2026-12-31: unblocked. BenchBox 0.6.1 is on PyPI (uploaded 21:15 UTC, tag v0.6.1 at e5b58d9422) and contains #5225 and #5228. requires_release 0.6.1 is therefore correct. Rechecking the post commands on the released wheel.",
   "decisions": [
     {
@@ -111,6 +112,15 @@
       "client": "omp",
       "op": "update",
       "op_id": "e589c5f4a4024b50afa694613df5b819",
+      "session_id": "9d4ac6570360448e925f522838542d64"
+    },
+    {
+      "actor": "vector-posts-release-20261231",
+      "at": "2026-12-31T21:48:20Z",
+      "client": "omp",
+      "generation": "ee465c505fea4981a6ec0e96ba206ba8",
+      "op": "finish",
+      "op_id": "3779565dbdb946d7ad73b9bccaf22ff3",
       "session_id": "9d4ac6570360448e925f522838542d64"
     }
   ]
