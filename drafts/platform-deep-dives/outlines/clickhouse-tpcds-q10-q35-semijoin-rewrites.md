@@ -1,6 +1,6 @@
 # Outline: Rewriting TPC-DS Q10 and Q35 for ClickHouse
 
-**Post type:** Technical challenge (`platform-deep-dives` or `building-benchbox`).
+**Post type:** Technical challenge (`platform-deep-dives` or `generating-data-and-queries`).
 **Target length:** 1,500-1,900 words (7 sections).
 **Title (43 chars):** `Rewriting TPC-DS Q10 and Q35 for ClickHouse`
 **Tags:** `[tpc-ds, clickhouse, query-rewrite, semi-join, memory, dialect-translation, benchmarking, methodology]`
@@ -50,4 +50,4 @@ Use the six-week gap between Q35 (#1906) and Q10 (#2879) to show why dialect rew
 ## 7. Reproduce the runs and verify the limits (~220 words)
 Record hardware, ClickHouse builds, container caps, seeds, SF 1 limits, BenchBox CLI command for rewritten Q10/Q35, research harness note for original SQL, and ClickHouse `IN` / `transform_null_in` citations.
 
-**Pre-draft gate:** Run E1-E5, record evidence in `../research/clickhouse-tpcds-q10-q35-verification-<date>.md`, choose final series placement (`platform-deep-dives` vs `building-benchbox`), then draft.
+**Pre-draft gate:** Run E1-E5, record evidence in `../research/clickhouse-tpcds-q10-q35-verification-<date>.md`, choose final series placement (`platform-deep-dives` vs `generating-data-and-queries`), then draft.

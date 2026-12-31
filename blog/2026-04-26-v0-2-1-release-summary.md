@@ -3,8 +3,8 @@ blogpost: true
 status: published
 date: Apr 26, 2026
 author: Joe Harris
-series: building-benchbox
-post_number: 9
+series: benchbox-releases
+post_number: 6
 type: release-notes
 tags: benchbox, release, vector-search, flightdata, doris, clickhouse, scale-factor, questdb
 meta_description: "BenchBox v0.2.1 adds six new platform adapters, Vector Search and FlightData benchmarks, scale factor harmonization, and a three-way ClickHouse split."
@@ -194,5 +194,5 @@ Vector Search is new territory for BenchBox: we'd love your feedback, especially
 ## Reference
 
 - Changelog entry: `CHANGELOG.md` (`[0.2.1] - 2026-04-22`)
-- Companion post: [Scale factor harmonization deep dive](2026-04-26-scale-factor-harmonization.md) (post #10 in this series)
+- Companion post: [Scale factor harmonization deep dive](2026-04-26-scale-factor-harmonization.md)
 - Previous release post: [BenchBox v0.2.0: Alpha to Beta](2026-04-01-v0-2-0-release-summary.md)

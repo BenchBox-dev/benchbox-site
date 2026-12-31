@@ -3,6 +3,7 @@ import { queryDisagreementSpread, speedupRatio } from "@/lib/chartMath";
 import { timingValueForQuery } from "@/lib/displayEligibility";
 import { formatSpeedup, MISSING_VALUE_GLYPH } from "@/lib/metricFormatters";
 import { formatRunIdentitiesForCohort } from "@/lib/runIdentity";
+import { tableModeFields } from "@/lib/tableMode";
 import { fmtMs } from "@/utils";
 import { StatusBadge, type StatusTone } from "@/components/StatusBadge";
 import { TableScrollHint } from "@/components/TableScrollHint";
@@ -165,6 +166,7 @@ export function QueryDiffTable({
     results.map((result) => ({
       result_id: result.result_id,
       platform: result.platform,
+      ...tableModeFields(result),
       platform_version: result.platform_version,
       driver_version: result.driver_version,
       run_date: result.run_date,

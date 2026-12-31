@@ -257,7 +257,7 @@ and the `supports_acl*` helpers in `benchbox/core/metadata_primitives/ddl.py`):
 | 1 - Full | Full SQL-level ACL introspection via INFORMATION_SCHEMA | PostgreSQL, Redshift, Firebolt, Synapse, Fabric |
 | 2 - Partial | GRANT/REVOKE supported; introspection limited to system views | Databricks (Unity Catalog), ClickHouse, Snowflake, Trino, Presto |
 | 3 - Limited | ACLs are IAM-managed; SQL introspection is dataset-scoped only | BigQuery |
-| 4 - None | No SQL-level ACL support | DuckDB, SQLite, DataFusion, Spark, Polars |
+| 4 - None | No SQL-level ACL support | DuckDB, DataFusion, Spark, Polars |
 
 Capability matrix (derived from the `supports_*` predicates in `ddl.py`):
 
@@ -273,10 +273,11 @@ Capability matrix (derived from the `supports_*` predicates in `ddl.py`):
 | Snowflake | 2 | Yes | Yes | Yes | Yes | No |
 | BigQuery | 3 | IAM | Dataset | No | No | Dataset-scoped |
 | DuckDB | 4 | No | No | No | No | No |
-| SQLite | 4 | No | No | No | No | No |
 
 "SQL Introspection" maps to `supports_acl_introspection`, which distinguishes
 tiers 1/2 (queryable metadata tables) from tiers 3/4.
+
+SQLite and cuDF refuse Metadata Primitives, because it has DECIMAL columns and neither has an exact decimal type.
 
 ## Platform Variants
 

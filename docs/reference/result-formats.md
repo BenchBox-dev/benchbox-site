@@ -45,19 +45,20 @@ The first command writes to a local directory and the second writes to cloud sto
 ## JSON Format (Schema v2)
 
 The JSON export is the canonical schema-v2 result bundle containing complete
-benchmark details. Schema v2 spans minors `"2.0"` through `"2.6"`. Current runs emit
-`"2.6"` in the top-level `result_schema_version` field. Readers accept
+benchmark details. The [Result Bundle Schema](result-schema.md) page gives the
+current minor version and the change in each one. Runs write it in the
+top-level `result_schema_version` field. Readers accept
 `result_schema_version` -> `version` -> `schema_version` in that order, so
 bundles written before the rename keep loading.
 Consumer policy is intentionally split by use case:
 
 | Consumer | Accepted versions | Behavior |
 | --- | --- | --- |
-| Producer/exporter | `"2.3"` | New bundles are written with the current producer version. |
-| Runtime loader and exporter listing | `"2.0"`, `"2.1"`, `"2.2"`, `"2.3"`, `"2.4"` | Unknown versions fail closed and should be re-exported. |
-| Normalizer | `"2.0"`, `"2.1"`, `"2.2"`, `"2.3"`, `"2.4"` as v2; other shapes as legacy | Known v2 bundles use exact v2 field mapping; v1.x and unknown shapes use legacy best-effort extraction. |
+| Producer/exporter | The current version | New bundles are written with the current producer version. |
+| Runtime loader and exporter listing | `"2.0"` through the current version | Unknown versions fail closed and should be re-exported. |
+| Normalizer | `"2.0"` through the current version as v2; other shapes as legacy | Known v2 bundles use exact v2 field mapping; v1.x and unknown shapes use legacy best-effort extraction. |
 | Public submission validator | Numeric `2.x` | Forward-compatible for schema-v2 minor versions, but missing or malformed versions are rejected. |
-| Explorer pipeline input | `"2.0"`, `"2.1"`, `"2.2"`, `"2.3"`, `"2.4"` | Unsupported bundles are rejected before explorer read-model projection. |
+| Explorer pipeline input | `"2.0"` through the current version | Unsupported bundles are rejected before explorer read-model projection. |
 
 ### Schema Structure
 
@@ -127,7 +128,7 @@ Consumer policy is intentionally split by use case:
 
 | Field | Type | Description |
 | ------- | ------ | ------------- |
-| `result_schema_version` | string | Result bundle schema version. Current producer version is `"2.3"`. |
+| `result_schema_version` | string | Result bundle schema version. See [Result Bundle Schema](result-schema.md) for the current one. |
 | `version` | string | Compatibility alias emitted with `result_schema_version` during the schema-v2 transition; accepted as a fallback when the new key is absent. If both keys are present, they must match. |
 | `schema_version` | string | Oldest key, accepted as a last-resort fallback for pre-rename bundles. |
 
@@ -821,21 +822,24 @@ export_ascii(
 
 ## Schema Versioning
 
-### Current Version: 2.3
+### Current Version
 
-Schema v2.3 is the newest schema minor for BenchBox result bundles, emitted by current runs. It
-uses top-level `result_schema_version`, `run`, `benchmark`, `platform`,
+The [Result Bundle Schema](result-schema.md) page describes the version that current runs write. That
+version uses top-level `result_schema_version`, `run`, `benchmark`, `platform`,
 `summary`, `queries`, and optional companion blocks such as `phases`,
 `environment`, `normalized_cost`, `validation`, and `comparisons`.
 Example bundles in this guide illustrate the v2 bundle structure.
 Runtime loading and explorer generation intentionally accept only known v2
-minor versions (`"2.0"`, `"2.1"`, `"2.2"`, `"2.3"`, and `"2.4"`). The public submission validator accepts
+minor versions (`"2.0"` through the current version). The public submission validator accepts
 numeric `2.x` versions to allow forward-compatible submissions, but it rejects
 missing values and malformed strings such as `"2.x"`. Legacy v1.x result shapes
 are not runtime-loadable; they are handled only by the normalizer's best-effort
 compatibility path.
 
 ### Version History
+
+This table covers the versions up to 2.4. For later versions, see the
+[version history](result-schema.md#version-history) of the bundle schema.
 
 | Version | Changes |
 | --------- | --------- |

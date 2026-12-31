@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1250" height="608" viewBox="0 0 1250 608">
+<defs>
+<style>
+@font-face{font-family:"Martian Mono";src:local("Martian Mono") format("woff2");font-weight:400 700;font-stretch:75% 112.5%}
+@font-face{font-family:"Instrument Sans";src:local("Instrument Sans") format("woff2");font-weight:400 700}
+.h{font-family:"Martian Mono",monospace;font-stretch:87.5%;fill:#5c1a2e}
+.t{font-family:"Instrument Sans",sans-serif;fill:#4b2c3a}
+.m{font-family:"Instrument Sans",sans-serif;fill:#7d4656}
+.mono{font-family:"Martian Mono",monospace;font-stretch:87.5%;fill:#4b2c3a}
+.panel{fill:#f2e1d4;stroke:#d7bca8;stroke-width:1.5}
+.inset{fill:#f9f0e7;stroke:#d7bca8;stroke-width:1.2}
+.grid{stroke:#dfc6b4;stroke-width:1;stroke-dasharray:3 3}
+.axis{stroke:#b89782;stroke-width:1.2}
+.bar-main{fill:#5c1a2e}
+.bar-reg{fill:#c0392b}
+</style>
+</defs>
+<rect width="1250" height="608" fill="#f9f0e7"/>
+
+<text x="44" y="46" class="h" font-size="22" font-weight="700">TPC-DS Q22 mean runtime across six DuckDB releases</text>
+<text x="44" y="72" class="m" font-size="14.5">Scale factor 10 on Apple M4 (2026-08-29, mean of 3 measured runs; all 309 query runs passed in every release)</text>
+
+<g transform="translate(44,92)">
+  <rect class="panel" x="0" y="0" width="1162" height="474" rx="12"/>
+
+  <!-- Plot area: x=122..842 (720 px = 10 s -> 72.0 px/s) -->
+  <line class="axis" x1="122" y1="34" x2="122" y2="356"/>
+  <line class="grid" x1="266" y1="34" x2="266" y2="356"/>
+  <line class="grid" x1="410" y1="34" x2="410" y2="356"/>
+  <line class="grid" x1="554" y1="34" x2="554" y2="356"/>
+  <line class="grid" x1="698" y1="34" x2="698" y2="356"/>
+  <line class="grid" x1="842" y1="34" x2="842" y2="356"/>
+
+  <!-- X-axis ticks -->
+  <text x="122" y="378" class="mono" font-size="12" text-anchor="middle">0</text>
+  <text x="266" y="378" class="mono" font-size="12" text-anchor="middle">2 s</text>
+  <text x="410" y="378" class="mono" font-size="12" text-anchor="middle">4 s</text>
+  <text x="554" y="378" class="mono" font-size="12" text-anchor="middle">6 s</text>
+  <text x="698" y="378" class="mono" font-size="12" text-anchor="middle">8 s</text>
+  <text x="842" y="378" class="mono" font-size="12" text-anchor="middle">10 s</text>
+
+  <!-- 1.0.0: 0.97 s -> 69.8 px -->
+  <text x="108" y="69" class="mono" font-size="14" text-anchor="end">1.0.0</text>
+  <rect class="bar-main" x="122" y="47" width="69.8" height="32" rx="4"/>
+  <text x="204" y="68" class="mono" font-size="13.5">0.97 s</text>
+
+  <!-- 1.1.3: 0.92 s -> 66.2 px -->
+  <text x="108" y="121" class="mono" font-size="14" text-anchor="end">1.1.3</text>
+  <rect class="bar-main" x="122" y="99" width="66.2" height="32" rx="4"/>
+  <text x="200" y="120" class="mono" font-size="13.5">0.92 s</text>
+
+  <!-- 1.2.2: 9.66 s -> 695.5 px (REGRESSION) -->
+  <text x="108" y="173" class="mono" font-size="14" font-weight="700" text-anchor="end" style="fill:#a93226">1.2.2</text>
+  <rect class="bar-reg" x="122" y="151" width="695.5" height="32" rx="4"/>
+  <text x="830" y="172" class="mono" font-size="13.5" font-weight="700" style="fill:#a93226">9.66 s (10.5x vs 1.1.3)</text>
+
+  <!-- 1.3.2: 1.77 s -> 127.4 px -->
+  <text x="108" y="225" class="mono" font-size="14" text-anchor="end">1.3.2</text>
+  <rect class="bar-main" x="122" y="203" width="127.4" height="32" rx="4"/>
+  <text x="262" y="224" class="mono" font-size="13.5">1.77 s</text>
+
+  <!-- 1.4.4: 1.85 s -> 133.2 px -->
+  <text x="108" y="277" class="mono" font-size="14" text-anchor="end">1.4.4</text>
+  <rect class="bar-main" x="122" y="255" width="133.2" height="32" rx="4"/>
+  <text x="268" y="276" class="mono" font-size="13.5">1.85 s</text>
+
+  <!-- 1.5.5: 1.63 s -> 117.4 px -->
+  <text x="108" y="329" class="mono" font-size="14" text-anchor="end">1.5.5</text>
+  <rect class="bar-main" x="122" y="307" width="117.4" height="32" rx="4"/>
+  <text x="252" y="328" class="mono" font-size="13.5">1.63 s</text>
+
+  <!-- Bottom takeaway callout -->
+  <rect class="inset" x="28" y="398" width="1106" height="58" rx="8"/>
+  <text x="44" y="422" class="t" font-size="13.5" font-weight="600">Q22 caused about three-quarters (75.6%) of the 1.1.3 to 1.2.2 slowdown across all 309 measured query runs (44.3 s to 79.0 s).</text>
+  <text x="44" y="443" class="m" font-size="12.5">Every release passed all 309 query runs. Query plans were not recorded for these runs, so the chart shows the timing shift without naming a cause.</text>
+</g>
+
+<text x="44" y="591" class="m" font-size="12">Source: BenchBox published results (DuckDB TPC-DS SF 10 on Apple M4, 2026-08-29; mean of 3 measured runs per query, warmup excluded).</text>
+</svg>

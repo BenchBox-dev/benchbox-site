@@ -17,6 +17,8 @@ import {
 import { StatusBadge, type StatusTone } from "@/components/StatusBadge";
 import { formatCpuIdentityProvenance } from "@/lib/hardwareProvenance";
 import { formatRunDate, formatRunDateWithAge } from "@/lib/runAge";
+import { NATIVE_TABLES, platformWithTables, tableModeOf, tablesValue } from "@/lib/tableMode";
+import { moneyRankingClasses, moneyStorageLabel } from "@/lib/moneyArithmetic";
 
 interface ComparabilityReceiptProps {
   results: DetailResult[];
@@ -81,7 +83,7 @@ export function ComparabilityReceipt({ results }: ComparabilityReceiptProps) {
         ))}
       </div>
       <span class="sr-only">
-        Environment: {formatPerPlatform(results.map((r) => ({ platform: r.platform, value: formatEnvironment(r.environment) })))}
+        Environment: {formatPerPlatform(results.map((r) => ({ platform: platformWithTables(r), value: formatEnvironment(r.environment) })))}
       </span>
     </section>
   );
@@ -94,6 +96,8 @@ export function buildComparabilityFields(results: DetailResult[]): Comparability
     compareValues("Benchmark", results, (result) => humanizeBenchmark(result.benchmark)),
     compareValues("Scale factor", results, (result) => formatScaleFactor(result.scale_factor)),
     compareValues("Test phase", results, (result) => result.test_type ? formatEnumLabel(result.test_type) : "Not recorded"),
+    ...(results.some((result) => tableModeOf(result) !== NATIVE_TABLES) ? [compareValues("Tables", results, tablesValue)] : []),
+    ...buildMoneyFields(results),
     compareValues("Query scope", results, (result) => formatCount(queryCount(result), "query", "queries")),
     buildDateWindowField(results),
     compareValues("Platform version", results, (result) => valueOrMissing(result.platform_version)),
@@ -376,6 +380,17 @@ function ComparabilityFieldRow({ field }: { field: ComparabilityField }) {
       {field.detail && !field.dates && <p class="mt-1 break-words text-xs text-[var(--bb-data-fg-muted)]">{field.detail}</p>}
     </div>
   );
+}
+
+function buildMoneyFields(results: DetailResult[]): ComparabilityField[] {
+  if (!results.some((result) => result.money_arithmetic)) return [];
+  const field = compareValues("Money arithmetic", results, (result) =>
+    moneyStorageLabel(result.money_arithmetic) ?? "Not recorded",
+  );
+  const rankTogether = results.every((result) => result.money_arithmetic) && moneyRankingClasses(results).length === 1;
+  if (field.status !== "diff" || !rankTogether) return [field];
+  const labels = new Set(results.map((result) => moneyStorageLabel(result.money_arithmetic)));
+  return [{ label: field.label, status: "match", summary: [...labels].join(" · ") }];
 }
 
 function compareValues(

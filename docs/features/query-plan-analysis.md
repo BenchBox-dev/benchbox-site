@@ -75,7 +75,7 @@ Plans are captured using platform-specific commands and parsed into a unified lo
 
 ### Evidence Levels
 
-The table combines the [fixture inventory](https://github.com/BenchBox-dev/BenchBox/blob/cd8b32b386/tests/fixtures/query_plans/PROVENANCE.md)
+The table combines the [fixture inventory](https://github.com/BenchBox-dev/BenchBox/blob/7bf52f18e246aa73542d951dd88d710e675f21e5/tests/fixtures/query_plans/PROVENANCE.md)
 with local checks and recorded plan replays for [BenchBox's comparison changes](https://github.com/BenchBox-dev/BenchBox/pull/5520).
 Evidence applies only to the engine, execution mode and query shapes listed.
 
@@ -100,7 +100,11 @@ SQL routes (`--platform` values):
 | `ducklake` | **Live run, local catalog only.** DuckDB 2.0.1 with DuckLake. A filtered, grouped scan retained its table name and distinguished a changed predicate |
 | `pyspark` | **Live run, local mode only.** PySpark 4.2.0 on a Parquet view. The scan, filter, group key and aggregate survived export and reload |
 | `lakesail` | **Recorded.** TPC-H Q1–Q22 SQL plans. Q8 needed saved operator details because the recorded text was cut short |
-| `motherduck`, `citus`, `paradedb`, `pg-duckdb`, `pg-mooncake`, `timescaledb` | **Unverified derivatives.** The PostgreSQL parser does not read Citus worker plans or embedded DuckDB plans |
+| `paradedb`, `timescaledb` | **Live run, one-off local check.** PostgreSQL 18.6, 29–30 December 2026: all 12 kinds of query change detected. A custom scan without visible child steps cannot establish equality |
+| `pg-duckdb` | **Live run, one-off local check.** PostgreSQL 18.1 with pg_duckdb 1.1.0, 29 December 2026. Filter, grouping, `HAVING`, join and limit queries, with and without `ANALYZE`: all 10 repeats matched and all 10 changed queries differed |
+| `pg-mooncake` | **Live run, one-off local check.** pg_mooncake on PostgreSQL 18.0, 29–30 December 2026: all 12 kinds of query change detected |
+| `citus` | **Live run, single node only. Not comparable.** PostgreSQL 17.6 with Citus 13.2-1, 29 December 2026. BenchBox reads the plans but refuses to compare them, because Citus prints one worker task by default. No multi-node check; `citus.explain_all_tasks` is untested |
+| `motherduck` | **Unverified capture.** |
 | `velox` | **Recorded, partial.** [Spark 4.0.2 with Gluten 1.6.0](https://github.com/BenchBox-dev/BenchBox/actions/runs/51698081949/job/159812590664) produced an extended plan and native physical plan fragments. This does not verify a complete native capture |
 | `athena`, `starburst`, `clickhouse-cloud`, `clickhouse` (deprecated), `databricks`, `databricks-df` | **Unverified capture.** The Photon examples below came from DataFrame runs, not SQL capture |
 | `athena-spark`, `dataproc`, `dataproc-serverless`, `emr-serverless`, `fabric-lakehouse`, `fabric-spark`, `glue`, `influxdb`, `quanton`, `snowpark-connect`, `starrocks`, `synapse-spark` | **No capture.** |
@@ -296,8 +300,9 @@ The table shows what BenchBox produces when capture succeeds. For how each route
 If BenchBox cannot parse a captured plan, a private result can keep the raw text with `plan_format` `text`. The
 `plan_fingerprint` is then a hash of that text (`fingerprint_kind: "text"`), and `compare --include-plans`
 cannot compare the plan. Polars plans that earlier releases saved as text are parsed when the result is
-loaded, so they can be drawn and compared too. New public exports withhold raw plan text and private
-error messages. A text-only plan is reported as `raw_plan_withheld`.
+loaded, so they can be drawn and compared too. New public exports withhold raw plan text and plan-capture
+error messages. A text-only plan is reported as `raw_plan_withheld`. Structured plans keep most expressions
+from the query, including the values in them, so read a plan file before you share plans of private queries.
 
 Every captured DataFrame plan carries `plan_capture_time_ms`. For Polars, DataFusion, PySpark and LakeSail,
 capture runs after collection, and its time is excluded from the measured execution time. Pandas, Dask and
@@ -592,6 +597,21 @@ for incompatible fingerprint versions and for known gaps such as:
 
 Plan history skips plans with these known gaps. For Spark, increase the metadata or field limit that
 caused the truncation. For ClickHouse, capture with action details. Then compare fresh captures.
+
+Some query changes do not show in a comparison. These engines do not print the details needed to
+tell them apart:
+
+- DuckDB: named calculations, and which external file a scan reads.
+- ClickHouse server 26.8.46.6: a null-safe join looks the same as an ordinary join, and constant
+  output values are not printed.
+- Polars DataFrame: the columns of `unique()`, and null-safe joins.
+- QuestDB 10.4.0: output columns, including inside joins and set operations.
+
+For CedarDB, the BenchBox parser misses a changed column inside `UNION ALL`.
+
+These limits, and the December 2026 results in the table above, come from one-off local checks of
+small tables on one Mac, not from a benchmark run or a CI job. No hosted engine was checked.
+`databricks` shares the Spark parser and stays unverified.
 
 ## Troubleshooting
 

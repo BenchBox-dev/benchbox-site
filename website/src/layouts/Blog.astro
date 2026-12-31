@@ -1,6 +1,6 @@
 ---
 import Breadcrumbs from "../components/Breadcrumbs.astro";
-import { postPath, tagGroups, tagPath, yearGroups } from "../lib/blog.ts";
+import { monthGroups, postPath, tagGroups, tagPath, yearGroups } from "../lib/blog.ts";
 import { loadBlog } from "../lib/blog-posts.ts";
 import { blogTrail } from "../lib/breadcrumbs.ts";
 import Shell from "./Shell.astro";
@@ -13,6 +13,7 @@ export interface BlogLink {
 export interface BlogSeries {
   title: string;
   currentHref: string;
+  firstNumber: number;
   posts: BlogLink[];
 }
 
@@ -50,7 +51,7 @@ const isHere = (href: string) => here === href.replace(/\/index\.html$/, "/").re
 const posts = (await loadBlog()).published;
 const years = [...yearGroups(posts)];
 const currentPost = posts.find((post) => isHere(postPath(post)));
-const openYear = currentPost ? String(currentPost.date.getUTCFullYear()) : years[0]?.[0];
+const openPost = currentPost ?? years[0]?.[1][0];
 const allTags = [...tagGroups(posts)];
 const navTags = [...allTags]
   .sort(([a, aPosts], [b, bPosts]) => bPosts.length - aPosts.length || (a < b ? -1 : a > b ? 1 : 0))
@@ -74,26 +75,31 @@ const sections = headings.filter((heading) => heading.depth === 2 || heading.dep
       </ul>
       {
         years.map(([year, yearPosts]) => (
-          <details class="blog-nav__year" open={year === openYear}>
+          <details open={yearPosts.some((post) => post === openPost)}>
             <summary class="blog-nav__group">{year}</summary>
-            <ul class="blog-nav__list">
-              {yearPosts.map((post) => (
-                <li>
-                  <a href={postPath(post)} aria-current={post === currentPost ? "page" : undefined}>
-                    {post.title}
-                  </a>
-                  {post === currentPost && sections.length > 0 && (
-                    <ol class="blog-nav__toc" data-blog-toc>
-                      {sections.map((heading) => (
-                        <li class={heading.depth === 3 ? "blog-nav__toc-sub" : undefined}>
-                          <a href={`#${heading.slug}`}>{heading.text}</a>
-                        </li>
-                      ))}
-                    </ol>
-                  )}
-                </li>
-              ))}
-            </ul>
+            {[...monthGroups(yearPosts)].map(([month, monthPosts]) => (
+              <details class="blog-nav__month" open={monthPosts.some((post) => post === openPost)}>
+                <summary>{month}</summary>
+                <ul class="blog-nav__list">
+                  {monthPosts.map((post) => (
+                    <li>
+                      <a href={postPath(post)} aria-current={post === currentPost ? "page" : undefined}>
+                        {post.title}
+                      </a>
+                      {post === currentPost && sections.length > 0 && (
+                        <ol class="blog-nav__toc" data-blog-toc>
+                          {sections.map((heading) => (
+                            <li class={heading.depth === 3 ? "blog-nav__toc-sub" : undefined}>
+                              <a href={`#${heading.slug}`}>{heading.text}</a>
+                            </li>
+                          ))}
+                        </ol>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            ))}
           </details>
         ))
       }
@@ -150,10 +156,10 @@ const sections = headings.filter((heading) => heading.depth === 2 || heading.dep
         <slot />
       </div>
       {
-        series && (
+        series && series.posts.length > 1 && (
           <nav class="blog-series" aria-label={`Series: ${series.title}`} data-pagefind-ignore>
             <p class="blog-series__title">Series: {series.title}</p>
-            <ol>
+            <ol start={series.firstNumber}>
               {series.posts.map((entry) => (
                 <li>{entry.href === series.currentHref ? <span aria-current="page">{entry.label}</span> : <a href={entry.href}>{entry.label}</a>}</li>
               ))}

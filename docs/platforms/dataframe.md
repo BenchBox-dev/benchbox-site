@@ -19,6 +19,8 @@ BenchBox supports native DataFrame benchmarking alongside traditional SQL databa
 
 These counts describe registered query implementations. SQL/DataFrame parity must be checked for the same data, parameters, scale, and engine. See [TPC-DS DataFrame parity](../development/tpcds-dataframe-parity.md) for binding and coverage requirements.
 
+Money is loaded and added as exact decimals on Polars, DataFusion, PySpark and LakeSail. pandas and Dask use floating point outside TPC-DI, and their results are labelled that way. cuDF refuses benchmarks with `DECIMAL` columns. See [How BenchBox Handles Money](exact-money.md) for what has been tested and which queries still use floating point.
+
 ## Why DataFrame Benchmarking Matters
 
 ### The Challenge

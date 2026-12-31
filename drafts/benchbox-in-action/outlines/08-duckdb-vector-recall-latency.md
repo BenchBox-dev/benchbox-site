@@ -4,7 +4,7 @@
 
 **Audience:** Data engineers and analytics practitioners evaluating vector search inside DuckDB + VSS.
 **Format:** BenchBox in Action, post 8 (`technical-challenge`, ~1,200-1,400 words).
-**Release gate:** `requires_release: 0.6.1`. Needs core PRs #5225 (100-probe recall and setup time) and #5317 (`platform_optimizations.hnsw_settings`); verify on the released 0.6.1 wheel before setting a publication date.
+**Release gate:** `requires_release: 0.6.1`. Met: 0.6.1 contains core PRs #5225 (100-probe recall and setup time) and #5317 (`platform_optimizations.hnsw_settings`). On 2026-12-31 the draft's commands, at all four sizes, and the tuning guide's DuckDB example ran on the released wheel with DuckDB 2.0.1. Single-run recall@10 was 0.62, 0.32, 0.21 and 0.04, against published medians of 0.60, 0.31, 0.21 and 0.05. The DuckDB 1.5.5 to 2.0.1 checks again passed on recall and failed on latency. The published figures stay: the recheck was one run per size on a busy machine.
 **Thesis:** An approximate index can stay fast while its answers deteriorate. From 10,000 to 1,000,000 synthetic vectors on DuckDB with default HNSW settings, `Q5` stayed faster than `Q1` while mean `recall@10` fell from 0.60 to 0.05, so check recall first, then latency, then build break-even.
 **Evidence:** Measured tables in [Vector Search](../../../docs/benchmarks/vector-search.md); keep synthetic data, default settings, and single-host limits explicit. Direct tuning readers to [Tune the Vector Search Index](../../../docs/benchmarks/vector-search-tuning.md).
 
