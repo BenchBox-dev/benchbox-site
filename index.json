@@ -1094,6 +1094,13 @@
       "status": "done",
       "title": "Fix the Ranking leaderboard starter query, which asks for a column that does not exist"
     },
+    "tpcdi-post-v061-partition-promise-20261230": {
+      "claim": null,
+      "needs": [],
+      "priority": "high",
+      "status": "open",
+      "title": "Correct the v0.6.1 partitioning promise in the TPC-DI post"
+    },
     "tracker-store-schema4-cutover": {
       "claim": null,
       "needs": [],
