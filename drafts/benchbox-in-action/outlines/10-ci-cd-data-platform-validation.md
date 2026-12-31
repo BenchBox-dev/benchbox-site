@@ -1,16 +1,17 @@
 # Outline: Validating data platforms in CI/CD with BenchBox
 
 **Published:** [blog/2026-12-26-validating-data-platforms-in-ci-cd-with-benchbox.md](../../../blog/2026-12-26-validating-data-platforms-in-ci-cd-with-benchbox.md)
+**Hero visual:** `v060_cicd_platform_drift.{svg,png}` (two-panel chart built from published DuckDB TPC-DS SF 10 runs on Apple M4 and Snowflake/BigQuery version visibility Sep 19 to Oct 3, 2026).
 **Technical companion guide:** [docs/guides/ci-platform-monitoring.md](../../../docs/guides/ci-platform-monitoring.md)
 **Audience:** Data engineers and platform teams deciding why and how to monitor data platforms across time and versions in CI/CD.
-**Format:** BenchBox in Action, post 10 (`tutorial`, ~700-800 words, plain-English narrative, no hero image).
+**Format:** BenchBox in Action, post 10 (`tutorial`, ~800 prose words, data-chart hero + 3 short command/output snippets).
 **Requires release:** 0.6.0.
-**Thesis:** Data platforms change even when your SQL does not, through planned releases and background cloud updates (including serverless products such as BigQuery that expose no engine version string). BenchBox v0.6.0 makes CI/CD monitoring practical by pairing answers, query plans, and performance trends in one workflow with unattended-run guardrails, while technical setup lives in the companion CI monitoring guide.
+**Thesis:** Data platforms change even when your SQL does not, through planned releases (such as DuckDB 1.2.2's +73% TPC-DS SF 10 regression while 309/309 queries still passed) and background cloud updates (Snowflake moving across three versions in 14 days; BigQuery exposing `platform_version: null`). BenchBox v0.6.0 makes CI/CD monitoring practical by pairing answers, query plans, and performance trends in one workflow with unattended-run guardrails, while full shell setup lives in the companion guide.
 
 ## Sections
 
-1. **Hook:** Contrast visible engine releases (DuckDB once or twice a year plus patches) with background cloud updates (Snowflake weekly transparent releases) and continuous serverless services with no exposed version string (BigQuery, `platform_version: null`). Explain why one-off laptop benchmarks miss quiet shifts.
-2. **Why timing alone is a weak signal:** Explain the three complementary signals BenchBox captures together: correctness (row-count validation where references exist and result completeness), query plans (defined in plain English; plan change is a reason to investigate rather than proof of an engine change), and week-over-week performance over time even without version strings.
-3. **Two ways BenchBox fits into CI/CD:** Scheduled monitoring (object storage persistence, citing GitHub's 7-day unused cache eviction; cloud queries running on the warehouse vs. dedicated/per-CPU history for local DuckDB; SF 1+ for timing) and planned upgrade gating (`benchbox compare`, read-only trend reports vs. failing upgrade gates, minimum-delta floors, distinct exit codes, v0.6.0 `--scale` caveat).
-4. **Built for unattended runs:** Non-interactive spend opt-ins, timeouts vs. in-flight cloud queries, provider spending caps.
-5. **Try it in your pipeline & Sources:** Point directly to `docs/guides/ci-platform-monitoring.md` for all runnable scripts, storage layout, exit codes, and CLI caveats; state what was verified locally on v0.6.0 vs. untested live cloud runs; cite DuckDB, Snowflake, BigQuery, and GitHub Docs.
+1. **Hero chart & Hook:** Open with the two-panel `v060_cicd_platform_drift` chart and the real published numbers: DuckDB 1.2.2 slowed TPC-DS SF 10 by +73% while passing 309/309 queries; Snowflake shifted through three server versions in 14 days; BigQuery exposed no version string (`platform_version: null`).
+2. **Capture three signals in one run:** Short 3-line `benchbox run` snippet showing validation, plan capture, timeout, and non-interactive mode (SF 0.01 framed as a quick try-it run; SF 1+ recommended for timing).
+3. **Watch trends and query plans over time:** Durable object storage (S3/GCS, citing GitHub's 7-day unused cache eviction), trimmed real `report trends` + `plan-history` output from v0.6.0, plan change as a reason to investigate, cloud vs. local hardware separation.
+4. **Gate planned upgrades with `benchbox compare`:** Short 4-line `benchbox compare` snippet with `--include-plans`, `--fail-on-regression 15%`, and example `10ms`/`100ms` floors, read-only trends vs. failing upgrade gates, distinct exit codes, v0.6.0 `--scale` caveat.
+5. **Guardrails for unattended cloud runs & Put it in your pipeline:** Non-interactive spend opt-ins, timeouts vs. in-flight cloud queries, provider caps, direct link to `docs/guides/ci-platform-monitoring.md` for full scripts and CLI rules, test disclosure, and vendor footnotes.
