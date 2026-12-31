@@ -22,7 +22,7 @@ Release announcement for BenchBox v0.6.0 in the same shape as the v0.4.0 and v0.
 2. **Post 25:** [Moving BenchBox data and query generation to Rust](../../../blog/2026-12-21-moving-generation-to-benchbox-datagen.md)
 3. **Post 26:** [Rebuilding TPC-DI in BenchBox](../../../blog/2026-12-22-rebuilding-tpc-di-in-benchbox.md)
 4. **Post 27:** [Reading query plans alongside benchmark results](../../../blog/2026-12-23-reading-query-plans-alongside-benchmark-results.md)
-5. **BenchBox in Action, post 8:** [Benchmarking vector search: recall, latency, and scale](../../benchbox-in-action/drafts/08-duckdb-vector-recall-latency.md)
+5. **BenchBox in Action, post 8:** [Benchmarking vector search: recall, latency, and scale](../../../blog/2027-01-12-benchmarking-vector-search.md)
 6. **BenchBox in Action, post 9:** [Did the database drop the weaker WHERE filter?](../../../blog/2026-12-24-did-the-database-drop-the-weaker-where-filter.md)
 7. **BenchBox in Action, post 10:** [Validating data platforms in CI/CD with BenchBox](../../../blog/2026-12-26-validating-data-platforms-in-ci-cd-with-benchbox.md)
 

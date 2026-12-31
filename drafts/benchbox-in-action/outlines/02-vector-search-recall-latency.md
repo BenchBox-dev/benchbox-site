@@ -13,7 +13,7 @@ meta_description: "Compare approximate vector search on DuckDB VSS and PostgreSQ
 # Outline: Compare vector search on DuckDB and PostgreSQL
 
 **Scope:** DuckDB with the VSS extension and PostgreSQL with pgvector only.
-**Series placement:** Renumber after Post 8 (`08-duckdb-vector-recall-latency.md`) when drafting. Post 8 covers single-engine HNSW scale behavior on DuckDB; this post focuses on paired cross-engine recall-latency tuning.
+**Series placement:** Renumber after Post 8 (`blog/2027-01-12-benchmarking-vector-search.md`) when drafting. Post 8 covers single-engine HNSW scale behavior on DuckDB; this post focuses on paired cross-engine recall-latency tuning.
 **Release and evidence gate:** Requires BenchBox 0.6.1 or later (100-probe recall, PostgreSQL pgvector `Q5` verification, index setup timing, and `platform_optimizations.hnsw_settings`). Do not draft until fresh paired runs on the released wheel satisfy the checklist below.
 
 ## State the cross-engine comparability boundary
@@ -23,7 +23,7 @@ Matching recall makes the latency trade-off easier to interpret. It does not rem
 ## Differentiate from Post 8
 
 - **Target reader:** Engineers choosing between embedded vector search (DuckDB VSS) and client-server Postgres vector search (pgvector), or reproducing cross-engine ANN benchmarks.
-- **Avoid duplicating Post 8:** Link [Post 8](../drafts/08-duckdb-vector-recall-latency.md) for basic definitions of exact kNN, HNSW, `recall@10`, `Q5` skip semantics, and index break-even math. Keep glossary glosses here to one sentence each.
+- **Avoid duplicating Post 8:** Link [Post 8](../../../blog/2027-01-12-benchmarking-vector-search.md) for basic definitions of exact kNN, HNSW, `recall@10`, `Q5` skip semantics, and index break-even math. Keep glossary glosses here to one sentence each.
 - **Keep the arc CLI-driven:** Focus on reproducible CLI commands, tuning files, and result JSON fields rather than an MCP tour.
 
 ## Plan the post sections (~1,400 words)
@@ -105,6 +105,6 @@ Limitations: synthetic vectors, single machine, local socket vs in-process execu
 
 - [Vector Search benchmark documentation](../../../docs/benchmarks/vector-search.md)
 - [Vector Search tuning documentation](../../../docs/benchmarks/vector-search-tuning.md)
-- [Post 8: DuckDB vector recall and latency](../drafts/08-duckdb-vector-recall-latency.md)
+- [Post 8: DuckDB vector recall and latency](../../../blog/2027-01-12-benchmarking-vector-search.md)
 - DuckDB VSS extension documentation (`HNSW_INDEX_SCAN`)
 - pgvector documentation (`hnsw`, `ef_search`)
