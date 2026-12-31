@@ -6,7 +6,8 @@
   ],
   "acceptance_met": [
     "PR #573 is merged to main with the required ci check passing.",
-    "The live run.md, platform index and PostgreSQL pages show the warning, and the live 2026-12-21 post says that 0.6.0 also writes text files."
+    "The live run.md, platform index and PostgreSQL pages show the warning, and the live 2026-12-21 post says that 0.6.0 also writes text files.",
+    "main is merged into next with a merge commit, and docs/reference/cli/run.md on next has exactly one Existing Databases section, the 0.6.1 one."
   ],
   "context": "Evidence: three PostgreSQL cases were run on 0.6.0 and each dropped the whole database. The Databricks, Snowflake, Fabric Warehouse, QuestDB and Snowpark Connect rows come from reading the released package, not from live runs.",
   "description": "Problem: BenchBox 0.6.0 can drop a database that holds a user's own data, even without --force, and the live docs do not say so. The 2026-12-21 datagen post also implies that 0.6.0 writes only Parquet, but it writes text files first and keeps both.\nOutcome: the live site warns 0.6.0 users and gives the safe setup, and the post is accurate.\nConstraint: next already describes 0.6.1 in its own Existing Databases section of docs/reference/cli/run.md. Git merges main into next without a conflict, so a second section could appear unnoticed. Keep only the 0.6.1 section on next.",
@@ -48,6 +49,14 @@
       "client": "omp-coding-agent",
       "op": "update",
       "op_id": "1be81c15024b1ae5cda196e435326325",
+      "session_id": "37794ab826df4a75a85bdb0d83952c9c"
+    },
+    {
+      "actor": "omp-v061-posts-20261230",
+      "at": "2026-12-31T02:13:55Z",
+      "client": "omp-coding-agent",
+      "op": "update",
+      "op_id": "02ddbe5c29af47bb5b327cd7997ee930",
       "session_id": "37794ab826df4a75a85bdb0d83952c9c"
     }
   ]
