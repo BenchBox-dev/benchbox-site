@@ -2,7 +2,7 @@
 
 > The BenchBox blog publication queue: one row per unpublished
 > actionable article.
-> **Last updated:** 2026-12-27
+> **Last updated:** 2026-12-30
 
 ## How this queue works
 
@@ -72,6 +72,7 @@
 | Free trial benchmarking: Firebolt | [Draft](free-trial-benchmarking/drafts/09-firebolt.md) | Low | 2027 Q2 - Cloud & Trials | Joe / author | Verify live regional $/FBU rates, record real BenchBox v0.6.0+ runs, and release hold before 2027 publication | never | Publication withheld. Time-sensitive: trial terms change; verify before publish |
 | Free trial benchmarking: Athena | [Draft](free-trial-benchmarking/drafts/10-athena.md) | Low | 2027 Q2 - Cloud & Trials | Joe / author | Verify Free Plan service limits, record real BenchBox v0.6.0+ runs, and release hold before 2027 publication | never | Publication withheld. Time-sensitive: trial terms change; verify before publish (AWS $200 / 6-month Free Plan verified 2026-12-20; Free Plan service limits and Athena rates unverified) |
 | Parquet VARIANT benchmark, built on Ramona C. Truta's study | [Draft](building-benchbox/drafts/28-parquet-variant-benchmark.md) | Low | 2027 Review - Withheld | Joe / author | Capture real SF 1+ measurements on DuckDB (and optional Spark 4/DataFusion), rewrite around findings, and release hold for v0.6.1 | 2026-12-18 | Publication withheld; targeted for v0.6.1. Time-sensitive: carries `requires_release: 0.6.1`. Core PR 5073 and site PR 384 merged (experimental in 0.6.0). Not reviewed or endorsed by Ramona C. Truta. Outline: [outline](building-benchbox/outlines/28-parquet-variant-benchmark.md) |
+| Generate your test data once: what BenchBox v0.6.1 taught us | [Draft](building-benchbox/drafts/30-generate-your-test-data-once.md) | Medium | 2027 Q1 - Active | Joe / author | Run pre-publication checks on released BenchBox 0.6.1 from PyPI, confirm post 25 fix and PR #570 layout docs are live, link post 29 if published first, and set publication date | 2026-12-30 | Publication withheld until BenchBox 0.6.1 is on PyPI and release checks pass. `building-benchbox` post 30; carries `requires_release: 0.6.1`. Wait for post 25 correction before publishing. Outline: [outline](building-benchbox/outlines/30-generate-your-test-data-once.md) |
 
 ---
 

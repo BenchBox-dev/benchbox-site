@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1250" height="608" viewBox="0 0 1250 608">
+<defs>
+<style>
+@font-face{font-family:"Martian Mono";src:local("Martian Mono") format("woff2");font-weight:400 700;font-stretch:75% 112.5%}
+@font-face{font-family:"Instrument Sans";src:local("Instrument Sans") format("woff2");font-weight:400 700}
+.h{font-family:"Martian Mono",monospace;font-stretch:87.5%;fill:#5c1a2e}
+.h-inv{font-family:"Martian Mono",monospace;font-stretch:87.5%;fill:#f9f0e7}
+.t{font-family:"Instrument Sans",sans-serif;fill:#4b2c3a}
+.m{font-family:"Instrument Sans",sans-serif;fill:#7d4656}
+.mono{font-family:"Martian Mono",monospace;font-stretch:87.5%;fill:#4b2c3a}
+.box{fill:#f2e1d4;stroke:#d7bca8;stroke-width:1.5}
+.grid{stroke:#dfc6b4;stroke-width:1}
+.bar-old{fill:#a7c6ed;stroke:#6d94c4;stroke-width:1}
+.bar-new{fill:#5c1a2e}
+.pill{fill:#5c1a2e}
+</style>
+</defs>
+<rect width="1250" height="608" fill="#f9f0e7"/>
+
+<text x="48" y="52" class="h" font-size="22.5">Plain Parquet generation: old writer vs shared parallel writer</text>
+<text x="48" y="78" class="m" font-size="14.5">benchbox-datagen 0.4.10 vs 0.4.11, SF 10 plain Parquet, alternating runs on hosted 4-core Linux (medians of 3)</text>
+
+<!-- Legend -->
+<g transform="translate(48,100)">
+<rect class="bar-old" x="0" y="2" width="18" height="14" rx="3"/>
+<text x="26" y="14" class="t" font-size="13.5" font-weight="600">benchbox-datagen 0.4.10 (old plain writer)</text>
+<rect class="bar-new" x="348" y="2" width="18" height="14" rx="3"/>
+<text x="374" y="14" class="t" font-size="13.5" font-weight="600">benchbox-datagen 0.4.11 (shared parallel writer)</text>
+</g>
+
+<!-- Plot box: x=270 to x=970 (700px = 100s => 7.0 px/s) -->
+<g transform="translate(48,132)">
+<rect class="box" x="0" y="0" width="1154" height="426" rx="12"/>
+
+<!-- Vertical gridlines -->
+<line class="grid" x1="270" y1="20" x2="270" y2="384"/>
+<line class="grid" x1="410" y1="20" x2="410" y2="384"/>
+<line class="grid" x1="550" y1="20" x2="550" y2="384"/>
+<line class="grid" x1="690" y1="20" x2="690" y2="384"/>
+<line class="grid" x1="830" y1="20" x2="830" y2="384"/>
+<line class="grid" x1="970" y1="20" x2="970" y2="384"/>
+
+<!-- Row 1: ClickBench (64.66 -> 20.02 s, 3.2x) -->
+<g transform="translate(0,26)">
+<text x="24" y="26" class="mono" font-size="13.5">ClickBench</text>
+<rect class="bar-old" x="270" y="0" width="453" height="19" rx="4"/>
+<text x="733" y="14" class="mono" font-size="12.5">64.66 s</text>
+<rect class="bar-new" x="270" y="23" width="140" height="19" rx="4"/>
+<text x="420" y="37" class="h" font-size="12.5">20.02 s</text>
+<rect class="pill" x="1030" y="8" width="104" height="26" rx="13"/>
+<text x="1082" y="25" class="h-inv" font-size="12" text-anchor="middle">3.2x faster</text>
+</g>
+
+<!-- Row 2: H2ODB (65.26 -> 27.22 s, 2.4x) -->
+<g transform="translate(0,85)">
+<text x="24" y="26" class="mono" font-size="13.5">H2ODB</text>
+<rect class="bar-old" x="270" y="0" width="457" height="19" rx="4"/>
+<text x="737" y="14" class="mono" font-size="12.5">65.26 s</text>
+<rect class="bar-new" x="270" y="23" width="191" height="19" rx="4"/>
+<text x="471" y="37" class="h" font-size="12.5">27.22 s</text>
+<rect class="pill" x="1030" y="8" width="104" height="26" rx="13"/>
+<text x="1082" y="25" class="h-inv" font-size="12" text-anchor="middle">2.4x faster</text>
+</g>
+
+<!-- Row 3: AMPLab (25.50 -> 10.63 s, 2.4x) -->
+<g transform="translate(0,144)">
+<text x="24" y="26" class="mono" font-size="13.5">AMPLab</text>
+<rect class="bar-old" x="270" y="0" width="179" height="19" rx="4"/>
+<text x="459" y="14" class="mono" font-size="12.5">25.50 s</text>
+<rect class="bar-new" x="270" y="23" width="74" height="19" rx="4"/>
+<text x="354" y="37" class="h" font-size="12.5">10.63 s</text>
+<rect class="pill" x="1030" y="8" width="104" height="26" rx="13"/>
+<text x="1082" y="25" class="h-inv" font-size="12" text-anchor="middle">2.4x faster</text>
+</g>
+
+<!-- Row 4: Vector Search (34.29 -> 18.81 s, 1.8x) -->
+<g transform="translate(0,203)">
+<text x="24" y="26" class="mono" font-size="13.5">Vector Search</text>
+<rect class="bar-old" x="270" y="0" width="240" height="19" rx="4"/>
+<text x="520" y="14" class="mono" font-size="12.5">34.29 s</text>
+<rect class="bar-new" x="270" y="23" width="132" height="19" rx="4"/>
+<text x="412" y="37" class="h" font-size="12.5">18.81 s</text>
+<rect class="pill" x="1030" y="8" width="104" height="26" rx="13"/>
+<text x="1082" y="25" class="h-inv" font-size="12" text-anchor="middle">1.8x faster</text>
+</g>
+
+<!-- Row 5: Synthetic NYC Taxi* (28.29 -> 16.66 s, 1.7x) -->
+<g transform="translate(0,262)">
+<text x="24" y="26" class="mono" font-size="13.5">Synthetic NYC Taxi*</text>
+<rect class="bar-old" x="270" y="0" width="198" height="19" rx="4"/>
+<text x="478" y="14" class="mono" font-size="12.5">28.29 s</text>
+<rect class="bar-new" x="270" y="23" width="117" height="19" rx="4"/>
+<text x="397" y="37" class="h" font-size="12.5">16.66 s</text>
+<rect class="pill" x="1030" y="8" width="104" height="26" rx="13"/>
+<text x="1082" y="25" class="h-inv" font-size="12" text-anchor="middle">1.7x faster</text>
+</g>
+
+<!-- Row 6: Synthetic FlightData* (94.65 -> 63.34 s, 1.5x) -->
+<g transform="translate(0,321)">
+<text x="24" y="26" class="mono" font-size="13.5">Synthetic FlightData*</text>
+<rect class="bar-old" x="270" y="0" width="663" height="19" rx="4"/>
+<text x="943" y="14" class="mono" font-size="12.5">94.65 s</text>
+<rect class="bar-new" x="270" y="23" width="443" height="19" rx="4"/>
+<text x="723" y="37" class="h" font-size="12.5">63.34 s</text>
+<rect class="pill" x="1030" y="8" width="104" height="26" rx="13"/>
+<text x="1082" y="25" class="h-inv" font-size="12" text-anchor="middle">1.5x faster</text>
+</g>
+
+<!-- Axis labels -->
+<text x="270" y="406" class="m" font-size="12" text-anchor="middle">0 s</text>
+<text x="410" y="406" class="m" font-size="12" text-anchor="middle">20 s</text>
+<text x="550" y="406" class="m" font-size="12" text-anchor="middle">40 s</text>
+<text x="690" y="406" class="m" font-size="12" text-anchor="middle">60 s</text>
+<text x="830" y="406" class="m" font-size="12" text-anchor="middle">80 s</text>
+<text x="970" y="406" class="m" font-size="12" text-anchor="middle">100 s</text>
+</g>
+
+<text x="48" y="590" class="m" font-size="11.5">*BenchBox normally downloads real NYC Taxi data, and real FlightData from SF 0.1 up. Other native benchmarks changed by at most 8%; faster runs used more RAM.</text>
+<text x="1202" y="590" class="m" font-size="11" text-anchor="end">benchbox.dev</text>
+</svg>
