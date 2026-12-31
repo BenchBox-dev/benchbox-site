@@ -20,4 +20,4 @@ Location is the single maintained copy. Publication order is managed in `drafts/
 | 8 | BenchBox v0.4.0 | [Article](../../../blog/2026-08-31-v0-4-0-release-overview.md) |
 | 9 | BenchBox v0.5.0 | [Article](../../../blog/2026-11-06-v0-5-0-release-overview.md) |
 | 10 | BenchBox v0.6.0 | [Article](../../../blog/2026-12-19-v0-6-0-release-overview.md) |
-| 11 | BenchBox v0.6.1: faster data, in the layout you need | [Outline](11-v0-6-1-release-overview.md) (`requires_release: 0.6.1`) |
+| 11 | BenchBox v0.6.1: faster data, in the layout you need | [Draft](../drafts/11-v0-6-1-release-overview.md) ([outline](11-v0-6-1-release-overview.md), `requires_release: 0.6.1`) |

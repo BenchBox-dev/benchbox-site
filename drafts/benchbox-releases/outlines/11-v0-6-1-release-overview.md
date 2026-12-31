@@ -4,11 +4,13 @@ post_number: 11
 requires_release: 0.6.1
 type: release-notes
 tags: [benchbox, release, datagen, parquet, delta-lake, iceberg, tpc-di]
-status: OUTLINED
-updated: 2026-12-29
+status: DRAFTED
+updated: 2026-12-31
 ---
 
 # Outline: BenchBox v0.6.1: faster data, in the layout you need
+
+Draft: [11-v0-6-1-release-overview.md](../drafts/11-v0-6-1-release-overview.md).
 
 **Audience:** people who already run BenchBox, and people choosing how to build test data.
 
@@ -75,9 +77,10 @@ benchbox run --platform duckdb --benchmark tpch --scale 1 --table-format parquet
 - Say that the machines need a shared file system, and that we have not tested it across real machines.
 - Link the `datagen` reference. Do not claim that it is faster.
 
-## Run more of your platforms through TPC-DI
+## Run Hardcharger and more platforms through TPC-DI
 
-- List the added SQL platforms and the DataFrame mode, all beta.
+- **Hardcharger (beta):** GizmoData's distributed SQL server (2.15.0 or later) for TPC-H and TPC-DS; note GizmoSQL now receives bug fixes only, so pick Hardcharger for new deployments. Thank Philip Moore in the closing.
+- List the added SQL platforms and the DataFrame mode for TPC-DI, all beta.
 - Say what readers gain: they can test a full extract, transform and load workload on the engine they use, and check
   the answers against 258 audit tests.
 - Call the results unofficial. Publish no TPC-DI speed comparison.
@@ -96,7 +99,7 @@ Keep this to one table, ordered by how many readers each row affects. Link the c
 | If you | Do this |
 |---|---|
 | Reuse a loaded database with a new file layout | Add `--platform-option force_recreate=true` to reload it |
-| Need Snappy files | Ask for them, for example `--table-format parquet:snappy`. The default is now Zstandard |
+| Need Snappy files | Pass `--table-format parquet:snappy` (or `delta:snappy`, `iceberg:snappy`) to `benchbox run`, or `--compression snappy` to `benchbox datagen` and `benchbox convert` (Zstandard is now the default) |
 | Run TPC-H, TPC-DS or another benchmark with decimal columns on SQLite or cuDF | Switch to DuckDB. BenchBox now stops, because neither engine keeps decimals exact |
 | Point BenchBox at a server that holds your own data | Use an empty database. BenchBox now replaces only databases that hold its marker, but calling `load_data` directly from Python can still add rows to your tables |
 | Use `compare` in CI | Check your thresholds, because some verdicts can change. It now uses the median of the measured runs, not the last run |
@@ -126,10 +129,9 @@ Keep this to one table, ordered by how many readers each row affects. Link the c
 - [ ] Time and disk space are measured for 0.6.0 and the released 0.6.1 on one idle machine, at SF 1 and SF 10, three
       alternating runs each, for the three datasets in the opening table.
 - [ ] Every command in the post runs on the released package.
-- [ ] The upgrade table matches the final release notes. On 2026-12-30, exact money (#5506) was merged. Floating-point
-      money on pandas and Dask (#5635), direct-load protection (#5583) and the scale warning in `compare` (#5517) were
-      still open. If #5583 ships, remove the `load_data` limit.
-- [ ] Site pull request #570 is merged, because the post links the pages it corrects.
+- [ ] The upgrade table matches the final release notes. On 2026-12-31, exact money (#5506) and pandas/Dask floating-point money (#5635) were merged; direct-load protection (#5583) and the scale warning in `compare` (#5517) were still open. If #5583 ships, remove the `load_data` limit.
+- [x] Site pull request #570 is merged.
+- [ ] Wire published links to companion 0.6.1 posts (`generating-data-and-queries` #4, `benchbox-in-action` #8, #11, #12, #13) as each publishes.
 - [ ] The list of workloads that still convert from text is checked on the released package.
 
 **Separate speed post:** write "How much faster is BenchBox data generation now?" only if the released version is at
