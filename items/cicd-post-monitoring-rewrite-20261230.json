@@ -1,0 +1,26 @@
+{
+  "acceptance": [
+    "The branch contains current main, including the corrected post, and ci passes.",
+    "On BenchBox 0.6.0 every command runs in order as printed, and the upgrade check passes on two unchanged runs.",
+    "The scheduled example keeps each full plans file and shows how to compare an old plan with a new one.",
+    "The post states that trends do not separate runs by hardware, sets a trend period shorter than 30 days, and does not rely on a CI cache for long-term history.",
+    "Claims about vendor release frequency match the cited sources.",
+    "The correction note gives the same reason as the corrected post.",
+    "Terms are defined or removed, and sentences follow the opening rule in drafts/STYLE_GUIDE.md.",
+    "The owner approves the final text before merge."
+  ],
+  "description": "Pull request 577 rewrites the CI/CD post around scheduled monitoring and planned upgrades. Review of its first version (c7bb91d4) on BenchBox 0.6.0 found that the upgrade check failed on two unchanged back-to-back runs in both directions, that full query plans were not archived, that default 30-day periods put both runs in one row, and that trends do not separate hardware. Commit 843d6bd2 responds to that review and has not been reviewed. Its ci run failed because the branch lacks the support on main for the newer core read model.",
+  "links": [
+    "https://github.com/BenchBox-dev/benchbox-site/pull/577"
+  ],
+  "sessions": [
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:1e3d8422ff53219facd4dffa",
+      "at": "2026-12-31T01:32:23Z",
+      "client": "omp-coding-agent",
+      "op": "create",
+      "op_id": "891df3ca4d021dc90c7763067ffb3241",
+      "session_id": "528730fe15114203af64b5a85e3ca58a"
+    }
+  ]
+}

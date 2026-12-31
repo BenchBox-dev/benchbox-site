@@ -585,6 +585,15 @@
       "status": "open",
       "title": "Correct the baseline advice in the published CI/CD post and its guide"
     },
+    "cicd-post-monitoring-rewrite-20261230": {
+      "claim": null,
+      "needs": [
+        "cicd-post-correct-baseline-advice-20261230"
+      ],
+      "priority": "medium",
+      "status": "open",
+      "title": "Rewrite the CI/CD post around monitoring data platforms over time"
+    },
     "clickhouse-tuning-modifications-page-20261211": {
       "claim": null,
       "needs": [],
