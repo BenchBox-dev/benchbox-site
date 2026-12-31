@@ -181,7 +181,7 @@ export function listedInSeries(siblings: readonly BlogPost[], post: BlogPost): r
   return siblings.slice(Math.max(0, position - EARLIER_RELEASES_LISTED), position + 1);
 }
 
-const SERIES_WORDS: Record<string, string> = { benchbox: "BenchBox", and: "and" };
+const SERIES_WORDS: Record<string, string> = { ai: "AI", benchbox: "BenchBox", and: "and" };
 
 export function seriesTitle(series: string): string {
   return series
