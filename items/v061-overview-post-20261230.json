@@ -6,10 +6,12 @@
     "The note records whether 0.6.1 is at least twice as fast as 0.6.0 at SF 10. Only then is a separate speed post proposed to the owner."
   ],
   "blocked_reason": "Waits for BenchBox 0.6.1 on PyPI and for benchbox-site PR #570, whose pages the post links. Then the owner frees disk space and agrees an idle window on the Mac for the SF 10 runs.",
+  "context": "2026-12-30: PR #592 drafts building-benchbox post 30, Generate your test data once. It tells how the generator was fixed and compares benchbox-datagen versions 0.4.10 and 0.4.11. This post keeps the user options and the 0.6.0 against 0.6.1 comparison. BenchBox 0.6.0 accepts benchbox-datagen >=0.4.5,<0.5, so record the installed version with every 0.6.0 timing. If the SF 10 result would justify a separate speed post, check first whether post 30 already covers it.",
   "description": "Problem: the release overview must lead with the time and disk space saved, but the only figures come from an unreleased build on a busy laptop.\nOutcome: a reviewed draft on next, built on released 0.6.0 and 0.6.1 measurements.\nConstraints: use one idle machine. BenchBox refuses to start below 5 percent free disk, about 46 GB on the owner's Mac, and 0.6.0 needs about 13 GB more for TPC-H at SF 10. Do not lower that limit without the owner's agreement. Do not publish or set a date: that is the owner's decision.",
   "links": [
     "https://github.com/BenchBox-dev/benchbox-site/pull/574",
-    "https://github.com/BenchBox-dev/benchbox-site/pull/570"
+    "https://github.com/BenchBox-dev/benchbox-site/pull/570",
+    "https://github.com/BenchBox-dev/benchbox-site/pull/592"
   ],
   "sessions": [
     {
@@ -27,6 +29,14 @@
       "op": "update",
       "op_id": "9818151049ecc35be473c844280d8cd7",
       "session_id": "528730fe15114203af64b5a85e3ca58a"
+    },
+    {
+      "actor": "omp-v061-posts-20261230",
+      "at": "2026-12-31T02:00:57Z",
+      "client": "omp-coding-agent",
+      "op": "update",
+      "op_id": "7a42a8691fa4c79777e31f1cc13989fc",
+      "session_id": "37794ab826df4a75a85bdb0d83952c9c"
     }
   ]
 }
