@@ -9,6 +9,7 @@
     "Gates that name core pull requests show their current state.",
     "PR #574 is merged into next with the required ci check passing, and lint:blog reports 0 findings."
   ],
+  "closing_note": "PR #574 merged into next as 7b4c6a11 on 2026-12-31 UTC with ci green and lint:blog at 0 findings. The overview upgrade table matches the 0.6.1 candidate notes read on 2026-12-30, and its gates name the core pull requests that were still open: #5635, #5583 and #5517. Generator speed figures are left to post 30 (PR #592), because BenchBox 0.6.0 can already install the faster generator.",
   "description": "Problem: the release overview and the file layout post need agreed outlines before anyone measures or drafts.\nOutcome: both outlines, the layout pilot note, the series plans and the backlog rows are on next and agree with the 0.6.1 candidate release notes.\nConstraint: lead with what users gain from faster generation and file layouts. Pilot numbers come from an unreleased build and must not be published.",
   "links": [
     "https://github.com/BenchBox-dev/benchbox-site/pull/574"
@@ -37,6 +38,15 @@
       "client": "omp-coding-agent",
       "op": "update",
       "op_id": "528533a287fd8b1ca802ea14ba11b044",
+      "session_id": "37794ab826df4a75a85bdb0d83952c9c"
+    },
+    {
+      "actor": "omp-v061-posts-20261230",
+      "at": "2026-12-31T02:28:10Z",
+      "client": "omp-coding-agent",
+      "generation": "f273f0b411c34d8aac6689a76d9c8ed4",
+      "op": "finish",
+      "op_id": "579a0b674a0ec0535b43675a51c46f5f",
       "session_id": "37794ab826df4a75a85bdb0d83952c9c"
     }
   ]
