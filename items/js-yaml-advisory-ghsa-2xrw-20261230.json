@@ -1,0 +1,23 @@
+{
+  "acceptance": [
+    "Every js-yaml copy in package-lock.json on main is outside the vulnerable ranges (>=3.0.0 <3.15.3, >=4.0.0 <4.3.3), with no new audit allowlist entry.",
+    "npm run audit:high passes for the explorer and website workspaces, and the website build and tests pass.",
+    "The fix also reaches next through the usual merge of main into next."
+  ],
+  "context": "First seen on pull request 576 on 2026-12-30. Earlier advisories were fixed the same way in pull requests 464 and 469.",
+  "description": "The dependency audit in ci fails on a high-severity js-yaml advisory (uncontrolled resource consumption). The root package-lock.json resolves js-yaml 4.3.2, which astro and @astrojs/starlight use. 4.3.3 is the first patched 4.x release. The copy under markdownlint-cli2 (5.4.3) is outside the affected ranges. The failure is not caused by the pull requests it blocks.",
+  "links": [
+    "https://github.com/advisories/GHSA-2xrw-5p2q-h55j",
+    "https://github.com/BenchBox-dev/benchbox-site/pull/576"
+  ],
+  "sessions": [
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:1e3d8422ff53219facd4dffa",
+      "at": "2026-12-31T01:32:18Z",
+      "client": "omp-coding-agent",
+      "op": "create",
+      "op_id": "10d4a3236dc7e93ab05ea48465417b67",
+      "session_id": "528730fe15114203af64b5a85e3ca58a"
+    }
+  ]
+}
