@@ -4,6 +4,11 @@
     "Gates that name core pull requests show their current state.",
     "PR #574 is merged into next with the required ci check passing, and lint:blog reports 0 findings."
   ],
+  "acceptance_met": [
+    "The overview outline's upgrade table matches the 0.6.1 candidate release notes on money storage, results to run again, and pandas and Dask.",
+    "Gates that name core pull requests show their current state.",
+    "PR #574 is merged into next with the required ci check passing, and lint:blog reports 0 findings."
+  ],
   "description": "Problem: the release overview and the file layout post need agreed outlines before anyone measures or drafts.\nOutcome: both outlines, the layout pilot note, the series plans and the backlog rows are on next and agree with the 0.6.1 candidate release notes.\nConstraint: lead with what users gain from faster generation and file layouts. Pilot numbers come from an unreleased build and must not be published.",
   "links": [
     "https://github.com/BenchBox-dev/benchbox-site/pull/574"
@@ -24,6 +29,14 @@
       "generation": "f273f0b411c34d8aac6689a76d9c8ed4",
       "op": "take",
       "op_id": "aa3c01c4dd6d07c1008b88150c74a1a4",
+      "session_id": "37794ab826df4a75a85bdb0d83952c9c"
+    },
+    {
+      "actor": "omp-v061-posts-20261230",
+      "at": "2026-12-31T02:28:07Z",
+      "client": "omp-coding-agent",
+      "op": "update",
+      "op_id": "528533a287fd8b1ca802ea14ba11b044",
       "session_id": "37794ab826df4a75a85bdb0d83952c9c"
     }
   ]
