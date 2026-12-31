@@ -4,7 +4,11 @@
     "npm run audit:high passes for the explorer and website workspaces, and the website build and tests pass.",
     "The fix also reaches next through the usual merge of main into next."
   ],
-  "context": "First seen on pull request 576 on 2026-12-30. Earlier advisories were fixed the same way in pull requests 464 and 469.",
+  "acceptance_met": [
+    "Every js-yaml copy in package-lock.json on main is outside the vulnerable ranges (>=3.0.0 <3.15.3, >=4.0.0 <4.3.3), with no new audit allowlist entry.",
+    "npm run audit:high passes for the explorer and website workspaces, and the website build and tests pass."
+  ],
+  "context": "First seen on pull request 576 on 2026-12-30. Earlier advisories were fixed the same way in pull requests 464 and 469.\n\nSite #588 merged to main as 81a95937. Both high-severity audits, the build and all unit tests passed. Remaining: the merge of main into next.",
   "description": "The dependency audit in ci fails on a high-severity js-yaml advisory (uncontrolled resource consumption). The root package-lock.json resolves js-yaml 4.3.2, which astro and @astrojs/starlight use. 4.3.3 is the first patched 4.x release. The copy under markdownlint-cli2 (5.4.3) is outside the affected ranges. The failure is not caused by the pull requests it blocks.",
   "links": [
     "https://github.com/advisories/GHSA-2xrw-5p2q-h55j",
@@ -26,6 +30,14 @@
       "generation": "7b6cd35bbf384c35904f09032d6091bd",
       "op": "take",
       "op_id": "9c6e9bd2b05b0557ee3c9248a005e508",
+      "session_id": "528730fe15114203af64b5a85e3ca58a"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:1e3d8422ff53219facd4dffa",
+      "at": "2026-12-31T02:06:53Z",
+      "client": "omp-coding-agent",
+      "op": "update",
+      "op_id": "2403d9781bcd1ccdffb160a450f9da73",
       "session_id": "528730fe15114203af64b5a85e3ca58a"
     }
   ]
