@@ -7,7 +7,7 @@ tags: [guide, performance]
 This guide shows how to fail a CI job when a benchmark gets slower, using `benchbox compare` against a stored baseline, and explains the limits of that approach.
 
 > [!NOTE]
-> BenchBox retired its own nightly performance check in December 2026 as a low-signal scheduled job, and its former `scripts/perf_smoke_baseline.py` builder script is no longer on `develop`. Before retiring the check, BenchBox moved from a slowest-CPU-model baseline to one baseline per CPU model. Earlier hosted-runner sensitivity figures collected before the December 2026 DuckDB query-timing fix are no longer cited here.
+> BenchBox retired its own nightly performance check in December 2026 as a low-signal scheduled job, and its former `scripts/perf_smoke_baseline.py` builder script is no longer on `develop`. Before retiring the check, BenchBox moved from a slowest-CPU-model baseline to one baseline per CPU model. This guide no longer cites the figures measured with the slowest-CPU-model baseline.
 
 A naive check, which runs the benchmark once and compares it with a number you measured on your laptop, does not work. Hosted runners vary from night to night and from machine to machine, so a single-run comparison either fails on noise or has to be loosened until it misses real regressions. A stored-baseline check needs a baseline matched to the runner's hardware and thresholds derived from measured spread on that hardware.
 
@@ -226,7 +226,7 @@ echo $?
 
 ## What this gate cannot detect
 
-The gate is a trade. Minimum deltas keep scheduling noise from failing builds, and the same minimums hide real slowdowns. Earlier sensitivity figures for BenchBox's retired nightly check were measured before the December 2026 DuckDB query-timing fix and are omitted here, but the structural limits of `benchbox compare` against a stored baseline still apply:
+The gate is a trade. Minimum deltas keep scheduling noise from failing builds, and the same minimums hide real slowdowns. These limits apply to any `benchbox compare` check against a stored baseline:
 
 ### Small queries can double and pass
 

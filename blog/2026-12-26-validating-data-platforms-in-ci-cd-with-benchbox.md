@@ -16,7 +16,7 @@ meta_description: "Catch slow queries before a database upgrade or configuration
 
 **TL;DR**: A database upgrade can slow your queries without breaking a single test. BenchBox v0.6.0 can check for that automatically in three commands: run a benchmark, check the result, and compare it with a baseline. Build baselines per processor model or run on a dedicated machine, because shared CI runners vary in hardware.
 
-> **Correction (December 30, 2026):** The original version of this post included a nine-nights chart built from DuckDB timings collected before a query-timing fix, and recommended building one baseline from the slowest processor model. That advice was wrong: shared runners need one baseline per processor model or a dedicated runner. Both the chart and the numbers derived from that baseline have been removed.
+> **Correction (December 30, 2026):** The original version of this post recommended building one baseline from the slowest processor model. That advice was wrong: a baseline from a slow processor hides real slowdowns on faster ones. Use a dedicated machine, or keep one baseline per processor model. The chart and figures that illustrated the old method have been removed.
 
 ---
 
