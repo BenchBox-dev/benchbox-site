@@ -2,7 +2,7 @@
 blogpost: true
 date: Mar 3, 2026
 author: Joe Harris
-series: benchbox-0.1-releases
+series: benchbox-releases
 post_number: 3
 type: release-notes
 tags: benchbox, release, changelog, query-plans, charts, accuracy

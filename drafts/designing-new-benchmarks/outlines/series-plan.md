@@ -1,4 +1,4 @@
-# "Designing Benchmarks" Content Plan
+# "Designing New Benchmarks" Content Plan
 
 **Concept:** Choices about what a BenchBox benchmark covers and how large it is (following `STYLE_GUIDE.md` v2.3).
 **Audience:** Benchmark authors, and BenchBox users deciding which benchmark answers their question.

@@ -3,8 +3,8 @@ blogpost: true
 status: published
 date: May 18, 2026
 author: Joe Harris
-series: benchbox-0.2-to-0.4-releases
-post_number: 3
+series: benchbox-releases
+post_number: 7
 type: release-notes
 tags: benchbox, release, joinorder, mcp, prompts, sketch-functions, read-primitives, write-primitives
 meta_description: "BenchBox v0.3.0 moves JoinOrder to real IMDb JOB data, adds 113 queries, expands sketch coverage, and adds a prompt composer for safer local first runs."

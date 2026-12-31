@@ -3,7 +3,7 @@ blogpost: true
 status: published
 date: May 18, 2026
 author: Joe Harris
-series: designing-benchmarks
+series: designing-new-benchmarks
 post_number: 2
 type: architecture-design
 tags: benchbox, sketches, datasketches, databricks, approximate-analytics, write-primitives, read-primitives, clickhouse, duckdb, redshift

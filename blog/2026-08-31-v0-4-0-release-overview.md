@@ -3,8 +3,8 @@ blogpost: true
 status: published
 date: August 31, 2026
 author: Joe Harris
-series: benchbox-0.2-to-0.4-releases
-post_number: 4
+series: benchbox-releases
+post_number: 8
 type: release-notes
 tags: benchbox, release, github-org, ducklake, results-explorer, provenance, mcp
 meta_description: "BenchBox v0.4.0 moves to BenchBox-dev, adds provenance labels to the Results Explorer preview, ships DuckLake beta, and corrects TPC throughput metrics."

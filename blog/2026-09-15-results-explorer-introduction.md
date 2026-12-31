@@ -3,7 +3,7 @@ blogpost: true
 status: published
 date: September 15, 2026
 author: Joe Harris
-series: trusting-benchmark-results
+series: sharing-benchmark-results
 post_number: 1
 type: architecture-design
 tags: benchbox, results-explorer, benchmarking, geekbench, llm-leaderboards, duckdb-wasm, provenance

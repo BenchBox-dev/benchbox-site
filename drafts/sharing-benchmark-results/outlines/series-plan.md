@@ -1,6 +1,6 @@
-# "Trusting Benchmark Results" Content Plan
+# "Sharing Benchmark Results" Content Plan
 
-**Concept:** What a benchmark result has to record before a reader can rely on it, when two results can be compared, and which measurements turned out to be wrong (following `STYLE_GUIDE.md` v2.3).
+**Concept:** What a shared benchmark result has to record before a reader can rely on it, when two results can be compared, and which measurements turned out to be wrong (following `STYLE_GUIDE.md` v2.3).
 **Audience:** Readers of published BenchBox results, and engineers who measure database performance themselves.
 
 **Posts:**

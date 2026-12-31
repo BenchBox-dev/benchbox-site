@@ -2,7 +2,7 @@
 blogpost: true
 date: [TODO: set on publication]
 author: Joe Harris
-series: trusting-benchmark-results
+series: sharing-benchmark-results
 post_number: 3
 type: architecture-design
 tags: [benchbox, results-explorer, benchmarking, comparability, validation]

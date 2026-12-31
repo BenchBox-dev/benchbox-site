@@ -2,7 +2,7 @@
 blogpost: true
 date: Feb 23, 2026
 author: Joe Harris
-series: benchbox-0.1-releases
+series: benchbox-releases
 post_number: 2
 type: release-notes
 tags: benchbox, release, changelog, charts, drivers, performance

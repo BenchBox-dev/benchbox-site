@@ -2,7 +2,7 @@
 blogpost: true
 date: November 10, 2026
 author: Joe Harris
-series: rebuilding-benchmarks
+series: improving-our-benchmarks
 post_number: 2
 type: architecture-design
 tags: benchbox, tpc-ds, tpcds-obt, one-big-table, benchmark-design, query-templates, dsqgen, correctness

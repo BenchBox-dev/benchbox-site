@@ -2,7 +2,7 @@
 blogpost: true
 date: December 23, 2026
 author: Joe Harris
-series: trusting-benchmark-results
+series: sharing-benchmark-results
 post_number: 2
 requires_release: 0.6.0
 type: technical-challenge

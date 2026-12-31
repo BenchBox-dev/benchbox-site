@@ -3,7 +3,7 @@ blogpost: true
 status: published
 date: Apr 26, 2026
 author: Joe Harris
-series: designing-benchmarks
+series: designing-new-benchmarks
 post_number: 1
 type: architecture-design
 tags: benchbox, methodology, scale-factor, benchmarks, data-generation, design-decision, v0.2.1

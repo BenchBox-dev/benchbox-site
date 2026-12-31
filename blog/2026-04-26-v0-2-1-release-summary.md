@@ -3,8 +3,8 @@ blogpost: true
 status: published
 date: Apr 26, 2026
 author: Joe Harris
-series: benchbox-0.2-to-0.4-releases
-post_number: 2
+series: benchbox-releases
+post_number: 6
 type: release-notes
 tags: benchbox, release, vector-search, flightdata, doris, clickhouse, scale-factor, questdb
 meta_description: "BenchBox v0.2.1 adds six new platform adapters, Vector Search and FlightData benchmarks, scale factor harmonization, and a three-way ClickHouse split."

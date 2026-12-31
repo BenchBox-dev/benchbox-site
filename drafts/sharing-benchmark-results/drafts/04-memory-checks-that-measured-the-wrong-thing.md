@@ -2,7 +2,7 @@
 blogpost: true
 date: [TODO: set on publication]
 author: Joe Harris
-series: trusting-benchmark-results
+series: sharing-benchmark-results
 post_number: 4
 type: technical-challenge
 tags: [benchbox, benchmarking, methodology, memory, macos, polars, tpc-ds]

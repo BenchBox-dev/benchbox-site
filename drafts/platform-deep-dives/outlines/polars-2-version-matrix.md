@@ -11,7 +11,7 @@ test first, each with a number or a named condition.
 **Target length:** about 1,400 words of prose. Four tables at most.
 
 **Not in this post:** how our runner's memory rules worked. That is
-`trusting-benchmark-results/outlines/04-memory-checks-that-measured-the-wrong-thing.md`.
+`sharing-benchmark-results/outlines/04-memory-checks-that-measured-the-wrong-thing.md`.
 
 ## Writing rules for this post
 
