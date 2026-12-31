@@ -149,8 +149,8 @@ After a run using Power set F and throughput sets F+1..F+S, pass
 restart at set 1. For a power-only run, the next set is F+1.
 
 Refresh support is declared per adapter. It is enabled for DuckDB,
-PostgreSQL, DuckLake (inherited from DuckDB), Snowflake, and SingleStore. The PostgreSQL derivatives (CedarDB,
-Citus, ParadeDB, pg_duckdb, pg_mooncake and TimescaleDB), Redshift, and other
+PostgreSQL, CedarDB, DuckLake (inherited from DuckDB), ClickHouse Local, Snowflake, and SingleStore. The other
+PostgreSQL derivatives (Citus, ParadeDB, pg_duckdb, pg_mooncake and TimescaleDB), Redshift, and other
 adapters do not declare it. Snowflake runs routed through the Greybeam gateway
 do not support it either. Power or throughput with refresh
 enabled fails clearly on DataFrame engines and undeclared adapters. The

@@ -88,7 +88,7 @@ benchbox run [OPTIONS]
 
 - `--compression TEXT`: Compression configuration (e.g., `zstd`, `zstd:9`, `gzip:6`, `none`)
   - Format: `TYPE` or `TYPE:LEVEL`
-  - Types: `zstd` (default), `gzip`, `none`
+  - Types: `zstd`, `gzip`, `none`. Generated delimited files are uncompressed by default. Parquet, Delta Lake and Iceberg files use `zstd` by default.
   - Levels: 1-9 for gzip, 1-22 for zstd
 
 **Validation (Advanced):**
@@ -115,6 +115,9 @@ benchbox run [OPTIONS]
   - `force_recreate` - drop and recreate the benchmark database before loading, reusing the existing data files (`true`/`false`); it stops if the database holds other tables (see [Forced Reruns](#forced-reruns)); DataFrame runs ignore it
   - `drop_unrelated_tables` - let a forced run delete tables that do not belong to the benchmark (`true`/`false`)
 - Athena Spark only: `runtime_version` - record the Spark engine version you expect (e.g. `PySpark engine version 3`); the workgroup sets the version and BenchBox records this value as requested
+
+> [!WARNING]
+> In BenchBox 0.6.1, secrets typed into guided questions are visible on screen. Answer No to "Configure platform options?" and use environment variables where the platform supports them.
 
 **Benchmark-Specific Configuration:**
 
@@ -148,9 +151,8 @@ benchbox run [OPTIONS]
   | `tpcds_obt` | `dimension_mode` | `full` | OBT dimension mode: `full`, `minimal` |
   | `tpcds_obt` | `channels` | - | Sales channels: `store`, `web`, `catalog` (comma-separated) |
   | `tpcds_obt` | `output_format` | `parquet` | Output format: `dat`, `parquet` |
-  | `tpcds_obt` | `tpcds_source_dir` | - | Directory containing TPC-DS source data |
   | `tpcds_obt` | `force_regenerate` | - | Force data regeneration (`true`/`false`) |
-  | `vector_search` | `dimensions` | `1536` | Embedding vector dimensions |
+  | `vector_search` | `dimensions` | `128` | Embedding vector dimensions (1 to 65,536) |
 
   Most options also accept a hyphenated alias (e.g. `taxi-types` for `taxi_types`).
 
@@ -434,8 +436,8 @@ When the installed driver differs from the requested version and no isolated run
 
 Deleting the target database means a local database file or directory is deleted. On a remote platform the database is
 dropped, except Snowflake (drops this benchmark's tables, clears its tuning records and keeps the database),
-Databricks (empties this benchmark's tables, clears its tuning records and keeps the schema), and GizmoSQL and
-Hardcharger (drop this benchmark's tables and keep everything else in the schema).
+Databricks (empties this benchmark's tables, clears its tuning records and keeps the schema), and GizmoSQL,
+Hardcharger and QuestDB (drop this benchmark's tables and keep everything else).
 
 From BenchBox 0.6.1, a forced run checks the target before it drops anything, on database servers and in local files. If
 the check finds something that does not belong to this benchmark, the run stops, names it and changes nothing. It also
@@ -457,7 +459,9 @@ What the check looks for:
 | DuckLake | Tables and views in every schema, and files in the data folder that the catalog does not list. A cloud data folder is never cleared. | Macros |
 | ClickHouse Local directory | Tables and views in every database, and files that BenchBox or chDB did not create at the top of the directory | Functions; files inside the chDB folders |
 | DataFusion and Polars working directory | Everything in the directory. Only this benchmark's Parquet tables are accepted. | |
-| PostgreSQL family, Redshift, Azure Synapse | Tables and views in every schema | Functions, sequences, types |
+| PostgreSQL and its extensions | Tables and views in every schema, and standalone sequences, functions and procedures. Objects that an extension owns are ignored. | Types |
+| CedarDB, Azure Synapse | Tables and views in every schema | Functions, sequences, types |
+| Redshift | Tables and views in every schema, and other external schemas | Functions, types |
 | BigQuery dataset | Tables and views | Routines, models |
 | Trino, Presto, StarRocks and other servers | Tables and views in the target database or schema | Functions and other objects |
 
@@ -477,6 +481,10 @@ holds tables and cannot be reused only if it holds a BenchBox marker:
 - On a database server, the marker is a table named `benchbox_database_marker`. BenchBox creates it when it starts
   loading a database that holds no other tables. The table `benchbox_tuning_metadata` is not a marker.
 - Local DuckDB, SQLite and ClickHouse databases follow the same rule with their own marker.
+
+A marker does not allow a change of file layout. If the file count, sorting, partitioning, table format or compression
+differs from the recorded load, the run stops and changes nothing. Add `--platform-option force_recreate=true` to reload
+and keep the generated files, or `--force datagen` to regenerate them too.
 
 Without the marker the run stops, names the database and changes nothing. It also stops if BenchBox cannot list the
 tables, or finds unmarked tables with benchmark table names just before loading, including tables that the connected
@@ -608,7 +616,7 @@ These flags control monitoring, progress display, memory handling, and caching b
 - `--analyze-plans` / `--no-analyze-plans`: The single capture-detail knob (used with
   `--capture-plans`). The default is the static (estimated) plan with no re-execution.
   `--analyze-plans` opts into post-measurement `EXPLAIN ANALYZE` plans with actual per-operator
-  timing and cardinality where the engine supports it (DuckDB, MotherDuck, PostgreSQL, GizmoSQL),
+  timing and cardinality where the engine supports it (DuckDB, MotherDuck, PostgreSQL, GizmoSQL, Hardcharger),
   re-running each SELECT once in the isolated post-measurement phase (~1× extra query cost, outside
   the measured window). `--no-analyze-plans` forces the estimated plan. Write statements (DML, CTAS,
   `SELECT ... INTO`) are never re-executed regardless: they stay on a plain `EXPLAIN`.
@@ -619,14 +627,14 @@ These flags control monitoring, progress display, memory handling, and caching b
 - `--plan-config TEXT`: Fine-grained control over query plan capture
   - Format: comma-separated key:value pairs
   - Keys:
-    - `queries:ID1,ID2,...` - capture plans for specific query IDs only. On SQL platforms this needs v0.6.1 or later; v0.6.0 ignores it and captures every query. Use `--queries` instead to limit both the benchmark and capture
+    - `queries:ID1,ID2,...` - capture plans for specific query IDs only. This works in DataFrame mode and on DataFusion SQL. In v0.6.1, DuckDB, SQLite and most other SQL platforms ignore it and capture every query. Use `--queries` there to limit both the benchmark and capture
     - `strict:true|false` - fail if plan capture encounters errors; without it, failures are recorded as plan capture errors
   - Requires `--capture-plans` to also be set
   - Example: `--capture-plans --plan-config "queries:Q1,Q6,strict:true"`
   - **Note:** Plan capture records each distinct query exactly once in an isolated
     post-measurement phase, so the old per-iteration sampling keys (`sample:` / `first:`) have
     been removed. The default capture does not re-execute queries; `--analyze-plans` re-runs each
-    captured SELECT once on DuckDB, MotherDuck, PostgreSQL and GizmoSQL.
+    captured SELECT once on DuckDB, MotherDuck, PostgreSQL, GizmoSQL and Hardcharger.
 
 > **Cross-run fingerprint comparison and benchmark seeds.** The default
 > `plan_fingerprint` embeds filter/join/projection literals, so comparing fingerprints
