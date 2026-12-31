@@ -1,0 +1,23 @@
+{
+  "acceptance": [
+    "All five layouts are measured on DuckDB as the outline describes, with the plain layout run twice per round to show the noise, and plans captured for Q6, Q12, Q14 and Q18.",
+    "All 22 queries return the same answers on every layout.",
+    "Plain, sorted and split are repeated on DataFusion.",
+    "The draft states only effects larger than the noise and is merged into next with requires_release 0.6.1, a queue row, and lint:blog at 0 findings."
+  ],
+  "description": "Problem: the post claims that a file layout moves time between queries, and only an SF 1 pilot supports that so far.\nOutcome: a reviewed draft on next that shows which TPC-H queries gain and which lose on each layout, and what each layout costs to create.\nConstraints: measure at SF 10 on the released 0.6.1 package and an idle machine, with the same disk limit as the overview post. Follow the outline's rules for changing the post if the evidence changes. Publication is the owner's decision.",
+  "links": [
+    "https://github.com/BenchBox-dev/benchbox-site/pull/574",
+    "https://github.com/BenchBox-dev/benchbox-site/pull/570"
+  ],
+  "sessions": [
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:1e3d8422ff53219facd4dffa",
+      "at": "2026-12-31T01:44:14Z",
+      "client": "omp-coding-agent",
+      "op": "create",
+      "op_id": "18340841ab4ebc5afd4a9441c9000488",
+      "session_id": "528730fe15114203af64b5a85e3ca58a"
+    }
+  ]
+}
