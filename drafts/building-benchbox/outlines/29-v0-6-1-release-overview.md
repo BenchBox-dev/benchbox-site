@@ -43,6 +43,8 @@ benchbox run --platform duckdb --benchmark tpch --scale 1 --table-format parquet
 ```
 
 - Say that `delta` and `iceberg` work the same way, and that `benchbox datagen --format` writes the files without a run.
+- Name TPC-DI as the exception: it cannot generate or load Delta Lake or Iceberg. Only
+  `benchbox run --table-format parquet` converts its input files.
 - State the limit in the same section: a few workloads still convert from text. List them from the released version.
 
 ## Choose a layout with one more option
