@@ -27,7 +27,10 @@ benchbox run --platform duckdb --benchmark tpch --scale 1 --table-format parquet
 
 Native benchmark coverage matches v0.6.0; v0.6.1 adds direct output formats, physical layouts, split-file generation, and Parquet loading on more platforms. See the [organized data generation guide](../usage/organized-data-generation.md) and the [v0.6.1 changelog](https://github.com/BenchBox-dev/BenchBox/blob/v0.6.1/CHANGELOG.md) for the full option list and platform limits.
 
-One exception remains: organized (sorted, clustered, or partitioned) Delta Lake and Iceberg runs still write the benchmark's unorganized sibling tables as delimited text first and convert them.
+Writing finished tables directly has two exceptions:
+
+- **TPC-DI:** It cannot generate or load Delta Lake or Iceberg. `benchbox run --table-format parquet` converts its input files to Parquet.
+- **Organized Delta Lake and Iceberg tables:** If you sort, cluster, or partition some tables, BenchBox still writes the benchmark's other tables as delimited text first and converts them.
 
 ## Fix the generator, not the step after it
 

@@ -59,6 +59,11 @@ Unified tuning fields map to data organization as follows:
 
 ## Notes
 
-- Organized Delta and Iceberg tables are written by the native generator. Tables
-  that you do not organize are still converted and need `deltalake` or
-  `pyiceberg`.
+- Use `--file-layout parts=N` on its own to split native delimited files or
+  Parquet on one machine. It does not start workers or change the row order.
+  [Assigning parts to workers](../reference/cli/datagen.md#generate-selected-parts)
+  is a different workflow and requires verification before loading.
+- A table can be written directly as Delta Lake or Iceberg without a sort key.
+  Keep `deltalake` or `pyiceberg` installed for workloads that need conversion.
+  Use the [dataset manifest](../usage/organized-data-generation.md#reuse-and-repair)
+  to locate the active files and check their contents.

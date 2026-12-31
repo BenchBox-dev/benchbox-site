@@ -220,7 +220,7 @@ Yes! BenchBox currently supports:
 
 - **ClickHouse**: Fully supported via `--platform clickhouse-server` (local or remote)
 - **DuckDB**: Fully supported for local/embedded use via `--platform duckdb`
-- **SQLite**: Fully supported for local/embedded use via `--platform sqlite`
+- **SQLite**: Supported for local/embedded use via `--platform sqlite`, for benchmarks without DECIMAL columns such as SSB. It [refuses TPC-H, TPC-DS and others](../platforms/sqlite.md#supported-benchmarks)
 
 For databases not yet supported, see the [Development Roadmap](../development/roadmap.md).
 You can also create custom platform adapters - see [Adding New Platforms](../development/adding-new-platforms.md) for guidance.

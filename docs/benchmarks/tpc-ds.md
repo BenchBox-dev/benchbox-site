@@ -390,7 +390,7 @@ ordering does not match the official dsqgen permutation.
 
 ### GIL / Result-Materialization Note
 
-For embedded engines (DuckDB, SQLite, DataFusion, ...) that release the GIL
+For embedded engines (DuckDB, DataFusion, ...) that release the GIL
 during native query execution but not while converting result rows into
 Python objects, fetching a query's full result set (`cursor.fetchall()`)
 re-acquires the GIL for the duration of that conversion. Every concurrent

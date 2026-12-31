@@ -40,6 +40,7 @@ BenchBox is a comprehensive database benchmarking toolkit supporting TPC-H, TPC-
 - [Platform Comparison Matrix](platforms/comparison-matrix.md)
 - [SQL Platforms](platforms/sql-platforms.md)
 - [DataFrame Platforms](platforms/dataframe-platforms.md)
+- [How BenchBox Handles Money](platforms/exact-money.md)
 - [Cloud Platforms](platforms/cloud-platforms.md)
 
 **Guides**
