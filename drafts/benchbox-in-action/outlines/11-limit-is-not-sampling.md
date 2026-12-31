@@ -1,6 +1,6 @@
 # Post outline: LIMIT is not sampling: what you save and what you lose
 
-- **Series:** `benchbox-in-action`, post 11 ([Draft](../drafts/11-limit-is-not-sampling.md))
+- **Series:** `benchbox-in-action`, post 11 ([Article](../../../blog/2027-01-05-limit-is-not-sampling.md))
 - **Audience:** Analysts and data engineers who write SQL against large tables.
 - **Type:** `technical-challenge` (~1,100 words of prose; reference material lives in `docs/benchmarks/sampling.md`).
 - **Release gate:** `requires_release: 0.6.1` (needs core PRs #5152 and #5241 and a publication date).
