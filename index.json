@@ -1123,15 +1123,10 @@
       "title": "Update the UAT framework page for mocker volume cleanup and Velox on Apple silicon"
     },
     "v060-shared-database-warning-20261230": {
-      "claim": {
-        "expires_at": "2027-01-01T01:45:17Z",
-        "generation": "d09f8eca352f487cac49f8ea1c0a2177",
-        "renewals": 0,
-        "worker": "omp-v061-posts-20261230"
-      },
+      "claim": null,
       "needs": [],
       "priority": "high",
-      "status": "active",
+      "status": "done",
       "title": "Warn 0.6.0 users that a run can delete data on a shared database server"
     },
     "v061-decimal-and-ownership-docs-20261230": {

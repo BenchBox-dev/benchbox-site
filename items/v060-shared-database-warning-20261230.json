@@ -9,6 +9,7 @@
     "The live run.md, platform index and PostgreSQL pages show the warning, and the live 2026-12-21 post says that 0.6.0 also writes text files.",
     "main is merged into next with a merge commit, and docs/reference/cli/run.md on next has exactly one Existing Databases section, the 0.6.1 one."
   ],
+  "closing_note": "PR #573 merged to main as 3dc6ed7f on 2026-12-31 UTC with ci green, and deploy run 52881108909 succeeded. The live run.md, platform index, PostgreSQL page and 2026-12-21 post were checked and show the new text. PR #591 merged main into next as f4a93770. It kept next's run.md, because the automatic merge had left two contradicting Existing Databases sections. next has exactly one, the 0.6.1 one.",
   "context": "Evidence: three PostgreSQL cases were run on 0.6.0 and each dropped the whole database. The Databricks, Snowflake, Fabric Warehouse, QuestDB and Snowpark Connect rows come from reading the released package, not from live runs.",
   "description": "Problem: BenchBox 0.6.0 can drop a database that holds a user's own data, even without --force, and the live docs do not say so. The 2026-12-21 datagen post also implies that 0.6.0 writes only Parquet, but it writes text files first and keeps both.\nOutcome: the live site warns 0.6.0 users and gives the safe setup, and the post is accurate.\nConstraint: next already describes 0.6.1 in its own Existing Databases section of docs/reference/cli/run.md. Git merges main into next without a conflict, so a second section could appear unnoticed. Keep only the 0.6.1 section on next.",
   "links": [
@@ -57,6 +58,15 @@
       "client": "omp-coding-agent",
       "op": "update",
       "op_id": "02ddbe5c29af47bb5b327cd7997ee930",
+      "session_id": "37794ab826df4a75a85bdb0d83952c9c"
+    },
+    {
+      "actor": "omp-v061-posts-20261230",
+      "at": "2026-12-31T02:13:58Z",
+      "client": "omp-coding-agent",
+      "generation": "d09f8eca352f487cac49f8ea1c0a2177",
+      "op": "finish",
+      "op_id": "694396791da2fe5a426f1e6089a8808b",
       "session_id": "37794ab826df4a75a85bdb0d83952c9c"
     }
   ]
