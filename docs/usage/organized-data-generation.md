@@ -24,6 +24,8 @@ Organized output changes the physical layout that you measure. Do not compare a 
 ## Before you start
 
 - This page needs BenchBox 0.6.1 or later. BenchBox 0.6.0 does not have `--file-layout`.
+- The examples need the DuckDB and ClickHouse packages, and Delta Lake and Iceberg output needs `table-formats`: `uv add benchbox --extra duckdb --extra clickhouse --extra table-formats`.
+- Sorted, clustered and partitioned Iceberg output also needs `uv add "pyiceberg[sql-sqlite]"`. The `table-formats` extra of BenchBox 0.6.1 does not include it, and the error message does not name it.
 - Organized output needs the native data generator, which is the default.
 - Use `benchbox run`. The `benchbox datagen` command has no sorting or layout options.
 - `--phases generate` creates data without running queries. Remove it, or name more phases, to load and query the data.
@@ -76,7 +78,7 @@ table_tunings:
       order: 2
 ```
 
-The platform must support clustering tuning. DuckDB does not, and BenchBox rejects the file for it. These examples use ClickHouse, and its dependencies must be installed. Only the generate phase is shown. The key sections are turned off because BenchBox rejects foreign keys for ClickHouse.
+The platform must support clustering tuning. DuckDB does not, and BenchBox rejects the file for it. These examples use ClickHouse. Only the generate phase is shown, which needs the ClickHouse packages but no running server. The key sections are turned off because BenchBox rejects foreign keys for ClickHouse.
 
 Z-order is the default method:
 

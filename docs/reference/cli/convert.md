@@ -126,7 +126,7 @@ benchbox convert --input ./data/tpch_sf1 --format iceberg
 - Hidden partitioning (partition columns not exposed in schema)
 - Schema evolution without rewriting data
 - Snapshot isolation
-- **Requires**: `pyiceberg` package (`uv add pyiceberg`)
+- **Requires**: `pyiceberg` package with its SQLite catalog (`uv add "pyiceberg[sql-sqlite]"`)
 
 ### DuckLake
 
@@ -295,7 +295,7 @@ uv add vortex-data
 
 uv add deltalake
 
-uv add pyiceberg
+uv add "pyiceberg[sql-sqlite]"
 ```
 
 These provide Vortex, Delta Lake and Apache Iceberg support, in that order.
@@ -338,10 +338,10 @@ uv add deltalake
 
 ### "pyiceberg package not installed"
 
-Install the PyIceberg package:
+Install the PyIceberg package with its SQLite catalog. The same message appears when only the catalog is missing:
 
 ```bash
-uv add pyiceberg
+uv add "pyiceberg[sql-sqlite]"
 ```
 
 ## See Also
