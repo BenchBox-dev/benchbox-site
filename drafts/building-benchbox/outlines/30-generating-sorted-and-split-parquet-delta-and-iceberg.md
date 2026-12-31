@@ -42,7 +42,7 @@ post_number: 30
 type: technical-challenge
 requires_release: 0.6.1
 tags: benchbox, benchmarking, data-generation, rust, parquet, delta-lake, iceberg, performance
-meta_description: "BenchBox v0.6.1 generates plain, sorted, or split Parquet, Delta Lake, and Iceberg tables directly in Rust, plus the four bugs we fixed to make it fast."
+meta_description: "BenchBox v0.6.1 generates plain, sorted, clustered, partitioned, or split Parquet, Delta Lake, and Iceberg tables directly in Rust, without text staging."
 ```
 
 **How it differs from its neighbours:**
