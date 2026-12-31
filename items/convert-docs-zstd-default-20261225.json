@@ -5,10 +5,11 @@
     "Pull request merged with required checks; live page checked after the release."
   ],
   "acceptance_met": [
-    "Both pages name Zstandard as the default and show how to ask for Snappy."
+    "Both pages name Zstandard as the default and show how to ask for Snappy.",
+    "A search of docs/ finds no other page that calls Snappy the BenchBox default, or each remaining one is explained here."
   ],
   "blocked_reason": "Waits for BenchBox 0.6.1 and its documentation release. Then check benchbox convert --help of the release and the live convert and format-conversion pages.",
-  "context": "2026-12-30: PR #507 (d1a210a8) merged both pages into next on 2026-12-26. The search of docs/ for other pages that call Snappy a default is still being checked: some benchbox-datagen library pages do.",
+  "context": "2026-12-30: PR #507 (d1a210a8) merged both pages into next on 2026-12-26. A search of docs/ on next finds five other statements that Snappy is a default, all in docs/datagen/ (getting-started, output-formats, generators/tpc-ds-obt, and two in reference/python-api). They describe the standalone benchbox-datagen library and are correct: writing TPC-H Parquet with 0.4.8 and 0.5.1 without naming a codec gives Snappy files. BenchBox commands default to Zstandard.",
   "description": "Problem: docs/reference/cli/convert.md (lines 39-40) and docs/advanced/format-conversion.md (line 405) call Snappy the default codec. BenchBox #5352 changed it to Zstandard on develop. Outcome: the pages match the released behaviour.\nDecision gate: 0.6.0 still defaults to Snappy. Publish to main only with the first BenchBox release that contains #5352; prepare it on next.\nGuardrails: check each statement against benchbox convert --help of that release. The standalone library's own pages describe a different default: check them, do not assume.",
   "links": [
     "https://github.com/BenchBox-dev/BenchBox/pull/5352",
@@ -38,6 +39,14 @@
       "op": "update",
       "op_id": "4ec0c5ac69bb617bc6ab4d9291e17336",
       "session_id": "528730fe15114203af64b5a85e3ca58a"
+    },
+    {
+      "actor": "omp-v061-posts-20261230",
+      "at": "2026-12-31T01:45:15Z",
+      "client": "omp-coding-agent",
+      "op": "update",
+      "op_id": "25b56df7db1da99682471174ecf04516",
+      "session_id": "37794ab826df4a75a85bdb0d83952c9c"
     }
   ]
 }
