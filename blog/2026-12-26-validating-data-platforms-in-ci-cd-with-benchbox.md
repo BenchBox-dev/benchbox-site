@@ -24,7 +24,7 @@ In our published DuckDB runs on TPC-DS scale factor 10 (about 10 GB) on Apple M4
 
 Cloud platforms move even faster, and often without your action. DuckDB ships major and minor versions once or twice a year alongside patch releases.[^duckdb-releases] In our published Snowflake runs, Snowflake moved through three server versions in 10 days: `10.33.101` (first recorded September 19, 2026), `10.34.101` (September 25), and `10.35.101` (first recorded September 29).[^snowflake-releases] Across our 48 published BigQuery runs, no server version was recorded at all.[^bigquery-releases]
 
-When your platform shifts underneath unchanged SQL, a one-off benchmark on a laptop cannot tell you when things changed or why. A scheduled CI/CD job gives you that history automatically.
+When your platform shifts underneath unchanged SQL, a one-off benchmark on a laptop cannot tell you when things changed. A scheduled CI/CD job records that history, and the saved query plans help you look for the cause.
 
 ## Capture three signals in one run
 
@@ -44,7 +44,7 @@ Each run checks that the result file is complete, records the server version whe
 
 Because CI machines are discarded after each job, a nightly or weekly schedule syncs a small state directory to object storage such as S3 or GCS (avoid GitHub Actions cache for history: GitHub removes caches unused for 7 days by default, so a weekly job can lose its data[^gh-cache]).
 
-From those archived runs, `benchbox report trends` builds week-over-week summaries by date (even when a serverless service records no version), and `benchbox plan-history` checks whether a query's execution path stayed steady or switched back and forth across runs:
+From those archived runs, `benchbox report trends` builds week-over-week summaries by date (even when a serverless service records no version), and `benchbox plan-history` checks whether a query's execution path stayed steady or switched back and forth across runs. In these commands, `STATE_DIR` is that state directory, which the [scheduled script](../guides/ci-platform-monitoring.md#scheduled-monitoring-script) in our guide creates and fills:
 
 ```bash
 benchbox report trends --platform DuckDB --benchmark TPC-H \
