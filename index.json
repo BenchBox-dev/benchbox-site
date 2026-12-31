@@ -1130,15 +1130,10 @@
       "title": "Warn 0.6.0 users that a run can delete data on a shared database server"
     },
     "v061-decimal-and-ownership-docs-20261230": {
-      "claim": {
-        "expires_at": "2027-01-01T02:14:01Z",
-        "generation": "b7a92074f1054495859709e86df54e14",
-        "renewals": 0,
-        "worker": "omp-v061-posts-20261230"
-      },
+      "claim": null,
       "needs": [],
       "priority": "high",
-      "status": "active",
+      "status": "done",
       "title": "Correct the SQLite, cuDF and table protection docs for BenchBox 0.6.1"
     },
     "v061-file-layout-post-20261230": {
