@@ -1155,10 +1155,15 @@
       "title": "Measure and draft the BenchBox v0.6.1 overview post"
     },
     "v061-post-outlines-20261230": {
-      "claim": null,
+      "claim": {
+        "expires_at": "2027-01-01T02:14:08Z",
+        "generation": "f273f0b411c34d8aac6689a76d9c8ed4",
+        "renewals": 0,
+        "worker": "omp-v061-posts-20261230"
+      },
       "needs": [],
       "priority": "medium-high",
-      "status": "open",
+      "status": "active",
       "title": "Merge the outlines for the two BenchBox 0.6.1 posts"
     },
     "vector-search-cookbook-release-parity": {
