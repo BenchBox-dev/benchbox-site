@@ -150,6 +150,10 @@ export function yearGroups(posts: readonly BlogPost[]): Map<string, BlogPost[]> 
   return groupBy(posts, (post) => [String(post.date.getUTCFullYear())]);
 }
 
+export function monthGroups(posts: readonly BlogPost[]): Map<string, BlogPost[]> {
+  return groupBy(posts, (post) => [MONTHS[post.date.getUTCMonth()]]);
+}
+
 export function authorGroups(posts: readonly BlogPost[]): Map<string, BlogPost[]> {
   return groupBy(posts, (post) => [post.author]);
 }
