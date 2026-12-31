@@ -1141,6 +1141,13 @@
       "status": "open",
       "title": "Correct the SQLite, cuDF and table protection docs for BenchBox 0.6.1"
     },
+    "v061-post-outlines-20261230": {
+      "claim": null,
+      "needs": [],
+      "priority": "medium-high",
+      "status": "open",
+      "title": "Merge the outlines for the two BenchBox 0.6.1 posts"
+    },
     "vector-search-cookbook-release-parity": {
       "claim": null,
       "needs": [
