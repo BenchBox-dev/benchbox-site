@@ -52,9 +52,35 @@ drafts/
     images/               # Draft images (mirrored to blog/images/ on publish)
 ```
 
-Current series include `building-benchbox`, `benchbox-in-action`,
-`cloud-cost-controls`, `free-trial-benchmarking`, `platform-deep-dives`
-and `table-formats`.
+Keep a series to about five posts. Readers see the series name above
+each title and a list of every published post in the series at the end,
+so a long series becomes a list of unrelated links. When a series
+reaches five posts, start a new one on a narrower topic.
+
+Release posts are the exception. They all go in `benchbox-releases`,
+however many there are, and each one lists only the five releases before
+it.
+
+The site builds the displayed name from the series name:
+`how-benchbox-looks` is shown as "How BenchBox Looks". It shows the name
+and the list only once a series has two published posts.
+
+Series that take new posts:
+
+| Series | What belongs in it |
+| --- | --- |
+| `benchbox-releases` | Every release post |
+| `generating-data-and-queries` | How BenchBox makes test data and the SQL each engine runs |
+| `designing-new-benchmarks` | What a benchmark covers and how large it is |
+| `improving-our-benchmarks` | Existing benchmarks reworked to match their source |
+| `sharing-benchmark-results` | What a result records, and when two results can be compared |
+| `how-benchbox-looks` | Charts and site design |
+| `benchbox-in-action` | Investigations that readers can reproduce with BenchBox |
+| `cloud-cost-controls`, `free-trial-benchmarking`, `platform-deep-dives`, `table-formats` | See each series plan or outline |
+
+`drafts/building-benchbox/` holds the outlines, images and research for
+posts published before that series was split. Its series plan lists where
+each post moved. Do not add new posts there.
 
 Do not publish from `drafts/**/archived/` or any quarantine path.
 Those are explicitly excluded from the publication flow.
@@ -85,7 +111,7 @@ inline series navigation inside posts.
 
 Create the post in `drafts/{series}/drafts/`. Name the file with the
 series post number and slug, for example
-`drafts/building-benchbox/drafts/17-results-explorer-qualifies-comparisons.md`. Follow the
+`drafts/sharing-benchmark-results/drafts/03-results-explorer-qualifies-comparisons.md`. Follow the
 style guide:
 
 - **Voice**: Community-inclusive ("we" not "I"), enthusiastic but grounded
@@ -108,8 +134,8 @@ rejected):
 blogpost: true
 date: September 29, 2026
 author: Joe Harris
-series: building-benchbox
-post_number: 18
+series: benchbox-releases
+post_number: 11
 type: release-notes
 tags: benchbox, release, lakehouse, delta, iceberg, hudi
 meta_description: "One-sentence summary of the post."

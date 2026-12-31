@@ -2,8 +2,8 @@
 blogpost: true
 date: [TODO: set on publication]
 author: Joe Harris
-series: building-benchbox
-post_number: 30
+series: generating-data-and-queries
+post_number: 4
 type: technical-challenge
 requires_release: 0.6.1
 hold: "Publication withheld until BenchBox 0.6.1 is on PyPI and release checks pass"
@@ -13,7 +13,7 @@ meta_description: "BenchBox v0.6.1 generates plain, sorted, clustered, partition
 
 # Generating sorted and split Parquet, Delta, and Iceberg
 
-BenchBox v0.6.1 writes plain, sorted, clustered, partitioned, or split Parquet, Delta Lake, and Iceberg tables directly in Rust, in one pass. That closes a gap in [post 25](2026-12-21-moving-generation-to-benchbox-datagen.md): while v0.6.0 wrote Parquet "without reparsing delimited text", it still wrote and kept the delimited text files first, generating the data twice.
+BenchBox v0.6.1 writes plain, sorted, clustered, partitioned, or split Parquet, Delta Lake, and Iceberg tables directly in Rust, in one pass. That closes a gap in [our move to Rust data generation](2026-12-21-moving-generation-to-benchbox-datagen.md): while v0.6.0 wrote Parquet "without reparsing delimited text", it still wrote and kept the delimited text files first, generating the data twice.
 
 ## Generate target formats directly
 
@@ -53,7 +53,7 @@ One parallel, memory-bounded Parquet writer replaced four separate writers in `b
 
 Parallel row-group encoding (Parquet's horizontal row blocks) trades RAM for speed, so 0.4.11 used more memory. Other native benchmarks, including TPC-H and TPC-DS, changed by at most 8%, while TSBS DevOps ran about 3.5% slower (14.13 s to 14.62 s across eight extra alternating pairs at SF 10). BenchBox normally downloads real NYC Taxi data, and real FlightData from SF 0.1 up, so those two bars cover synthetic generation only.
 
-Every timing here compares `benchbox-datagen` library versions (0.4.6 through 0.4.11), not BenchBox v0.6.0 against v0.6.1: a fresh v0.6.0 install already accepts 0.4.11's faster writer, while v0.6.1 adds direct single-pass generation without duplicate text files. [Post 25](2026-12-21-moving-generation-to-benchbox-datagen.md)'s fixed SHA-256 output digests stayed identical across both rewrites.
+Every timing here compares `benchbox-datagen` library versions (0.4.6 through 0.4.11), not BenchBox v0.6.0 against v0.6.1: a fresh v0.6.0 install already accepts 0.4.11's faster writer, while v0.6.1 adds direct single-pass generation without duplicate text files. The fixed SHA-256 output digests from [the Rust migration](2026-12-21-moving-generation-to-benchbox-datagen.md) stayed identical across both rewrites.
 
 ## Split files before adding workers
 
@@ -63,7 +63,7 @@ On a single machine, multiple workers add coordination overhead: on one 10-core 
 
 ## Try sorted and split output
 
-To close the note from [post 26](2026-12-22-rebuilding-tpc-di-in-benchbox.md), BenchBox now sorts, clusters, or splits TPC-DI source files for non-standard evaluation runs (partitioning remains unsupported; see [TPC-DI input files](../usage/organized-data-generation.md#tpc-di-input-files)).
+To close the note from [the TPC-DI rebuild](2026-12-22-rebuilding-tpc-di-in-benchbox.md), BenchBox now sorts, clusters, or splits TPC-DI source files for non-standard evaluation runs (partitioning remains unsupported; see [TPC-DI input files](../usage/organized-data-generation.md#tpc-di-input-files)).
 
 Run TPC-H SF 1 on DuckDB with sorted or split Parquet in one command (add `--phases generate` to write files without running queries):
 
@@ -77,5 +77,5 @@ benchbox run --platform duckdb --benchmark tpch --scale 1 --table-format parquet
 - [`benchbox-datagen` repository](https://github.com/BenchBox-dev/benchbox-datagen)
 - [Organized data generation guide](../usage/organized-data-generation.md)
 - [BenchBox v0.6.1 CHANGELOG](https://github.com/BenchBox-dev/BenchBox/blob/v0.6.1/CHANGELOG.md)
-- [Post 25: Moving BenchBox data and query generation to Rust](2026-12-21-moving-generation-to-benchbox-datagen.md)
-- [Post 26: Rebuilding TPC-DI in BenchBox](2026-12-22-rebuilding-tpc-di-in-benchbox.md)
+- [Moving BenchBox data and query generation to Rust](2026-12-21-moving-generation-to-benchbox-datagen.md)
+- [Rebuilding TPC-DI in BenchBox](2026-12-22-rebuilding-tpc-di-in-benchbox.md)

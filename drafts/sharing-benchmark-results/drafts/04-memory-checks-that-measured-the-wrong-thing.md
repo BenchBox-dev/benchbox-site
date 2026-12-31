@@ -2,8 +2,8 @@
 blogpost: true
 date: [TODO: set on publication]
 author: Joe Harris
-series: building-benchbox
-post_number: 23
+series: sharing-benchmark-results
+post_number: 4
 type: technical-challenge
 tags: [benchbox, benchmarking, methodology, memory, macos, polars, tpc-ds]
 meta_description: "Three memory checks in a benchmark runner each measured something other than the benchmark: host-wide swap, resident memory, and the wrong spill directory."

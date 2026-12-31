@@ -2,8 +2,8 @@
 blogpost: true
 date: December 21, 2026
 author: Joe Harris
-series: building-benchbox
-post_number: 25
+series: generating-data-and-queries
+post_number: 3
 type: architecture-design
 requires_release: 0.6.0
 tags: benchbox, benchmarking, data-generation, rust, tpc-h, tpc-ds, tpc-di, parquet

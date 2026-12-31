@@ -1,6 +1,6 @@
 ---
-series: building-benchbox
-post_number: 30
+series: generating-data-and-queries
+post_number: 4
 requires_release: 0.6.1
 type: technical-challenge
 tags: [benchbox, benchmarking, data-generation, rust, parquet, delta-lake, iceberg, performance]
@@ -10,7 +10,7 @@ updated: 2026-12-31
 
 # Outline: Generating sorted and split Parquet, Delta, and Iceberg
 
-Draft: [30-generating-sorted-and-split-parquet-delta-and-iceberg.md](../drafts/30-generating-sorted-and-split-parquet-delta-and-iceberg.md). Codes such as [P119] refer to the source list in Appendix A.
+Draft: [04-generating-sorted-and-split-parquet-delta-and-iceberg.md](../drafts/04-generating-sorted-and-split-parquet-delta-and-iceberg.md). "Post N" below uses the [old Building BenchBox numbers](../../building-benchbox/outlines/series-plan.md). Codes such as [P119] refer to the source list in Appendix A.
 
 ## 1. Settle the brief
 
@@ -37,8 +37,8 @@ Draft: [30-generating-sorted-and-split-parquet-delta-and-iceberg.md](../drafts/3
 blogpost: true
 date: <set on publication; do not guess>
 author: Joe Harris
-series: building-benchbox
-post_number: 30
+series: generating-data-and-queries
+post_number: 4
 type: technical-challenge
 requires_release: 0.6.1
 tags: benchbox, benchmarking, data-generation, rust, parquet, delta-lake, iceberg, performance
@@ -148,7 +148,7 @@ No architecture diagram. The before and after fits in one sentence.
 | B25, B26 | benchbox-site `origin/next`: `blog/2026-12-21-moving-generation-to-benchbox-datagen.md`, `blog/2026-12-22-rebuilding-tpc-di-in-benchbox.md` |
 | ORG-GUIDE | benchbox-site `origin/next`: `docs/usage/organized-data-generation.md` |
 | STYLE | benchbox-site `origin/next`: `drafts/STYLE_GUIDE.md` |
-| O29, PILOT | benchbox-site branch `docs/blog-v061-outlines` (draft PR #574): `drafts/building-benchbox/outlines/29-v0-6-1-release-overview.md`, `drafts/benchbox-in-action/research/file-layout-pilot-2026-12-29.md` |
+| O29, PILOT | benchbox-site branch `docs/blog-v061-outlines` (draft PR #574): `drafts/benchbox-releases/outlines/11-v0-6-1-release-overview.md`, `drafts/benchbox-in-action/research/file-layout-pilot-2026-12-29.md` |
 | CL | BenchBox `origin/chore/release-0.6.1-candidate:CHANGELOG.md` |
 | C060 | BenchBox `v0.6.0:benchbox/core/runner/conversion.py` |
 | ADR, GUIDE | BenchBox `origin/develop`: `docs/internal/adr/adr-benchbox-datagen.md`, `docs/operations/part-set-datagen.md` |

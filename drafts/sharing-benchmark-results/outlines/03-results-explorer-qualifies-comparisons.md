@@ -1,6 +1,6 @@
-# Companion Outline: How the Results Explorer qualifies comparisons (Post #17)
+# Companion Outline: How the Results Explorer qualifies comparisons (Post #3)
 
-**Maintained draft:** [`../drafts/17-results-explorer-qualifies-comparisons.md`](../drafts/17-results-explorer-qualifies-comparisons.md)
+**Maintained draft:** [`../drafts/03-results-explorer-qualifies-comparisons.md`](../drafts/03-results-explorer-qualifies-comparisons.md)
 **Status:** Held pending Joe's review and publication date authorization.
 **Screenshots:** `../images/compare_{mixed_mode_guardrails,mixed_mode_receipt,scale_mismatch}.png` (live 2x captures of `48148fd6,4f21aafa` and `ae5b321a,aab3af23`).
 

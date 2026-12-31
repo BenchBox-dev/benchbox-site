@@ -1,6 +1,6 @@
 ---
-series: building-benchbox
-post_number: 29
+series: benchbox-releases
+post_number: 11
 requires_release: 0.6.1
 type: release-notes
 tags: [benchbox, release, datagen, parquet, delta-lake, iceberg, tpc-di]
@@ -32,7 +32,8 @@ Its numbers come from an unreleased build and are for planning only.
 - The pilot at SF 1 was 1.4 to 1.6 times faster and used about a fifth of the disk space. Replace both figures with
   released results.
 - Chart: disk space by dataset, 0.6.0 beside 0.6.1. It is the larger and steadier gain.
-- Link post 30, "Generate your test data once", for how the generator itself became faster. Don't repeat its figures
+- Link [Generating sorted and split Parquet, Delta, and Iceberg](../../generating-data-and-queries/drafts/04-generating-sorted-and-split-parquet-delta-and-iceberg.md)
+  for how the generator itself became faster. Don't repeat its figures
   here. They compare generator versions, and a new 0.6.0 install can already use the faster one.
 - Record the `benchbox-datagen` version beside every 0.6.0 timing, because 0.6.0 accepts several.
 

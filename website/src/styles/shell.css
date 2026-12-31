@@ -369,15 +369,33 @@ a.soft-pill:hover {
   text-transform: uppercase;
 }
 
-.blog-nav__year summary::marker {
+.blog-nav__month > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 2.25rem;
+  padding: 0 0.75rem;
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.blog-nav__month > .blog-nav__list {
+  margin: 0 0 0.5rem 0.5rem;
+}
+
+.blog-nav summary::marker {
   content: "";
 }
 
-.blog-nav__year summary::after {
+.blog-nav summary::after {
   content: "+";
+  color: var(--text-muted);
+  font-family: var(--font-head);
+  font-weight: 400;
 }
 
-.blog-nav__year[open] summary::after {
+.blog-nav details[open] > summary::after {
   content: "−";
 }
 
