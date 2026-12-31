@@ -602,10 +602,15 @@
       "title": "Document known ClickHouse setting modifications and the queries they help"
     },
     "compare-money-types-before-061-promotion-20261230": {
-      "claim": null,
+      "claim": {
+        "expires_at": "2027-01-01T22:02:28Z",
+        "generation": "95fc5479e6c14d029f76532a9bb165e4",
+        "renewals": 0,
+        "worker": "mcp:omp-coding-agent:joe@joe-mac-mini.local:27315f5dff241eba1bf4ed11"
+      },
       "needs": [],
       "priority": "high",
-      "status": "open",
+      "status": "active",
       "title": "Keep exact and floating-point money apart on the Compare and benchmark pages"
     },
     "contributor-docs-corpus-target-develop-20261208": {
