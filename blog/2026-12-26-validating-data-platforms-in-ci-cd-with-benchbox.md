@@ -14,15 +14,15 @@ meta_description: "Why and how to monitor your data platform in CI/CD with Bench
 
 > Your data platform changes even when your SQL stays still. Scheduled BenchBox runs turn quiet platform shifts into a dated history you can act on.
 
-**TL;DR**: A database upgrade or background cloud update can slow queries down while every functional test stays green. BenchBox v0.6.0 lets CI/CD track answers, query plans, and weekly speed trends across versions and serverless services, then gate planned upgrades with `benchbox compare`.
+**TL;DR**: A database upgrade or background cloud update can slow queries down while every benchmark check still passes. BenchBox v0.6.0 lets CI/CD check row counts (where reference counts exist), record query plans, and track weekly speed trends across versions and serverless services, then gate planned upgrades with `benchbox compare`.
 
 ---
 
-![Two-panel chart built from published BenchBox results. The left panel shows DuckDB TPC-DS scale factor 10 total query time on Apple M4 across six releases: 1.0.0 took 129.7 s, 1.1.3 took 44.5 s, 1.2.2 jumped to 76.7 s (+73% vs 1.1.3), 1.3.2 took 53.0 s, 1.4.4 took 48.9 s, and 1.5.5 took 41.4 s, with all 309 of 309 queries passing in every release. The right panel shows cloud server versions recorded between September 19 and October 3, 2026: Snowflake moved through three versions (10.33.101, 10.34.101, and 10.35.101) in 14 days, while BigQuery recorded platform_version as null across every run.](./images/v060_cicd_platform_drift.png)
+![Horizontal bar chart built from published BenchBox results showing DuckDB TPC-DS scale factor 10 Q22 mean runtime across three measured runs on Apple M4 on 2026-08-29: 1.0.0 took 0.97 s, 1.1.3 took 0.92 s, 1.2.2 jumped to 9.66 s (10.5x vs 1.1.3), 1.3.2 took 1.77 s, 1.4.4 took 1.85 s, and 1.5.5 took 1.63 s. Q22 caused about three-quarters (75.6%) of the 1.1.3 to 1.2.2 slowdown across all 309 measured query runs (44.3 s to 79.0 s), while all 309 query runs passed in every release.](./images/v060_cicd_platform_drift.png)
 
-When we benchmarked six DuckDB releases on TPC-DS scale factor 10 (about 10 GB) on the same Apple M4 machine, every single release passed all 309 queries. Yet version 1.2.2 jumped from 44.5 seconds to 76.7 seconds total query time, a 73% slowdown, before later releases recovered. Every unit test stayed green.
+In our published DuckDB runs on TPC-DS scale factor 10 (about 10 GB) on Apple M4 on August 29, 2026, all six releases passed all 309 measured query runs (103 queries run three times each after warmup). Yet on query Q22, mean runtime jumped from 0.92 seconds in 1.1.3 to 9.66 seconds in 1.2.2, a 10.5x slowdown, before falling back to 1.77 seconds in 1.3.2, 1.85 seconds in 1.4.4, and 1.63 seconds in 1.5.5. Q22 alone caused about three-quarters (75.6%) of the total increase from 44.3 seconds to 79.0 seconds across all 309 measured query runs between 1.1.3 and 1.2.2. Those runs did not record query plans, so the timings show when performance shifted without telling you why.
 
-Cloud platforms move even faster, and often without your action. DuckDB ships major and minor versions once or twice a year alongside patch releases.[^duckdb-releases] In our own published Snowflake runs over just two weeks (September 19 to October 3, 2026), Snowflake rolled through three server builds (`10.33.101`, `10.34.101`, and `10.35.101`) transparently in the background.[^snowflake-releases] Over the same weeks, Google updated BigQuery's serverless service continuously without exposing a server version string at all: BenchBox records `platform_version` as `null` on BigQuery.[^bigquery-releases]
+Cloud platforms move even faster, and often without your action. DuckDB ships major and minor versions once or twice a year alongside patch releases.[^duckdb-releases] In our published Snowflake runs, Snowflake moved through three server versions in 10 days: `10.33.101` (first recorded September 19, 2026), `10.34.101` (September 25), and `10.35.101` (first recorded September 29).[^snowflake-releases] Across our 48 published BigQuery runs, no server version was recorded at all.[^bigquery-releases]
 
 When your platform shifts underneath unchanged SQL, a one-off benchmark on a laptop cannot tell you when things changed or why. A scheduled CI/CD job gives you that history automatically.
 
@@ -38,25 +38,20 @@ benchbox run --platform duckdb --benchmark tpch --scale 0.01 \
   --timeout 300 --non-interactive
 ```
 
-Each run checks that the result file is complete, records `platform_version` whenever the engine exposes one, and saves the full query plans beside the timings.
+Each run checks that the result file is complete, records the server version whenever the engine exposes one, and saves the full query plans beside the timings.
 
 ## Watch trends and query plans over time
 
 Because CI machines are discarded after each job, a nightly or weekly schedule syncs a small state directory to object storage such as S3 or GCS (avoid GitHub Actions cache for history: GitHub removes caches unused for 7 days by default, so a weekly job can lose its data[^gh-cache]).
 
-From those archived runs, `benchbox report trends` builds week-over-week summaries by date (even when a serverless service hides its version), and `benchbox plan-history` shows whether a query's execution path stayed steady or switched back and forth across runs:
+From those archived runs, `benchbox report trends` builds week-over-week summaries by date (even when a serverless service records no version), and `benchbox plan-history` checks whether a query's execution path stayed steady or switched back and forth across runs:
 
-```text
-                  Performance Trends: DuckDB / TPC-H (SF=0.01)
-┏━━━━━━━━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━┳━━━━━━━━┳━━━━━━━━┓
-┃ Period          ┃ Avg (ms) ┃ Min (ms) ┃ Max (ms) ┃ Samples ┃ Change ┃ Status ┃
-┡━━━━━━━━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━╇━━━━━━━━╇━━━━━━━━┩
-│ 2026-12-24 to   │      1.6 │      1.6 │      1.7 │       2 │      - │ STABLE │
-│ 2026-12-31      │          │          │          │         │        │        │
-└─────────────────┴──────────┴──────────┴──────────┴─────────┴────────┴────────┘
+```bash
+benchbox report trends --platform DuckDB --benchmark TPC-H \
+  --scale-factor 0.01 --period-days 7 --db-path "$STATE_DIR/results.db"
 
-Plan History for Q5 (platform: DuckDB)
-Unique plans: 1  |  Plan changes: 0  |  No plan flapping detected
+benchbox plan-history --query-id Q5 \
+  --history-dir "$STATE_DIR/plan-history" --platform DuckDB --check-flapping
 ```
 
 A changed plan is a reason to investigate rather than proof that the engine changed, because data growth, refreshed table statistics, and configuration changes can also shift plans. When you want to inspect the exact operator diff, `benchbox compare --include-plans` compares the archived plan files side by side.

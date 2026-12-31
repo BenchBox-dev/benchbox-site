@@ -115,7 +115,7 @@ See [Gate Performance in CI with `benchbox compare`](ci-performance-regression.m
 
 ## Cloud and serverless warehouses
 
-Point the same scheduled workflow at cloud warehouses such as BigQuery, Snowflake, Databricks, or Redshift by changing `--platform`. Queries execute on the cloud service rather than the CI runner, so shared CI hardware does not skew warehouse timings. BenchBox records `platform_version` automatically when the service exposes one, and records `null` when it does not (such as BigQuery); weekly trends still group runs by date either way.
+Point the same scheduled workflow at cloud warehouses such as BigQuery, Snowflake, Databricks, or Redshift by changing `--platform`. Queries execute on the cloud service rather than the CI runner, so shared CI hardware does not skew warehouse timings. BenchBox records a server version automatically when the service exposes one, and records no server version when the service does not (for example, all 48 published BigQuery runs recorded no server version); weekly trends still group runs by date either way.
 
 Guard unattended cloud runs against accidental spend:
 
