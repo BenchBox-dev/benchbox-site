@@ -4,6 +4,11 @@
     "No command in docs/ on next runs a benchmark with decimal columns on SQLite or cuDF.",
     "The refusal, table protection and direct load_data statements agree with the 0.6.1 candidate release notes."
   ],
+  "acceptance_met": [
+    "PR #575 is merged into next with the required ci check passing.",
+    "No command in docs/ on next runs a benchmark with decimal columns on SQLite or cuDF.",
+    "The refusal, table protection and direct load_data statements agree with the 0.6.1 candidate release notes."
+  ],
   "description": "Problem: the unreleased 0.6.1 pages on next tell readers to run TPC-H on SQLite, which 0.6.1 refuses, and say that Fabric Warehouse, Snowpark Connect and QuestDB are not protected, although core #5505 protects them.\nOutcome: the pages match 0.6.1 before the release publishes them.\nConstraint: merge before the 0.6.1 documentation reaches main. PR #570 edits another section of run.md and belongs to another session, which waits for this merge before it edits the QuestDB baseline note.",
   "links": [
     "https://github.com/BenchBox-dev/benchbox-site/pull/575",
@@ -27,6 +32,14 @@
       "generation": "b7a92074f1054495859709e86df54e14",
       "op": "take",
       "op_id": "b0f6cad7e9d7e4632ac5770e1ed3ad9c",
+      "session_id": "37794ab826df4a75a85bdb0d83952c9c"
+    },
+    {
+      "actor": "omp-v061-posts-20261230",
+      "at": "2026-12-31T02:14:03Z",
+      "client": "omp-coding-agent",
+      "op": "update",
+      "op_id": "49d15124a62ee562c984f800292d08a8",
       "session_id": "37794ab826df4a75a85bdb0d83952c9c"
     }
   ]
