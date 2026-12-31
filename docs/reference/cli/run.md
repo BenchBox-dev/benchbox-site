@@ -412,6 +412,38 @@ When the installed driver differs from the requested version and no isolated run
 
 Deleting the target database means a local database file or directory is deleted. On a remote platform the database is dropped, except Snowflake (drops this benchmark's tables and its tuning metadata and keeps the database) and Databricks (truncates every table in the schema). A platform that cannot drop a database refuses the run instead.
 
+## Existing Databases
+
+> [!CAUTION]
+> BenchBox 0.6.0 can delete your own data on a database server, even without `--force`. Always point it at an empty
+> database that holds nothing else.
+
+Without `--force`, BenchBox reuses a database that already holds a complete copy of the data the run needs. If the data
+is incomplete, or was loaded with different settings, BenchBox drops the database and loads it again.
+
+BenchBox stops first if the schema it uses holds tables that are not part of the benchmark. That check misses:
+
+- tables in other schemas of the same database
+- views
+- your own tables with the same name as a benchmark table, such as `orders` or `customer`
+
+In tests on PostgreSQL, a TPC-H run dropped the whole database in each of these three cases.
+
+Some platforms keep the database but still change the tables in it:
+
+| Platform | What a run can do without `--force` |
+|---|---|
+| Databricks | Empties every table in the schema, including tables that are not part of the benchmark |
+| Snowflake | Drops tables that have benchmark table names |
+| Fabric Warehouse, QuestDB, Snowpark Connect | Replaces tables that have benchmark table names whenever it loads data |
+
+To keep your data safe:
+
+1. Create a new database for BenchBox. On Databricks, Snowflake, Fabric Warehouse and Snowpark Connect, a new schema is
+   enough. QuestDB has only one database, so use a separate server.
+2. Name it in the run, for example with `--platform-option database=benchbox_tpch`.
+3. Connect as a user that has no access to your other data.
+
 ## Run Time Limit
 
 `--timeout SECONDS` bounds one invocation of `benchbox run`, `benchbox run-official` or `benchbox datagen` (see [datagen](datagen.md)). It is optional: BenchBox sets no limit unless you ask for one.
