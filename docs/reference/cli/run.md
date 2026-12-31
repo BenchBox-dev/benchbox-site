@@ -323,7 +323,8 @@ This option needs BenchBox 0.6.1 or later.
 
 - `--file-layout TEXT`: Files of generated data. Separate settings with commas.
   - `partition=TABLE.COLUMN`: One directory per value of the column. Repeatable.
-  - `parts=N`: Files of at most rows/N. Needs `--presort`, a tuning file with file ordering, or `partition=`.
+  - `parts=N`: Split eligible native tables into delimited or Parquet files on one machine. No sort is required. With ordering or partitioning, split only the tables you organize. This does not start separate workers.
+    For TPC-DS OBT and TPC-DI, check the [source file requirements](../../usage/organized-data-generation.md#tpc-ds-obt-source-files) before requesting a split.
   - `max-partitions=N`: Partition limit (default 1024). Needs `partition=`.
   - `sort=TABLE.COLUMN`, `cluster=TABLE.COLUMN` (two or more columns): TPC-DI source files only.
 
@@ -502,11 +503,20 @@ Some platforms differ:
 - GizmoSQL, Hardcharger and DuckLake delete loaded data only with `--force`. GizmoSQL and Hardcharger stop when a
   loaded table is incomplete. DuckLake does not check: it reuses an existing catalog as it is, so after an interrupted
   load, rebuild the catalog with `--force`.
-- Fabric Warehouse, QuestDB and Snowpark Connect are not covered. Every run that loads data there replaces the tables
-  that have benchmark table names, without `--force` too.
+- Fabric Warehouse and Snowpark Connect: without the marker, a schema that holds tables with the benchmark's names stops
+  the run before any change, even if the data is complete. Both refuse `--force datagen`, so after loading with an
+  earlier version, use an empty schema. A marked schema is reloaded on each run. A schema that also holds other tables is
+  not marked, so a second run there stops too.
+- QuestDB checks the marker before it drops or creates a table. A complete load from an earlier version is still reused,
+  unless the benchmark has `DECIMAL` columns: earlier versions loaded them as `DOUBLE`, so that load needs replacing.
+  Replacing a load from an earlier version needs `--force datagen` once, which replaces only this benchmark's tables.
+  While the database also holds other tables it is not marked, so each reload needs `--force datagen`.
 
 Do not keep your own tables in a database or schema that holds the marker. BenchBox treats it as its own, so a table you
 add under a benchmark table name can be replaced or dropped without `--force`.
+
+These rules apply to BenchBox runs. Calling an adapter's `load_data` directly from Python can still add rows to an
+existing table that has a benchmark's table name.
 
 ### How These Rules Were Tested
 
@@ -515,7 +525,8 @@ add under a benchmark table name can be replaced or dropped without `--force`.
 | Marker | PostgreSQL; also, during development of the rule, CedarDB, Doris, StarRocks, Databend, Trino, ClickHouse server, and Spark and PySpark SQL with a local Spark | Simulated connections or code review only |
 | Forced run | PostgreSQL 16 and 17, Trino, Presto and StarRocks servers; local SQLite, DuckDB, DuckLake and ClickHouse Local files | Simulated connections only |
 
-Snowflake, Databricks, BigQuery, Redshift and Firebolt Cloud have not been tested on the live services.
+QuestDB table ownership is tested against a live server in CI. Fabric Warehouse, Snowpark Connect, Snowflake, Databricks,
+BigQuery, Redshift and Firebolt Cloud have not been tested on the live services.
 
 ## Run Time Limit
 

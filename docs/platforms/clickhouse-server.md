@@ -97,6 +97,10 @@ loads, set `--platform-option optimize_after_load=true`. It runs on tuned runs
 only. Its time is reported as `phases.post_load_maintenance` and is not
 counted in data-loading time.
 
+## Exact Money
+
+BenchBox stores and adds money as decimals on ClickHouse. ClickHouse calculates in floating point when it multiplies an amount by a fractional number, which affects [some queries](exact-money.md#clickhouse-fractional-multipliers). TPC-DS Q4 and Q66 add exact amounts.
+
 ## Comparison with Other ClickHouse Platforms
 
 | | `clickhouse-local` | `clickhouse-server` | `clickhouse-cloud` |

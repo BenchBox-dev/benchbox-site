@@ -187,7 +187,7 @@ The commands below do the following, in order:
 ```bash
 benchbox run --platform duckdb --benchmark tpch --queries "6" --phases power
 
-benchbox run --platform sqlite --benchmark tpch --queries "1,6,17" --phases power
+benchbox run --platform sqlite --benchmark ssb --queries "Q1.1,Q2.1,Q3.1" --phases power
 
 benchbox run --platform duckdb --benchmark tpcds --queries "42" --verbose --phases power
 
@@ -905,29 +905,29 @@ if __name__ == "__main__":
 
 ### SQLite Example with Performance Measurement
 
-The example runs a subset of queries because SQLite may not support all TPC-H features. The queries `[1, 3, 6, 12]` are simpler ones that work well with SQLite:
+The example uses the Star Schema Benchmark (SSB). SQLite refuses TPC-H and other benchmarks with DECIMAL columns because it has no exact decimal type. The example runs one query from each of the four SSB query flights:
 
 ```python
 import sqlite3
-from benchbox import TPCH
+from benchbox import SSB
 import time
 import csv
 
-def benchmark_sqlite_tpch():
+def benchmark_sqlite_ssb():
 
     conn = sqlite3.connect(":memory:")
     cursor = conn.cursor()
 
-    tpch = TPCH(scale_factor=0.01, output_dir="./tpch_data")
+    ssb = SSB(scale_factor=0.01, output_dir="./ssb_data")
 
-    print("Setting up TPC-H in SQLite...")
-    tpch.generate_data()
+    print("Setting up SSB in SQLite...")
+    ssb.generate_data()
 
-    schema_sql = tpch.get_create_tables_sql()
+    schema_sql = ssb.get_create_tables_sql()
     cursor.executescript(schema_sql)
 
     total_rows = 0
-    for table, path in tpch.tables.items():
+    for table, path in ssb.tables.items():
         print(f"Loading {table}...", end="")
         start_time = time.time()
 
@@ -952,9 +952,9 @@ def benchmark_sqlite_tpch():
 
     print("Creating indexes...")
     index_commands = [
-        "CREATE INDEX idx_lineitem_orderkey ON lineitem(l_orderkey)",
-        "CREATE INDEX idx_orders_custkey ON orders(o_custkey)",
-        "CREATE INDEX idx_customer_nationkey ON customer(c_nationkey)"
+        "CREATE INDEX idx_lineorder_orderdate ON lineorder(lo_orderdate)",
+        "CREATE INDEX idx_lineorder_custkey ON lineorder(lo_custkey)",
+        "CREATE INDEX idx_lineorder_partkey ON lineorder(lo_partkey)"
     ]
 
     for cmd in index_commands:
@@ -962,15 +962,15 @@ def benchmark_sqlite_tpch():
 
     conn.commit()
 
-    test_queries = [1, 3, 6, 12]
+    test_queries = ["Q1.1", "Q2.1", "Q3.1", "Q4.1"]
     results = {}
 
-    print("Running selected TPC-H queries...")
+    print("Running selected SSB queries...")
     for query_id in test_queries:
         print(f"  Query {query_id}...", end="")
 
         try:
-            query_sql = tpch.get_query(query_id, dialect="sqlite")
+            query_sql = ssb.get_query(query_id)
 
             start_time = time.time()
             cursor.execute(query_sql)
@@ -995,7 +995,7 @@ def benchmark_sqlite_tpch():
     return results
 
 if __name__ == "__main__":
-    results = benchmark_sqlite_tpch()
+    results = benchmark_sqlite_ssb()
 ```
 
 > **📁 Complete, tested example:** For platform-specific examples with CLI support and error handling, see files in [`examples/getting_started/`](../../examples/getting_started/) (beginner-friendly walkthroughs) and [`examples/features/`](../../examples/features/) (focused feature demonstrations).
@@ -1399,10 +1399,10 @@ if __name__ == "__main__":
 
 ### Multi-Database Comparison
 
-The comparison runs a subset of queries that works on all databases. Each query runs 3 times to compute an average:
+The comparison uses SSB, which has no DECIMAL columns, so it runs on both DuckDB and SQLite. Each query runs 3 times to compute an average:
 
 ```python
-from benchbox import TPCH
+from benchbox import SSB
 import duckdb
 import sqlite3
 import statistics
@@ -1420,10 +1420,10 @@ def compare_databases():
 
     database_setups = [setup_duckdb, setup_sqlite]
 
-    tpch = TPCH(scale_factor=0.01, output_dir="./tpch_data")
-    tpch.generate_data()
+    ssb = SSB(scale_factor=0.01, output_dir="./ssb_data")
+    ssb.generate_data()
 
-    test_queries = [1, 3, 6, 12]
+    test_queries = ["Q1.1", "Q2.1", "Q3.1", "Q4.1"]
 
     results = {}
 
@@ -1432,7 +1432,7 @@ def compare_databases():
         print(f"Testing {db_name.upper()}...")
 
         try:
-            schema_sql = tpch.get_create_tables_sql()
+            schema_sql = ssb.get_create_tables_sql()
             if db_name == "sqlite":
                 conn.executescript(schema_sql)
             else:
@@ -1440,14 +1440,14 @@ def compare_databases():
                     if statement.strip():
                         conn.execute(statement)
 
-            load_data_for_database(conn, db_name, tpch)
+            load_data_for_database(conn, db_name, ssb)
 
 
             db_results = {}
             for query_id in test_queries:
                 print(f"  Query {query_id}...", end="")
 
-                query_sql = tpch.get_query(query_id, dialect=db_name)
+                query_sql = ssb.get_query(query_id)
 
                 times = []
                 for _ in range(3):
@@ -1489,20 +1489,20 @@ def compare_databases():
             sqlite_time = results["sqlite"][query_id]["avg_time"]
             speedup = sqlite_time / duckdb_time
 
-            print(f"Q{query_id:<7} {duckdb_time:<10.3f} {sqlite_time:<10.3f} {speedup:<10.1f}x")
+            print(f"{query_id:<8} {duckdb_time:<10.3f} {sqlite_time:<10.3f} {speedup:<10.1f}x")
 
     return results
 
-def load_data_for_database(conn, db_name, tpch):
+def load_data_for_database(conn, db_name, ssb):
     if db_name == "duckdb":
-        for table, path in tpch.tables.items():
+        for table, path in ssb.tables.items():
             conn.execute(f"""
                 INSERT INTO {table}
                 SELECT * FROM read_csv('{path}', header=false, delim='|')
             """)
     elif db_name == "sqlite":
         import csv
-        for table, path in tpch.tables.items():
+        for table, path in ssb.tables.items():
             with open(path, 'r') as f:
                 reader = csv.reader(f, delimiter='|')
                 cursor = conn.cursor()

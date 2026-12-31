@@ -33,6 +33,10 @@ The embedded chDB connection used by `clickhouse-local` runs as its built-in
 workload therefore requires `clickhouse-server` (or ClickHouse Cloud) with an
 appropriately privileged user; it is unsupported in local mode. Non-ACL catalog queries remain supported in local mode.
 
+### Exact money
+
+BenchBox stores and adds money as decimals on ClickHouse. ClickHouse calculates in floating point when it multiplies an amount by a fractional number, which affects [some queries](exact-money.md#clickhouse-fractional-multipliers).
+
 ## Installation
 
 ### Prerequisites

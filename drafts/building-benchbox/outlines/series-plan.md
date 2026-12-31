@@ -36,6 +36,7 @@ Location is the single maintained copy. Publication order is managed in `drafts/
 | 26 | Rebuilding TPC-DI in BenchBox | [Article](../../../blog/2026-12-22-rebuilding-tpc-di-in-benchbox.md) ([outline](26-rebuilding-tpc-di-in-benchbox.md)) | Java-free TPC-DI beta, historical + incremental ETL, 258-test cross-engine parity |
 | 27 | Reading query plans alongside benchmark results | [Article](../../../blog/2026-12-23-reading-query-plans-alongside-benchmark-results.md) ([outline](27-publishing-query-plans-with-benchmark-results.md)) | Off-timer plan capture, `show-plan`, `compare --include-plans`, `plan-history` |
 | 28 | Parquet VARIANT benchmark, built on Ramona C. Truta's study | [Draft](../drafts/28-parquet-variant-benchmark.md) ([outline](28-parquet-variant-benchmark.md)) | Held for v0.6.1 until SF 1+ measurements exist; oracle-checked `semi_structured` suite |
+| 29 | BenchBox v0.6.1: faster data, in the layout you need | [Outline](29-v0-6-1-release-overview.md) | Direct Parquet, Delta and Iceberg output with less disk space; sorted, split and partitioned files in one command (requires 0.6.1) |
 | 30 | Generate your test data once: what BenchBox v0.6.1 taught us | [Draft](../drafts/30-generate-your-test-data-once.md) ([outline](30-generate-your-test-data-once.md)) | Direct Parquet/Delta/Iceberg without duplicate text files; lessons from four bugs and a single Parquet writer (`requires_release: 0.6.1`) |
 
 *Post number 18 is intentionally unused. Backlog unnumbered idea: DataFrame benchmarking: translating SQL to Polars/Pandas.*
