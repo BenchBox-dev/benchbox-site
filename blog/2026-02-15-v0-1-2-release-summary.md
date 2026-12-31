@@ -2,6 +2,8 @@
 blogpost: true
 date: Feb 15, 2026
 author: Joe Harris
+series: benchbox-0.1-releases
+post_number: 1
 tags: benchbox, release, changelog, dataframe, visualization, platforms
 ---
 

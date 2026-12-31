@@ -3,8 +3,8 @@ blogpost: true
 status: published
 date: May 18, 2026
 author: Joe Harris
-series: building-benchbox
-post_number: 14
+series: rebuilding-benchmarks
+post_number: 1
 type: architecture-design
 tags: benchbox, joinorder, job, imdb, provenance, benchmark-data
 meta_description: "How a community report led BenchBox to replace generated JoinOrder data with the real IMDb 2013 JOB dataset and make dataset identity explicit."

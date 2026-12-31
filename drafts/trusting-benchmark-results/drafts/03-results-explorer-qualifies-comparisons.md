@@ -2,8 +2,8 @@
 blogpost: true
 date: [TODO: set on publication]
 author: Joe Harris
-series: building-benchbox
-post_number: 17
+series: trusting-benchmark-results
+post_number: 3
 type: architecture-design
 tags: [benchbox, results-explorer, benchmarking, comparability, validation]
 meta_description: "How BenchBox's Results Explorer separates display, comparison, and ranking, suppresses unsupported winner claims, and exposes recorded run differences."
@@ -16,7 +16,7 @@ Two runs can share a benchmark, scale, and test phase and still deserve five war
 
 **TL;DR**: Displaying a timing, comparing two runs, and ranking a leaderboard are three separate decisions. BenchBox's [Results Explorer](https://benchbox.dev/results/) requires matching cohorts, shared measurement bases, and query overlap before naming a leader, and exposes every remaining difference under **Comparison checks**.
 
-*(See [Post 16: Introducing the BenchBox Results Explorer](https://benchbox.dev/blog/2026-09-15-results-explorer-introduction.html) for the Explorer tour and submission workflow.)*
+*(See [Introducing the BenchBox Results Explorer](https://benchbox.dev/blog/2026-09-15-results-explorer-introduction.html) for the Explorer tour and submission workflow.)*
 
 ---
 

@@ -3,8 +3,8 @@ blogpost: true
 status: published
 date: October 7, 2026
 author: Joe Harris
-series: building-benchbox
-post_number: 19
+series: how-benchbox-looks
+post_number: 3
 type: architecture-design
 tags: benchbox, design, website, results-explorer
 meta_description: "benchbox.dev has a new block-character logo and a burgundy and cream design inspired by the Adidas Handball Spezial, with clear, consistent navigation."

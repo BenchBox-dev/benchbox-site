@@ -2,8 +2,8 @@
 blogpost: true
 date: November 7, 2026
 author: Joe Harris
-series: building-benchbox
-post_number: 20
+series: generating-data-and-queries
+post_number: 2
 type: architecture-design
 tags: benchbox, sqlglot, sql, transpilation, dialects, ddl, fork, architecture
 meta_description: "Translation bugs changed benchmark answers, so BenchBox v0.5.0 bundles a permanent SQLGlot fork, proven on ten engines, and flags results that ran the old SQL."

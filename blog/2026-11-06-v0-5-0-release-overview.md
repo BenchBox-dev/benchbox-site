@@ -2,8 +2,8 @@
 blogpost: true
 date: November 6, 2026
 author: Joe Harris
-series: building-benchbox
-post_number: 21
+series: benchbox-0.5-to-0.6-releases
+post_number: 1
 type: release-notes
 tags: benchbox, release, sqlglot, execution-engines, tuning, tpch, qphh, security, results-explorer
 meta_description: "BenchBox v0.5.0 bundles its own SQLGlot so every install translates SQL the same way, records the deployment and execution engine behind each run, fails on tuning a platform cannot apply, and adds TPC-H refresh functions and QphH@Size."

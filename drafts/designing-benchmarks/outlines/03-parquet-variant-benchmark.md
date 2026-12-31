@@ -1,6 +1,6 @@
-# Companion Outline: Parquet VARIANT benchmark (Post #28)
+# Companion Outline: Parquet VARIANT benchmark (Post #3)
 
-**Maintained draft:** [`../drafts/28-parquet-variant-benchmark.md`](../drafts/28-parquet-variant-benchmark.md)
+**Maintained draft:** [`../drafts/03-parquet-variant-benchmark.md`](../drafts/03-parquet-variant-benchmark.md)
 **Status:** Held (`requires_release: 0.6.1`, `hold:` set) until real BenchBox 0.6.1 SF 1+ measurements exist.
 **Core/site refs:** Core PR #5073 (`semi_structured` benchmark), `docs/benchmarks/semi-structured.md`.
 

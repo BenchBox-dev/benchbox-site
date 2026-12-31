@@ -2,8 +2,8 @@
 blogpost: true
 date: December 23, 2026
 author: Joe Harris
-series: building-benchbox
-post_number: 27
+series: trusting-benchmark-results
+post_number: 2
 requires_release: 0.6.0
 type: technical-challenge
 tags: benchbox, query-plans, duckdb, polars, results-explorer, mcp, methodology

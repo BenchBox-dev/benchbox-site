@@ -2,6 +2,8 @@
 blogpost: true
 date: Feb 15, 2026
 author: Joe Harris
+series: how-benchbox-looks
+post_number: 1
 tags: benchbox, visualization, ascii, plotly, cli, mcp, architecture, dependencies
 ---
 

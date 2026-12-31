@@ -2,8 +2,8 @@
 blogpost: true
 date: [TODO: set on publication]
 author: Joe Harris
-series: building-benchbox
-post_number: 28
+series: designing-benchmarks
+post_number: 3
 requires_release: 0.6.1
 hold: "Publication withheld until v0.6.1 with SF 1+ measurements"
 type: architecture-design

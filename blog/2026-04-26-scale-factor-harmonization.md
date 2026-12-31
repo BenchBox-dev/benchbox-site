@@ -3,8 +3,8 @@ blogpost: true
 status: published
 date: Apr 26, 2026
 author: Joe Harris
-series: building-benchbox
-post_number: 10
+series: designing-benchmarks
+post_number: 1
 type: architecture-design
 tags: benchbox, methodology, scale-factor, benchmarks, data-generation, design-decision, v0.2.1
 meta_description: "Why BenchBox v0.2.1 retunes 7 adjustable benchmarks so --scale 1 produces ~1 GB of uncompressed CSV, and the second-order constraints we hit getting there."

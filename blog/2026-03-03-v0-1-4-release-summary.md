@@ -2,8 +2,8 @@
 blogpost: true
 date: Mar 3, 2026
 author: Joe Harris
-series: building-benchbox
-post_number: 4
+series: benchbox-0.1-releases
+post_number: 3
 type: release-notes
 tags: benchbox, release, changelog, query-plans, charts, accuracy
 meta_description: "BenchBox v0.1.4: EXPLAIN ANALYZE plan capture by default, power_bar chart type, outlier-safe ASCII charts, and result pipeline accuracy fixes."

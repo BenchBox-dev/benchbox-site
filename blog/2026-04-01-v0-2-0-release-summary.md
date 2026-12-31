@@ -2,8 +2,8 @@
 blogpost: true
 date: Apr 1, 2026
 author: Joe Harris
-series: building-benchbox
-post_number: 8
+series: benchbox-0.2-to-0.4-releases
+post_number: 1
 type: release-notes
 tags: benchbox, release, changelog, beta, redshift, cloud-testing, coverage, hardening
 meta_description: "BenchBox v0.2.0 moves to Beta with Redshift hardening, live cloud tests, on-demand TPC answer downloads, BigQuery load fixes, and an 80% test threshold."

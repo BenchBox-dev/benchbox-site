@@ -2,8 +2,8 @@
 blogpost: true
 date: Feb 23, 2026
 author: Joe Harris
-series: building-benchbox
-post_number: 3
+series: benchbox-0.1-releases
+post_number: 2
 type: release-notes
 tags: benchbox, release, changelog, charts, drivers, performance
 meta_description: "Summary of what changed in BenchBox v0.1.3: six new ASCII chart types, automatic post-run chart display, driver version pinning, optional driver extras, and bulk multi-shard loading."

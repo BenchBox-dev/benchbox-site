@@ -168,9 +168,11 @@ export function seriesOf(posts: readonly BlogPost[], post: BlogPost): BlogPost[]
   return oldestFirst(posts.filter((candidate) => candidate.series === post.series));
 }
 
+const SERIES_WORDS: Record<string, string> = { benchbox: "BenchBox", and: "and", to: "to" };
+
 export function seriesTitle(series: string): string {
   return series
     .split("-")
-    .map((word) => (word === "benchbox" ? "BenchBox" : word.charAt(0).toUpperCase() + word.slice(1)))
+    .map((word) => SERIES_WORDS[word] ?? word.charAt(0).toUpperCase() + word.slice(1))
     .join(" ");
 }

@@ -1,6 +1,6 @@
-# Companion Outline: Three memory checks that measured the wrong thing (Post #23)
+# Companion Outline: Three memory checks that measured the wrong thing (Post #4)
 
-**Maintained draft:** [`../drafts/23-memory-checks-that-measured-the-wrong-thing.md`](../drafts/23-memory-checks-that-measured-the-wrong-thing.md)
+**Maintained draft:** [`../drafts/04-memory-checks-that-measured-the-wrong-thing.md`](../drafts/04-memory-checks-that-measured-the-wrong-thing.md)
 **Verification notes:** [`../../platform-deep-dives/research/polars-2-version-matrix-reverification-2026-11-12.md`](../../platform-deep-dives/research/polars-2-version-matrix-reverification-2026-11-12.md)
 **Publication dependency:** Publish after the held Polars 2.x upgrade study (PR #340) so cross-links resolve.
 

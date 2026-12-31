@@ -2,8 +2,8 @@
 blogpost: true
 date: December 19, 2026
 author: Joe Harris
-series: building-benchbox
-post_number: 24
+series: benchbox-0.5-to-0.6-releases
+post_number: 2
 requires_release: 0.6.0
 type: release-notes
 tags: benchbox, release, datagen, rust, tpc-di, ci-cd, semi-structured, methodology

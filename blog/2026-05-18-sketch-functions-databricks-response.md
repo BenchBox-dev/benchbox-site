@@ -3,8 +3,8 @@ blogpost: true
 status: published
 date: May 18, 2026
 author: Joe Harris
-series: building-benchbox
-post_number: 12
+series: designing-benchmarks
+post_number: 2
 type: architecture-design
 tags: benchbox, sketches, datasketches, databricks, approximate-analytics, write-primitives, read-primitives, clickhouse, duckdb, redshift
 meta_description: "Why BenchBox split approximate analytics coverage across one-shot aggregate queries and persisted sketch-state workflows."

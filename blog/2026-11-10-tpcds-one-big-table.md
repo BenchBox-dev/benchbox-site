@@ -2,8 +2,8 @@
 blogpost: true
 date: November 10, 2026
 author: Joe Harris
-series: building-benchbox
-post_number: 22
+series: rebuilding-benchmarks
+post_number: 2
 type: architecture-design
 tags: benchbox, tpc-ds, tpcds-obt, one-big-table, benchmark-design, query-templates, dsqgen, correctness
 meta_description: "TPC-DS OBT runs the TPC-DS queries on one 715-column table to test denormalized data models. In v0.5.0 its 90 query templates are checked against TPC-DS."
