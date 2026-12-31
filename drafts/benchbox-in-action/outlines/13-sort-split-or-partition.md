@@ -84,5 +84,6 @@
 
 - [ ] BenchBox 0.6.1 is released and the measurements above are complete.
 - [ ] Site pull request #570 is merged, because the post links the layout guide.
-- [ ] Core #5506 is settled. It decides whether Polars and pandas can read these layouts.
+- [ ] Polars and pandas are tried on the sorted and partitioned files in the released package. Core #5506, which decides
+      whether they can read them, merged on 2026-12-30.
 - [ ] Post 12 is published, so this post can link to it.

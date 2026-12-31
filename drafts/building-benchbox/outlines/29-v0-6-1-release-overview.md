@@ -32,6 +32,9 @@ Its numbers come from an unreleased build and are for planning only.
 - The pilot at SF 1 was 1.4 to 1.6 times faster and used about a fifth of the disk space. Replace both figures with
   released results.
 - Chart: disk space by dataset, 0.6.0 beside 0.6.1. It is the larger and steadier gain.
+- Add one sentence for the generator on its own, if the final release notes still say it: Parquet for ClickBench,
+  AMPLab, H2ODB, Vector Search, and synthetic NYC Taxi and Flight Data is generated 1.5 to 3 times as fast as with
+  `benchbox-datagen` 0.4.10, at SF 10 on four-core Linux. Say in the same place that TPC-H and TPC-DS barely change.
 
 ## Get Parquet, Delta or Iceberg in one command
 
@@ -92,14 +95,16 @@ Keep this to one table, ordered by how many readers each row affects. Link the c
 | Reuse a loaded database with a new file layout | Add `--platform-option force_recreate=true` to reload it |
 | Need Snappy files | Ask for them, for example `--table-format parquet:snappy`. The default is now Zstandard |
 | Run TPC-H, TPC-DS or another benchmark with decimal columns on SQLite or cuDF | Switch to DuckDB. BenchBox now stops, because neither engine keeps decimals exact |
-| Point BenchBox at a server that holds your own data | Use an empty database. BenchBox now stops before it replaces tables it did not create, but calling `load_data` directly from Python can still add rows to them |
+| Point BenchBox at a server that holds your own data | Use an empty database. BenchBox now replaces only databases that hold its marker, but calling `load_data` directly from Python can still add rows to your tables |
 | Use `compare` in CI | Check your thresholds, because some verdicts can change. It now uses the median of the measured runs, not the last run |
-| Compare QuestDB money, TPC-DI load times on DuckDB or ClickHouse Local, or Vector Search recall with 0.6.0 | Run both sides again |
+| Compare money results with 0.6.0 on QuestDB, NYC Taxi, or DataFrames on Polars, DataFusion, PySpark or LakeSail | Start a new baseline. These now store money as exact decimals |
+| Compare Vector Search recall, or TPC-DI load times on DuckDB or ClickHouse Local, with 0.6.0 | Run both sides again |
+| Published Dask results, or TPC-DS results from pandas, Dask, Polars or DataFusion | Check "Results to run again" in the changelog. Some queries returned wrong rows or skipped work |
 
 - Say which servers the database protection was tested on, and that Snowflake, Databricks, BigQuery and Redshift were
   tested with simulated connections only.
-- If exact money for DataFrames ships, add one honest row: pandas and Dask queries on money columns get slower. Give the
-  released figure.
+- Say that pandas and Dask still store money as floating point outside TPC-DI, if the release keeps that choice. It
+  depends on core #5635.
 
 ## Close with one command to try
 
@@ -109,7 +114,8 @@ Keep this to one table, ordered by how many readers each row affects. Link the c
 ## Leave these out
 
 - Money accuracy by engine, query plan repairs, test infrastructure and release process.
-- Multi-machine speed, and any "times faster" figure from comparing generator versions.
+- Multi-machine speed, and any "times faster" figure from comparing generator versions, apart from the one sentence
+  above.
 - Any suggestion that cloud features were tested on live services.
 
 ## Meet these conditions before drafting
@@ -118,8 +124,9 @@ Keep this to one table, ordered by how many readers each row affects. Link the c
 - [ ] Time and disk space are measured for 0.6.0 and the released 0.6.1 on one idle machine, at SF 1 and SF 10, three
       alternating runs each, for the three datasets in the opening table.
 - [ ] Every command in the post runs on the released package.
-- [ ] These core changes are merged or cut from the post: exact money (#5506), direct-load protection (#5583) and the
-      scale warning in `compare` (#5517).
+- [ ] The upgrade table matches the final release notes. On 2026-12-30, exact money (#5506) was merged. Floating-point
+      money on pandas and Dask (#5635), direct-load protection (#5583) and the scale warning in `compare` (#5517) were
+      still open. If #5583 ships, remove the `load_data` limit.
 - [ ] Site pull request #570 is merged, because the post links the pages it corrects.
 - [ ] The list of workloads that still convert from text is checked on the released package.
 
