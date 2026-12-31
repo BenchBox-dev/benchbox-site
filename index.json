@@ -1134,6 +1134,13 @@
       "status": "open",
       "title": "Warn 0.6.0 users that a run can delete data on a shared database server"
     },
+    "v061-decimal-and-ownership-docs-20261230": {
+      "claim": null,
+      "needs": [],
+      "priority": "high",
+      "status": "open",
+      "title": "Correct the SQLite, cuDF and table protection docs for BenchBox 0.6.1"
+    },
     "vector-search-cookbook-release-parity": {
       "claim": null,
       "needs": [
