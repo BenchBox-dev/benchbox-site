@@ -5,16 +5,16 @@ requires_release: 0.6.1
 type: technical-challenge
 tags: [benchbox, benchmarking, data-generation, rust, parquet, delta-lake, iceberg, performance]
 status: DRAFTED
-updated: 2026-12-30
+updated: 2026-12-31
 ---
 
-# Outline: Generate your test data once: what BenchBox v0.6.1 taught us
+# Outline: Generating sorted and split Parquet, Delta, and Iceberg
 
-Draft: [30-generate-your-test-data-once.md](../drafts/30-generate-your-test-data-once.md). Codes such as [P119] refer to the source list in Appendix A.
+Draft: [30-generating-sorted-and-split-parquet-delta-and-iceberg.md](../drafts/30-generating-sorted-and-split-parquet-delta-and-iceberg.md). Codes such as [P119] refer to the source list in Appendix A.
 
 ## 1. Settle the brief
 
-**Working title:** Generate your test data once: what BenchBox v0.6.1 taught us
+**Working title:** Generating sorted and split Parquet, Delta, and Iceberg
 
 **Alternatives:**
 
@@ -42,7 +42,7 @@ post_number: 30
 type: technical-challenge
 requires_release: 0.6.1
 tags: benchbox, benchmarking, data-generation, rust, parquet, delta-lake, iceberg, performance
-meta_description: "BenchBox v0.6.1 writes test data once, in the format and layout you ask for. Here is what went wrong on the way, and what we learned about fast generators."
+meta_description: "BenchBox v0.6.1 generates plain, sorted, or split Parquet, Delta Lake, and Iceberg tables directly in Rust, plus the four bugs we fixed to make it fast."
 ```
 
 **How it differs from its neighbours:**

@@ -8,10 +8,10 @@ type: technical-challenge
 requires_release: 0.6.1
 hold: "Publication withheld until BenchBox 0.6.1 is on PyPI and release checks pass"
 tags: benchbox, benchmarking, data-generation, rust, parquet, delta-lake, iceberg, performance
-meta_description: "BenchBox v0.6.1 writes test data once, in the format and layout you ask for. Here is what went wrong on the way, and what we learned about fast generators."
+meta_description: "BenchBox v0.6.1 generates plain, sorted, or split Parquet, Delta Lake, and Iceberg tables directly in Rust, plus the four bugs we fixed to make it fast."
 ---
 
-# Generate your test data once: what BenchBox v0.6.1 taught us
+# Generating sorted and split Parquet, Delta, and Iceberg
 
 In [post 25](2026-12-21-moving-generation-to-benchbox-datagen.md), we originally wrote that BenchBox v0.6.0 uses `benchbox-datagen` to write Parquet "without reparsing delimited text". That was true, yet incomplete: v0.6.0 wrote delimited text first, generated the data again as Parquet, and kept both copies on disk.
 
