@@ -5,6 +5,9 @@
     "Record the agreed scheduling state and any separately authorized queue-only correction on next. For queue edits require Node lint:blog, lint:guard and lint:comments, valid draft and outline links, review and merged PR evidence. Verify no other queue rows changed. If held, retain the hold and record the revisit trigger.",
     "No move into blog/, date invention, publication PR, main merge, deploy or automatic release. Close only with the recorded disposition and evidence of any authorized correction. Publishing requires separate explicit authorization."
   ],
+  "acceptance_met": [
+    "Stop until Joe explicitly gives a date or an editorial disposition. Record his exact decision and source. A release, elapsed time, approval of the RC1 evidence or silence is not a scheduling decision."
+  ],
   "context": "See drafts/PUBLICATION_SCHEDULE.md, drafts/PUBLISHING.md and drafts/benchbox-in-action/drafts/09-where-filter-simplification.md on next. Site #395, #413 and #414; guides #378 and #422. Verification item decision 1 accepts RC1 bundle 28e75fd7 as final. The released CLI was dry-run only.\n\n2026-12-30: the blocker is resolved. The owner authorized publication on 2026-12-24, and pull request 488 merged that day. The post is live at https://benchbox.dev/blog/2026-12-24-did-the-database-drop-the-weaker-where-filter.html (HTTP 200 on 2026-12-30). The published text was rewritten from the verified draft. Its DuckDB timings use the paired-query timer in benchbox/core/read_primitives/pairs.py, which the November 2026 DuckDB timing fault did not touch. Candidate for finish once the holder checks the remaining acceptance.",
   "decisions": [
     {
@@ -66,6 +69,14 @@
       "client": "omp-coding-agent",
       "op": "update",
       "op_id": "46a376f5c2441d12b036a192e3da8c95",
+      "session_id": "528730fe15114203af64b5a85e3ca58a"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:1e3d8422ff53219facd4dffa",
+      "at": "2026-12-31T01:32:54Z",
+      "client": "omp-coding-agent",
+      "op": "update",
+      "op_id": "f66d2b38d759d2fe769d6c13defd3996",
       "session_id": "528730fe15114203af64b5a85e3ca58a"
     }
   ]
