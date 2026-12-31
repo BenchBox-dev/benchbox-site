@@ -64,7 +64,7 @@ The NYC Taxi benchmark uses a star schema with a fact table (trips) and dimensio
 | `dropoff_datetime` | TIMESTAMP | Trip end timestamp |
 | `pickup_location_id` | INTEGER | Pickup zone ID (FK to taxi_zones) |
 | `dropoff_location_id` | INTEGER | Dropoff zone ID (FK to taxi_zones) |
-| `trip_distance` | DECIMAL(10,2) | Trip distance in miles |
+| `trip_distance` | DOUBLE | Trip distance in miles |
 | `passenger_count` | INTEGER | Number of passengers |
 | `rate_code_id` | INTEGER | Rate code (1-6) |
 | `payment_type` | INTEGER | Payment method (1-6) |
@@ -76,6 +76,8 @@ The NYC Taxi benchmark uses a star schema with a fact table (trips) and dimensio
 | `congestion_surcharge` | DECIMAL(10,2) | Congestion pricing surcharge |
 | `total_amount` | DECIMAL(10,2) | Total trip cost |
 | `vendor_id` | INTEGER | Taxi vendor identifier |
+
+Every money column in the yellow, green and high-volume for-hire data is `DECIMAL(10,2)`, rounded to cents on import. Versions before 0.6.1 stored money as floating point, so BenchBox regenerates those datasets. Do not compare their results with later ones. Six queries average a ratio over trips, and that ratio is floating point. See [How BenchBox Handles Money](../platforms/exact-money.md#queries-that-use-floating-point).
 
 ## Query Categories
 
