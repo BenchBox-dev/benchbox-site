@@ -5,11 +5,10 @@
     "Pull request merged with required checks; live page checked after the release."
   ],
   "acceptance_met": [
-    "Both pages name Zstandard as the default and show how to ask for Snappy.",
-    "A search of docs/ finds no other page that calls Snappy the BenchBox default, or each remaining one is explained here."
+    "Both pages name Zstandard as the default and show how to ask for Snappy."
   ],
   "blocked_reason": "Waits for BenchBox 0.6.1 and its documentation release. Then check benchbox convert --help of the release and the live convert and format-conversion pages.",
-  "context": "2026-12-30: PR #507 (d1a210a8) merged both pages into next on 2026-12-26. A search of docs/ on next found no page that calls Snappy the BenchBox default. The remaining mentions are examples, codec comparisons, option lists, and one sentence about other tools' defaults.",
+  "context": "2026-12-30: PR #507 (d1a210a8) merged both pages into next on 2026-12-26. The search of docs/ for other pages that call Snappy a default is still being checked: some benchbox-datagen library pages do.",
   "description": "Problem: docs/reference/cli/convert.md (lines 39-40) and docs/advanced/format-conversion.md (line 405) call Snappy the default codec. BenchBox #5352 changed it to Zstandard on develop. Outcome: the pages match the released behaviour.\nDecision gate: 0.6.0 still defaults to Snappy. Publish to main only with the first BenchBox release that contains #5352; prepare it on next.\nGuardrails: check each statement against benchbox convert --help of that release. The standalone library's own pages describe a different default: check them, do not assume.",
   "links": [
     "https://github.com/BenchBox-dev/BenchBox/pull/5352",
@@ -30,6 +29,14 @@
       "client": "omp-coding-agent",
       "op": "update",
       "op_id": "d7a650ec099793d85b136b1fcdbb40e6",
+      "session_id": "528730fe15114203af64b5a85e3ca58a"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:1e3d8422ff53219facd4dffa",
+      "at": "2026-12-31T01:44:42Z",
+      "client": "omp-coding-agent",
+      "op": "update",
+      "op_id": "4ec0c5ac69bb617bc6ab4d9291e17336",
       "session_id": "528730fe15114203af64b5a85e3ca58a"
     }
   ]
