@@ -26,6 +26,7 @@ Guides for getting the best performance from your benchmarks:
 - [Power Run & Concurrent Queries](../advanced/power-run-concurrent-queries.md) - Multi-stream execution
 - [Optimizer Test Suites](../advanced/optimizer-tests.md) - Testing query optimizers
 - [Performance Monitoring](../advanced/performance.md) - Tracking and profiling
+- [Monitor Data Platforms in CI/CD](ci-platform-monitoring.md) - Track results, query plans, and weekly trends across time and versions
 - [Gate Performance in CI](ci-performance-regression.md) - Fail a build on a regression with `benchbox compare`
 
 ## Data Formats & Storage

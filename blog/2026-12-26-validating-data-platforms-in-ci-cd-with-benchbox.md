@@ -7,106 +7,91 @@ post_number: 10
 requires_release: 0.6.0
 type: tutorial
 tags: [benchbox, ci-cd, benchmarking, regression-testing, github-actions, duckdb, methodology]
-meta_description: "Catch slow queries before a database upgrade or configuration change goes live with BenchBox v0.6.0 in CI/CD."
+meta_description: "Why and how to monitor your data platform in CI/CD with BenchBox v0.6.0 across upgrades and background cloud releases, even with no visible engine version."
 ---
 
 # Validating data platforms in CI/CD with BenchBox
 
-> A useful speed check fails when your queries get slower, and stays quiet when only the build machine changed.
+> Your data platform changes even when your SQL stays still. Scheduled BenchBox runs turn quiet platform shifts into a dated history you can act on.
 
-**TL;DR**: A database upgrade can slow your queries without breaking a single test. BenchBox v0.6.0 can check for that automatically in three commands: run a benchmark, check the result, and compare it with a baseline. Build baselines per processor model or run on a dedicated machine, because shared CI runners vary in hardware.
-
-> **Correction (December 30, 2026):** The original version of this post recommended building one baseline from the slowest processor model. That advice was wrong: a baseline from a slow processor hides real slowdowns on faster ones. Use a dedicated machine, or keep one baseline per processor model. The chart and figures that illustrated the old method have been removed.
+**TL;DR**: A database upgrade or background cloud update can slow queries down while every benchmark check still passes. BenchBox v0.6.0 lets CI/CD check row counts (where reference counts exist), record query plans, and track weekly speed trends across versions and serverless services, then gate planned upgrades with `benchbox compare`.
 
 ---
 
-Shared CI runners do not always assign the same processor model from run to run. If you compare one run with another across different machines, you may only be measuring the hardware change. A check built on mismatched hardware raises false alarms or has to be loosened until it misses real slowdowns.
+![Horizontal bar chart built from published BenchBox results showing DuckDB TPC-DS scale factor 10 Q22 mean runtime across three measured runs on Apple M4 on 2026-08-29: 1.0.0 took 0.97 s, 1.1.3 took 0.92 s, 1.2.2 jumped to 9.66 s (10.5x vs 1.1.3), 1.3.2 took 1.77 s, 1.4.4 took 1.85 s, and 1.5.5 took 1.63 s. Q22 caused about three-quarters (75.6%) of the 1.1.3 to 1.2.2 slowdown across all 309 measured query runs (44.3 s to 79.0 s), while all 309 query runs passed in every release.](./images/v060_cicd_platform_drift.png)
 
-## Why check speed at all?
+In our published DuckDB runs on TPC-DS scale factor 10 (about 10 GB) on Apple M4 on August 29, 2026, all six releases passed all 309 measured query runs (103 queries run three times each after warmup). Yet on query Q22, mean runtime jumped from 0.92 seconds in 1.1.3 to 9.66 seconds in 1.2.2, a 10.5x slowdown, before falling back to 1.77 seconds in 1.3.2, 1.85 seconds in 1.4.4, and 1.63 seconds in 1.5.5. Q22 alone caused about three-quarters (75.6%) of the total increase from 44.3 seconds to 79.0 seconds across all 309 measured query runs between 1.1.3 and 1.2.2. Those runs did not record query plans, so the timings show when performance shifted without telling you why.
 
-Automated CI/CD checks usually ask whether the answers are right. They rarely ask whether the answers still arrive on time.
+Cloud platforms move even faster, and often without your action. DuckDB ships major and minor versions once or twice a year alongside patch releases.[^duckdb-releases] In our published Snowflake runs, Snowflake moved through three server versions in 10 days: `10.33.101` (first recorded September 19, 2026), `10.34.101` (September 25), and `10.35.101` (first recorded September 29).[^snowflake-releases] Across our 48 published BigQuery runs, no server version was recorded at all.[^bigquery-releases]
 
-Slowdowns often come from changes that look harmless: a new database version, a different driver, or an edited setting. Every test passes, and the first person to notice is someone waiting for a report.
+When your platform shifts underneath unchanged SQL, a one-off benchmark on a laptop cannot tell you when things changed or why. A scheduled CI/CD job gives you that history automatically.
 
-## Three commands
+## Capture three signals in one run
 
-This script works in any CI system. It needs a baseline file for the same processor model (or a dedicated runner), which the next section explains how to build:
+Timing alone is hard to trust on shared build machines or multi-tenant cloud warehouses. A slower number tells you today's run took longer, not whether the database changed how it executes your query.
+
+One `benchbox run` command captures three signals together: query row counts (where BenchBox ships reference counts for that scale), query plans (the step-by-step path the engine chooses to run each query), and timings. Here is a quick local example at scale factor 0.01 (about 10 MB for TPC-H, a standard 22-query analytical benchmark; use scale factor 1 or larger when you want real timing signal):
 
 ```bash
-export BENCHBOX_OUTPUT_DIR="$(mktemp -d)"
-
-# Example floors; replace both with values derived from your own runs
-MIN_QUERY_DELTA="10ms"
-MIN_AGGREGATE_DELTA="100ms"
-
-# 1. Run the benchmark
 benchbox run --platform duckdb --benchmark tpch --scale 0.01 \
-  --phases power --timeout 300 --non-interactive
+  --phases power --validation exact --capture-plans \
+  --timeout 300 --non-interactive
+```
 
-RESULT=$(find "$BENCHBOX_OUTPUT_DIR/results" -maxdepth 1 \
-  -name 'tpch_sf001_duckdb_sql_*.json' ! -name '*.plans.json')
+Each run checks that the result file is complete, records the server version whenever the engine exposes one, and saves the full query plans beside the timings.
 
-# 2. Check that the result is complete
-benchbox results validate "$RESULT" --fail-on-warn
+## Watch trends and query plans over time
 
-# 3. Compare it with the baseline
-benchbox compare perf/baselines/duckdb_tpch_sf001.json "$RESULT" \
-  --fail-on-regression 10% \
-  --min-regression-delta "$MIN_QUERY_DELTA" \
-  --min-aggregate-regression-delta "$MIN_AGGREGATE_DELTA" \
+Because CI machines are discarded after each job, a nightly or weekly schedule syncs a small state directory to object storage such as S3 or GCS (avoid GitHub Actions cache for history: GitHub removes caches unused for 7 days by default, so a weekly job can lose its data[^gh-cache]).
+
+From those archived runs, `benchbox report trends` builds week-over-week summaries by date (even when a serverless service records no version), and `benchbox plan-history` checks whether a query's execution path stayed steady or switched back and forth across runs:
+
+```bash
+benchbox report trends --platform DuckDB --benchmark TPC-H \
+  --scale-factor 0.01 --period-days 7 --db-path "$STATE_DIR/results.db"
+
+benchbox plan-history --query-id Q5 \
+  --history-dir "$STATE_DIR/plan-history" --platform DuckDB --check-flapping
+```
+
+A changed plan is a reason to investigate rather than proof that the engine changed, because data growth, refreshed table statistics, and configuration changes can also shift plans. When you want to inspect the exact operator diff, `benchbox compare --include-plans` compares the archived plan files side by side.
+
+For cloud warehouses such as BigQuery, Snowflake, Databricks, and Redshift, queries execute on the warehouse itself rather than the CI runner, so shared CI hardware does not skew warehouse timings. For local engines like DuckDB, the history database does not separate runs by processor model, so use a dedicated runner or keep separate history per hardware class.
+
+## Gate planned upgrades with `benchbox compare`
+
+Weekly trend reports are for reading over time (`benchbox report regressions` prints slowdowns without returning a failing exit code). When you intentionally upgrade a database version, driver, or warehouse setting, gate that change with `benchbox compare` against a baseline built from several runs on matching hardware:
+
+```bash
+benchbox compare "$BASELINE" "$RESULT" \
+  --include-plans --fail-on-regression 15% \
+  --min-regression-delta 10ms --min-aggregate-regression-delta 100ms \
   --non-interactive
 ```
 
-A query counts as slower only when it exceeds both the percentage threshold and `--min-regression-delta`. The total has to exceed both the percentage threshold and `--min-aggregate-regression-delta`. On short queries, a percentage alone can fail on tiny, normal scheduling jitter.
+Replace the `10ms` and `100ms` example floors with values measured from your own baseline runs; minimum-millisecond floors keep normal short-query jitter from triggering false alarms. `benchbox compare` returns distinct exit codes so your pipeline separates a real slowdown or missing query from a bad file or an incompatible run. In v0.6.0, `compare` does not verify that both runs used the same scale factor, so keep `--scale` identical across compared runs.
 
-Each command returns a number, called an exit code, that tells your CI system what happened. Zero means success, and anything else stops the build:
+## Guardrails for unattended cloud runs
 
-| Exit code | Command | What happened | What to do |
-|---|---|---|---|
-| 1 or 2 | Any | A file is missing, or an option is wrong | Check the baseline path and the command |
-| 3 | `compare` | Queries got slower, or one is missing or failed | Look at the change being tested |
-| 4 | `compare` | The two runs were measured in different ways | Rebuild the baseline |
-| 5 | `results validate` | The result is incomplete or invalid | Look at the benchmark run |
-| 6 | `run` | The run would use a paid cloud service without your approval | Approve it, or use a local database |
-| 124 | `run` | The run reached its time limit | Find out what got stuck |
+Unattended jobs need guardrails so a bad run cannot stall CI or run up a surprise bill:
 
-If you use GitHub Actions, start with the [example workflow](../guides/ci-performance-regression.md#the-example-workflow) in our guide. It runs the same three steps, explains each failure in the log, and saves every result.
+- **Explicit cloud spend opt-in:** Under `--non-interactive`, BenchBox refuses to start a billable cloud platform unless you pass `--acknowledge-billable-platform` (or set the matching environment variable).
+- **Timeouts plus provider caps:** `--timeout` stops BenchBox cleanly when a local run hangs, but a query already running in a cloud warehouse may continue until the warehouse cancels it. Schedule cloud checks nightly or weekly rather than on every commit, and set spending caps in your cloud provider too.
 
-## Build a fair baseline
+## Put it in your pipeline
 
-The baseline is the result that every later run is compared with. Do not build it from a single run or from a laptop. Instead:
-
-1. **Collect at least five runs** on the machines that will run the check. The GitHub workflow has a `bootstrap_baseline` option that saves results without comparing them.
-2. **Match hardware.** On a dedicated runner, keep one baseline for that machine. On shared runners, keep one baseline per processor model (`environment.cpu_model`) and skip or mark runs neutral when no baseline exists for the runner's CPU yet, rather than comparing fast and slow CPUs against one shared file.
-3. **Take the middle value for each query and measure the spread.** Use the per-query median as the baseline and derive `--min-regression-delta` and `--min-aggregate-regression-delta` from the spread across those same-model runs. See [Build the baseline](../guides/ci-performance-regression.md#build-the-baseline) for the method.
-
-Rebuild the baseline when the machines change, when you upgrade the database, or when you make queries faster on purpose. If the check gets noisy, collect fresh runs instead of raising the limits.
-
-## What it will miss
-
-A stored-baseline check catches large slowdowns, not small ones:
-
-- **Changes below the millisecond floors:** slowdowns smaller than your per-query or aggregate minimum delta pass, even if they exceed the percentage threshold.
-- **Short queries:** when a query finishes in a few milliseconds, a noise floor large enough to survive runner jitter hides large relative slowdowns.
-- **Data loading:** only query times from the measured phase are compared; setup and loading time are outside the gate.
-- **A different data size:** in v0.6.0, `compare` does not check that both runs used the same `--scale`. Keep it the same in both.
-
-To catch smaller slowdowns, use more data so that each query runs longer, or use a dedicated machine that you do not share.
-
-## Protect your cloud budget
-
-The same commands work on cloud databases such as Snowflake, BigQuery, Databricks, and Redshift, but each run costs money. With `--non-interactive`, BenchBox refuses to start a paid run unless you add `--acknowledge-billable-platform`.
-
-Run those checks nightly or before a release, not on every change. Set a spending limit with your cloud provider too. `--timeout` stops BenchBox, but a query that is already running in the cloud may not stop with it.
-
-## Start small
-
-Start with DuckDB, collect five runs on matching hardware, and check your next upgrade against that baseline.
-
-When it does fail, [compare the query plans](2026-12-23-reading-query-plans-alongside-benchmark-results.md) to see whether the database changed how it runs your queries.
+For the full scheduled script, object-storage layout, archived plan-diff commands, exit-code table, and CLI rules, see the [Monitor Data Platforms in CI/CD](../guides/ci-platform-monitoring.md) guide. We ran every DuckDB command in this post and guide in order on the released BenchBox v0.6.0 wheel (including the upgrade gate passing across two unchanged runs in both directions), plus the non-interactive spend refusal on BigQuery; we did not run live cloud warehouse benchmarks for this post.
 
 ## Sources
 
-- [Gate performance in CI with `benchbox compare`](../guides/ci-performance-regression.md): the workflow, per-processor-model baseline guidance, and limits
-- [CI/CD integration guide](../advanced/ci-cd-integration.md)
-- [Billable platforms](../reference/cli/run.md#billable-platforms)
+- [Monitor Data Platforms in CI/CD](../guides/ci-platform-monitoring.md): runnable scheduled script, state persistence layout, plan diffs, and upgrade gate
+- [Gate Performance in CI with `benchbox compare`](../guides/ci-performance-regression.md)
+- [Reading query plans alongside benchmark results](2026-12-23-reading-query-plans-alongside-benchmark-results.md)
+- [CLI `run` reference](../reference/cli/run.md) and [Billable platforms](../reference/cli/run.md#billable-platforms)
+- [CLI `report` reference](../reference/cli/report.md)
+- [Query plans (`show-plan` and `plan-history`)](../reference/cli/query-plans.md)
+
+[^duckdb-releases]: [DuckDB Release Calendar](https://duckdb.org/release_calendar), DuckDB documentation, accessed December 30, 2026.
+[^snowflake-releases]: [Snowflake Releases](https://docs.snowflake.com/en/user-guide/intro-releases), Snowflake documentation, accessed December 30, 2026.
+[^bigquery-releases]: [BigQuery overview](https://docs.cloud.google.com/bigquery/docs/introduction) and [BigQuery release notes](https://docs.cloud.google.com/bigquery/docs/release-notes), Google Cloud documentation, accessed December 30, 2026.
+[^gh-cache]: [Dependency caching reference](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching), GitHub Docs, accessed December 30, 2026.
