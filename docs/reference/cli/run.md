@@ -116,6 +116,9 @@ benchbox run [OPTIONS]
   - `drop_unrelated_tables` - let a forced run delete tables that do not belong to the benchmark (`true`/`false`)
 - Athena Spark only: `runtime_version` - record the Spark engine version you expect (e.g. `PySpark engine version 3`); the workgroup sets the version and BenchBox records this value as requested
 
+> [!WARNING]
+> In BenchBox 0.6.1, secrets typed into guided questions are visible on screen. Answer No to "Configure platform options?" and use environment variables where the platform supports them.
+
 **Benchmark-Specific Configuration:**
 
 - `--benchmark-option KEY=VALUE`: Benchmark-specific option (can be used multiple times)
