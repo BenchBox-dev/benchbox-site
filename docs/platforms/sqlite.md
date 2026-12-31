@@ -18,8 +18,8 @@ SQLite has no exact decimal type for DECIMAL columns. Use DuckDB instead (--plat
 
 | Status | Benchmarks |
 |--------|------------|
-| Run on SQLite | `ssb`, `clickbench`, `flightdata`, `nyctaxi`, `tsbs_devops`, `joinorder` (scale factor 1 only), `joinorder_synthetic` |
-| Refused because of DECIMAL columns | `tpch`, `tpcds`, `tpcdi`, `tpcds_obt`, `tpch_skew`, `tpchavoc`, `datavault`, `read_primitives`, `write_primitives`, `transaction_primitives`, `metadata_primitives`, `ai_primitives`, `amplab`, `coffeeshop`, `h2odb` |
+| Run on SQLite | `ssb`, `clickbench`, `flightdata`, `tsbs_devops`, `joinorder` (scale factor 1 only), `joinorder_synthetic` |
+| Refused because of DECIMAL columns | `tpch`, `tpcds`, `tpcdi`, `tpcds_obt`, `tpch_skew`, `tpchavoc`, `datavault`, `read_primitives`, `write_primitives`, `transaction_primitives`, `metadata_primitives`, `ai_primitives`, `amplab`, `coffeeshop`, `h2odb`, `nyctaxi` |
 
 Use [DuckDB](duckdb.md) (`--platform duckdb`) for the refused benchmarks.
 

@@ -8,10 +8,9 @@ Python API reference for the TPC-DS One Big Table (OBT) benchmark.
 
 TPCDSOBT flattens the TPC-DS sales and returns facts and their dimensions into one wide table, `tpcds_sales_returns_obt`, and serves TPC-DS queries rewritten to run against that table.
 
-Two limits apply:
+One limit applies:
 
 - On 0.4.1, `get_query()` and `get_queries()` fail with `FileNotFoundError` when BenchBox is installed from PyPI, because the TPC-DS query templates they read are not at the location they look in. On 0.5.1 the OBT query text comes from a catalog packaged with BenchBox, but `get_query()` still runs the TPC-DS `dsqgen` tool and reads the TPC-DS query templates, found in the bundled binaries or a source checkout, to draw each query's parameters. Whether a PyPI install of 0.5.1 finds them was not checked, and the examples below show 0.4.1 output. See `get_query()` below.
-- `generate_data()` writes the full TPC-DS source data first.
 
 ## `benchbox.TPCDSOBT`
 
@@ -25,7 +24,7 @@ Creates a TPC-DS OBT benchmark that provides a single wide table and its `CREATE
 | --- | --- | --- | --- |
 | `scale_factor` | `float` | `1.0` | TPC-DS scale factor. Must be a number from 0.01 up to 100000. Values of 1 or more must be whole numbers. The range that applies when the benchmark is run is in [Scale factors](../../../benchmarks/index.md#scale-factors). |
 | `output_dir` | `str`, `Path` or `None` | `None` | Directory for the OBT file. When `None`, the directory is `benchmark_runs/datagen/tpcds_obt_<sf token>` under the current directory (for example `tpcds_obt_sf1`), or under `$BENCHBOX_OUTPUT_DIR/datagen` when that variable is set. |
-| `**kwargs` | keyword arguments | none | `tpcds_source_dir` is the directory for the TPC-DS source data (default `benchmark_runs/datagen/tpcds_<sf token>`). `output_format` is `"parquet"` (default) or `"dat"`. `dimension_mode` is `"full"` (default) or `"minimal"`. `channels` is a list drawn from `"store"`, `"web"` and `"catalog"` (default: all three). `parallel` (`int`, default `1`), `force_regenerate` (`bool`) and the compression keywords `compress_data`, `compression_type` and `compression_level` are passed to the TPC-DS generator. `verbose` (`bool` or `int`) and `quiet` (`bool`) set the log level. The constructor does not validate their values. |
+| `**kwargs` | keyword arguments | none | `output_format` is `"parquet"` (default) or `"dat"`. `dimension_mode` is `"full"` (default) or `"minimal"`. `channels` is a list drawn from `"store"`, `"web"` and `"catalog"` (default: all three). `parallel` (`int`, default `1`), `force_regenerate` (`bool`) and the compression keywords `compress_data`, `compression_type` and `compression_level` are passed to the TPC-DS generator. `verbose` (`bool` or `int`) and `quiet` (`bool`) set the log level. The constructor does not validate their values. |
 
 The constructor creates no files.
 
@@ -49,7 +48,7 @@ try:
 except ValueError as error:
     print(str(error)[:53])
 print(TPCDSOBT(scale_factor=1).output_dir.relative_to(Path.cwd()))
-custom = TPCDSOBT(scale_factor=1, output_dir="obt_out", tpcds_source_dir="tpcds_src", output_format="dat")
+custom = TPCDSOBT(scale_factor=1, output_dir="obt_out", output_format="dat")
 print(custom.output_dir)
 ```
 
@@ -69,9 +68,7 @@ obt_out
 
 ### `generate_data()`
 
-`generate_data() -> dict[str, Any]` generates the TPC-DS source data in `tpcds_source_dir`, then transforms it into the OBT table in `output_dir`. It returns a `dict` with the keys `table` (the path of the OBT file) and `manifest` (the path of `tpcds_sales_returns_obt_manifest.json`); `benchmark.tables` maps `tpcds_sales_returns_obt` to the table path.
-
-Scale factor 1 writes about a gigabyte of source data.
+`generate_data() -> dict[str, Any]` generates the OBT table in `output_dir`. It returns a `dict` with the keys `output_files` (a list holding the path of the OBT file) and `manifest` (the path of `tpcds_sales_returns_obt_manifest.json`); `benchmark.tables` maps `tpcds_sales_returns_obt` to the table path.
 
 ### `get_query(query_id)`
 

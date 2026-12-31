@@ -20,9 +20,9 @@ BenchBox provides a unified comparison interface supporting:
 
 ## Same Data, Different Engines
 
-A key BenchBox design principle: benchmark data is generated once as Parquet files and shared across all platforms. When you compare DuckDB, DataFusion, and Polars at the same scale factor, every engine reads from the same Parquet dataset. This eliminates data variability and ensures performance differences reflect the engines themselves.
+A key BenchBox design principle: every platform runs on the same generated data. At the same scale factor and seed, DuckDB, DataFusion and Polars read the same rows. By default these are delimited text files. Runs that share an `--output` folder reuse them.
 
-Every command reads the shared Parquet dataset. The comparisons use DuckDB as
+Each command below generates its own copy of the same data. The comparisons use DuckDB as
 the baseline for both alternatives.
 
 ```bash
@@ -113,7 +113,7 @@ DataFrame Platforms:
 
 ### Compare SQL Platforms
 
-This compares DuckDB with DataFusion on TPC-H at scale factor 0.01. BenchBox times the two engines differently by default, so pass `--fetch-mode arrow` to measure both the same way. Without it, the comparison stops with an error.
+This compares DuckDB with DataFusion on TPC-H at scale factor 0.01. Both fetch results as Arrow by default. `--fetch-mode arrow` states that explicitly. If platforms use different fetch modes, the comparison stops with an error.
 
 ```bash
 benchbox compare -p duckdb -p datafusion --scale 0.01 --fetch-mode arrow

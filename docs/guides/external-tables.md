@@ -36,20 +36,21 @@ service. Check row counts and a few answers before you rely on those figures.
 
 | Platform | Source files | What you must set | Who puts the files in place | Status |
 |----------|--------------|-------------------|-----------------------------|--------|
-| DuckDB, DataFusion, Polars | Local files | Nothing | BenchBox generates them | Runs locally |
+| DuckDB, Polars | Local files | Nothing | BenchBox generates them | Runs locally |
+| DataFusion | Local Parquet files | `--table-format parquet`; with the default delimited files, queries fail with `No field named ...` | BenchBox generates them | Runs locally |
 | MotherDuck | Files that DuckDB can read | MotherDuck credentials | BenchBox generates them | Not verified live |
 | Hardcharger | Parquet, Delta, Iceberg, DuckLake or delimited text | Connection options; the server must be able to read the files. See [Hardcharger](../platforms/hardcharger.md#table-formats-and-table-modes) | BenchBox generates them | Tested on a local server |
 | Redshift | Parquet, Delta or Iceberg | See [Redshift](#redshift) | You, or BenchBox with `external_table_action=create` | Not verified live |
 | Athena | Parquet | `s3_bucket` or `staging_root` | BenchBox uploads them | Not verified live |
 | BigQuery | Parquet; Delta and Iceberg also need `biglake_connection` | `storage_bucket` or `staging_root` | BenchBox uploads them | Not verified live |
 | Azure Synapse | Parquet | `staging_root` | BenchBox uploads them | Not verified live |
-| ClickHouse Cloud | Iceberg, Parquet or delimited text | `s3_staging_url` or `gcs_staging_url` | BenchBox uploads them | Not verified live |
-| Snowflake | Parquet, Delta, Iceberg or delimited text | `staging_root`; Iceberg also needs `iceberg_external_volume` and `iceberg_catalog` | You, in `<staging_root>/<database>/<table>/` | Not verified live |
+| ClickHouse Cloud | Iceberg or Parquet; add `--table-format parquet` or `iceberg` | `s3_staging_url` or `gcs_staging_url` | BenchBox uploads them | Not verified live |
+| Snowflake | Parquet, Delta or Iceberg | `staging_root`; Iceberg also needs `iceberg_external_volume` and `iceberg_catalog` | You, in `<staging_root>/<database>/<table>/` | Not verified live |
 | Trino, Presto | Parquet | `staging_root` | You, in `<staging_root>/<table>/` | Not verified live |
 | Glue, EMR Serverless, Athena Spark, Dataproc Serverless | Parquet or Delta | A staging location | BenchBox uploads them | Not verified live |
 | Databricks | Parquet | `staging_root`, or the Unity Catalog volume options | BenchBox uploads them | Limited; the design is under review |
 
-Set each option in the third column with `--platform-option`, as the Redshift examples below show. A platform without external
+Set each option in the third column with `--platform-option`, as the Redshift examples below show. `--table-format` is an ordinary `benchbox run` option. A platform without external
 support stops with an error.
 
 ## Redshift
