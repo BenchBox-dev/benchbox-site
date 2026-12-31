@@ -166,7 +166,7 @@ In order, these commands install:
 - ClickHouse Local (chDB), which needs no configuration.
 - ClickHouse Server, which is self-hosted and requires a running instance.
 
-SQLite is built into Python and needs no installation.
+SQLite is built into Python and needs no installation. It refuses every benchmark that has DECIMAL columns, such as TPC-H and TPC-DS. See [SQLite supported benchmarks](sqlite.md#supported-benchmarks).
 
 ---
 
@@ -562,7 +562,7 @@ The commands install, in order:
 - Snowpark Connect, which is PySpark-compatible on Snowflake.
 - LakeSail DataFrame, which uses Spark Connect through the standard PySpark client.
 - The Pandas family: Pandas and Dask.
-- cuDF, which needs an NVIDIA GPU and Linux. It uses `pip` because of its CUDA dependencies.
+- cuDF, which needs an NVIDIA GPU and Linux. It uses `pip` because of its CUDA dependencies. cuDF refuses every benchmark that has DECIMAL columns, such as TPC-H and TPC-DS; SSB is the maintained example.
 
 ---
 

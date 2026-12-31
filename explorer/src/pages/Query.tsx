@@ -33,6 +33,9 @@ import {
 import { buildCompareUrl, compareIdForRow, MAX_COMPARE_SELECTIONS, visibleResultIdForRow } from "@/lib/resultLinks";
 import { STARTER_QUERY_CATEGORIES, starterQueriesByCategory, type StarterQueryCategory } from "@/lib/starterQueries";
 import { useDocumentTitle } from "@/lib/useDocumentTitle";
+import { platformWithTables } from "@/lib/tableMode";
+import { hasTableModeColumns } from "@/lib/tableModeQueries";
+import { TablesLabel } from "@/components/TablesLabel";
 import { PageHeader } from "@/components/PageHeader";
 import {
   buildQueryResultExportQuery,
@@ -112,6 +115,8 @@ const COMPARE_METADATA_COLUMNS = [
   "stream_count",
   "primary_metric",
   "comparison_exclusion_reason",
+  "table_mode",
+  "external_format",
 ];
 
 interface QueryProps extends RoutableProps {
@@ -1038,7 +1043,7 @@ export function Query({ url }: QueryProps) {
                           >
                             {[...compareSelectedRows.values()].map((row) => {
                               const resultId = String(row.result_id);
-                              const platform = String(row.platform ?? "Unknown platform");
+                              const platform = platformWithTables({ ...row, platform: String(row.platform ?? "Unknown platform") });
                               const publicId = visibleResultIdForRow({ result_id: resultId });
                               return (
                                 <li
@@ -1171,6 +1176,7 @@ export function Query({ url }: QueryProps) {
                                       ) : (
                                         <>
                                           {formatQueryRowCell(column, row[column])}
+                                          {column === "platform" && <TablesLabel row={row} class="mt-1 block text-xs text-[var(--bb-data-fg-muted)]" />}
                                           {column === "power_score" && (
                                             <CorpusLabelList
                                               state={corpusLabels}
@@ -1559,7 +1565,20 @@ function applySchemaFilterSupport(filters: QueryFilterState, schema: SchemaColum
 }
 
 function StarterQueries({ onSelect }: { onSelect: (sql: string) => void }) {
-  const grouped = starterQueriesByCategory();
+  const [hasTableModes, setHasTableModes] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    hasTableModeColumns().then(
+      (available) => {
+        if (!cancelled) setHasTableModes(available);
+      },
+      () => undefined,
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  const grouped = starterQueriesByCategory(hasTableModes);
   const categoryOrder: StarterQueryCategory[] = [
     "results",
     "cost_and_deployment",

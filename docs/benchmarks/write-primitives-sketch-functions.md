@@ -30,7 +30,7 @@ families.
 Each sketch op is fully self-contained — CREATE the persistent table,
 populate sketches per partition, run the merge query, DROP. No
 cross-op dependencies. Sketch tables are not created during benchmark
-setup, so dialects without a binary type (DataFusion, SQLite) can still
+setup, so dialects without a binary type (such as DataFusion) can still
 run the other write operations.
 
 | Op ID                                     | Stage   | Notes                                          |
@@ -136,7 +136,6 @@ Redshift with explicit rationale comments.
 | ClickHouse | `BINARY`     | `String` (or `AggregateFunction(...)` natively)|
 | Redshift   | `BINARY`     | `HLLSKETCH` (HLL only; per-op DDL emits inline with `DISTSTYLE EVEN`) |
 | DataFusion | `BINARY`     | — (skipped)                                    |
-| SQLite     | `BINARY`     | — (skipped)                                    |
 
 BenchBox rewrites the logical `BINARY` type per dialect. The sketch ops
 create and drop their own tables, so dialects without a binary type skip
@@ -292,7 +291,7 @@ Per-engine SQL is wired through `validation_query.platform_overrides`:
   do not interpret the absolute number as the storage cost a ClickHouse
   user actually pays.
 - Other engines (Databricks, Snowflake, BigQuery, Redshift, DataFusion,
-  SQLite, StarRocks): skipped via explicit `null` overrides because
+  StarRocks): skipped via explicit `null` overrides because
   byte-length probes for their sketch state are not implemented.
 
 ## Try it locally on clickhouse-local

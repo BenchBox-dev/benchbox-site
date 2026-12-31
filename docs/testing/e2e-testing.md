@@ -123,10 +123,8 @@ Full benchmark execution against local databases:
 | Platform | Tests |
 |----------|-------|
 | DuckDB | Full TPC-H, query subsets, `--capture-plans`, SSB execution |
-| SQLite | Full TPC-H, phase-limited execution (generate,load only) |
 | DataFusion | Full TPC-H (skipped if unavailable) |
 | ClickHouse (chDB) | Dry-run with local mode and platform options |
-| Cross-platform | DuckDB vs SQLite result comparison (Q1) |
 
 All platforms also include dry-run artifact validation tests, plus parametrized tests for help commands and dry-run across platform/benchmark combinations.
 
@@ -174,7 +172,7 @@ Tests for DataFrame-based platforms:
 | Polars | Full TPC-H, query subsets, dry-run |
 | Dask | Full TPC-H, dry-run |
 | PySpark | Full TPC-H (marked `slow`), dry-run |
-| cuDF | Full TPC-H (requires NVIDIA GPU) |
+| cuDF | Requires an NVIDIA GPU. cuDF refuses TPC-H, which has DECIMAL columns |
 | DataFusion (DF) | Full TPC-H execution |
 | Cross-platform | Pandas vs Polars result comparison (Q1) |
 
@@ -238,10 +236,6 @@ def duckdb_config():
     return {"platform": "duckdb", "benchmark": "tpch", "scale": "0.01"}
 
 @pytest.fixture
-def sqlite_config():
-    return {"platform": "sqlite", "benchmark": "tpch", "scale": "0.01"}
-
-@pytest.fixture
 def datafusion_config():
     return {"platform": "datafusion", "benchmark": "tpch", "scale": "0.01"}
 
@@ -258,7 +252,7 @@ def snowflake_dry_run_config(dry_run_dir):
     return {"platform": "snowflake", "benchmark": "tpch", "dry_run": str(dry_run_dir)}
 ```
 
-The fixtures cover three groups: local platforms (DuckDB, SQLite, DataFusion), DataFrame platforms (Pandas, Polars), and cloud platforms in dry-run mode (Snowflake).
+The fixtures cover three groups: local platforms (such as DuckDB and DataFusion), DataFrame platforms (Pandas, Polars), and cloud platforms in dry-run mode (Snowflake).
 
 ### Helper Functions
 
