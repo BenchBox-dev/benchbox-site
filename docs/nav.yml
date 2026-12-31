@@ -189,6 +189,7 @@ groups:
           - guides/table-formats/iceberg-guide.md
           - guides/table-formats/vortex-guide.md
       - guides/platform-comparison.md
+      - guides/ci-platform-monitoring.md
       - guides/ci-performance-regression.md
       - guides/cloud-storage.md
       - guides/compression.md
