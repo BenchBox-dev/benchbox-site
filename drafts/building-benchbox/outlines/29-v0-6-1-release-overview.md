@@ -32,9 +32,9 @@ Its numbers come from an unreleased build and are for planning only.
 - The pilot at SF 1 was 1.4 to 1.6 times faster and used about a fifth of the disk space. Replace both figures with
   released results.
 - Chart: disk space by dataset, 0.6.0 beside 0.6.1. It is the larger and steadier gain.
-- Add one sentence for the generator on its own, if the final release notes still say it: Parquet for ClickBench,
-  AMPLab, H2ODB, Vector Search, and synthetic NYC Taxi and Flight Data is generated 1.5 to 3 times as fast as with
-  `benchbox-datagen` 0.4.10, at SF 10 on four-core Linux. Say in the same place that TPC-H and TPC-DS barely change.
+- Link post 30, "Generate your test data once", for how the generator itself became faster. Don't repeat its figures
+  here. They compare generator versions, and a new 0.6.0 install can already use the faster one.
+- Record the `benchbox-datagen` version beside every 0.6.0 timing, because 0.6.0 accepts several.
 
 ## Get Parquet, Delta or Iceberg in one command
 
@@ -114,8 +114,7 @@ Keep this to one table, ordered by how many readers each row affects. Link the c
 ## Leave these out
 
 - Money accuracy by engine, query plan repairs, test infrastructure and release process.
-- Multi-machine speed, and any "times faster" figure from comparing generator versions, apart from the one sentence
-  above.
+- Multi-machine speed, and any "times faster" figure from comparing generator versions.
 - Any suggestion that cloud features were tested on live services.
 
 ## Meet these conditions before drafting
