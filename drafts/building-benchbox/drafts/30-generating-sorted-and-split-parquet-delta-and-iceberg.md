@@ -15,9 +15,7 @@ meta_description: "BenchBox v0.6.1 generates plain, sorted, clustered, partition
 
 BenchBox v0.6.1 writes plain, sorted, clustered, partitioned, or split Parquet, Delta Lake, and Iceberg tables directly in Rust, in one pass. That closes a gap in [post 25](2026-12-21-moving-generation-to-benchbox-datagen.md): while v0.6.0 wrote Parquet "without reparsing delimited text", it still wrote and kept the delimited text files first, generating the data twice.
 
-Four hard corrections got us here, from a 19-minute sort to deleting three redundant Parquet writers. AI agents wrote much of the code, and independent reviews caught several of these mistakes before release.
-
-## Ask for the files you want, and get only those
+## Generate target formats directly
 
 For most benchmarks, one `benchbox run` command writes finished Parquet, Delta Lake, or Iceberg tables directly with no delimited text left behind ([PR #5271](https://github.com/BenchBox-dev/BenchBox/pull/5271), [PR #5339](https://github.com/BenchBox-dev/BenchBox/pull/5339)):
 
@@ -32,13 +30,11 @@ Direct table generation has two exceptions:
 - **TPC-DI:** It cannot generate or load Delta Lake or Iceberg. `benchbox run --table-format parquet` converts its input files to Parquet.
 - **Organized Delta Lake and Iceberg tables:** If you sort, cluster, or partition some tables, BenchBox still writes the benchmark's other tables as delimited text first and converts them.
 
-## Fix the generator, not the step after it
+## Skip Python post-processing
 
-`benchbox-datagen` now writes final column types, Parquet files, and local Delta Lake and Iceberg metadata in one pass ([datagen PR #106](https://github.com/BenchBox-dev/benchbox-datagen/pull/106), [datagen PR #107](https://github.com/BenchBox-dev/benchbox-datagen/pull/107)).
+`benchbox-datagen` now writes final column types, Parquet files, and local Delta Lake and Iceberg metadata in one Rust pass ([datagen PR #106](https://github.com/BenchBox-dev/benchbox-datagen/pull/106), [datagen PR #107](https://github.com/BenchBox-dev/benchbox-datagen/pull/107)). Earlier designs reshaped files in Python after generation, adding memory pressure and extra read-and-rewrite passes ([PR #5037](https://github.com/BenchBox-dev/BenchBox/pull/5037) closed unmerged during review). The single Rust write path avoids staging tables in Python memory or rewriting finished files.
 
-Every attempt to reshape files in Python after generation broke down. [PR #5037](https://github.com/BenchBox-dev/BenchBox/pull/5037) tried to bound memory in a Python reorganization step and closed unmerged after review raised 116 issues. Even early Rust integration still had Python rewrite a Parquet file to fix one column type and read whole tables into memory to commit Delta and Iceberg. Both paths now run inside Rust, removing the extra read-and-rewrite passes.
-
-## Time the largest case before you ship
+## Sort large tables in parallel
 
 Larger sorted pieces and one parallel merge ([datagen PR #115](https://github.com/BenchBox-dev/benchbox-datagen/pull/115)) let `benchbox-datagen` 0.4.10 sort H2ODB at scale factor (SF) 10 in 61.1 seconds, matching plain output (60.9 s) with identical bytes (GitHub-hosted 4-core AMD EPYC 9V74 Linux runner, Zstandard compression, medians of 3; SF sets dataset size, roughly 1 GB at SF 1 for TPC-H). A sort key that differs from generation order still adds real work: in the same runs, sorted TPC-H SF 10 took 51.3 seconds against 27.6 seconds plain.
 
@@ -47,35 +43,25 @@ Larger sorted pieces and one parallel merge ([datagen PR #115](https://github.co
 | 0.4.9 (first Rust sort) | 62 s | 1,114 s |
 | 0.4.10 (parallel merge) | 60.9 s | 61.1 s |
 
-Our first Rust sort ([datagen PR #67](https://github.com/BenchBox-dev/benchbox-datagen/pull/67)) had missed that badly: in 0.4.9 it wrote tiny pieces, merged them on one thread, took 1,114 seconds (nearly 19 minutes), and peaked at 36 GB of temporary files. Its PR tests skipped timing even as a small test approached a full benchmark's time limit. BenchBox v0.6.0 never ran that sort because v0.6.0 passed no layout options to Rust; only standalone `benchbox-datagen` 0.4.7-0.4.9 users could hit it.
+That parallel merge replaced an early single-threaded sort in standalone `benchbox-datagen` 0.4.7-0.4.9 ([datagen PR #67](https://github.com/BenchBox-dev/benchbox-datagen/pull/67)) that took 1,114 seconds and peaked at 36 GB of temporary files on H2ODB SF 10 (BenchBox v0.6.0 never ran it).
 
-## Follow up the result that looks wrong
+## Cut plain Parquet time with one writer
 
-After `benchbox-datagen` 0.4.10 shipped, a hosted 4-core Linux check looked backwards: sorted ClickBench SF 10 finished in 31.7 seconds (median of 3), while plain ClickBench took 62.8 seconds. Extra sort work cannot make a run twice as fast, so the plain path had to be at fault.
-
-We had fixed each earlier memory bug by adding another Parquet writer, leaving four in the library. Only sorted output used the newest writer, which encoded row groups (Parquet's horizontal row blocks) in parallel inside a memory cap; the slower plain writer had passed earlier reviews because it still beat Python.
-
-We routed every Parquet path through that single parallel writer and deleted the other three ([datagen PR #119](https://github.com/BenchBox-dev/benchbox-datagen/pull/119), +500/-939 lines across code, tests, and docs). In a separate alternating run on hosted 4-core Linux, six SF 10 datasets ran 1.5 to 3.2 times as fast in 0.4.11 with identical bytes:
+One parallel, memory-bounded Parquet writer replaced four separate writers in `benchbox-datagen` 0.4.11 ([datagen PR #119](https://github.com/BenchBox-dev/benchbox-datagen/pull/119), +500/-939 lines), cutting plain Parquet generation time by 1.5x to 3.2x across six SF 10 datasets with identical output bytes (separate alternating run on hosted 4-core Linux, medians of 3). We spotted the gap when sorted ClickBench SF 10 (31.7 s) ran twice as fast as plain ClickBench (62.8 s) in 0.4.10, because only sorted output used the parallel writer.
 
 ![Paired horizontal bar chart comparing benchbox-datagen 0.4.10 and 0.4.11 median plain Parquet generation times at SF 10 on hosted 4-core Linux across six datasets: ClickBench 64.66 to 20.02 s, H2ODB 65.26 to 27.22 s, AMPLab 25.50 to 10.63 s, Vector Search 34.29 to 18.81 s, synthetic NYC Taxi 28.29 to 16.66 s, and synthetic FlightData 94.65 to 63.34 s.](../images/v061_datagen_writer_speedup.png)
 
-Parallel row-group encoding trades RAM for speed, so 0.4.11 used more memory. Other native benchmarks, including TPC-H and TPC-DS, changed by at most 8%, while TSBS DevOps ran about 3.5% slower (14.13 s to 14.62 s across eight extra alternating pairs at SF 10). BenchBox normally downloads real NYC Taxi data, and real FlightData from SF 0.1 up, so those two bars cover synthetic generation only.
+Parallel row-group encoding (Parquet's horizontal row blocks) trades RAM for speed, so 0.4.11 used more memory. Other native benchmarks, including TPC-H and TPC-DS, changed by at most 8%, while TSBS DevOps ran about 3.5% slower (14.13 s to 14.62 s across eight extra alternating pairs at SF 10). BenchBox normally downloads real NYC Taxi data, and real FlightData from SF 0.1 up, so those two bars cover synthetic generation only.
 
-[Post 25](2026-12-21-moving-generation-to-benchbox-datagen.md)'s fixed SHA-256 output digests made both rewrites low-risk: every digest check passed across 0.4.10 and 0.4.11, proving nobody's bytes changed.
+Every timing here compares `benchbox-datagen` library versions (0.4.6 through 0.4.11), not BenchBox v0.6.0 against v0.6.1: a fresh v0.6.0 install already accepts 0.4.11's faster writer, while v0.6.1 adds direct single-pass generation without duplicate text files. [Post 25](2026-12-21-moving-generation-to-benchbox-datagen.md)'s fixed SHA-256 output digests stayed identical across both rewrites.
 
-## Split files first; add workers only when you need them
+## Split files before adding workers
 
 Pass `--file-layout parts=N` to split a table into multiple files in one ordinary run ([PR #5510](https://github.com/BenchBox-dev/BenchBox/pull/5510)). Reserve `benchbox datagen --datagen-part K/N` ([PR #5167](https://github.com/BenchBox-dev/BenchBox/pull/5167)) for spreading work across separate machines or retrying a single failed share; we have not timed it across real clusters.
 
-We originally built multi-file output through `--datagen-part` because we overloaded the word "parts" for output files, worker shares, and sorted layouts alike, letting rules from one leak into the others. On one 10-core Mac generating TPC-H SF 10 delimited text with `benchbox-datagen` 0.4.6, four workers took 24.1 seconds plus 3.6 seconds to verify, against 20.6 seconds for one ordinary run.
+On a single machine, multiple workers add coordination overhead: on one 10-core Mac generating TPC-H SF 10 delimited text with `benchbox-datagen` 0.4.6, four workers took 24.1 seconds plus 3.6 seconds to verify, against 20.6 seconds for one ordinary run.
 
-## Check that both sides of a comparison did the work
-
-Our comparison checks now fail unless both sides produce identical rows and values ([PR #5319](https://github.com/BenchBox-dev/BenchBox/pull/5319)), and speed tests alternate library versions on the same host ([datagen PR #119](https://github.com/BenchBox-dev/benchbox-datagen/pull/119)). We added both rules after withdrawing an early speed claim ([PR #5028](https://github.com/BenchBox-dev/BenchBox/pull/5028)) where all nine legacy SF 1 runs had written zero bytes of Parquet on a different processor.
-
-Every timing above compares `benchbox-datagen` versions (0.4.6 through 0.4.11), not BenchBox v0.6.0 against v0.6.1: a fresh v0.6.0 install already accepts 0.4.11's faster writer, while v0.6.1 adds direct single-pass generation without duplicate text files.
-
-## Try it on your own benchmark
+## Try sorted and split output
 
 To close the note from [post 26](2026-12-22-rebuilding-tpc-di-in-benchbox.md), BenchBox now sorts, clusters, or splits TPC-DI source files for non-standard evaluation runs (partitioning remains unsupported; see [TPC-DI input files](../usage/organized-data-generation.md#tpc-di-input-files)).
 

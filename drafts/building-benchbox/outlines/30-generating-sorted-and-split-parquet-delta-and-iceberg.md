@@ -21,13 +21,13 @@ Draft: [30-generating-sorted-and-split-parquet-delta-and-iceberg.md](../drafts/3
 - We were generating your data twice
 - Why was sorted data faster to write than unsorted data?
 
-**Thesis:** Generation got simpler and faster when the generator wrote the finished files itself, and the best gains came from timing the worst case, following up a result that looked wrong, and deleting code.
+**Thesis:** BenchBox v0.6.1 generates plain, sorted, clustered, partitioned, or split Parquet, Delta Lake, and Iceberg tables directly in Rust in one pass, without Python post-processing or duplicate delimited text files.
 
 **Audience:** BenchBox users who build Parquet, Delta Lake or Iceberg test data, and engineers who maintain fast data tools.
 
-**Post type:** Technical challenge. The style guide defines it as "what we tried (including what didn't work)" [STYLE:574-585].
+**Post type:** Technical challenge (capability-led).
 
-**Target length:** 1,300 words. The style guide's range is 1,100-2,000 [STYLE:287].
+**Target length:** ~700-800 words (tight, user-value focused).
 
 **Number:** 30. Post 28 is a held draft. Draft site PR #574 claims 29 for the v0.6.1 overview [O29:3]. No other branch uses 30.
 
@@ -56,79 +56,23 @@ meta_description: "BenchBox v0.6.1 generates plain, sorted, clustered, partition
 
 ## 2. State the reader's payoff
 
-You will know how to get sorted, split or plain test files in one command, and what each choice costs. You will also get four checks to apply to your own data tools, each learned from a mistake we made.
+You will know how to generate plain, sorted, or split Parquet, Delta Lake, and Iceberg tables in one BenchBox command, what each layout costs, and when to split files vs add workers.
 
-## 3. Follow this outline (about 1,300 words)
+## 3. Section structure (~750 words)
 
-### Opening (110 words)
+- **Opening:** Lead with single-pass Parquet, Delta Lake, and Iceberg generation in v0.6.1, and close post 25's gap (v0.6.0 wrote and kept delimited text first). No process/AI-agent disclaimer.
+- **`## Generate target formats directly`:** One-command plain Parquet example, expanded formats/layouts/platforms, and the two exceptions (TPC-DI and unorganized sibling tables in organized Delta/Iceberg runs).
+- **`## Skip Python post-processing`:** `benchbox-datagen` writes final column types, Parquet files, and local Delta/Iceberg metadata directly in Rust ([P106], [P107]); brief one-sentence note on dropping Python reorganization ([P5037]).
+- **`## Sort large tables in parallel`:** Parallel merge in `0.4.10` ([P115]) matches plain H2ODB SF 10 (61.1 s vs 60.9 s) and sorts TPC-H SF 10 in 51.3 s vs 27.6 s, with the 4-number table and one sentence noting the earlier single-threaded sort in standalone `0.4.7`-`0.4.9`.
+- **`## Cut plain Parquet time with one writer`:** One parallel, memory-bounded writer replaced four writers ([P119], +500/-939 lines), cutting six SF 10 datasets by 1.5x-3.2x (paired-bar chart), with memory/TSBS/synthetic caveats, the `benchbox-datagen` vs BenchBox version scope note, and post 25 SHA-256 parity.
+- **`## Split files before adding workers`:** `--file-layout parts=N` ([P5510]) for ordinary multi-file runs vs `--datagen-part K/N` ([P5167]) for multi-machine/retry jobs, plus the 10-core Mac single-machine overhead check (20.6 s vs 24.1 s + 3.6 s).
+- **`## Try sorted and split output`:** Closing TPC-DI source-layout note (partitioning remains unsupported) and the sorted/split `benchbox run` commands.
 
-- **Point:** Post 25 told readers that BenchBox writes Parquet "without reparsing delimited text". That was true but incomplete: 0.6.0 wrote the text files first, then generated the data again as Parquet, and kept both. Version 0.6.1 writes it once.
-- **Evidence:** [B25:52]; the second native write in 0.6.0 [C060:296-300]; both copies observed [PILOT:27-28].
-- Say in one line that the route included a rejected pull request, a very slow sort and a comparison that measured nothing.
+## 4. Editorial decisions (updated 31 December)
 
-### Ask for the files you want, and get only those (150 words)
-
-- **Point:** For most benchmarks, one command now writes finished Parquet, Delta Lake or Iceberg. No text copy is left behind.
-- **Evidence:** [P5271], [P5339], [CL:24-25].
-- Show the first command from section 6. Link post 29 for the options and the 0.6.0 comparison (or the layout guide and changelog if post 29 is not yet published).
-- Name the exception here: sorted or partitioned Delta and Iceberg runs still write the other tables as text first [T-SORTED]. Recheck at release.
-
-### Fix the generator, not the step after it (170 words)
-
-- **Point:** Our first plan kept the reorganizing work in Python, after the Rust generator. We closed that pull request unmerged after review raised 116 issues.
-- The replacement began with the same flaw in two places: Python rewrote one Parquet file to correct a type, and read whole tables into memory for Delta and Iceberg. We stopped and added both features to the generator.
-- **Evidence:** [P5037]; [S-PARQ, turns 1-3]; the resulting rule [ADR:485-487]; [P106], [P107].
-
-### Time the largest case before you ship (230 words)
-
-- **Point:** Our first Rust sort gave correct output in little memory, and was very slow. H2ODB at scale factor 10 took about 19 minutes sorted and 1 minute unsorted. It also wrote 36 GB of temporary files.
-- **Why:** it wrote many small sorted pieces, then merged them on one thread.
-- **What we missed:** the pull request said its checks did not cover timing. A small test had already come close to a whole benchmark's time limit, and nobody compared the two.
-- **Fix:** larger pieces and one parallel merge. The same case then took 61 seconds, the same as unsorted, with identical output bytes.
-- **Be exact about who was affected:** BenchBox 0.6.0 never used this sort. It was in the standalone library, versions 0.4.7 to 0.4.9.
-- **State the remaining cost:** sorted TPC-H still takes about twice as long as unsorted.
-- **Evidence:** [P67], [P115], [RAW-049], [CERT:36,40], [S-PARQ, turn 29].
-
-### Follow up the result that looks wrong (240 words, with the chart)
-
-- **Point:** After that fix, sorted ClickBench took half as long as unsorted. Sorting is extra work, so the plain path had to be at fault.
-- **Cause:** each earlier memory problem had been given its own Parquet writer. We had four. The newest was parallel and used bounded memory, but only sorted data used it. The slow plain path had passed review because it still beat the old Python generator.
-- **Fix:** use that writer everywhere and delete the other three. The change added 500 lines and removed 939. Six datasets became 1.5 to 3.2 times as fast, again with identical bytes.
-- **Balance:** the faster runs used more memory. TPC-H and TPC-DS changed by 8% or less. TSBS DevOps became about 4% slower.
-- **Say what made it safe:** post 25's fixed output checks let us replace the sort and the writers without changing anyone's data.
-- **Evidence:** [CERT:34], [P119], [REV-PERF:86-92].
-
-### Split files first; add workers only when you need them (170 words)
-
-- **Point:** We first built splitting for several workers. Most people only wanted several files. One option now does that in an ordinary run.
-- On one machine, four workers were slower than the ordinary command: 24.1 seconds plus 3.6 to verify, against 20.6.
-- Use workers to spread work across machines or retry one share. We have not tested it across real machines.
-- **Cause worth sharing:** we used the word "parts" for files, for workers and for sorted layouts, so rules for one leaked into the others.
-- **Evidence:** [P5167], [P5510], [GUIDE:55-57], [T-PARTS], [REV-MULTI, "Five whys"].
-
-### Check that both sides of a comparison did the work (130 words)
-
-- **Point:** An early test appeared to show large gains for native sorted output. The older generator's runs had written no Parquet at all, in all nine cases, and used a different processor. We withdrew the claim before release.
-- **Now:** a comparison fails unless both sides hold equal rows and values. Speed tests alternate versions on one machine.
-- **Evidence:** [P5028], [RAW-LEGACY], [P5319], [P119].
-- Close with the limit on our own figures: they compare library versions, not BenchBox releases.
-
-### Try it on your own benchmark (100 words)
-
-- Two commands: sorted, then split. Link the layout guide, post 29 (when published) and the changelog.
-- One sentence closes post 26's promise: TPC-DI source files can now be sorted, clustered or split, for non-standard runs [B26:83], [ORG-GUIDE].
-- End on the commands, with no summary.
-
-## 4. Keep these four lessons
-
-| Lesson | Event behind it | Source |
-|---|---|---|
-| Time the worst case against its limit before release | Correct, low-memory sort took 1,114 s against 62 s unsorted | [RAW-049], [S-PARQ, turn 29] |
-| A surprising result is a lead | Sorted beat unsorted, which exposed single-core writers | [CERT:34], [P119] |
-| Fix a limit once, in one place | Four Parquet writers became one: faster, with 439 fewer lines | [P119], [REV-PERF:86-92] |
-| Check that a benchmark produced something | Nine baseline cases wrote zero bytes | [P5028], [RAW-LEGACY] |
-
-A fifth, lesser lesson: split files before you split work [T-PARTS].
+1. **Focus on new user value:** Lead every section with what BenchBox v0.6.1 delivers; keep negative examples brief (one contrast sentence at most) and omit internal QA/comparison-script anecdotes (`PR #5028` / `PR #5319`) and the AI-agent/review-process line.
+2. **Post 25:** Opening closes the duplicate-text gap; post 25's correction is merged on `next`.
+3. **Timings:** Use the `benchbox-datagen` library figures (`0.4.6`-`0.4.11`), explicitly labelled beside the chart rather than waiting for post 29's 0.6.0-vs-0.6.1 timings.
 
 ## 5. Publish only these numbers
 
@@ -183,13 +127,7 @@ No architecture diagram. The before and after fits in one sentence.
 | CI queues, review tools, trackers and percent complete | No value to readers |
 | Multi-machine speed | Never tested across machines [GUIDE:55-57] |
 
-## 8. Follow Joe's decisions (31 December, UTC)
-
-1. **Process:** use "we" throughout. One line says that AI agents wrote much of the code and independent reviews caught several of these mistakes.
-2. **Post 25:** the opening corrects it. The fix to the live post should merge first.
-3. **Timings:** do not wait for post 29's timing of 0.6.0 against released 0.6.1. Use the library figures, labelled as such.
-
-## 9. Meet these conditions before publishing
+## 8. Release checklist (meet before publishing)
 
 - [ ] BenchBox 0.6.1 is on PyPI. The candidate changelog carries a date, but nothing is released. Promise no date.
 - [ ] Post 25's correction is live, and our opening quote ("without reparsing delimited text") still accurately reflects its original or updated text.
