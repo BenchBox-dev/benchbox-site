@@ -16,6 +16,15 @@
       "session": "0d800701301f45f5af1a17f0af037068",
       "source": "Joe, 2026-12-20: proceed with verification. do not publish. Later accepted the RC1 reproduction as final.",
       "text": "Keep the verified article unpublished. Acceptance of the RC1 reproduction closes verification only."
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:1e3d8422ff53219facd4dffa",
+      "id": 2,
+      "kind": "decision",
+      "recorded_at": "2026-12-31T01:32:40Z",
+      "session": "528730fe15114203af64b5a85e3ca58a",
+      "source": "Joe, 2026-12-24, after reviewing the final draft: looks good, let's get it merged and published",
+      "text": "Publish the WHERE filter post, dated December 24, 2026, as reviewed in pull request 488."
     }
   ],
   "description": "Post 9 is verified but unscheduled. The next queue still says to set the date when 0.6.0 publishes, although that release is live. The completed evidence handoff is not permission to publish. Track the editorial decision separately from verification.",
@@ -43,6 +52,14 @@
       "op": "decide",
       "op_id": "e7e6bd821d0d4b1498dc6d5e7f71db42",
       "session_id": "0d800701301f45f5af1a17f0af037068"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:1e3d8422ff53219facd4dffa",
+      "at": "2026-12-31T01:32:40Z",
+      "client": "omp-coding-agent",
+      "op": "decide",
+      "op_id": "c480de310897ead607ae2f52cba92b1b",
+      "session_id": "528730fe15114203af64b5a85e3ca58a"
     }
   ]
 }
