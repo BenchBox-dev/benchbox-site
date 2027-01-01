@@ -75,7 +75,7 @@ Plans are captured using platform-specific commands and parsed into a unified lo
 
 ### Evidence Levels
 
-The table combines the [fixture inventory](https://github.com/BenchBox-dev/BenchBox/blob/7bf52f18e246aa73542d951dd88d710e675f21e5/tests/fixtures/query_plans/PROVENANCE.md)
+The table combines the [fixture inventory](https://github.com/BenchBox-dev/BenchBox/blob/bbae801566402a7773118ab6b0257430ce560259/tests/fixtures/query_plans/PROVENANCE.md)
 with local checks and recorded plan replays for [BenchBox's comparison changes](https://github.com/BenchBox-dev/BenchBox/pull/5520).
 Evidence applies only to the engine, execution mode and query shapes listed.
 
