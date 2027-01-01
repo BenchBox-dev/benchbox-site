@@ -546,6 +546,13 @@
       "status": "done",
       "title": "Add the SF1 basic row to the SCD2 blog scale table for balance"
     },
+    "blog-tables-split-words-on-phones-20270101": {
+      "claim": null,
+      "needs": [],
+      "priority": "medium",
+      "status": "open",
+      "title": "Stop blog tables from splitting words and numbers on phones"
+    },
     "blog-unreleased-content-decision": {
       "claim": null,
       "needs": [],

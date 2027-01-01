@@ -1,0 +1,23 @@
+{
+  "acceptance": [
+    "At 390 px, tables in the v0.6.1 overview and the vector search post show no number or ordinary word split across lines.",
+    "No blog page scrolls sideways at 390 px; a wide table scrolls inside its own container.",
+    "Desktop tables look the same, and the visual comparison shows only intended changes."
+  ],
+  "description": "Problem: on phone widths, blog tables break numbers and words in the middle. The authors of #617 and #618 both saw it on built pages and said it needs a separate change. In website/src/styles/shell.css the rule .prose table sets overflow-wrap: anywhere and nothing lets a wide table scroll, so narrow columns shrink until text breaks.\n\nOutcome: table text stays readable at 390 px, and the page itself does not scroll sideways.\n\nConstraints: the same rule may style other pages, so check what else uses .prose. Result summary tables already scroll inside a container (website/src/layouts/ResultSummary.astro), which is a pattern to reuse. Small chart labels on phones, also noted in #618, are a separate question about the images and out of scope.",
+  "links": [
+    "https://github.com/BenchBox-dev/benchbox-site/pull/617",
+    "https://github.com/BenchBox-dev/benchbox-site/pull/618",
+    "https://github.com/BenchBox-dev/benchbox-site/blob/main/website/src/styles/shell.css"
+  ],
+  "sessions": [
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:a4e4a1c8eddd8c71b6501b1c",
+      "at": "2027-01-01T18:15:46Z",
+      "client": "omp-coding-agent",
+      "op": "create",
+      "op_id": "a2877cc2ea6e4d9ebc1d0320539b8c4a",
+      "session_id": "89e7962736f94541a0aac6963750eba4"
+    }
+  ]
+}
