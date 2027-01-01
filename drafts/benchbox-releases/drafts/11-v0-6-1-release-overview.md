@@ -6,30 +6,35 @@ series: benchbox-releases
 post_number: 11
 type: release-notes
 requires_release: 0.6.1
-hold: "Publication withheld until BenchBox 0.6.1 is on PyPI and idle-machine 0.6.0 vs 0.6.1 measurements are recorded"
+hold: "Publication withheld until Joe approves draft, shared-host timing disclosure (or idle rerun), and publication date"
 tags: benchbox, release, datagen, parquet, delta-lake, iceberg, tpc-di, hardcharger
 meta_description: "BenchBox v0.6.1 writes Parquet, Delta, and Iceberg layouts directly without text staging, adds Hardcharger, expands TPC-DI, and protects existing databases."
 ---
 
 # BenchBox v0.6.1: faster data, in the layout you need
 
-One `benchbox run` command in BenchBox v0.6.1 writes only the Parquet, Delta Lake, or Iceberg files you ask for, in the layout you want to test. BenchBox v0.6.0 generated delimited text files first, wrote Parquet or Delta tables second, and kept both copies on disk; v0.6.1 writes the finished tables directly.
+One `benchbox run` command in BenchBox v0.6.1 writes only the Parquet, Delta Lake, or Iceberg files you ask for, in the layout you want to test. BenchBox v0.6.0 generated delimited text files first, wrote Parquet or Delta tables second, and kept both copies on disk; v0.6.1 writes the finished tables directly, cutting generated disk space by 78% to 80% across tested datasets.
 
 This release also protects existing server databases and user files from accidental overwrites, stores most money columns as exact `DECIMAL`, adds GizmoData's Hardcharger server (beta), and expands beta TPC-DI (extract, transform, and load) to 11 more SQL platforms and 6 DataFrame engines.
 
 ## Compare generation time and disk space
 
-Scale factor (SF) sets a benchmark's dataset size (for TPC-H, SF 1 is roughly 1 GB; other benchmarks define their own scale), and `zstd` is Zstandard compression, now the default.
+Scale factor (SF) sets a benchmark's dataset size (for TPC-H, SF 1 is roughly 1 GB; other benchmarks define their own scale), and `zstd` is Zstandard compression, now the default for table formats.
 
-[TODO: replace this placeholder table and chart slot with released BenchBox 0.6.0 vs 0.6.1 alternating runs on one idle machine at SF 1 and SF 10, three runs each, recording the exact `benchbox-datagen` version beside every 0.6.0 timing.]
+We ran released PyPI wheels of BenchBox v0.6.0 (`benchbox-datagen` 0.4.11) and BenchBox v0.6.1 (`benchbox-datagen` 0.5.1) with `--phases generate` across three alternating pairs per dataset on a 10-core Apple M4 Mac (16 GiB RAM, macOS 27.0.1, Python 3.12.15):
 
-| Dataset (SF 1 / SF 10, idle host, medians of 3) | v0.6.0 time | v0.6.1 time | v0.6.0 disk | v0.6.1 disk |
-| --- | ---: | ---: | ---: | ---: |
-| TPC-H (`parquet:zstd`) | [TBD] | [TBD] | [TBD] | [TBD] |
-| TPC-H (`delta:zstd`) | [TBD] | [TBD] | [TBD] | [TBD] |
-| ClickBench (`parquet:zstd`) | [TBD] | [TBD] | [TBD] | [TBD] |
+| Dataset | Scale | v0.6.0 median time | v0.6.1 median time | v0.6.0 disk | v0.6.1 disk |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| TPC-H (`parquet:zstd`) | 1 | 4.51 s | 3.43 s | 1,304.1 MiB | 262.6 MiB |
+| TPC-H (`delta:zstd`) | 1 | 8.61 s | 4.63 s | 1,272.2 MiB | 262.7 MiB |
+| ClickBench (`parquet:zstd`) | 1 | 2.46 s | 1.59 s | 675.0 MiB | 149.4 MiB |
+| TPC-H (`parquet:zstd`) | 10 | 42.46 s | 15.21 s | 13,452.0 MiB | 2,822.7 MiB |
+| TPC-H (`delta:zstd`) | 10 | 229.60 s | 43.95 s | 13,023.3 MiB | 2,822.9 MiB |
+| ClickBench (`parquet:zstd`) | 10 | 47.08 s | 28.82 s | 6,748.8 MiB | 1,492.8 MiB |
 
-[TODO: insert paired disk-space chart (`v061_generation_disk_space.png`) comparing v0.6.0 and v0.6.1 across the three datasets above.]
+![Two-panel paired horizontal bar chart comparing generated output directory size in MiB for BenchBox v0.6.0 (benchbox-datagen 0.4.11) vs v0.6.1 (benchbox-datagen 0.5.1) with Zstandard compression. At SF 1: TPC-H Parquet drops from 1,304.1 to 262.6 MiB (5.0x smaller), TPC-H Delta from 1,272.2 to 262.7 MiB (4.8x), and ClickBench Parquet from 675.0 to 149.4 MiB (4.5x). At SF 10: TPC-H Parquet drops from 13,452.0 to 2,822.7 MiB (4.8x), TPC-H Delta from 13,023.3 to 2,822.9 MiB (4.6x), and ClickBench Parquet from 6,748.8 to 1,492.8 MiB (4.5x).](../images/v061_generation_disk_space.png)
+
+Disk sizes and file counts are deterministic: v0.6.0 left 62 delimited text files on disk for TPC-H and 1 for ClickBench, while v0.6.1 wrote zero. Wall-clock timings were recorded on a busy development host (one-minute load averages of 6.9-9.0 at SF 1 and 7.4-40.8 at SF 10), so treat the time ratios as directional on this machine rather than an idle-host ceiling.
 
 The companion post *Generating sorted and split Parquet, Delta, and Iceberg* covers how `benchbox-datagen` itself sped up plain Parquet writes across six suites; those figures compare generator versions rather than BenchBox releases, because a fresh v0.6.0 install already accepts the faster 0.4.11 wheel.
 
@@ -46,7 +51,7 @@ Plain native generation writes `--table-format delta` and `--table-format iceber
 Two limits apply:
 
 - **TPC-DI:** It cannot generate or load Delta Lake or Iceberg. Only `benchbox run --table-format parquet` converts its input files to Parquet.
-- **Text-converted workloads:** [TODO: list the workloads that still convert from delimited text after checking the released 0.6.1 package.]
+- **Text-converted workloads:** `tpcds_obt`, `joinorder` (IMDb 2013 CSVs), and downloaded-source runs (`nyctaxi`, plus `flightdata` from SF 0.1 up) still convert from delimited text or CSV files.
 
 ## Choose a layout in one command
 
@@ -88,8 +93,8 @@ Most v0.6.0 commands keep working; check the rows below that match your setup, a
 | If you | Do this |
 | --- | --- |
 | Reuse a loaded database with a new file layout | Add `--platform-option force_recreate=true` to reload it (or `--force datagen` to regenerate files too) |
-| Need Snappy compression | Pass `--table-format parquet:snappy` (or `delta:snappy`, `iceberg:snappy`) to `benchbox run`, or `--compression snappy` to `benchbox datagen` and `benchbox convert`; Zstandard is now the default |
-| Run TPC-H, TPC-DS, or other decimal benchmarks on SQLite or cuDF | Switch to DuckDB; both engines now refuse benchmarks with decimal columns (SSB still runs on cuDF; SSB, ClickBench, and five other decimal-free suites still run on SQLite) |
+| Need Snappy compression | Pass `--table-format parquet:snappy` (or `delta:snappy`, `iceberg:snappy`) to `benchbox run`, or `--compression snappy` to `benchbox datagen` and `benchbox convert`; Zstandard is now the default for table formats (delimited text stays uncompressed by default) |
+| Run TPC-H, TPC-DS, or other decimal benchmarks on SQLite or cuDF | Switch to DuckDB; both engines now refuse benchmarks with decimal columns (SSB still runs on cuDF; SSB, ClickBench, FlightData, TSBS DevOps, and Join Order still run on SQLite) |
 | Point BenchBox at a server holding your own data, or reload an unmarked v0.6.0 database | Use an empty database for server runs, or pass `--force datagen` once to rebuild an unmarked v0.6.0 BenchBox database; BenchBox now replaces only databases carrying its marker and stops on unrelated tables (Python code calling `load_data` directly can still add rows to a same-named table) |
 | Gate CI with `benchbox compare` | Check your regression thresholds and recapture `--include-plans` baselines; `compare` now judges each query by the median of its measured runs instead of the last run, and v0.6.0 saved query plans cannot be compared with v0.6.1 plans |
 | Compare money queries against v0.6.0 on QuestDB, NYC Taxi, Data Vault, or DataFrames (Polars, DataFusion, PySpark, LakeSail) | Start a new baseline (QuestDB also needs `--force datagen` once to replace an earlier `DOUBLE` load); these paths now store money as exact `DECIMAL`, while pandas and Dask still use floating point outside TPC-DI (see [exact money](../platforms/exact-money.md)) |

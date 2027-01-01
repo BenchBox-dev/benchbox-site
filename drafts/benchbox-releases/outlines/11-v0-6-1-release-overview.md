@@ -125,14 +125,14 @@ Keep this to one table, ordered by how many readers each row affects. Link the c
 
 ## Meet these conditions before drafting
 
-- [ ] BenchBox 0.6.1 is released, or its contents are frozen.
+- [x] BenchBox 0.6.1 is released on PyPI (2026-12-31, tag `v0.6.1`, `e5b58d94`).
 - [ ] Time and disk space are measured for 0.6.0 and the released 0.6.1 on one idle machine, at SF 1 and SF 10, three
-      alternating runs each, for the three datasets in the opening table.
-- [ ] Every command in the post runs on the released package.
-- [ ] The upgrade table matches the final release notes. On 2026-12-31, exact money (#5506) and pandas/Dask floating-point money (#5635) were merged; direct-load protection (#5583) and the scale warning in `compare` (#5517) were still open. If #5583 ships, remove the `load_data` limit.
-- [x] Site pull request #570 is merged.
+      alternating runs each, for the three datasets in the opening table. *(Done 2026-12-31 in `research/generation-060-vs-061-2026-12-31.md`, with exact disk sizes and a busy-host load caveat; rerun on a quiet host if idle-host wall times are wanted before publish.)*
+- [x] Every command in the post runs on the released package.
+- [x] The upgrade table matches the final `v0.6.1` release notes (`#5506` and `#5635` shipped; `#5583` merged after the `v0.6.1` tag so the `load_data` limit remains in 0.6.1; `#5517` stayed open).
+- [x] Site pull request #570 (and PR #615 release-doc fixes) are merged.
+- [x] The list of workloads that still convert from text is checked on the released package (`tpcds_obt`, `joinorder`, `tpcdi`, plus downloaded-source `nyctaxi` and `flightdata` >= SF 0.1).
 - [ ] Wire published links to companion 0.6.1 posts (`generating-data-and-queries` #4, `benchbox-in-action` #8, #11, #12, #13) as each publishes.
-- [ ] The list of workloads that still convert from text is checked on the released package.
 
 **Separate speed post:** write "How much faster is BenchBox data generation now?" only if the released version is at
 least twice as fast as 0.6.0 at SF 10. Otherwise the results stay in this post.
