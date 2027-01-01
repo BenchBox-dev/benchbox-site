@@ -183,9 +183,12 @@ or replaces any.
 
 | What it finds | What it does |
 |---------------|--------------|
-| The same files, format and columns | Keeps the table |
+| The same files, format, columns and read settings, such as partitioning, connection, file filters and row handling | Keeps the table |
 | A difference, and proof that BenchBox made the table for this benchmark | Replaces the table |
 | A difference, and no such proof | Stops and changes no table |
+
+On ClickHouse Cloud and BigQuery, "columns" means the benchmark's column names. BenchBox does not compare their types
+there, and it keeps a table or view that has extra columns.
 
 A table name or a storage location is not proof. What counts as proof depends on the platform:
 
@@ -202,8 +205,9 @@ Other objects:
 
 - External mode does not replace a table that holds its own data, unless you use `--force`.
 - It does not replace an existing view on a cloud warehouse. The exception is ClickHouse Cloud, where BenchBox's tables
-  are views. It rewrites a view with your current credentials only when the upload is its own. If ClickHouse cannot read
-  a view that BenchBox kept, drop the view and run again.
+  are views. It rewrites a view with your current credentials only when the upload is its own. When the run has both
+  keys, BenchBox refuses a view over an upload folder whose `_benchbox.json` file is gone, because it cannot read the
+  keys that the view holds. If ClickHouse cannot read a view that BenchBox kept, drop the view and run again.
 - On DuckDB, MotherDuck and Hardcharger, a view with a benchmark table's name, such as `orders`, stops the run unless it
   reads files the way BenchBox writes such views, or is a plain file read in a database that BenchBox marked.
 - On BigQuery, Snowflake and Azure Synapse, two objects whose names differ only in upper and lower case also stop the run.
