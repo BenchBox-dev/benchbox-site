@@ -188,8 +188,8 @@ or replaces any.
 | A difference, and no such proof | Stops and changes no table |
 
 On ClickHouse Cloud and BigQuery, "columns" means the benchmark's column names. BenchBox does not compare their types
-there, and it keeps a table or view that has extra columns. Databricks does not compare partitions when a source is a
-cloud folder.
+there, and it keeps a table or view that has extra columns. On BigQuery, it does not compare partitioning options either.
+Databricks does not compare partitions when a source is a cloud folder.
 
 A table name or a storage location is not proof. What counts as proof depends on the platform:
 
