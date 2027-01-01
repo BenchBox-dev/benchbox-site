@@ -8,20 +8,19 @@ status: DRAFTED
 updated: 2026-12-31
 ---
 
-# Outline: BenchBox v0.6.1: faster data, in the layout you need
+# Outline: BenchBox v0.6.1: direct formats, safer runs, exact decimals
 
 Draft: [11-v0-6-1-release-overview.md](../drafts/11-v0-6-1-release-overview.md).
 
-**Audience:** people who already run BenchBox, and people choosing how to build test data.
+**Audience:** people who already run BenchBox, and people choosing how to benchmark analytical engines.
 
-**Reader's question:** what can I do now that I couldn't do last week?
+**Reader's question:** what can I do now that I couldn't do in v0.6.0, and what changes when I upgrade?
 
-**Thesis:** one `benchbox run` command now writes only the files you asked for, in the layout you want to test. It
-finishes sooner and needs far less disk space.
+**Thesis:** BenchBox v0.6.1 writes Parquet, Delta Lake, and Iceberg directly with ~80% less disk space, protects existing databases and user files from accidental overwrites, enforces exact `DECIMAL` money, and expands Hardcharger and TPC-DI platform coverage.
 
-**Length:** 1,100 to 1,400 words. Give data generation about half of it.
+**Length:** 1,050 to 1,250 words. Keep data generation to ~30% so it complements rather than duplicates `generating-data-and-queries` post 4.
 
-**Working title:** BenchBox v0.6.1: faster data, in the layout you need
+**Working title:** BenchBox v0.6.1: direct formats, safer runs, exact decimals
 
 **Evidence:** [file generation and layout pilot](../../benchbox-in-action/research/file-layout-pilot-2026-12-29.md).
 Its numbers come from an unreleased build and are for planning only.

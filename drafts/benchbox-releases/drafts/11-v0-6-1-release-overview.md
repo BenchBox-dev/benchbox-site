@@ -8,20 +8,20 @@ type: release-notes
 requires_release: 0.6.1
 hold: "Publication withheld until Joe approves draft, shared-host timing disclosure (or idle rerun), and publication date"
 tags: benchbox, release, datagen, parquet, delta-lake, iceberg, tpc-di, hardcharger
-meta_description: "BenchBox v0.6.1 writes Parquet, Delta, and Iceberg layouts directly without text staging, adds Hardcharger, expands TPC-DI, and protects existing databases."
+meta_description: "BenchBox v0.6.1 writes Parquet, Delta, and Iceberg directly with ~80% less disk, protects existing databases, enforces exact decimals, and adds Hardcharger."
 ---
 
-# BenchBox v0.6.1: faster data, in the layout you need
+# BenchBox v0.6.1: direct formats, safer runs, exact decimals
 
-One `benchbox run` command in BenchBox v0.6.1 writes only the Parquet, Delta Lake, or Iceberg files you ask for, in the layout you want to test. BenchBox v0.6.0 generated delimited text files first, wrote Parquet or Delta tables second, and kept both copies on disk; v0.6.1 writes the finished tables directly, cutting generated disk space by 78% to 80% across tested datasets.
+BenchBox v0.6.1 writes Parquet, Delta Lake, and Iceberg tables directly without delimited text staging (cutting generated disk space by 78% to 80%), adds ownership guards that protect existing databases and user files from accidental overwrites, and stores money columns as exact `DECIMAL` across most SQL and DataFrame paths.
 
-This release also protects existing server databases and user files from accidental overwrites, stores most money columns as exact `DECIMAL`, adds GizmoData's Hardcharger server (beta), and expands beta TPC-DI (extract, transform, and load) to 11 more SQL platforms and 6 DataFrame engines.
+This release also adds GizmoData's Hardcharger server (beta), expands beta TPC-DI (extract, transform, and load) to 11 more SQL platforms and 6 DataFrame engines, and ships new sampling, top-N, and Vector Search capabilities.
 
-## Compare generation time and disk space
+## Generate Parquet, Delta, and Iceberg directly
 
-Scale factor (SF) sets a benchmark's dataset size (for TPC-H, SF 1 is roughly 1 GB; other benchmarks define their own scale), and `zstd` is Zstandard compression, now the default for table formats.
+BenchBox v0.6.0 wrote delimited text files first, generated Parquet or Delta tables second, and kept both copies on disk. BenchBox v0.6.1 writes the target format in one step.
 
-We ran released PyPI wheels of BenchBox v0.6.0 (`benchbox-datagen` 0.4.11) and BenchBox v0.6.1 (`benchbox-datagen` 0.5.1) with `--phases generate` across three alternating pairs per dataset on a 10-core Apple M4 Mac (16 GiB RAM, macOS 27.0.1, Python 3.12.15):
+We timed released PyPI wheels of BenchBox v0.6.0 (`benchbox-datagen` 0.4.11) and BenchBox v0.6.1 (`benchbox-datagen` 0.5.1) with `--phases generate` across three alternating pairs per dataset on a 10-core Apple M4 Mac (16 GiB RAM, macOS 27.0.1, Python 3.12.15). Scale factor (SF) sets dataset size (roughly 1 GB at SF 1 for TPC-H), and `zstd` is Zstandard compression, now the default for table formats:
 
 | Dataset | Scale | v0.6.0 median time | v0.6.1 median time | v0.6.0 disk | v0.6.1 disk |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -34,82 +34,65 @@ We ran released PyPI wheels of BenchBox v0.6.0 (`benchbox-datagen` 0.4.11) and B
 
 ![Two-panel paired horizontal bar chart comparing generated output directory size in MiB for BenchBox v0.6.0 (benchbox-datagen 0.4.11) vs v0.6.1 (benchbox-datagen 0.5.1) with Zstandard compression. At SF 1: TPC-H Parquet drops from 1,304.1 to 262.6 MiB (5.0x smaller), TPC-H Delta from 1,272.2 to 262.7 MiB (4.8x), and ClickBench Parquet from 675.0 to 149.4 MiB (4.5x). At SF 10: TPC-H Parquet drops from 13,452.0 to 2,822.7 MiB (4.8x), TPC-H Delta from 13,023.3 to 2,822.9 MiB (4.6x), and ClickBench Parquet from 6,748.8 to 1,492.8 MiB (4.5x).](../images/v061_generation_disk_space.png)
 
-Disk sizes and file counts are deterministic: v0.6.0 left 62 delimited text files on disk for TPC-H and 1 for ClickBench, while v0.6.1 wrote zero. Wall-clock timings were recorded on a busy development host (one-minute load averages of 6.9-9.0 at SF 1 and 7.4-40.8 at SF 10), so treat the time ratios as directional on this machine rather than an idle-host ceiling.
+Disk sizes and file counts are deterministic: v0.6.0 left 62 delimited text files on disk for TPC-H and 1 for ClickBench, while v0.6.1 wrote zero. Wall-clock timings were recorded on a busy development host (one-minute load averages of 6.9-9.0 at SF 1 and 7.4-40.8 at SF 10), so treat the time ratios as directional rather than an idle-host ceiling.
 
-The companion post *Generating sorted and split Parquet, Delta, and Iceberg* covers how `benchbox-datagen` itself sped up plain Parquet writes across six suites; those figures compare generator versions rather than BenchBox releases, because a fresh v0.6.0 install already accepts the faster 0.4.11 wheel.
-
-## Write Parquet, Delta, or Iceberg directly
-
-Pass `--table-format` to write finished tables in one step with no delimited staging copy left behind:
-
-```bash
-benchbox run --platform duckdb --benchmark tpch --scale 1 --table-format parquet
-```
-
-Plain native generation writes `--table-format delta` and `--table-format iceberg` directly in Rust without `deltalake` or `pyiceberg`, though keep `benchbox[table-formats]` installed for fallback conversions and client-side Delta Lake or Iceberg loads. Pass `--format` to `benchbox datagen` when you want to write files without running queries (`--format csv` and `--format json` now error instead of falling back silently). More platforms also load Parquet directly in v0.6.1; check the [v0.6.1 CHANGELOG](https://github.com/BenchBox-dev/BenchBox/blob/v0.6.1/CHANGELOG.md) for the full list.
-
-Two limits apply:
-
-- **TPC-DI:** It cannot generate or load Delta Lake or Iceberg. Only `benchbox run --table-format parquet` converts its input files to Parquet.
-- **Text-converted workloads:** `tpcds_obt`, `joinorder` (IMDb 2013 CSVs), and downloaded-source runs (`nyctaxi`, plus `flightdata` from SF 0.1 up) still convert from delimited text or CSV files.
-
-## Choose a layout in one command
-
-Add one option to control row order, file count, or folder partitioning during generation:
+Add one layout option to `--table-format parquet` (or `delta` / `iceberg`) to control physical organization during generation:
 
 | To test | Add | What you get |
 | --- | --- | --- |
 | Sorted data | `--presort parquet-sorted` | `lineitem` ordered by ship date |
-| Many files | `--file-layout parts=8` | Up to eight files for each large table |
-| Folders by value | `--file-layout partition=lineitem.l_returnflag` | One folder for each value |
+| Many files | `--file-layout parts=8` | Up to eight files per large table in one ordinary run |
+| Folders by value | `--file-layout partition=lineitem.l_returnflag` | One folder per partition value (DuckDB, Polars, pandas) |
 
-`benchbox run` now splits tables into multiple files, so you can test parallel file loading without sorting or starting separate workers. Keep four layout limits in mind:
+Plain native Delta Lake and Iceberg generation needs no extra Python packages, though keep `benchbox[table-formats]` installed for fallback conversions (`tpcds_obt`, `joinorder`, `tpcdi`, downloaded `nyctaxi`/`flightdata`, and unorganized sibling tables in organized Delta/Iceberg runs) and client-side loads. For multi-machine generation (`benchbox datagen --datagen-part K/N` and `--verify-parts` on delimited text, Delta, or Iceberg; not yet timed across real clusters), format limits, and the Rust writer internals, see the [organized data generation guide](../usage/organized-data-generation.md), the [datagen CLI reference](../reference/cli/datagen.md), and the companion post *Generating sorted and split Parquet, Delta, and Iceberg*. An upcoming companion post (*Sort, split, or partition*) will measure how layouts affect query times.
 
-- `parts=N` on its own (without sorting, clustering, or partitioning) works with delimited text and Parquet, not Delta Lake or Iceberg.
-- Plain Delta Lake and Iceberg tables write directly. When you sort, cluster, or partition some tables, BenchBox still writes the benchmark's unorganized tables as delimited text first and converts them, which uses extra disk space.
-- Hive-partitioned Parquet loads on DuckDB, Polars, and pandas only.
-- Multi-column clustering (Z-order and Hilbert) requires a tuning file and a supporting platform; DuckDB does not support clustering tuning.
+## Protect existing databases and files
 
-See the [organized data generation guide](../usage/organized-data-generation.md) for every option and refusal rule. An upcoming companion post (*Sort, split, or partition*) will measure how each layout changes query times.
+Earlier BenchBox versions could replace a server database or overwrite tables and files that shared a benchmark name. BenchBox v0.6.1 puts explicit ownership checks in front of destructive operations:
 
-## Split large datasets across machines
+- **Database markers:** Without `--force`, BenchBox replaces only databases carrying its ownership marker and stops if unrelated tables are present or cannot be listed. `--force datagen` also stops on unrelated tables unless you opt in explicitly.
+- **File ownership:** Generation and conversion refuse to overwrite or delete files that the dataset manifest does not list, stopping with the exact file path.
+- **Incomplete loads and Spark retries:** Loads stop on missing, empty, or duplicated data files, and local Spark, PySpark, and Velox retry failed tasks up to four times (marking the run invalid if every attempt fails).
 
-Pass `benchbox datagen --datagen-part K/N` to generate one share of a delimited text, Delta Lake, or Iceberg dataset per machine (`--datagen-part` refuses Parquet; use `benchbox run --table-format parquet --file-layout parts=N` for single-host Parquet splits). Run `--verify-parts` afterward to check the combined set and publish the load manifest; retry any failed part to repair missing or damaged files, then verify again. The machines need a shared file system, and we have not tested `--datagen-part` across real multi-machine clusters. See the [datagen CLI reference](../reference/cli/datagen.md) for setup details.
+We tested database protection live on local SQLite, DuckDB, DuckLake, and ClickHouse Local files plus PostgreSQL, Trino, Presto, StarRocks, QuestDB, CedarDB, Doris, Databend, ClickHouse server, and local Spark. Cloud services (Snowflake, Databricks, BigQuery, Redshift, Fabric Warehouse, Snowpark Connect, Firebolt Cloud) and managed Spark services were checked with simulated connections or code review only, not on live services.
 
-## Run Hardcharger and broader TPC-DI
+## Keep money exact and comparisons trustworthy
+
+BenchBox v0.6.1 removes silent floating-point drift from financial benchmarks and tightens result verification:
+
+- **Exact `DECIMAL` money:** QuestDB, NYC Taxi, Data Vault, and DataFrame runs on Polars, DataFusion, PySpark, and LakeSail now store money columns as exact `DECIMAL` (pandas and Dask still use floating point outside TPC-DI; see the [exact money guide](../platforms/exact-money.md)). Results with exact, floating-point, and unverified amounts now rank separately.
+- **Fail-fast decimal checks:** SQLite and cuDF now refuse benchmarks with decimal columns instead of silently converting them to floating point. SSB still runs on cuDF; SSB, ClickBench, FlightData, TSBS DevOps, and Join Order still run on SQLite.
+- **Stricter regression and accuracy checks:** `benchbox compare` now judges each query by the median of its measured runs rather than the last run, and fixes `compare --include-plans` so distinct query plans are no longer reported as identical. This release also fixes seven Dask queries that skipped work and several TPC-DS wrong-row bugs across pandas, Dask, Polars, and DataFusion.
+
+## Run Hardcharger, broader TPC-DI, and new queries
 
 - **Hardcharger (beta):** Run SQL benchmarks including TPC-H, TPC-DS, and TPC-DI on a running GizmoData Hardcharger server, version 2.15.0 or later; BenchBox installs only the client driver (see the [Hardcharger platform guide](../platforms/hardcharger.md)). GizmoSQL still works, though GizmoData now gives it bug fixes only, so choose Hardcharger for new deployments.
-- **TPC-DI on more platforms (beta):** SQL runs add 11 platforms (ClickHouse server, PostgreSQL, CedarDB, StarRocks, Doris, Databend, Trino, PySpark, plus three DuckDB-backed endpoints: DuckLake, Hardcharger, and GizmoSQL), and DataFrame runs add Polars, pandas, Dask, DataFusion, PySpark, and LakeSail (see the [TPC-DI benchmark guide](../benchmarks/tpc-di.md)). Teams can run the full historical load, two incremental updates, and all 258 specification audit checks on their own engine. All BenchBox TPC-DI results remain unofficial.
-
-## Measure sampling, top-N, and vector recall
-
-- **Sampling and top-N queries (`read_primitives`):** New queries test how `LIMIT`, row sampling, and block sampling behave across engines and cloud scans (covered in companion posts *LIMIT is not sampling* and *Two top 100 queries*).
+- **TPC-DI on more platforms (beta):** SQL runs add 11 platforms (ClickHouse server, PostgreSQL, CedarDB, StarRocks, Doris, Databend, Trino, PySpark, plus three DuckDB-backed endpoints: DuckLake, Hardcharger, and GizmoSQL), and DataFrame runs add Polars, pandas, Dask, DataFusion, PySpark, and LakeSail (see the [TPC-DI benchmark guide](../benchmarks/tpc-di.md)). Teams can test full historical and incremental ETL against all 258 specification audit checks; all BenchBox TPC-DI results remain unofficial.
+- **Sampling and top-N (`read_primitives`):** New queries measure how `LIMIT`, row sampling, and block sampling behave across engines and cloud scans (covered in companion posts *LIMIT is not sampling* and *Two top 100 queries*).
 - **Vector Search:** Exact search now runs in DataFrame mode on pandas, Polars, and PySpark, recall averages 100 searches instead of one, and DuckDB and PostgreSQL support Hierarchical Navigable Small World (HNSW) index tuning (covered in *Benchmarking vector search* and the [Vector Search benchmark guide](../benchmarks/vector-search.md)).
 
 ## Upgrade in five minutes
 
-Most v0.6.0 commands keep working; check the rows below that match your setup, and read the [v0.6.1 CHANGELOG](https://github.com/BenchBox-dev/BenchBox/blob/v0.6.1/CHANGELOG.md) for six narrower breaking changes (including `_external` database names in external mode) and result schema 2.17 details.
+Most v0.6.0 commands keep working; check the actions below and see the [v0.6.1 CHANGELOG](https://github.com/BenchBox-dev/BenchBox/blob/v0.6.1/CHANGELOG.md) for six narrower breaking changes (including `_external` database names in external mode and `--format csv`/`json` refusals on `datagen`) and result schema 2.17 details.
 
 | If you | Do this |
 | --- | --- |
-| Reuse a loaded database with a new file layout | Add `--platform-option force_recreate=true` to reload it (or `--force datagen` to regenerate files too) |
-| Need Snappy compression | Pass `--table-format parquet:snappy` (or `delta:snappy`, `iceberg:snappy`) to `benchbox run`, or `--compression snappy` to `benchbox datagen` and `benchbox convert`; Zstandard is now the default for table formats (delimited text stays uncompressed by default) |
-| Run TPC-H, TPC-DS, or other decimal benchmarks on SQLite or cuDF | Switch to DuckDB; both engines now refuse benchmarks with decimal columns (SSB still runs on cuDF; SSB, ClickBench, FlightData, TSBS DevOps, and Join Order still run on SQLite) |
-| Point BenchBox at a server holding your own data, or reload an unmarked v0.6.0 database | Use an empty database for server runs, or pass `--force datagen` once to rebuild an unmarked v0.6.0 BenchBox database; BenchBox now replaces only databases carrying its marker and stops on unrelated tables (Python code calling `load_data` directly can still add rows to a same-named table) |
-| Gate CI with `benchbox compare` | Check your regression thresholds and recapture `--include-plans` baselines; `compare` now judges each query by the median of its measured runs instead of the last run, and v0.6.0 saved query plans cannot be compared with v0.6.1 plans |
-| Compare money queries against v0.6.0 on QuestDB, NYC Taxi, Data Vault, or DataFrames (Polars, DataFusion, PySpark, LakeSail) | Start a new baseline (QuestDB also needs `--force datagen` once to replace an earlier `DOUBLE` load); these paths now store money as exact `DECIMAL`, while pandas and Dask still use floating point outside TPC-DI (see [exact money](../platforms/exact-money.md)) |
-| Compare Vector Search recall, or TPC-DI load times on DuckDB or ClickHouse Local, against v0.6.0 | Run both sides again |
-| Published Dask results, or TPC-DS results from pandas, Dask, Polars, or DataFusion | Check "Results to run again" in the changelog; several queries returned wrong rows or skipped work |
+| Change file format, compression, sorting, or file count on an existing database | Pass `--platform-option force_recreate=true` to reload (or `--force datagen` to regenerate files too) |
+| Need Snappy compression | Pass `--table-format parquet:snappy` (or `delta:snappy`, `iceberg:snappy`) to `benchbox run`, or `--compression snappy` to `benchbox datagen` and `benchbox convert` (delimited text stays uncompressed by default) |
+| Run TPC-H, TPC-DS, or other decimal benchmarks on SQLite or cuDF | Switch to DuckDB |
+| Run against a server holding your own tables, or reload an unmarked v0.6.0 BenchBox database | Point server runs at an empty database, or run `--force datagen` once to rebuild an unmarked v0.6.0 database (Python code calling `load_data` directly can still add rows to a same-named table) |
+| Gate CI with `benchbox compare` or `--include-plans` | Review regression thresholds for median-based verdicts and recapture saved query plans (v0.6.0 plans cannot be compared with v0.6.1 plans) |
+| Compare money queries on QuestDB, NYC Taxi, Data Vault, or Polars/DataFusion/PySpark/LakeSail DataFrames against v0.6.0 | Start a new baseline (QuestDB also needs `--force datagen` once to replace an earlier `DOUBLE` load) |
+| Compare Vector Search recall, TPC-DI loads on DuckDB/ClickHouse Local, or prior Dask/TPC-DS runs against v0.6.0 | Check "Results to run again" in the changelog and rerun affected baselines |
 
-We tested database protection live on local SQLite, DuckDB, DuckLake, and ClickHouse Local files plus PostgreSQL, Trino, Presto, StarRocks, QuestDB, CedarDB, Doris, Databend, ClickHouse server, and local Spark. Cloud services (Snowflake, Databricks, BigQuery, Redshift, Fabric Warehouse, Snowpark Connect, Firebolt Cloud) and managed Spark services were checked with simulated connections or code review only, not on live services.
+## Try v0.6.1
 
-## Try v0.6.1 on your benchmark
-
-Run TPC-H SF 1 on DuckDB with plain Parquet, then run a second command with `--presort parquet-sorted` into its own output folder to sort `lineitem` by ship date in one step:
+Install BenchBox v0.6.1, generate and run TPC-H SF 1 directly in Parquet, or test the new sampling queries in `read_primitives`:
 
 ```bash
-benchbox run --platform duckdb --benchmark tpch --scale 1 --table-format parquet --output ./tpch-plain
-benchbox run --platform duckdb --benchmark tpch --scale 1 --table-format parquet --presort parquet-sorted --output ./tpch-sorted
+pip install "benchbox[duckdb]==0.6.1"
+benchbox run --platform duckdb --benchmark tpch --scale 1 --table-format parquet --output ./tpch-parquet
+benchbox run --platform duckdb --benchmark read_primitives --scale 0.01 --queries sampling_full_scan,sampling_limit,sampling_bernoulli --non-interactive
 ```
 
 Thanks to **Philip Moore** of GizmoData for proposing Hardcharger support and writing it.
@@ -122,4 +105,5 @@ Thanks to **Philip Moore** of GizmoData for proposing Hardcharger support and wr
 - [Hardcharger platform guide](../platforms/hardcharger.md)
 - [TPC-DI benchmark guide](../benchmarks/tpc-di.md)
 - [Vector Search benchmark guide](../benchmarks/vector-search.md)
+- [Comparing sampling methods](../benchmarks/sampling.md)
 - [Exact money guide](../platforms/exact-money.md)
