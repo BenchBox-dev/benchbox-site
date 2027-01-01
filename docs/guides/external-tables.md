@@ -188,7 +188,8 @@ or replaces any.
 | A difference, and no such proof | Stops and changes no table |
 
 On ClickHouse Cloud and BigQuery, "columns" means the benchmark's column names. BenchBox does not compare their types
-there, and it keeps a table or view that has extra columns.
+there, and it keeps a table or view that has extra columns. Databricks does not compare partitions when a source is a
+cloud folder.
 
 A table name or a storage location is not proof. What counts as proof depends on the platform:
 
@@ -210,7 +211,8 @@ Other objects:
   keys that the view holds. If ClickHouse cannot read a view that BenchBox kept, drop the view and run again.
 - On DuckDB, MotherDuck and Hardcharger, a view with a benchmark table's name, such as `orders`, stops the run unless it
   reads files the way BenchBox writes such views, or is a plain file read in a database that BenchBox marked.
-- On BigQuery, Snowflake and Azure Synapse, two objects whose names differ only in upper and lower case also stop the run.
+- On BigQuery and Snowflake, a table or view whose name differs from a benchmark table's only in upper and lower case also
+  stops the run. So does Azure Synapse, if the database's collation is case-sensitive.
 
 These rules are tested with simulated cloud services only, not verified live.
 
