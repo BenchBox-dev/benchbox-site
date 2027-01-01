@@ -5,6 +5,10 @@
     "Plain, sorted and split are repeated on DataFusion.",
     "The draft states only effects larger than the noise and is merged into next with requires_release 0.6.1, a queue row, and lint:blog at 0 findings."
   ],
+  "acceptance_met": [
+    "All 22 queries return the same answers on every layout."
+  ],
+  "context": "2027-01-01, in progress on branch docs/blog-sort-split-partition. SF 10 on released 0.6.1 with DuckDB 2.0.1: three rounds on Parquet files are complete, all 22 answers match on the five layouts, and plans are captured. One of three rounds on loaded tables was disturbed by other work and is being repeated. DataFusion at SF 10 used 7.7 GiB and was stopped by the shared memory guard, so DataFusion will run at SF 5 and the post will say so.",
   "description": "Problem: the post claims that a file layout moves time between queries, and only an SF 1 pilot supports that so far.\nOutcome: a reviewed draft on next that shows which TPC-H queries gain and which lose on each layout, and what each layout costs to create.\nConstraints: measure at SF 10 on the released 0.6.1 package and an idle machine, with the same disk limit as the overview post. Follow the outline's rules for changing the post if the evidence changes. Publication is the owner's decision.",
   "links": [
     "https://github.com/BenchBox-dev/benchbox-site/pull/574",
@@ -42,6 +46,14 @@
       "generation": "693c5f8aaaea4e90bf3e7b7492dfca17",
       "op": "take",
       "op_id": "88c7f765fa074d24ba4ed5018d6c0121",
+      "session_id": "89e7962736f94541a0aac6963750eba4"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:a4e4a1c8eddd8c71b6501b1c",
+      "at": "2027-01-01T18:15:14Z",
+      "client": "omp-coding-agent",
+      "op": "update",
+      "op_id": "6e3a4cb3f6d24c63a5f8d6e2e1345ca9",
       "session_id": "89e7962736f94541a0aac6963750eba4"
     }
   ]
