@@ -15,7 +15,7 @@
 | 15 | [BenchBox v0.4.0](../../../blog/2026-08-31-v0-4-0-release-overview.md) | `benchbox-releases` | 8 |
 | 21 | [BenchBox v0.5.0](../../../blog/2026-11-06-v0-5-0-release-overview.md) | `benchbox-releases` | 9 |
 | 24 | [BenchBox v0.6.0](../../../blog/2026-12-19-v0-6-0-release-overview.md) | `benchbox-releases` | 10 |
-| 29 | [BenchBox v0.6.1](../../benchbox-releases/outlines/11-v0-6-1-release-overview.md) (outline) | `benchbox-releases` | 11 |
+| 29 | [BenchBox v0.6.1](../../../blog/2027-01-01-v0-6-1-release-overview.md) | `benchbox-releases` | 11 |
 | 1 | [Why we deleted Plotly and wrote our own ASCII charts](../../../blog/2026-02-15-why-we-deleted-plotly.md) | `how-benchbox-looks` | 1 |
 | 6 | [Extracting textcharts from BenchBox](../../../blog/2026-03-10-extracting-textcharts.md) | `how-benchbox-looks` | 2 |
 | 19 | [A 'spezial' new look for the BenchBox project](../../../blog/2026-10-07-site-redesign.md) | `how-benchbox-looks` | 3 |

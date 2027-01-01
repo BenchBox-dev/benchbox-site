@@ -2,7 +2,7 @@
 
 > The BenchBox blog publication queue: one row per unpublished
 > actionable article.
-> **Last updated:** 2026-12-31
+> **Last updated:** 2027-01-01
 
 ## How this queue works
 
@@ -83,7 +83,6 @@ planning value, not queued for publication.
 
 | Idea | Source | Notes |
 | ---- | ------ | ----- |
-| BenchBox v0.6.1: faster data, in the layout you need | [Outline](benchbox-releases/outlines/11-v0-6-1-release-overview.md) | Publish first with the 0.6.1 release. Draft once the release contents are frozen; needs 0.6.0 and 0.6.1 timed on one idle machine |
 | Sort, split or partition: what speeds up queries? | [Outline](benchbox-in-action/outlines/13-sort-split-or-partition.md) | Publish after the 0.6.1 overview and "Two top 100 queries". Needs SF 10 measurements on the released 0.6.1 package |
 | Building one dataset on several machines | BenchBox in action idea, no file | Wait for runs on real machines with a shared network drive, ideally at SF 100; so far tested on one machine only |
 | Delta Lake with BenchBox | [Outline](table-formats/outlines/02-delta-lake.md) | Local SF 1 measured on BenchBox 0.6.0 (309.5 MiB snappy / 230.7 MiB zstd); Databricks/Spark cloud benchmarks pending |
