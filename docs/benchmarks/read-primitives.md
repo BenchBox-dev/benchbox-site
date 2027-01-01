@@ -543,7 +543,7 @@ The DataFrame catalog has 214 queries, including all 56 WHERE queries and six sa
 | Family | Example platforms |
 |---|---|
 | Expression | Polars, PySpark, DataFusion |
-| Pandas | pandas, Dask, cuDF |
+| Pandas | pandas, Dask |
 
 ### DataFrame Execution
 

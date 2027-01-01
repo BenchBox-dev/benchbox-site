@@ -33,7 +33,7 @@ Organized output changes the physical layout that you measure. Do not compare a 
 
 ## Sort
 
-`--presort` sorts the default column of the benchmark: `lineitem.l_shipdate` for TPC-H and `store_sales.ss_sold_date_sk` for TPC-DS. Name the same format in `--presort` and `--table-format`.
+`--presort` sorts the default column of the benchmark: `lineitem.l_shipdate` for TPC-H and `store_sales.ss_sold_date_sk` for TPC-DS. If you also pass `--table-format`, name the same format in both. Leave it out on Polars and pandas.
 
 ```bash
 # Parquet
@@ -224,7 +224,7 @@ At supported whole-number scales starting at 3, the generator can split six hist
 
 Hive-partitioned Parquet keeps the partition values only in folder names. BenchBox accepts it for `duckdb`, `polars`, `polars-df`, `pandas` and `pandas-df`. Delta Lake and Iceberg partitions are recorded in table metadata, so that limit does not apply to them. The platform must still support the format. See [table format guides](../guides/table-formats/index.md). Managed Spark staging also refuses Hive-partitioned Parquet.
 
-DataFrame runs on Polars and pandas accept sorted and partitioned Parquet, including data with decimal columns. DataFrame runs refuse sorted or organized Delta Lake and Iceberg data before generating it. Use `--presort parquet-sorted` or a SQL platform instead.
+DataFrame runs on Polars and pandas accept sorted and partitioned Parquet, including data with decimal columns. On `polars`, `polars-df`, `pandas` and `pandas-df`, leave out `--table-format parquet`: BenchBox 0.6.1 refuses it there. `--presort parquet-sorted` and `--file-layout partition=TABLE.COLUMN` write Parquet without it. DataFrame runs refuse sorted or organized Delta Lake and Iceberg data before generating it. Use `--presort parquet-sorted` or a SQL platform instead.
 
 ### Refused combinations
 
@@ -271,7 +271,7 @@ Refusing to replace data/mine/tpch_sf001/lineitem.parquet: this dataset's manife
 
 ## Go back to plain output
 
-Remove `--presort`, `--file-layout` and any tuning file that sorts, clusters or partitions. Then run again. The clearest way is to use a new `--output` folder.
+Remove `--presort`, `--file-layout` and any tuning file that sorts, clusters or partitions. For a local file database such as DuckDB, the clearest way is then to run again with a new `--output` folder. If the database was already loaded with the old layout, BenchBox stops and leaves it unchanged. To reload it, add `--platform-option force_recreate=true`, or use `--force datagen` to regenerate the files too. Both replace the benchmark database.
 
 If you reuse the old folder, read the new manifest to find the active files. Old table versions or folders containing unrelated files can remain. Do not delete an entire `organized/` directory on the assumption that every file in it belongs to BenchBox.
 

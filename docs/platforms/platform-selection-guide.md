@@ -161,7 +161,7 @@ benchbox run --platform lakesail --benchmark tpch --scale 1.0
 benchbox run --platform lakesail-df --benchmark tpch --scale 1.0
 
 benchbox run --platform velox --benchmark tpch --scale 0.1 \
-    --platform-option gluten_jar_path=/opt/gluten-velox-bundle-spark4.0_2.13-linux_amd64-1.6.0.jar
+    --platform-option gluten_jar_path=/opt/gluten-velox-bundle-spark4.0_2.13-linux_amd64-1.8.0.jar
 
 benchbox run --platform velox:remote \
     --platform-option endpoint=sc://localhost:50051 \

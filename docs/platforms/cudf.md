@@ -35,7 +35,7 @@ cuDF is NVIDIA's GPU-accelerated DataFrame library, part of the RAPIDS ecosystem
 
 ## Supported Benchmarks
 
-Use SSB with cuDF. cuDF refuses every benchmark that has DECIMAL columns, such as TPC-H and TPC-DS, because it has no exact decimal type. The run stops before data generation with exit code 2. Use DuckDB (`--platform duckdb`) for those benchmarks.
+Use SSB with cuDF. cuDF refuses every benchmark that has DECIMAL columns, such as TPC-H and TPC-DS, because BenchBox has not verified exact decimal arithmetic on cuDF. The run stops before data generation with exit code 2. Use DuckDB (`--platform duckdb`) for those benchmarks.
 
 ## Installation
 

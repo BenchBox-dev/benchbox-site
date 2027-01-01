@@ -24,7 +24,7 @@ This benchmark is designed for databases with robust transaction support (Postgr
 > - **TimescaleDB**: PostgreSQL-based with time-series extensions (`--platform timescaledb`)
 > - **DuckDB**: Basic transactions but no savepoints (`--platform duckdb`)
 >
-> SQLite and cuDF refuse this benchmark, because it has DECIMAL columns and neither has an exact decimal type.
+> SQLite and cuDF refuse this benchmark because it has DECIMAL columns: SQLite has no exact decimal type, and BenchBox has not verified exact decimal arithmetic on cuDF.
 >
 > Platform adapters for MySQL and SQL Server are planned. See the [Development Roadmap](../development/roadmap.md) for details.
 

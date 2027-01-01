@@ -690,7 +690,7 @@ if platform_supports_acid:
     txn_results = txn_bench.run_benchmark(conn)
 ```
 
-Write operations work on all platforms. Transaction tests run only on ACID-capable databases.
+SQLite and cuDF refuse Write Primitives because it has DECIMAL columns. Transaction tests run only on ACID-capable databases.
 
 ## DataFrame Support
 
