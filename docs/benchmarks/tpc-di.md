@@ -114,8 +114,9 @@ The `docker/` files below are in the
   Lake 4.5.0. Other table formats are refused. PySpark DataFrame mode also needs
   Java 17 or 21. See [Spark task retries](#spark-task-retries).
 - **Velox (Gluten on Spark)**: needs a Spark Connect server that is already running.
-  Run with `--platform velox:remote --platform-option table_format=delta`. A
-  BenchBox checkout has a server to start in `docker/velox/`: use
+  Run with `--platform velox:remote --platform-option table_format=delta`. This
+  needs a BenchBox version after v0.6.1. To start the server, use a checkout of
+  that version, not of v0.6.1: in `docker/velox/`, use
   `docker-compose.tpcdi.yml` over `docker-compose.yml`. The tested version is
   Gluten's, on Spark 4.0.2 with Delta Lake 4.4.1. Velox runs part of each query
   and Spark runs the rest. Each result records the share of operators that Velox
