@@ -38,6 +38,15 @@
       "op": "decide",
       "op_id": "2c0f4a55812bdfe5d81ad10ae489e902",
       "session_id": "89e7962736f94541a0aac6963750eba4"
+    },
+    {
+      "actor": "omp-site-docs-sweep",
+      "at": "2027-01-01T21:55:01Z",
+      "client": "omp-coding-agent",
+      "generation": "aa4f6952c021461783235bcfb921e7a1",
+      "op": "take",
+      "op_id": "8018d24b75508c481a62f5c8a88f7b77",
+      "session_id": "54d2c584daa24163a52283836d07f8b8"
     }
   ]
 }
