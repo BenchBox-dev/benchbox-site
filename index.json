@@ -1094,6 +1094,13 @@
       "status": "done",
       "title": "Resolve the vulnerable nested Vite version used by the site Preact integration"
     },
+    "sorted-split-parquet-post-release-checks-20270101": {
+      "claim": null,
+      "needs": [],
+      "priority": "medium",
+      "status": "open",
+      "title": "Check the sorted and split Parquet, Delta and Iceberg post on 0.6.1 and prepare it for publication"
+    },
     "starter-query-ranking-leaderboard-missing-column-20261230": {
       "claim": null,
       "needs": [],

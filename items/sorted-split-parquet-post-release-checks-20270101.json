@@ -1,0 +1,24 @@
+{
+  "acceptance": [
+    "Every command in the post runs on benchbox 0.6.1 from PyPI, and the versions are recorded in the outline.",
+    "Each limit in the post matches the released package and docs/usage/organized-data-generation.md.",
+    "The post links the published v0.6.1 overview, and lint:blog reports 0 findings.",
+    "The queue row states only what is still missing: the owner date."
+  ],
+  "description": "Problem: the draft drafts/generating-data-and-queries/drafts/04-generating-sorted-and-split-parquet-delta-and-iceberg.md (#592) is held until BenchBox 0.6.1 is on PyPI and its release checks pass. 0.6.1 was published on 2026-12-31, and no record owns the checks.\n\nOutcome: the draft is correct for the released package and ready for the owner to date.\n\nConstraints: its timings compare benchbox-datagen versions, not BenchBox releases, and must stay labelled that way. Limits described for the development build, such as unsorted Delta and Iceberg tables being written as text first when another table is sorted, need checking again on the release. The owner lifts the hold and sets the date.",
+  "links": [
+    "https://github.com/BenchBox-dev/benchbox-site/pull/592",
+    "https://github.com/BenchBox-dev/benchbox-site/pull/623",
+    "https://github.com/BenchBox-dev/benchbox-site/blob/next/drafts/generating-data-and-queries/drafts/04-generating-sorted-and-split-parquet-delta-and-iceberg.md"
+  ],
+  "sessions": [
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:a4e4a1c8eddd8c71b6501b1c",
+      "at": "2027-01-01T18:15:43Z",
+      "client": "omp-coding-agent",
+      "op": "create",
+      "op_id": "4a062604463445e1a8288f26f7062c49",
+      "session_id": "89e7962736f94541a0aac6963750eba4"
+    }
+  ]
+}
