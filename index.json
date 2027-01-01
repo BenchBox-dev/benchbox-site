@@ -626,7 +626,7 @@
       "claim": null,
       "needs": [],
       "priority": "medium",
-      "status": "blocked",
+      "status": "open",
       "title": "Say that BenchBox converts to Zstandard by default"
     },
     "core-bundle-lookup-past-skipped-runs-20261223": {
