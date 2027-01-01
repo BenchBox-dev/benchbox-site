@@ -6,13 +6,15 @@
     "The draft states only effects larger than the noise and is merged into next with requires_release 0.6.1, a queue row, and lint:blog at 0 findings."
   ],
   "acceptance_met": [
+    "All five layouts are measured on DuckDB as the outline describes, with the plain layout run twice per round to show the noise, and plans captured for Q6, Q12, Q14 and Q18.",
     "All 22 queries return the same answers on every layout."
   ],
-  "context": "2027-01-01, in progress on branch docs/blog-sort-split-partition. SF 10 on released 0.6.1 with DuckDB 2.0.1: three rounds on Parquet files are complete, all 22 answers match on the five layouts, and plans are captured. One of three rounds on loaded tables was disturbed by other work and is being repeated. DataFusion at SF 10 used 7.7 GiB and was stopped by the shared memory guard, so DataFusion will run at SF 5 and the post will say so.",
+  "context": "2027-01-01, in progress on branch docs/blog-sort-split-partition. SF 10 on released 0.6.1 with DuckDB 2.0.1: three rounds on Parquet files are complete, all 22 answers match on the five layouts, and plans are captured. One of three rounds on loaded tables was disturbed by other work and is being repeated. DataFusion at SF 10 used 7.7 GiB and was stopped by the shared memory guard, so DataFusion will run at SF 5 and the post will say so.\n\n2027-01-01: #628 holds the draft, chart and research note. At SF 10 on DuckDB 2.0.1, sorting by ship date made 8 of 22 queries faster and 4 slower, with the total at 0.98 of plain. All three original rounds on loaded tables are kept, so the repeat mentioned above was not needed. DataFusion has no result: it was stopped by the memory guard at SF 10, and an SF 5 run was refused for 45 minutes because of memory pressure. The post says its results cover DuckDB only. The test data is deleted.",
   "description": "Problem: the post claims that a file layout moves time between queries, and only an SF 1 pilot supports that so far.\nOutcome: a reviewed draft on next that shows which TPC-H queries gain and which lose on each layout, and what each layout costs to create.\nConstraints: measure at SF 10 on the released 0.6.1 package and an idle machine, with the same disk limit as the overview post. Follow the outline's rules for changing the post if the evidence changes. Publication is the owner's decision.",
   "links": [
+    "https://github.com/BenchBox-dev/benchbox-site/pull/570",
     "https://github.com/BenchBox-dev/benchbox-site/pull/574",
-    "https://github.com/BenchBox-dev/benchbox-site/pull/570"
+    "https://github.com/BenchBox-dev/benchbox-site/pull/628"
   ],
   "sessions": [
     {
@@ -54,6 +56,14 @@
       "client": "omp-coding-agent",
       "op": "update",
       "op_id": "6e3a4cb3f6d24c63a5f8d6e2e1345ca9",
+      "session_id": "89e7962736f94541a0aac6963750eba4"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:a4e4a1c8eddd8c71b6501b1c",
+      "at": "2027-01-01T18:52:36Z",
+      "client": "omp-coding-agent",
+      "op": "update",
+      "op_id": "4c0bb091f2d34f68a68be11ae6947852",
       "session_id": "89e7962736f94541a0aac6963750eba4"
     }
   ]
