@@ -6,6 +6,17 @@
     "Decision gate: if the sweep finds another false statement, the owner decides whether the release steps in AGENTS.md should require this check. If it finds none, record that and change no process."
   ],
   "context": "2027-01-01: the wider observation is the local draft 2027-01-01-131918-docs-review-misses-pages-made-stale-by-code. On that date docs/ on main and next differed only in external-tables.md and tpc-di.md, so no other correction was waiting on next.",
+  "decisions": [
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:a4e4a1c8eddd8c71b6501b1c",
+      "id": 1,
+      "kind": "decision",
+      "recorded_at": "2027-01-01T21:54:38Z",
+      "session": "89e7962736f94541a0aac6963750eba4",
+      "source": "Owner answers in the delivery form, 2027-01-01",
+      "text": "Deliver this sweep now, including the correcting pull request to main and the production deploy that its merge starts."
+    }
+  ],
   "description": "## Problem\nTwo statements in the live external tables guide were false for 0.6.1, although the release review had passed (corrected in #624). The text had not changed; the code had. The release review covers documentation changes, so it does not look for unchanged text that a code change made false. Other pages may have the same fault. This is not known.\n\n## Change\nThis is a bounded investigation. For each entry of the v0.6.1 changelog that changes existing behaviour, search docs/ on `main` for statements about that behaviour and compare them with the v0.6.1 source. Correct false statements in one pull request to `main`. Do not add new documentation.\n\n## Guardrails\nFollow AGENTS.md. Do not touch docs/guides/external-tables.md, which #622 rewrites; report findings there to that pull request.",
   "links": [
     "https://github.com/BenchBox-dev/benchbox-site/pull/624",
@@ -18,6 +29,14 @@
       "client": "omp-coding-agent",
       "op": "create",
       "op_id": "f419ee94f9364f9b084061ab3df821fa",
+      "session_id": "89e7962736f94541a0aac6963750eba4"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:a4e4a1c8eddd8c71b6501b1c",
+      "at": "2027-01-01T21:54:38Z",
+      "client": "omp-coding-agent",
+      "op": "decide",
+      "op_id": "2c0f4a55812bdfe5d81ad10ae489e902",
       "session_id": "89e7962736f94541a0aac6963750eba4"
     }
   ]
