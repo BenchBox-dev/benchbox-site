@@ -4,6 +4,17 @@
     "It forbids --force and says what to keep.",
     "The site checks pass."
   ],
+  "decisions": [
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:a4e4a1c8eddd8c71b6501b1c",
+      "id": 1,
+      "kind": "decision",
+      "recorded_at": "2027-01-01T21:54:43Z",
+      "session": "89e7962736f94541a0aac6963750eba4",
+      "source": "Owner answers in the delivery form, 2027-01-01",
+      "text": "Add the same short written rule to the site AGENTS.md. Do not build a cleanup command."
+    }
+  ],
   "description": "## Problem\nNothing in this repository says who removes a worktree when its pull request has merged. On 2027-01-01 it had 75 linked worktrees, 71 of them made in December; 60 held only merged work. The site squash-merges, so Git alone does not show that a branch is merged.\n\n## Change\nAdd one short section to AGENTS.md: a session removes its own worktree after its pull request merges. State the checks that make this safe. Follow the rule in the Theseus CONTRIBUTING.md.\n\n## Guardrails\nText only. No cleanup command, hook or scheduled job.",
   "links": [
     "https://github.com/joeharris76/theseus/blob/main/CONTRIBUTING.md"
@@ -15,6 +26,14 @@
       "client": "omp-coding-agent",
       "op": "create",
       "op_id": "c20e6b717885114d1e87d9b514b4b466",
+      "session_id": "89e7962736f94541a0aac6963750eba4"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:a4e4a1c8eddd8c71b6501b1c",
+      "at": "2027-01-01T21:54:43Z",
+      "client": "omp-coding-agent",
+      "op": "decide",
+      "op_id": "77074c0f5bbcab89649421b022a9ff3b",
       "session_id": "89e7962736f94541a0aac6963750eba4"
     }
   ]
