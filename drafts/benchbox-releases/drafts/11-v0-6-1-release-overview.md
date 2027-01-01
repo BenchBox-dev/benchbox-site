@@ -67,6 +67,7 @@ BenchBox v0.6.1 removes silent floating-point drift from financial benchmarks an
 ## Run Hardcharger, broader TPC-DI, and new queries
 
 - **Hardcharger (beta):** Run SQL benchmarks including TPC-H, TPC-DS, and TPC-DI on a running GizmoData Hardcharger server, version 2.15.0 or later; BenchBox installs only the client driver (see the [Hardcharger platform guide](../platforms/hardcharger.md)). GizmoSQL still works, though GizmoData now gives it bug fixes only, so choose Hardcharger for new deployments.
+  - Thanks to **Philip Moore** of GizmoData for proposing Hardcharger support and writing it.
 - **TPC-DI on more platforms (beta):** SQL runs add 11 platforms (ClickHouse server, PostgreSQL, CedarDB, StarRocks, Doris, Databend, Trino, PySpark, plus three DuckDB-backed endpoints: DuckLake, Hardcharger, and GizmoSQL), and DataFrame runs add Polars, pandas, Dask, DataFusion, PySpark, and LakeSail (see the [TPC-DI benchmark guide](../benchmarks/tpc-di.md)). Teams can test full historical and incremental ETL against all 258 specification audit checks; all BenchBox TPC-DI results remain unofficial.
 - **Sampling and top-N (`read_primitives`):** New queries measure how `LIMIT`, row sampling, and block sampling behave across engines and cloud scans (covered in companion posts *LIMIT is not sampling* and *Two top 100 queries*).
 - **Vector Search:** Exact search now runs in DataFrame mode on pandas, Polars, and PySpark, recall averages 100 searches instead of one, and DuckDB and PostgreSQL support Hierarchical Navigable Small World (HNSW) index tuning (covered in *Benchmarking vector search* and the [Vector Search benchmark guide](../benchmarks/vector-search.md)).
@@ -94,8 +95,6 @@ pip install "benchbox[duckdb]==0.6.1"
 benchbox run --platform duckdb --benchmark tpch --scale 1 --table-format parquet --output ./tpch-parquet
 benchbox run --platform duckdb --benchmark read_primitives --scale 0.01 --queries sampling_full_scan,sampling_limit,sampling_bernoulli --non-interactive
 ```
-
-Thanks to **Philip Moore** of GizmoData for proposing Hardcharger support and writing it.
 
 ## Sources
 
