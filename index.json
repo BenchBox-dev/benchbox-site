@@ -760,6 +760,13 @@
       "status": "done",
       "title": "Build and check the docs from the release pin, and remove unreleased content the v0.5.0 contracts reject"
     },
+    "docs-check-statements-061-made-false-20270101": {
+      "claim": null,
+      "needs": [],
+      "priority": "medium",
+      "status": "open",
+      "title": "Check the published docs for statements that BenchBox 0.6.1 made false"
+    },
     "docs-contracts-option-values-and-fences-coverage-20261029": {
       "claim": null,
       "needs": [],
