@@ -342,7 +342,7 @@ Table 'lineitem' already exists
 
 ## Compressed Data Files
 
-BenchBox generates zstd-compressed data files by default (e.g., `lineitem.tbl.1.zst`). LakeSail's Sail engine supports reading compressed CSV files, but its CSV reader defaults to `UNCOMPRESSED` and does not auto-detect compression from file extensions.
+BenchBox generates uncompressed data files by default. With `--compression zstd` it writes files such as `lineitem.tbl.1.zst`. LakeSail's Sail engine supports reading compressed CSV files, but its CSV reader defaults to `UNCOMPRESSED` and does not auto-detect compression from file extensions.
 
 BenchBox handles this automatically -- during data loading, it detects the compression type from the file extension and passes the appropriate `compression` option to the Spark CSV reader. No user action is required.
 

@@ -75,7 +75,7 @@ Plans are captured using platform-specific commands and parsed into a unified lo
 
 ### Evidence Levels
 
-The table combines the [fixture inventory](https://github.com/BenchBox-dev/BenchBox/blob/cd8b32b386/tests/fixtures/query_plans/PROVENANCE.md)
+The table combines the [fixture inventory](https://github.com/BenchBox-dev/BenchBox/blob/7bf52f18e246aa73542d951dd88d710e675f21e5/tests/fixtures/query_plans/PROVENANCE.md)
 with local checks and recorded plan replays for [BenchBox's comparison changes](https://github.com/BenchBox-dev/BenchBox/pull/5520).
 Evidence applies only to the engine, execution mode and query shapes listed.
 
@@ -189,8 +189,9 @@ successfully-executed queries on the measurement connection and merges the resul
   to a plain, non-`ANALYZE` `EXPLAIN`.
 - **Capture scope.** BenchBox skips warmups. A single plan can represent repeated executions;
   check the recorded iteration, run and stream before matching it to a timing. `--plan-config queries:<ids>`
-  restricts *which* queries are captured. On SQL platforms this needs v0.6.1 or later; v0.6.0
-  ignores it and captures every query.
+  restricts *which* queries are captured in DataFrame mode and on DataFusion SQL. In v0.6.1, DuckDB,
+  SQLite and most other SQL platforms ignore it and capture every query. To limit capture there, use
+  `--queries <ids>`, which also limits which queries run.
 
 The single genuine exception is **BigQuery**: it has no `EXPLAIN` statement (the real plan and
 stage timing are only available from the executed `QueryJob`), so it sets
@@ -662,8 +663,7 @@ benchbox platforms
 **If `--analyze-plans` overhead is too high**:
 
 1. Drop `--analyze-plans` (or pass `--no-analyze-plans`) to capture estimated plans (~1-5 ms, no re-execution)
-2. Use `--plan-config queries:<ids>` to capture plans for a subset of queries during development (on SQL platforms, v0.6.1 or later)
-3. Consider capturing a subset with `--queries` when you need ANALYZE detail; this also limits which queries the benchmark runs
+2. Use `--queries <ids>` to run and capture only a subset of queries during development. In v0.6.1, most SQL platforms ignore `--plan-config queries:<ids>`
 
 **If overhead exceeds 10ms per query on Redshift/DataFusion/SQLite**:
 

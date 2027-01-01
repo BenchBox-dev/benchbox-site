@@ -113,10 +113,9 @@ Configure TPC-DS-OBT via `--benchmark-option KEY=VALUE`:
 | `dimension_mode` | `full` | OBT dimension mode: `full`, `minimal` |
 | `channels` | all | Sales channels: `store`, `web`, `catalog` (comma-separated) |
 | `output_format` | `parquet` | Output format: `dat`, `parquet` |
-| `tpcds_source_dir` | - | Directory containing TPC-DS source data |
 | `force_regenerate` | - | Force data regeneration (`true`/`false`) |
 
-Accepts hyphenated aliases (e.g. `dimension-mode`, `output-format`, `tpcds-source-dir`).
+Accepts hyphenated aliases (e.g. `dimension-mode`, `output-format`).
 
 ```bash
 benchbox run --platform duckdb --benchmark tpcds_obt --scale 1 \

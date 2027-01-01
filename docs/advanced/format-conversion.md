@@ -241,7 +241,7 @@ customer/
 **Installation:**
 
 ```bash
-uv add pyiceberg
+uv add "pyiceberg[sql-sqlite]"
 ```
 
 **Usage:**
@@ -632,7 +632,7 @@ uv add deltalake
 ### Conversion Fails with "pyiceberg not installed"
 
 ```bash
-uv add pyiceberg
+uv add "pyiceberg[sql-sqlite]"
 ```
 
 ### Conversion Fails with "DuckLake extension not available"

@@ -19,7 +19,7 @@ The Metadata Primitives benchmark tests database catalog introspection performan
 | **Total Queries** | 62 |
 | **Categories** | 10 |
 | **Data Source** | Database catalog (no data generation required) |
-| **Supported Platforms** | All SQL platforms |
+| **Supported Platforms** | SQL platforms except SQLite |
 | **Complexity Testing** | Wide tables, view hierarchies, large catalogs |
 
 ### Why Metadata Primitives?
@@ -277,7 +277,7 @@ Capability matrix (derived from the `supports_*` predicates in `ddl.py`):
 "SQL Introspection" maps to `supports_acl_introspection`, which distinguishes
 tiers 1/2 (queryable metadata tables) from tiers 3/4.
 
-SQLite and cuDF refuse Metadata Primitives, because it has DECIMAL columns and neither has an exact decimal type.
+SQLite and cuDF refuse Metadata Primitives because it has DECIMAL columns: SQLite has no exact decimal type, and BenchBox has not verified exact decimal arithmetic on cuDF.
 
 ## Platform Variants
 

@@ -64,6 +64,8 @@ Unified tuning fields map to data organization as follows:
   [Assigning parts to workers](../reference/cli/datagen.md#generate-selected-parts)
   is a different workflow and requires verification before loading.
 - A table can be written directly as Delta Lake or Iceberg without a sort key.
-  Keep `deltalake` or `pyiceberg` installed for workloads that need conversion.
+  Keep `deltalake` or `pyiceberg[sql-sqlite]` installed for workloads that need conversion.
+  In BenchBox 0.6.1 the `table-formats` extra does not include `sql-sqlite`, so run
+  `uv add "pyiceberg[sql-sqlite]"`.
   Use the [dataset manifest](../usage/organized-data-generation.md#reuse-and-repair)
   to locate the active files and check their contents.
