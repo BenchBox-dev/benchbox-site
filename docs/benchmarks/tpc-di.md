@@ -83,6 +83,10 @@ Scale limits and memory:
 
 ### Engine settings
 
+The `docker/` files below are in the
+[BenchBox repository](https://github.com/BenchBox-dev/BenchBox/tree/v0.6.1/docker), not in the PyPI package. Run the
+`docker compose` commands from a checkout of v0.6.1.
+
 - **PostgreSQL**: pass `--platform-option username=benchbox --platform-option
   password=benchbox` for the bundled `docker/postgresql/docker-compose.yml`. At
   scale factor 3 and above PostgreSQL needs more shared memory than Docker's 64 MB

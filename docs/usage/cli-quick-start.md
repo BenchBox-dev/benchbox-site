@@ -74,6 +74,9 @@ The commands below run, in order:
 8. Two runs that compare two DuckDB releases without switching environments, one for `driver_version=1.0.0` and
    one for `1.1.0`.
 
+> [!WARNING]
+> In BenchBox 0.6.1, secrets typed into guided questions are visible on screen. Answer No to "Configure platform options?" and use environment variables where the platform supports them.
+
 ```bash
 uv run -- benchbox run
 

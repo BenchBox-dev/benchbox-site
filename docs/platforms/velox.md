@@ -22,8 +22,8 @@ Apache Gluten is a plugin to Apache Spark that offloads physical operators to [V
 
 The Gluten Velox bundle jar is **Linux-only**. There are no prebuilt jars for macOS or Windows, and native builds on those hosts are **not supported**.
 
-- **Linux x86_64:** fully supported with the official Apache Gluten 1.6.0 release jar.
-- **Linux aarch64:** BenchBox can use a self-built/custom jar, but Apache Gluten 1.6.0 does not ship an official prebuilt arm64 Spark 4.0 jar.
+- **Linux x86_64:** fully supported with the official Apache Gluten 1.8.0 release jar.
+- **Linux aarch64:** BenchBox can use a self-built/custom jar, but Apache Gluten 1.8.0 does not ship an official prebuilt arm64 Spark 4.0 jar.
 - **macOS (Apple Silicon or Intel):** use Docker or a remote Linux host. The checked-in Docker workflow defaults to `linux/amd64`; on Apple Silicon that means emulation, which is acceptable for smoke testing but invalid for benchmark timings.
 - **Windows:** use Docker Desktop with the Linux-container backend.
 
@@ -61,7 +61,7 @@ steps). The `benchbox run` command then runs locally with Gluten wired into an i
 uv add benchbox --extra velox
 
 benchbox run --platform velox --benchmark tpch --scale 0.1 \
-    --platform-option gluten_jar_path=/opt/gluten-velox-bundle-spark4.0_2.13-linux_amd64-1.6.0.jar \
+    --platform-option gluten_jar_path=/opt/gluten-velox-bundle-spark4.0_2.13-linux_amd64-1.8.0.jar \
     --platform-option offheap_size=8g
 ```
 
@@ -92,7 +92,7 @@ rest are adapter constructor parameters only.
 | `driver_memory` | yes | `4g` | JVM driver heap |
 | `shuffle_partitions` | yes | `200` | `spark.sql.shuffle.partitions` |
 | `adaptive_enabled` | yes | `true` | Enable Adaptive Query Execution (AQE) |
-| `gluten_version` | no | `1.6.0` | Gluten version (informational, surfaced in `platform_info`) |
+| `gluten_version` | no | `unknown` | Gluten version (informational, surfaced in `platform_info`) |
 | `app_name` | no | `BenchBox-Velox` | Spark application name |
 | `spark_config` | no | `{}` | Extra Spark configuration (dict). `spark.shuffle.manager` cannot be overridden in `local` mode. |
 | `disable_cache` | no | `true` | Disables `spark.sql.inMemoryColumnarStorage.enabled` for clean timings |
@@ -182,7 +182,7 @@ from benchbox.platforms.velox import VeloxAdapter
 
 adapter = VeloxAdapter(
     deployment_mode="local",
-    gluten_jar_path="/opt/gluten-velox-bundle-spark4.0_2.13-linux_amd64-1.6.0.jar",
+    gluten_jar_path="/opt/gluten-velox-bundle-spark4.0_2.13-linux_amd64-1.8.0.jar",
     offheap_size="16g",
     driver_memory="8g",
     shuffle_partitions=200,
@@ -226,7 +226,7 @@ To confirm native execution, read `platform.execution_engine.observed` in the ex
 
 ## ANSI mode
 
-BenchBox sets `spark.sql.ansi.enabled=false` for Velox sessions, in both deployment modes and in the Docker image's Spark Connect server. Gluten 1.6.0 does not support ANSI mode, which Spark 4 enables by default: with it on, every query plan falls back to vanilla Spark.
+BenchBox sets `spark.sql.ansi.enabled=false` for Velox sessions, in both deployment modes and in the Docker image's Spark Connect server. Gluten does not support ANSI mode, which Spark 4 enables by default: with it on, every query plan falls back to vanilla Spark.
 
 With ANSI mode off, casts of invalid values and division by zero return `NULL`, and integer overflow wraps around, instead of failing the query. Spark runs without this setting behave differently on such data. The setting is recorded with the run's effective session configuration. BenchBox turns ANSI mode back on while it loads data, so a value that does not fit its column type still fails the load.
 

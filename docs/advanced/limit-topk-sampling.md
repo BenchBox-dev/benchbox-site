@@ -112,7 +112,7 @@ benchbox run --platform duckdb --benchmark read_primitives \
   --queries sampling_full_scan,sampling_limit,sampling_random_topn,sampling_topn
 ```
 
-`--capture-plans --analyze-plans` runs each query again after the timed runs, to record what the engine did. Then print the report from the saved result:
+`--capture-plans --analyze-plans` runs each query again after the timed runs, to record what the engine did. Then, from a BenchBox checkout of 0.6.1 or later, print the report from the saved result:
 
 ```bash
 uv run python examples/use_cases/sampling.py result.json
