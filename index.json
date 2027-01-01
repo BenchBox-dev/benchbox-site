@@ -869,6 +869,13 @@
       "status": "done",
       "title": "Pin the next core release through the default docs:pin path and confirm the status matrix corrects itself"
     },
+    "in-action-series-size-decision-20270101": {
+      "claim": null,
+      "needs": [],
+      "priority": "medium",
+      "status": "open",
+      "title": "Decide how to split BenchBox in Action before it passes five published posts"
+    },
     "js-yaml-advisory-ghsa-2xrw-20261230": {
       "claim": null,
       "needs": [],
