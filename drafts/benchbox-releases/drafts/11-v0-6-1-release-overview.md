@@ -60,7 +60,7 @@ We tested database protection live on local SQLite, DuckDB, DuckLake, and ClickH
 
 BenchBox v0.6.1 removes silent floating-point drift from financial benchmarks and tightens result verification:
 
-- **Exact `DECIMAL` money:** QuestDB, NYC Taxi, Data Vault, and DataFrame runs on Polars, DataFusion, PySpark, and LakeSail now store money columns as exact `DECIMAL` (pandas and Dask still use floating point outside TPC-DI; see the [exact money guide](../platforms/exact-money.md)). Results with exact, floating-point, and unverified amounts now rank separately.
+- **Exact `DECIMAL` money:** Money columns now use exact `DECIMAL` on QuestDB, in DataFrame runs on Polars, DataFusion, PySpark, and LakeSail, and in the NYC Taxi and Data Vault benchmarks (pandas and Dask still use floating point outside TPC-DI; see the [exact money guide](../platforms/exact-money.md)). Results with exact, floating-point, and unverified amounts now rank separately.
 - **Fail-fast decimal checks:** SQLite and cuDF now refuse benchmarks with decimal columns instead of silently converting them to floating point. SSB still runs on cuDF; SSB, ClickBench, FlightData, TSBS DevOps, and Join Order still run on SQLite.
 - **Stricter regression and accuracy checks:** `benchbox compare` now judges each query by the median of its measured runs rather than the last run, and fixes `compare --include-plans` so distinct query plans are no longer reported as identical. This release also fixes seven Dask queries that skipped work and several TPC-DS wrong-row bugs across pandas, Dask, Polars, and DataFusion.
 
@@ -82,7 +82,7 @@ Most v0.6.0 commands keep working; check the actions below and see the [v0.6.1 C
 | Run TPC-H, TPC-DS, or other decimal benchmarks on SQLite or cuDF | Switch to DuckDB |
 | Run against a server holding your own tables, or reload an unmarked v0.6.0 BenchBox database | Point server runs at an empty database, or run `--force datagen` once to rebuild an unmarked v0.6.0 database (Python code calling `load_data` directly can still add rows to a same-named table) |
 | Gate CI with `benchbox compare` or `--include-plans` | Review regression thresholds for median-based verdicts and recapture saved query plans (v0.6.0 plans cannot be compared with v0.6.1 plans) |
-| Compare money queries on QuestDB, NYC Taxi, Data Vault, or Polars/DataFusion/PySpark/LakeSail DataFrames against v0.6.0 | Start a new baseline (QuestDB also needs `--force datagen` once to replace an earlier `DOUBLE` load) |
+| Compare money queries against v0.6.0 on QuestDB, in DataFrame runs (Polars, DataFusion, PySpark, LakeSail), or in NYC Taxi and Data Vault | Start a new baseline (QuestDB also needs `--force datagen` once to replace an earlier `DOUBLE` load) |
 | Compare Vector Search recall, TPC-DI loads on DuckDB/ClickHouse Local, or prior Dask/TPC-DS runs against v0.6.0 | Check "Results to run again" in the changelog and rerun affected baselines |
 
 ## Try v0.6.1
