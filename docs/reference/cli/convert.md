@@ -36,10 +36,11 @@ Converting TPC benchmark data to columnar formats provides benefits:
 
 **Compression:**
 
-- `--compression CODEC`: Compression algorithm (default: `snappy`)
-  - `snappy` - Fast compression, moderate ratio (default)
+- `--compression CODEC`: Compression algorithm (default: `zstd`; pass `--compression snappy` to keep Snappy,
+  the default in BenchBox 0.6.0)
+  - `snappy` - Fast compression, moderate ratio
   - `gzip` - Better ratio, slower compression
-  - `zstd` - Best ratio, moderate speed
+  - `zstd` - Best ratio, moderate speed (default)
   - `none` - No compression
 
 **Partitioning:**
@@ -125,7 +126,7 @@ benchbox convert --input ./data/tpch_sf1 --format iceberg
 - Hidden partitioning (partition columns not exposed in schema)
 - Schema evolution without rewriting data
 - Snapshot isolation
-- **Requires**: `pyiceberg` package (`uv add pyiceberg`)
+- **Requires**: `pyiceberg` package with its SQLite catalog (`uv add "pyiceberg[sql-sqlite]"`)
 
 ### DuckLake
 
@@ -211,7 +212,7 @@ The convert command displays progress and summary information:
 ```text
 Converting to PARQUET
 Input: ./benchmark_runs/tpch_sf1
-Compression: snappy
+Compression: zstd
 Row validation: enabled
 
 Converting 8 tables...
@@ -294,7 +295,7 @@ uv add vortex-data
 
 uv add deltalake
 
-uv add pyiceberg
+uv add "pyiceberg[sql-sqlite]"
 ```
 
 These provide Vortex, Delta Lake and Apache Iceberg support, in that order.
@@ -337,10 +338,10 @@ uv add deltalake
 
 ### "pyiceberg package not installed"
 
-Install the PyIceberg package:
+Install the PyIceberg package with its SQLite catalog. The same message appears when only the catalog is missing:
 
 ```bash
-uv add pyiceberg
+uv add "pyiceberg[sql-sqlite]"
 ```
 
 ## See Also

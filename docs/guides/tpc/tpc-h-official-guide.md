@@ -61,7 +61,7 @@ The implementation provides the TPC-H query, power, throughput, and maintenance 
 ### Prerequisites
 
 - Python 3.11 or higher
-- Database system (DuckDB, SQLite, PostgreSQL, Snowflake, etc.)
+- Database system (DuckDB, PostgreSQL, Snowflake, etc.)
 - TPC-H data generation tools (included with BenchBox)
 
 ### Installation
@@ -376,12 +376,11 @@ benchmark = TPCH(scale_factor=100.0, verbose=True)
 
 #### Database Connection Issues
 
-Issue: connection timeouts. Solution: increase the connection timeout.
+Issue: DuckDB cannot open the database file because another process holds it. Solution: close that process, or use a different file.
 
 ```python
 def connection_factory():
-    conn = sqlite3.connect("tpch.db", timeout=30)
-    return conn
+    return duckdb.connect("tpch.duckdb")
 ```
 
 #### Query Execution Failures
@@ -432,9 +431,9 @@ Check audit trail logs. With `audit_trail=True`, a `<benchmark>_audit_trail_<tim
 
 ```python
 def custom_connection_factory():
-    conn = sqlite3.connect("tpch.db")
-    conn.execute("PRAGMA cache_size=100000")
-    conn.execute("PRAGMA journal_mode=WAL")
+    conn = duckdb.connect("tpch.duckdb")
+    conn.execute("SET memory_limit='8GB'")
+    conn.execute("SET threads=4")
     return conn
 ```
 

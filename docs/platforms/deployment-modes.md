@@ -535,7 +535,7 @@ See [LakeSail Platform Guide](lakesail.md) for the full option reference.
 Apache Gluten offloads Spark SQL physical operators to [Velox](https://velox-lib.io/), a vectorized C++ query engine. The Velox adapter supports two deployment modes: `local` (in-process SparkSession with the Gluten jar loaded) and `remote` (connect to a pre-started Spark Connect server that already has Gluten wired in).
 
 > [!IMPORTANT]
-> **Linux-only runtime.** The Gluten Velox bundle jar is Linux-only - there are no prebuilt jars for macOS or Windows, and native builds on those hosts are not supported. The checked-in Docker workflow currently targets `linux/amd64` because Apache Gluten 1.6.0 does not publish an official Spark 3.5 arm64 jar. On Apple Silicon, that Docker path is suitable for smoke testing under emulation, but not for timing-valid benchmarks.
+> **Linux-only runtime.** The Gluten Velox bundle jar is Linux-only - there are no prebuilt jars for macOS or Windows, and native builds on those hosts are not supported. The checked-in Docker workflow currently targets `linux/amd64` because Apache Gluten 1.8.0 does not publish an official Spark 3.5 arm64 jar. On Apple Silicon, that Docker path is suitable for smoke testing under emulation, but not for timing-valid benchmarks.
 
 ### Local Mode (Default)
 
@@ -545,7 +545,7 @@ In-process SparkSession with Gluten plugged in. Linux x86_64 host with the offic
 uv add benchbox --extra velox
 
 benchbox run --platform velox --benchmark tpch --scale 0.1 \
-    --platform-option gluten_jar_path=/opt/gluten-velox-bundle-spark4.0_2.13-linux_amd64-1.6.0.jar \
+    --platform-option gluten_jar_path=/opt/gluten-velox-bundle-spark4.0_2.13-linux_amd64-1.8.0.jar \
     --platform-option offheap_size=8g
 ```
 
@@ -592,16 +592,13 @@ Options marked "yes" are passed as `--platform-option KEY=VALUE`.
 | `driver_memory` | yes | `4g` | JVM driver heap |
 | `shuffle_partitions` | yes | `200` | `spark.sql.shuffle.partitions` |
 | `adaptive_enabled` | yes | `true` | Adaptive Query Execution (AQE) |
-| `gluten_version` | no | `1.6.0` | Informational; surfaced in `platform_info` |
+| `gluten_version` | no | `unknown` | Informational; surfaced in `platform_info` |
 
 The table format is set with the `benchbox run --table-format` option.
 
 ### Verifying Velox Is Active
 
-After a run, use the platform info probe and query plan inspection to confirm Velox handled the queries rather than silently falling back to JVM execution:
-
-- `get_platform_info()` runs `EXPLAIN SELECT count(*) FROM range(10)` and returns `velox_active: true/false`.
-- `get_query_plan()` labels each plan with `Velox native execution: YES/NOT DETECTED` and flags real JVM fallbacks (without false-positives on `VeloxColumnarToRow`).
+After a run, read `platform.execution_engine.observed` in the exported result. It records `velox`, `mixed` or `standard` from the plans of the timed queries, and a run in which every observed plan ran on vanilla Spark fails validation. See [ANSI mode](velox.md#ansi-mode) for the session setting Velox needs.
 
 See [Velox Platform Guide](velox.md) and [Velox Jar Setup](velox_jar_setup.md) for release tarball URLs, verification steps, and Docker build instructions.
 

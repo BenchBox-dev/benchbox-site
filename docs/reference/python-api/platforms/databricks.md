@@ -113,7 +113,7 @@ Tables and maintenance:
 | `cluster_size` | `str` or `None` | `None` | Intended warehouse size, recorded and reported only. BenchBox never resizes the warehouse. |
 | `auto_terminate_minutes` | `int` | `30` | Recorded and reported only. BenchBox never changes the warehouse's auto-stop. |
 | `disable_result_cache` | `bool` | `True` | Runs `SET use_cached_result = false` in `configure_for_benchmark`. |
-| `force_recreate` | `bool` | `False` | Drop an existing schema when a connection is created. |
+| `force_recreate` | `bool` | `False` | Empty this benchmark's tables in an existing schema when a connection is created. |
 
 The adapter also accepts the keys every BenchBox adapter takes: see [Constructor Parameters](#constructor-parameters). Keys it does not recognise are accepted and ignored. The constructor reads no environment variables, so pass the values yourself. Its error message names the supported ways to set them from the CLI: `benchbox setup --platform databricks`, the `databricks` section of `~/.benchbox/credentials.yaml` (values may reference environment variables as `${VAR}`), and `--platform-option compute_resource=...` for the HTTP path. `from_config` can fill missing connection values from the Databricks SDK instead.
 
@@ -187,7 +187,7 @@ Every platform adapter accepts these keyword arguments. All are optional.
 | `force_recreate` | `bool` | `False` | Recreate an existing database instead of reusing it. |
 | `show_query_plans` | `bool` | `False` | Print each query's plan after it runs. |
 | `capture_plans` | `bool` | `False` | Add `query_plan` and `plan_fingerprint` to each successful query result. |
-| `analyze_plans` | `bool` | `False` | Has no effect on Databricks: plans are always captured as static, estimated plans. Only DuckDB, MotherDuck, PostgreSQL and GizmoSQL support post-measurement `EXPLAIN ANALYZE`. |
+| `analyze_plans` | `bool` | `False` | Has no effect on Databricks: plans are always captured as static, estimated plans. Only DuckDB, MotherDuck, PostgreSQL, GizmoSQL and Hardcharger support post-measurement `EXPLAIN ANALYZE`. |
 | `tuning_enabled` | `bool` | `False` | Apply the tuning configuration given in `tuning_config`. |
 | `tuning_config` | `UnifiedTuningConfiguration` or `None` | `None` | The tuning configuration (`unified_tuning_configuration` is read as a fallback). |
 | `enable_validation` | `bool` | `False` | The benchmark runner passes `validate_row_count=True` to `execute_query`. |
@@ -224,7 +224,7 @@ The values are stored as attributes of the same name (`DatabricksAdapter(server_
 #### Connection and schema
 
 <span id="benchbox.platforms.databricks.DatabricksAdapter.create_connection"></span>
-**`create_connection(**connection_config) -> Any`**: Returns a `databricks.sql` connection to the SQL warehouse (`server_hostname`, `http_path`, `access_token`, user agent entry `BenchBox/1.0`). Existing-schema handling comes first: with `force_recreate=True` the schema is dropped, and otherwise it is validated and reused if it passes. It runs `SELECT 1`, `USE CATALOG <catalog>` and, for a reused schema, `USE SCHEMA <schema>`; a new schema is selected by `create_schema`. Bad credentials, a stopped warehouse or a missing catalog raise here, as the connector's exception.
+**`create_connection(**connection_config) -> Any`**: Returns a `databricks.sql` connection to the SQL warehouse (`server_hostname`, `http_path`, `access_token`, user agent entry `BenchBox/1.0`). Existing-schema handling comes first: with `force_recreate=True` this benchmark's tables are emptied and the schema is kept, and otherwise the schema is validated and reused if it passes. See [Existing Databases](../../cli/run.md#existing-databases) for when BenchBox replaces one that does not pass. It runs `SELECT 1`, `USE CATALOG <catalog>` and, for a reused schema, `USE SCHEMA <schema>`; a new schema is selected by `create_schema`. Bad credentials, a stopped warehouse or a missing catalog raise here, as the connector's exception.
 
 <span id="benchbox.platforms.databricks.DatabricksAdapter.close_connection"></span>
 **`close_connection(connection: Any) -> None`**: Closes the connection and returns `None`. `None` is accepted, and an error while closing is logged as a warning, not raised.
@@ -311,7 +311,7 @@ The values are stored as attributes of the same name (`DatabricksAdapter(server_
 **`preprocess_operation_sql(query_id: str, operation: Any) -> str | None`**: Returns the write SQL of a Write Primitives operation rewritten for Databricks, or `None` when the operation's `databricks` override skips it. It starts from the `databricks` override when one exists, otherwise from the default write SQL, and then turns `unnest(generate_series(a, b))` into `explode(sequence(a, b))` and `CAST(x AS VARCHAR)` into `CAST(x AS STRING)`.
 
 <span id="benchbox.platforms.databricks.DatabricksAdapter.reset_database_in_place"></span>
-**`reset_database_in_place(**connection_config) -> bool`**: Empties the schema for a reload without dropping it: it runs `TRUNCATE TABLE` on every table in `<catalog>.<schema>` (temporary tables are skipped) and returns `True`, so BenchBox skips `drop_database`. `catalog` and `schema` default to the adapter's values. Errors are logged and raised.
+**`reset_database_in_place(**connection_config) -> bool`**: Empties the schema for a reload without dropping it: it runs `TRUNCATE TABLE` on the benchmark's tables in `<catalog>.<schema>`, clears their tuning records, leaves other tables alone and returns `True`, so BenchBox skips `drop_database`. `catalog` and `schema` default to the adapter's values. Errors are logged and raised.
 
 ## Configuration Examples
 
@@ -847,7 +847,6 @@ cursor.execute("""
 
 - [TPC-H Benchmark](../../../benchmarks/tpc-h.md) - TPC-H on Databricks
 - [TPC-DS Benchmark](../../../benchmarks/tpc-ds.md) - TPC-DS on Databricks
-- [TPC-DI Benchmark](../../../benchmarks/tpc-di.md) - TPC-DI on Databricks
 
 ### API Reference
 

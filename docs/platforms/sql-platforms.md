@@ -14,6 +14,7 @@ Database platforms with SQL interfaces, grouped by deployment shape.
 - [Apache DataFusion Platform Guide](datafusion.md)
 - [CedarDB Platform](cedardb.md)
 - [GizmoSQL Platform](gizmosql.md)
+- [Hardcharger Platform](hardcharger.md)
 
 ## Row-Based & Postgres-Compatible
 

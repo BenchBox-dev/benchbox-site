@@ -12,7 +12,7 @@ This guide covers how to compare benchmark performance across platforms using th
 
 BenchBox provides a unified comparison interface supporting:
 
-- **SQL Platform Comparisons**: DuckDB vs SQLite vs PostgreSQL vs ClickHouse
+- **SQL Platform Comparisons**: DuckDB vs DataFusion vs PostgreSQL vs ClickHouse
 - **DataFrame Platform Comparisons**: Polars vs Pandas vs DataFusion
 - **Mixed Comparisons**: Compare SQL and DataFrame platforms together
 - **File-Based Comparisons**: Compare previously saved result files
@@ -20,9 +20,9 @@ BenchBox provides a unified comparison interface supporting:
 
 ## Same Data, Different Engines
 
-A key BenchBox design principle: benchmark data is generated once as Parquet files and shared across all platforms. When you compare DuckDB, DataFusion, SQLite, and Polars at the same scale factor, every engine reads from the same Parquet dataset. This eliminates data variability and ensures performance differences reflect the engines themselves.
+A key BenchBox design principle: every platform runs on the same generated data. At the same scale factor and seed, DuckDB, DataFusion and Polars read the same rows. By default these are delimited text files. Runs that share an `--output` folder reuse them.
 
-Every command reads the shared Parquet dataset. The comparisons use DuckDB as
+Each command below generates its own copy of the same data. The comparisons use DuckDB as
 the baseline for both alternatives.
 
 ```bash
@@ -53,7 +53,11 @@ Key rules:
 
 - `native` remains the default.
 - `external` is incompatible with `--tuning tuned`.
-- Cloud platforms still upload/stage data in object storage during load; they skip COPY/CTAS materialization in external mode.
+- Most cloud platforms still upload or stage data in object storage during load, and skip COPY/CTAS materialization in
+  external mode. Snowflake reads files that are already staged and does not upload them.
+- Redshift reads tables that already exist in an external schema, checks them and uploads nothing, unless you set
+  `--platform-option external_table_action=create`. This has not been verified on a live Redshift endpoint. See
+  [External tables](external-tables.md).
 
 Current external-mode mechanisms:
 
@@ -64,7 +68,7 @@ Current external-mode mechanisms:
 | Athena | External table registration over S3 Parquet (CTAS bypass) |
 | Snowflake | External stage + `CREATE EXTERNAL TABLE` |
 | BigQuery | `CREATE EXTERNAL TABLE ... OPTIONS(uris=[...])` over GCS |
-| Redshift | Spectrum external schema + external table over S3 |
+| Redshift | Existing tables in a Spectrum external schema; with `external_table_action=create`, upload to S3 and external table registration |
 | Databricks | `CREATE TABLE ... USING PARQUET LOCATION ...` |
 | ClickHouse Cloud | `CREATE VIEW ... AS SELECT * FROM s3()/gcs()` |
 | Trino / Presto | `CREATE TABLE ... WITH (external_location, format='PARQUET')` |
@@ -109,10 +113,10 @@ DataFrame Platforms:
 
 ### Compare SQL Platforms
 
-This compares DuckDB with SQLite on TPC-H at scale factor 0.01.
+This compares DuckDB with DataFusion on TPC-H at scale factor 0.01. Both fetch results as Arrow by default. `--fetch-mode arrow` states that explicitly. If platforms use different fetch modes, the comparison stops with an error.
 
 ```bash
-benchbox compare -p duckdb -p sqlite --scale 0.01
+benchbox compare -p duckdb -p datafusion --scale 0.01 --fetch-mode arrow
 ```
 
 ### Compare DataFrame Platforms
@@ -127,8 +131,8 @@ benchbox compare -p polars-df -p pandas-df --scale 0.01
 
 ```bash
 duckdb_result=$(benchbox run --platform duckdb --benchmark tpch --scale 0.1 --output ./duckdb-run --quiet)
-sqlite_result=$(benchbox run --platform sqlite --benchmark tpch --scale 0.1 --output ./sqlite-run --quiet)
-benchbox compare "$duckdb_result" "$sqlite_result"
+datafusion_result=$(benchbox run --platform datafusion --benchmark tpch --scale 0.1 --output ./datafusion-run --quiet)
+benchbox compare "$duckdb_result" "$datafusion_result"
 ```
 
 ### Interactive Mode
@@ -204,40 +208,32 @@ Compare embedded SQL databases:
 ```bash
 benchbox compare \
   -p duckdb \
-  -p sqlite \
   -p datafusion \
-  --scale 0.1 \
-  --iterations 5
+  --scale 0.01 \
+  --iterations 5 \
+  --fetch-mode arrow
 ```
 
-Example output:
+Example results (times vary by machine):
 
 ```text
-SQL Platform Comparison
-Platforms: duckdb, sqlite, datafusion
-Benchmark: tpch @ SF 0.1
-Iterations: 5
-
-Running benchmarks...
-
 ============================================================
-RESULTS
+PLATFORM COMPARISON RESULTS
 ============================================================
+
+Platform Type: sql
+Platforms: duckdb, datafusion
+Total Queries: 22
 
 Fastest: duckdb
-Slowest: sqlite
+Slowest: datafusion
+Speedup: 1.85x
 
-Platform        Geomean (ms)    Total (ms)    Success
+Platform           Geomean (ms)      Total (ms)    Success
 ------------------------------------------------------------
-duckdb               45.23        1025.34       100%
-datafusion           67.89        1538.67       100%
-sqlite              234.56        5318.90       100%
+duckdb                     1.49           34.74       100%
+datafusion                 2.76           63.92       100%
 
-Query Winners:
-  Q1: duckdb
-  Q2: datafusion
-  Q3: duckdb
-  ...
 ============================================================
 ```
 
@@ -286,8 +282,9 @@ Save results with visualization:
 ```bash
 benchbox compare \
   -p duckdb \
-  -p sqlite \
+  -p datafusion \
   --scale 1 \
+  --fetch-mode arrow \
   --output ./comparison_results \
   --format markdown \
   --generate-charts \
@@ -299,7 +296,6 @@ Creates:
 ```text
 comparison_results/
 ├── comparison.md
-├── comparison.json
 └── charts/
     ├── performance_bar.txt
     ├── distribution_box.txt
@@ -313,8 +309,8 @@ Compare previously saved benchmark results. The two `run` commands export result
 
 ```bash
 duckdb_result=$(benchbox run --platform duckdb --benchmark tpch --scale 0.1 --output ./duckdb-run --quiet)
-sqlite_result=$(benchbox run --platform sqlite --benchmark tpch --scale 0.1 --output ./sqlite-run --quiet)
-benchbox compare "$duckdb_result" "$sqlite_result"
+datafusion_result=$(benchbox run --platform datafusion --benchmark tpch --scale 0.1 --output ./datafusion-run --quiet)
+benchbox compare "$duckdb_result" "$datafusion_result"
 ```
 
 ### Specific Query Subset
@@ -324,9 +320,10 @@ Run only specific queries for faster iteration:
 ```bash
 benchbox compare \
   -p duckdb \
-  -p sqlite \
+  -p datafusion \
   --queries Q1,Q6,Q14,Q17 \
-  --iterations 10
+  --iterations 10 \
+  --fetch-mode arrow
 ```
 
 ### Parallel Execution
@@ -336,9 +333,10 @@ Run platforms in parallel for faster comparisons:
 ```bash
 benchbox compare \
   -p duckdb \
-  -p sqlite \
+  -p datafusion \
   -p clickhouse-local \
-  --iterations 3
+  --iterations 3 \
+  --fetch-mode arrow
 ```
 
 ### JSON Output for Automation
@@ -348,7 +346,8 @@ Export results for programmatic analysis:
 ```bash
 benchbox compare \
   -p duckdb \
-  -p sqlite \
+  -p datafusion \
+  --fetch-mode arrow \
   --format json \
   --output ./results
 ```
@@ -360,7 +359,7 @@ The JSON output includes:
   "benchmark_suite": "unified_comparison",
   "timestamp": "2026-01-01T00:00:00+00:00",
   "config": {
-    "platform_type": "sql",
+    "platform_type": "auto",
     "scale_factor": 0.01,
     "benchmark": "tpch",
     "query_ids": null,
@@ -372,18 +371,20 @@ The JSON output includes:
       "platform": "duckdb",
       "platform_type": "sql",
       "query_results": [...],
-      "geometric_mean_ms": 45.23,
-      "total_time_ms": 1025.34,
+      "total_time_ms": 37.16,
+      "geometric_mean_ms": 1.61,
       "success_rate": 100.0
     },
     ...
   ],
   "summary": {
-    "platforms": ["duckdb", "sqlite"],
+    "platforms": ["duckdb", "datafusion"],
+    "platform_type": "sql",
     "fastest_platform": "duckdb",
-    "slowest_platform": "sqlite",
-    "speedup_ratio": 5.18,
-    "query_winners": {"Q1": "duckdb", ...}
+    "slowest_platform": "datafusion",
+    "speedup_ratio": 1.68,
+    "query_winners": {"Q3": "duckdb", ...},
+    "total_queries": 22
   }
 }
 ```
@@ -407,7 +408,7 @@ from benchbox.core.comparison import (
 from benchbox.core.comparison import run_unified_comparison
 
 results = run_unified_comparison(
-    platforms=["duckdb", "sqlite"],
+    platforms=["duckdb", "datafusion"],
     scale_factor=0.01,
 )
 
@@ -435,7 +436,7 @@ config = UnifiedBenchmarkConfig(
 
 suite = UnifiedBenchmarkSuite(config=config)
 
-results = suite.run_comparison(platforms=["duckdb", "sqlite"])
+results = suite.run_comparison(platforms=["duckdb", "datafusion"])
 
 summary = suite.get_summary(results)
 print(f"Fastest: {summary.fastest_platform}")
@@ -448,7 +449,7 @@ print(f"Speedup ratio: {summary.speedup_ratio:.2f}x")
 from benchbox.core.visualization import ResultPlotter, export_ascii
 from benchbox.core.visualization.ascii.base import ChartOptions
 
-plotter = ResultPlotter.from_sources(["results/duckdb.json", "results/sqlite.json"])
+plotter = ResultPlotter.from_sources(["results/duckdb.json", "results/datafusion.json"])
 
 from benchbox.core.visualization.ascii import BarChart
 from benchbox.core.visualization.ascii.bar_chart import BarData
@@ -458,7 +459,7 @@ chart = BarChart(data=bar_data, title="Performance Comparison")
 print(chart.render())
 ```
 
-You can also use the CLI for automatic chart generation: `benchbox visualize results/duckdb.json results/sqlite.json`.
+You can also use the CLI for automatic chart generation: `benchbox visualize results/duckdb.json results/datafusion.json`.
 
 ### Platform Type Detection
 
@@ -470,7 +471,7 @@ from benchbox.core.comparison import detect_platform_type, detect_platform_types
 
 platform_type = detect_platform_type("polars-df")
 
-detected, inconsistent = detect_platform_types(["duckdb", "sqlite", "polars-df"])
+detected, inconsistent = detect_platform_types(["duckdb", "datafusion", "polars-df"])
 ```
 
 ## Platform Categories
@@ -498,7 +499,7 @@ detected, inconsistent = detect_platform_types(["duckdb", "sqlite", "polars-df"]
 Begin with SF 0.01 to verify everything works:
 
 ```bash
-benchbox compare -p duckdb -p sqlite --scale 0.01
+benchbox compare -p duckdb -p datafusion --scale 0.01 --fetch-mode arrow
 ```
 
 ### 2. Use Multiple Iterations
@@ -508,9 +509,10 @@ Reduce variance with multiple iterations:
 ```bash
 benchbox compare \
   -p duckdb \
-  -p sqlite \
+  -p datafusion \
   --iterations 5 \
-  --warmup 2
+  --warmup 2 \
+  --fetch-mode arrow
 ```
 
 ### 3. Match Your Production Scale
@@ -537,8 +539,9 @@ Use markdown output for documentation:
 ```bash
 benchbox compare \
   -p duckdb \
-  -p sqlite \
+  -p datafusion \
   --scale 1 \
+  --fetch-mode arrow \
   --format markdown \
   --output ./docs/benchmark_results
 ```

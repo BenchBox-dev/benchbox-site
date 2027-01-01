@@ -16,6 +16,7 @@ groups:
     items:
       - usage/configuration.md
       - usage/data-generation.md
+      - usage/organized-data-generation.md
       - usage/dry-run.md
       - usage/examples-directory.md
       - tutorials/understanding-results.md
@@ -93,6 +94,7 @@ groups:
         items:
           - benchmarks/read-primitives.md
           - benchmarks/where-simplification.md
+          - benchmarks/sampling.md
           - benchmarks/write-primitives.md
           - benchmarks/transaction-primitives.md
           - benchmarks/metadata-primitives.md
@@ -100,6 +102,7 @@ groups:
       - page: benchmarks/ai-ml-benchmarks.md
         items:
           - benchmarks/vector-search.md
+          - benchmarks/vector-search-tuning.md
       - page: benchmarks/benchbox-experimental.md
         items:
           - benchmarks/tpc-havoc.md
@@ -122,6 +125,7 @@ groups:
           - platforms/datafusion.md
           - platforms/cedardb.md
           - platforms/gizmosql.md
+          - platforms/hardcharger.md
           - platforms/postgresql.md
           - platforms/sqlite.md
           - platforms/pg_duckdb.md
@@ -192,6 +196,7 @@ groups:
       - guides/ci-platform-monitoring.md
       - guides/ci-performance-regression.md
       - guides/cloud-storage.md
+      - guides/external-tables.md
       - guides/compression.md
       - guides/agent-readable-docs.md
       - page: advanced/index.md
@@ -212,6 +217,7 @@ groups:
             items:
               - advanced/custom-benchmarks.md
               - advanced/optimizer-tests.md
+              - advanced/limit-topk-sampling.md
       - page: visualization/overview.md
         items:
           - visualization/chart-generation-guide.md

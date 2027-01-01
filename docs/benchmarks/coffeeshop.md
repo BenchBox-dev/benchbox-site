@@ -212,12 +212,13 @@ ORDER BY revenue DESC;
 ### Fully Supported
 
 - DuckDB
-- SQLite
 - ClickHouse
 - Snowflake
 - BigQuery
 - Redshift
 - Databricks
+
+SQLite and cuDF refuse this benchmark because it has DECIMAL columns: SQLite has no exact decimal type, and BenchBox has not verified exact decimal arithmetic on cuDF.
 
 ### Testing Recommendations
 

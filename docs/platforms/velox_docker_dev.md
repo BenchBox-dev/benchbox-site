@@ -25,8 +25,8 @@ You do **not** need Java, PySpark, or the Gluten jar on the host. Everything is 
 
 The image (`docker/velox/Dockerfile`) layers on top of `apache/spark:4.0.2-scala2.13-java17-python3-ubuntu`:
 
-1. Downloads and SHA-512-verifies the official Apache Gluten 1.6.0 release tarball.
-2. Extracts `gluten-velox-bundle-spark4.0_2.13-linux_amd64-1.6.0.jar` to `/opt/gluten.jar`.
+1. Downloads and SHA-512-verifies the official Apache Gluten 1.8.0 release tarball.
+2. Extracts `gluten-velox-bundle-spark4.0_2.13-linux_amd64-1.8.0.jar` to `/opt/gluten.jar`.
 3. Builds a thin `ZstdJniCodec` jar so Spark can read `.zst`-compressed benchmark data.
 4. Installs BenchBox from the local source tree with `uv pip install ... benchbox[velox]`.
 
@@ -54,7 +54,7 @@ The `docker build` command is a quick dev build for a single architecture, with 
 docker buildx build \
   --platform linux/amd64 \
   -f docker/velox/Dockerfile \
-  -t benchbox-velox:1.6.0 \
+  -t benchbox-velox:1.8.0 \
   --push .
 ```
 
@@ -62,7 +62,7 @@ docker buildx build \
 
 | ARG | Default | Description |
 |---|---|---|
-| `GLUTEN_VERSION` | `1.6.0` | Gluten release to download |
+| `GLUTEN_VERSION` | `1.8.0` | Gluten release to download |
 | `TARGETARCH` | (auto-detected by buildx) | `amd64` or `arm64`; only `amd64` is supported by the official jar |
 
 ## Workflow A - Connect Mode
@@ -141,7 +141,7 @@ benchbox run --platform velox:local \
 
 ## Arch Selection
 
-Apache Gluten 1.6.0 publishes an **`amd64`-only** release jar in the official Spark 4.0 tarball. The checked-in Dockerfile and compose file default to `linux/amd64`.
+Apache Gluten 1.8.0 publishes an **`amd64`-only** release jar in the official Spark 4.0 tarball. The checked-in Dockerfile and compose file default to `linux/amd64`.
 
 | Host | Supported? | Notes |
 |---|---|---|
@@ -190,7 +190,7 @@ VELOX_OFFHEAP=16g SPARK_DRIVER_MEM=8g docker compose up -d velox-connect
 |---|---|---|
 | `VELOX_IMAGE_TAG` | `dev` | Image tag used by compose |
 | `VELOX_DOCKER_PLATFORM` | `linux/amd64` | Docker platform for compose services |
-| `GLUTEN_VERSION` | `1.6.0` | Gluten version (Dockerfile build arg) |
+| `GLUTEN_VERSION` | `1.8.0` | Gluten version (Dockerfile build arg) |
 | `VELOX_OFFHEAP` | `8g` | Off-heap memory budget for Velox |
 | `SPARK_DRIVER_MEM` | `4g` | JVM driver heap |
 | `SPARK_CONNECT_PORT` | `50051` | Host port exposed for the Spark-Connect server |
@@ -243,9 +243,9 @@ Common causes: insufficient memory (JVM crash), missing SPARK_VERSION file (buil
 
 The client sent a path that doesn't exist inside the container. The bind-mount must cover the data directory at the same absolute path. See the [Data Path Contract](#data-path-contract) section above.
 
-### `velox_active: false` after connection
+### "Velox executed no query natively"
 
-The Gluten plugin didn't activate. In connect mode this usually means the pre-started server wasn't configured with Gluten - confirm the server was started via this compose file, not a plain Spark server. In local mode, check that `--platform-option gluten_jar_path=…` points to a valid jar file on Linux.
+In connect mode this usually means the pre-started server was not configured with Gluten - confirm the server was started via this compose file, not a plain Spark server. In local mode, check that `--platform-option gluten_jar_path=…` points to a valid jar file on Linux. See [ANSI mode](velox.md#ansi-mode).
 
 ### Off-heap OOM / excessive JVM fallback
 

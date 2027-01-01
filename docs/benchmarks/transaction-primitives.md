@@ -23,7 +23,8 @@ This benchmark is designed for databases with robust transaction support (Postgr
 > - **PostgreSQL**: Full transaction support including savepoints (`--platform postgresql`)
 > - **TimescaleDB**: PostgreSQL-based with time-series extensions (`--platform timescaledb`)
 > - **DuckDB**: Basic transactions but no savepoints (`--platform duckdb`)
-> - **SQLite**: Transactions with limited concurrency (`--platform sqlite`)
+>
+> SQLite and cuDF refuse this benchmark because it has DECIMAL columns: SQLite has no exact decimal type, and BenchBox has not verified exact decimal arithmetic on cuDF.
 >
 > Platform adapters for MySQL and SQL Server are planned. See the [Development Roadmap](../development/roadmap.md) for details.
 
@@ -148,7 +149,6 @@ Unlike Write Primitives (which focuses on write operations without strict transa
 **Limited Transaction Support**:
 
 - DuckDB ⚠️ (Supports basic transactions in single-connection mode, but no savepoints)
-- SQLite ⚠️ (Supports transactions but limited concurrency)
 
 **Planned Platforms** (adapters not yet available):
 
@@ -537,7 +537,7 @@ Transaction Primitives was split from Write Primitives v2 to separate concerns:
 ### Write Primitives v2
 
 - **Focus**: Individual write operations (INSERT, UPDATE, DELETE, MERGE, BULK_LOAD, DDL)
-- **Platform support**: Broad (ClickHouse, BigQuery, Snowflake, Databricks, Redshift, DuckDB, SQLite)
+- **Platform support**: Broad (ClickHouse, BigQuery, Snowflake, Databricks, Redshift, DuckDB)
 - **Transaction requirements**: Optional, uses explicit cleanup
 - **Operations**: 112 operations across 6 categories
 

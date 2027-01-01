@@ -24,7 +24,7 @@ cuDF is NVIDIA's GPU-accelerated DataFrame library, part of the RAPIDS ecosystem
 - **Pandas-compatible API** - Familiar DataFrame interface
 - **Multi-GPU support** - Scale across multiple GPUs with Dask-cuDF
 - **Zero-copy operations** - Efficient GPU memory management via RMM
-- **Full TPC-H support** - All 22 queries implemented via Pandas family
+- **SSB support** - All 13 queries implemented via Pandas family
 
 ## Requirements
 
@@ -32,6 +32,10 @@ cuDF is NVIDIA's GPU-accelerated DataFrame library, part of the RAPIDS ecosystem
 - **CUDA Toolkit** - CUDA 12.x
 - **Linux** - Currently Linux-only support
 - **GPU Memory** - Sufficient VRAM for your dataset
+
+## Supported Benchmarks
+
+Use SSB with cuDF. cuDF refuses every benchmark that has DECIMAL columns, such as TPC-H and TPC-DS, because BenchBox has not verified exact decimal arithmetic on cuDF. The run stops before data generation with exit code 2. Use DuckDB (`--platform duckdb`) for those benchmarks.
 
 ## Installation
 
@@ -55,12 +59,12 @@ python -c "import cudf; print(f'cuDF {cudf.__version__}')"
 ## Quick Start
 
 ```bash
-benchbox run --platform cudf-df --benchmark tpch --scale 0.1
+benchbox run --platform cudf-df --benchmark ssb --scale 0.1
 
-benchbox run --platform cudf-df --benchmark tpch --scale 1 \
+benchbox run --platform cudf-df --benchmark ssb --scale 1 \
   --platform-option device_id=0
 
-benchbox run --platform cudf-df --benchmark tpch --scale 10 \
+benchbox run --platform cudf-df --benchmark ssb --scale 10 \
   --platform-option spill_to_host=true
 ```
 
@@ -133,52 +137,24 @@ Not all operations benefit equally from GPU acceleration. Run benchmarks with yo
 
 cuDF queries use Pandas-compatible API:
 
-This is TPC-H Q1, the Pricing Summary Report, for cuDF. `lineitem` is a cuDF DataFrame.
+This is SSB Q1.1 for cuDF. `lineorder` and `date` are cuDF DataFrames.
 
 ```python
-def q1_pandas_impl(ctx: DataFrameContext) -> Any:
-    lineitem = ctx.get_table("lineitem")
+def q1_1_pandas_impl(ctx: DataFrameContext) -> Any:
+    lineorder = ctx.get_table("lineorder")
+    date = ctx.get_table("date")
 
-    cutoff = date(1998, 12, 1) - timedelta(days=90)
-    filtered = lineitem[lineitem["l_shipdate"] <= cutoff]
+    dates = date[date["d_year"] == 1993]
+    rows = lineorder[lineorder["lo_discount"].between(1, 3) & (lineorder["lo_quantity"] < 25)]
+    joined = rows.merge(dates, left_on="lo_orderdate", right_on="d_datekey")
 
-    filtered = filtered.copy()
-    filtered["disc_price"] = filtered["l_extendedprice"] * (1 - filtered["l_discount"])
-    filtered["charge"] = filtered["disc_price"] * (1 + filtered["l_tax"])
-
-    result = (
-        filtered
-        .groupby(["l_returnflag", "l_linestatus"], as_index=False)
-        .agg({
-            "l_quantity": ["sum", "mean"],
-            "l_extendedprice": ["sum", "mean"],
-            "disc_price": "sum",
-            "charge": "sum",
-            "l_discount": "mean",
-            "l_orderkey": "count"
-        })
-        .sort_values(["l_returnflag", "l_linestatus"])
-    )
-
-    return result
+    return (joined["lo_extendedprice"] * joined["lo_discount"]).sum()
 ```
-
-## Known Limitations
-
-### NULL and NaN in numeric columns (TPC-DS)
-
-BenchBox has not run these TPC-DS queries on a GPU. The points below come from reading the BenchBox code and the cuDF documentation, not from a run.
-
-pandas stores a missing number as `NaN`, and the SQL reference reports it as `NULL`. To match the reference, the TPC-DS pandas-family queries convert missing values to `None` by casting the column to `object` and masking the missing rows. cuDF handles missing numbers differently in two ways:
-
-- **No separate NULL and NaN in checks.** cuDF marks a missing value with a null mask. Its `isna()` reports both a null and a floating-point `NaN` as missing, so BenchBox cannot tell a true `NULL` from a `NaN` that arithmetic produced (such as `0/0`) when it checks a numeric column.
-- **`object` means text.** cuDF uses the `object` type only for strings and does not store arbitrary Python objects. Casting a numeric column to `object` is therefore not the same as in pandas, and the numbers may come back as text or as a different type.
-
-The queries that apply this conversion to numeric result columns are Q12, Q20 and Q98 (item revenue and revenue ratio), Q66 (warehouse square footage and the per-square-foot columns), Q71 (`ext_price`) and Q76 (`sales_amt`). On cuDF, expect these queries to be the most likely to differ from the other platforms in how they report NULL or NaN, and in the type of those columns. Queries that convert only text columns (Q62, Q99 and Q21) are less exposed, because `object` already means text on cuDF. Check these results against a CPU platform before you rely on them. If you run them on a GPU, please report any difference.
 
 ## Python API
 
 ```python
+from benchbox import SSB
 from benchbox.platforms.dataframe import CuDFDataFrameAdapter
 
 adapter = CuDFDataFrameAdapter(
@@ -187,13 +163,9 @@ adapter = CuDFDataFrameAdapter(
     spill_to_host=True
 )
 
-ctx = adapter.create_context()
-adapter.load_tables(ctx, data_dir="./tpch_data")
-
-from benchbox.core.tpch.dataframe_queries import TPCH_DATAFRAME_QUERIES
-query = TPCH_DATAFRAME_QUERIES.get_query("Q1")
-result = adapter.execute_query(ctx, query)
-print(result)
+benchmark = SSB(scale_factor=0.1)
+benchmark.generate_data()
+results = adapter.run_benchmark(benchmark)
 ```
 
 ## Troubleshooting

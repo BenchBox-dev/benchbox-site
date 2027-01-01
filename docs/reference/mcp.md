@@ -703,7 +703,7 @@ Compare benchmark performance across multiple platforms.
 **Usage:**
 
 ```text
-/mcp__benchbox__compare_platforms tpch "duckdb,polars-df,sqlite" 0.1
+/mcp__benchbox__compare_platforms tpch "duckdb,polars-df" 0.1
 ```
 
 ---

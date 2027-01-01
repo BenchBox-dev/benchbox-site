@@ -325,6 +325,8 @@ adapter = SQLiteAdapter(database_path="benchmark.db")
 
 The first adapter uses an in-memory database. The second uses a file-based database.
 
+SQLite refuses every benchmark that has DECIMAL columns, such as TPC-H and TPC-DS. See [SQLite supported benchmarks](sqlite.md#supported-benchmarks).
+
 ---
 
 ## LakeSail Sail
@@ -367,7 +369,7 @@ See [LakeSail Platform Guide](lakesail.md) for the full configuration reference.
 uv add benchbox --extra velox
 
 benchbox run --platform velox --benchmark tpch --scale 0.1 \
-    --platform-option gluten_jar_path=/opt/gluten-velox-bundle-spark4.0_2.13-linux_amd64-1.6.0.jar \
+    --platform-option gluten_jar_path=/opt/gluten-velox-bundle-spark4.0_2.13-linux_amd64-1.8.0.jar \
     --platform-option offheap_size=8g
 
 benchbox run --platform velox:remote \

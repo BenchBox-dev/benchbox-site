@@ -16,6 +16,10 @@ Commands for creating and managing tuning configurations for SQL and DataFrame p
 or an explicit path to a YAML file. If `--tuning` is omitted it **defaults to
 `notuning`** (baseline, all optimizations disabled).
 
+For a worked example of a tuning file, see
+[Tune the Vector Search Index](../../benchmarks/vector-search-tuning.md), which
+sets HNSW index values on DuckDB and PostgreSQL.
+
 Resolution happens in this order (see `benchbox/cli/tuning_resolver.py:resolve_tuning`):
 
 0. **Default**: no `--tuning` given -> `notuning`.

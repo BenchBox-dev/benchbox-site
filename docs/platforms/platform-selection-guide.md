@@ -161,7 +161,7 @@ benchbox run --platform lakesail --benchmark tpch --scale 1.0
 benchbox run --platform lakesail-df --benchmark tpch --scale 1.0
 
 benchbox run --platform velox --benchmark tpch --scale 0.1 \
-    --platform-option gluten_jar_path=/opt/gluten-velox-bundle-spark4.0_2.13-linux_amd64-1.6.0.jar
+    --platform-option gluten_jar_path=/opt/gluten-velox-bundle-spark4.0_2.13-linux_amd64-1.8.0.jar
 
 benchbox run --platform velox:remote \
     --platform-option endpoint=sc://localhost:50051 \
@@ -732,7 +732,7 @@ Start with the cost-effective option and upgrade to a cloud platform only when t
 
 ```python
 sqlite_adapter = SQLiteAdapter()
-small_benchmark = ReadPrimitivesBenchmark(scale_factor=0.01)
+small_benchmark = SSB(scale_factor=0.01)
 sqlite_results = sqlite_adapter.run_benchmark(small_benchmark)
 
 duckdb_adapter = DuckDBAdapter()
@@ -744,7 +744,7 @@ prod_benchmark = TPCH(scale_factor=100)
 prod_results = prod_adapter.run_benchmark(prod_benchmark)
 ```
 
-Phase 1 validates on SQLite, which is suitable for testing only. Phase 2 tests scale with DuckDB. Phase 3 deploys to production on your chosen cloud platform: Snowflake as shown, `BigQueryAdapter(project_id="production")`, or `RedshiftAdapter(cluster_identifier="prod-cluster")`.
+Phase 1 validates on SQLite, which is suitable for testing only. It uses SSB because SQLite refuses benchmarks with DECIMAL columns, such as TPC-H. Phase 2 tests scale with DuckDB. Phase 3 deploys to production on your chosen cloud platform: Snowflake as shown, `BigQueryAdapter(project_id="production")`, or `RedshiftAdapter(cluster_identifier="prod-cluster")`.
 
 ### From DuckDB to Cloud
 
@@ -775,10 +775,10 @@ Develop on DuckDB, validate the migration on any cloud platform (`auto_terminate
 
    ```python
    adapter = SQLiteAdapter()
-   benchmark = TPCH(scale_factor=10)
+   benchmark = SSB(scale_factor=10)
    ```
 
-   SQLite with TPC-H at scale factor 10 will be extremely slow.
+   SQLite is a row store, so SSB at scale factor 10 will be slow. SQLite also refuses benchmarks with DECIMAL columns, such as TPC-H.
 
 2. **Using expensive platforms for development**
 

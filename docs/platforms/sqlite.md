@@ -8,6 +8,21 @@ tags: [intermediate, guide, sqlite, embedded-platform]
 
 SQLite is the most widely deployed database engine in the world. While optimized for OLTP workloads, BenchBox supports SQLite for comparison benchmarks and scenarios where simplicity is paramount.
 
+## Supported Benchmarks
+
+SQLite has no exact decimal type, so from BenchBox 0.6.1 it refuses every benchmark that has DECIMAL columns. The run stops before data generation with exit code 2 and this message:
+
+```text
+SQLite has no exact decimal type for DECIMAL columns. Use DuckDB instead (--platform duckdb).
+```
+
+| Status | Benchmarks |
+|--------|------------|
+| Run on SQLite | `ssb`, `clickbench`, `flightdata`, `tsbs_devops`, `joinorder` (scale factor 1 only), `joinorder_synthetic` |
+| Refused because of DECIMAL columns | `tpch`, `tpcds`, `tpcdi`, `tpcds_obt`, `tpch_skew`, `tpchavoc`, `datavault`, `read_primitives`, `write_primitives`, `transaction_primitives`, `metadata_primitives`, `ai_primitives`, `amplab`, `coffeeshop`, `h2odb`, `nyctaxi` |
+
+Use [DuckDB](duckdb.md) (`--platform duckdb`) for the refused benchmarks.
+
 ## Features
 
 - **Zero configuration** - No server required
@@ -40,7 +55,7 @@ pip install benchbox
 ### Default Usage
 
 ```bash
-benchbox run --platform sqlite --benchmark tpch --scale 0.01
+benchbox run --platform sqlite --benchmark ssb --scale 0.01
 ```
 
 ### Database File
@@ -49,7 +64,7 @@ The CLI stores the database file under the runs root, in `databases/<benchmark>_
 
 ```bash
 BENCHBOX_OUTPUT_DIR=/data/benchbox \
-  benchbox run --platform sqlite --benchmark tpch --scale 0.1
+  benchbox run --platform sqlite --benchmark ssb --scale 0.1
 ```
 
 ## Adapter Options
@@ -71,13 +86,13 @@ BenchBox applies fixed PRAGMA settings to every connection: `journal_mode = WAL`
 ### Quick Start
 
 ```bash
-benchbox run --platform sqlite --benchmark tpch --scale 0.01
+benchbox run --platform sqlite --benchmark ssb --scale 0.01
 ```
 
 ### Python API
 
 ```python
-from benchbox import TPCH
+from benchbox import SSB
 from benchbox.platforms.sqlite import SQLiteAdapter
 
 adapter = SQLiteAdapter(
@@ -85,32 +100,18 @@ adapter = SQLiteAdapter(
     timeout=60.0,
 )
 
-benchmark = TPCH(scale_factor=0.01)
+benchmark = SSB(scale_factor=0.01)
 benchmark.generate_data()
-adapter.load_benchmark(benchmark)
-results = adapter.run_benchmark(benchmark)
+results = benchmark.run_with_platform(adapter)
 ```
 
 ## Performance Tuning
 
-### TPC-H Helper Indexes
-
-BenchBox creates a small set of SQLite-specific helper indexes after loading
-TPC-H data. These indexes target the order, supplier, nation, and lineitem
-access paths used by correlated queries such as Q21, which otherwise require
-repeated full scans in SQLite and can dominate local smoke runs even at SF 0.01.
-
-The helper indexes are applied after bulk load so they do not slow row ingestion,
-and they preserve query results and status classification. Generated `.tbl` data
-is still reusable across TPC-H-derived workloads; only loaded SQLite database
-files need cleanup when disk space is constrained.
-
 ### Empty Fields and NULL
 
 The SQLite loader follows the table's declared null marker. For `.tbl` and `.dat` data
-(marker `""`, which TPC-DS and AMPLab rely on) an empty field in a nullable column loads
-as `NULL`, matching the DuckDB loader, so `SUM` over an all-empty group is `NULL` rather
-than `0.0`. For `.csv` data without a null marker, only nullable non-text columns load an
+(marker `""`) an empty field in a nullable column loads
+as `NULL`, matching the DuckDB loader. For `.csv` data without a null marker, only nullable non-text columns load an
 empty field as `NULL`; empty text is kept. Columns declared `NOT NULL` always keep their
 empty string.
 
@@ -127,22 +128,9 @@ SQLite has characteristics that affect OLAP benchmarks:
 3. **Limited parallelism** - Sequential query execution
 4. **Memory constraints** - In-memory limited by process memory
 
-### Skipped Operations
+### Scale Factors
 
-BenchBox reports operations that SQLite cannot express as skipped, with the reason, instead of failing the run:
-
-- **Transaction Primitives** - `READ COMMITTED` and `REPEATABLE READ` isolation operations, because SQLite transactions are always `SERIALIZABLE`.
-- **Read Primitives** - full-text `MATCH ... AGAINST` queries and approximate-aggregate queries such as `APPROX_COUNT_DISTINCT`.
-- **TPC-Havoc** - variant `5_v8`, which SQLite cannot decorrelate and which exceeds 300 seconds at scale factor 0.1.
-
-### Recommended Scale Factors
-
-| Scale Factor | Expected Performance |
-|--------------|---------------------|
-| 0.01 | Fast for smoke; Q21 is sensitive to missing helper indexes |
-| 0.1 | Moderate (minutes) |
-| 1.0 | Slow (10+ minutes) |
-| 10.0+ | Not recommended |
+Use scale factor 0.01 for smoke tests. SQLite is a row store with limited parallelism, so analytical queries slow down quickly as data grows.
 
 ## Comparison with DuckDB
 
@@ -157,8 +145,8 @@ SQLite and DuckDB are optimized for different workload types:
 **Note:** Performance differences vary based on query characteristics, data size, and hardware. Run benchmarks with your specific workloads to compare.
 
 ```bash
-benchbox run --platform sqlite --benchmark tpch --scale 0.1
-benchbox run --platform duckdb --benchmark tpch --scale 0.1
+benchbox run --platform sqlite --benchmark ssb --scale 0.1
+benchbox run --platform duckdb --benchmark ssb --scale 0.1
 ```
 
 ## Troubleshooting

@@ -30,17 +30,21 @@ Common use cases:
 > [!NOTE]
 > SQLite is not designed for production-scale OLAP workloads. Use ClickHouse, DuckDB, or cloud platforms for large-scale benchmarking.
 
+## Supported Benchmarks
+
+SQLite has no exact decimal type, so from BenchBox 0.6.1 the adapter refuses benchmarks that have DECIMAL columns, such as TPC-H and TPC-DS, with `SQLite has no exact decimal type for DECIMAL columns. Use DuckDB instead (--platform duckdb).` The examples below use SSB. See [SQLite Platform](../../../platforms/sqlite.md#supported-benchmarks) for the full list.
+
 ## Quick Start
 
 ### In-Memory Mode
 
 ```python
-from benchbox.tpch import TPCH
+from benchbox import SSB
 from benchbox.platforms.sqlite import SQLiteAdapter
 
 adapter = SQLiteAdapter(database_path=":memory:")
 
-benchmark = TPCH(scale_factor=0.1)
+benchmark = SSB(scale_factor=0.1)
 benchmark.generate_data()
 results = benchmark.run_with_platform(adapter)
 ```
@@ -52,15 +56,15 @@ The in-memory database is the fastest option and has no persistence.
 ### File-Based Mode
 
 ```python
-from benchbox.tpch import TPCH
+from benchbox import SSB
 from benchbox.platforms.sqlite import SQLiteAdapter
 
 adapter = SQLiteAdapter(
-    database_path="./tpch.db",
+    database_path="./ssb.db",
     timeout=30.0
 )
 
-benchmark = TPCH(scale_factor=1.0)
+benchmark = SSB(scale_factor=1.0)
 benchmark.generate_data()
 results = benchmark.run_with_platform(adapter)
 ```
@@ -88,7 +92,7 @@ All parameters are keyword arguments (the signature is `(**config)`).
 | `database_path` | `str` | `":memory:"` | Database file path, or `":memory:"`. |
 | `timeout` | `float` | `30.0` | Seconds a connection waits for a lock before `sqlite3.OperationalError: database is locked`. Passed to `sqlite3.connect`. |
 | `check_same_thread` | `bool` | `False` | Passed to `sqlite3.connect`. `False` lets any thread use the connection; `True` makes another thread's use raise `sqlite3.ProgrammingError`. |
-| `force_recreate` | `bool` | `False` | Delete an existing database file when a connection is created. |
+| `force_recreate` | `bool` | `False` | Delete an existing database file when a connection is created, unless it holds other tables. |
 
 The adapter also accepts the keys every BenchBox adapter takes: see [Constructor Parameters](#constructor-parameters). Keys it does not recognise are accepted and ignored: `SQLiteAdapter(read_only=True)` is valid and sets nothing.
 
@@ -184,7 +188,7 @@ The values are stored as attributes of the same name (`SQLiteAdapter().force_rec
 #### Connection and schema
 
 <span id="benchbox.platforms.sqlite.SQLiteAdapter.create_connection"></span>
-**`create_connection(**connection_config) -> Any`**: Opens a `sqlite3` connection and returns it. Existing-database handling comes first: `force_recreate=True` deletes the file, and otherwise the file is validated and kept if it passes (`database_was_reused` becomes `True`). The connection uses the adapter's `timeout` and `check_same_thread` and runs `PRAGMA foreign_keys = ON`, `journal_mode = WAL`, `synchronous = NORMAL`, `cache_size = 10000` and `temp_store = MEMORY`. An in-memory database reports `journal_mode` `memory`, since WAL needs a file. It also registers SQL functions that SQLite lacks: `REGEXP_REPLACE(value, pattern, replacement)`, the aggregates `STDDEV` and `STDDEV_SAMP` (sample standard deviation) and the two-argument aggregate `PERCENTILE_CONT(fraction, value)`. Calling it registers a `sqlite3` adapter that stores `decimal.Decimal` values as `float`; this is process-wide. A bad `timeout` raises `TypeError` and an unusable path raises `sqlite3.OperationalError` (`unable to open database file`).
+**`create_connection(**connection_config) -> Any`**: Opens a `sqlite3` connection and returns it. Existing-database handling comes first: `force_recreate=True` deletes the file, and otherwise the file is validated and kept if it passes (`database_was_reused` becomes `True`). The connection uses the adapter's `timeout` and `check_same_thread` and runs `PRAGMA foreign_keys = ON`, `journal_mode = WAL`, `synchronous = NORMAL`, `cache_size = 10000` and `temp_store = MEMORY`. An in-memory database reports `journal_mode` `memory`, since WAL needs a file. It also registers SQL functions that SQLite lacks: `REGEXP_REPLACE(value, pattern, replacement)`, the aggregates `STDDEV` and `STDDEV_SAMP` (sample standard deviation) and the two-argument aggregate `PERCENTILE_CONT(fraction, value)`. It does not register an adapter for `decimal.Decimal`, so binding a `Decimal` value raises `sqlite3.ProgrammingError`. A bad `timeout` raises `TypeError` and an unusable path raises `sqlite3.OperationalError` (`unable to open database file`). With `force_recreate=True` it raises instead, and keeps the file, when the database holds objects that do not belong to the benchmark and `drop_unrelated_tables` is not set. A file that does not pass validation is replaced only if it is empty or holds a BenchBox marker (see [Existing Databases](../../cli/run.md#existing-databases)).
 
 <span id="benchbox.platforms.sqlite.SQLiteAdapter.configure_for_benchmark"></span>
 **`configure_for_benchmark(connection: Any, benchmark_type: str) -> None`**: Sets session pragmas for a benchmark type and returns `None`. The comparison is exact and lower-case: `'olap'` runs `PRAGMA query_only = false` and `PRAGMA read_uncommitted = true`; `'oltp'` runs `PRAGMA synchronous = FULL`. Any other value, including `'OLAP'` and `'tpch'`, changes nothing.
@@ -256,8 +260,8 @@ This example uses an in-memory database and a tiny scale factor for fast develop
 ```python
 adapter = SQLiteAdapter(database_path=":memory:")
 
-from benchbox.tpch import TPCH
-benchmark = TPCH(scale_factor=0.01)
+from benchbox import SSB
+benchmark = SSB(scale_factor=0.01)
 benchmark.generate_data()
 results = benchmark.run_with_platform(adapter)
 
@@ -287,14 +291,14 @@ The `CI` branch is a fast in-memory test. Otherwise the example uses local devel
 ```python
 import os
 from benchbox.platforms.sqlite import SQLiteAdapter
-from benchbox.tpch import TPCH
+from benchbox import SSB
 
 if os.getenv("CI"):
     adapter = SQLiteAdapter(database_path=":memory:")
-    benchmark = TPCH(scale_factor=0.01)
+    benchmark = SSB(scale_factor=0.01)
 else:
     adapter = SQLiteAdapter(database_path="./dev_benchmark.db")
-    benchmark = TPCH(scale_factor=0.1)
+    benchmark = SSB(scale_factor=0.1)
 
 benchmark.generate_data()
 results = benchmark.run_with_platform(adapter)
@@ -363,14 +367,14 @@ The example generates the data, connects to SQLite, creates the schema, and then
 
 ```python
 from benchbox.platforms.sqlite import SQLiteAdapter
-from benchbox.tpch import TPCH
+from benchbox import SSB
 from pathlib import Path
 
-data_dir = Path("./tpch_data")
-benchmark = TPCH(scale_factor=0.1, output_dir=data_dir)
+data_dir = Path("./ssb_data")
+benchmark = SSB(scale_factor=0.1, output_dir=data_dir)
 benchmark.generate_data()
 
-adapter = SQLiteAdapter(database_path="./tpch.db")
+adapter = SQLiteAdapter(database_path="./ssb.db")
 conn = adapter.create_connection()
 
 adapter.create_schema(benchmark, conn)
@@ -407,8 +411,8 @@ PRAGMA foreign_keys = ON;
 1. **Use appropriate indexes**:
 
    ```sql
-   CREATE INDEX idx_orders_custkey ON orders(o_custkey);
-   CREATE INDEX idx_lineitem_orderkey ON lineitem(l_orderkey);
+   CREATE INDEX idx_lineorder_custkey ON lineorder(lo_custkey);
+   CREATE INDEX idx_lineorder_partkey ON lineorder(lo_partkey);
    ```
 
 2. **Analyze statistics after data load**:
@@ -429,10 +433,10 @@ PRAGMA foreign_keys = ON;
 
 Recommended scale factors for SQLite:
 
-- **Development/Testing**: SF = 0.01 to 0.1 (~10MB to 100MB)
-- **CI/CD Pipelines**: SF = 0.01 (~10MB, completes in seconds)
-- **Local benchmarking**: SF = 0.1 to 1.0 (~100MB to 1GB)
-- **Maximum practical**: SF = 10 (~10GB, slow queries)
+- **Development/Testing**: SF = 0.01 to 0.1
+- **CI/CD Pipelines**: SF = 0.01
+- **Local benchmarking**: SF = 0.1 to 1.0
+- **Maximum practical**: SF = 10 (slow queries)
 
 > [!WARNING]
 > SQLite is not designed for large-scale OLAP workloads. Scale factors above 1.0 will result in slow query performance.
@@ -462,11 +466,11 @@ The test uses a small scale factor for speed. It validates that all queries succ
 
 ```python
 from benchbox.platforms.sqlite import SQLiteAdapter
-from benchbox.tpch import TPCH
+from benchbox import SSB
 
 def test_benchmark_queries():
     adapter = SQLiteAdapter(database_path=":memory:")
-    benchmark = TPCH(scale_factor=0.01)
+    benchmark = SSB(scale_factor=0.01)
     benchmark.generate_data()
 
     results = benchmark.run_with_platform(adapter)
@@ -538,7 +542,7 @@ adapter = SQLiteAdapter(
 **Solutions**: use a smaller scale factor, such as 0.1 and not 1.0 or higher, and use a file-based database instead of an in-memory one (not `":memory:"`). Processing data in chunks is not directly supported. Consider using DuckDB instead.
 
 ```python
-benchmark = TPCH(scale_factor=0.1)
+benchmark = SSB(scale_factor=0.1)
 
 adapter = SQLiteAdapter(database_path="./benchmark.db")
 ```
@@ -550,9 +554,9 @@ adapter = SQLiteAdapter(database_path="./benchmark.db")
 **Solutions**: reduce the scale factor, add indexes for common joins, and consider using DuckDB for analytical queries. DuckDB uses columnar storage and is optimized for OLAP workloads.
 
 ```python
-benchmark = TPCH(scale_factor=0.1)
+benchmark = SSB(scale_factor=0.1)
 
-conn.execute("CREATE INDEX idx_lineitem_orderkey ON lineitem(l_orderkey)")
+conn.execute("CREATE INDEX idx_lineorder_custkey ON lineorder(lo_custkey)")
 conn.execute("ANALYZE")
 
 from benchbox.platforms.duckdb import DuckDBAdapter
@@ -581,7 +585,7 @@ adapter = SQLiteAdapter(
 
 **Explanation**: `SQLiteAdapter.run_power_test`, `run_throughput_test` and `run_maintenance_test` always raise `NotImplementedError`.
 
-**Solution**: for the TPC power, throughput and maintenance tests, use another platform. DuckDB does not override these tests with `NotImplementedError`.
+**Solution**: for the TPC power, throughput and maintenance tests, use another platform. SQLite also refuses TPC-H and TPC-DS. DuckDB does not override these tests with `NotImplementedError`.
 
 ```python
 from benchbox.platforms.duckdb import DuckDBAdapter
@@ -605,7 +609,7 @@ adapter = DuckDBAdapter()
 
 ### Benchmarks
 
-- [TPC-H Benchmark](../../../benchmarks/tpc-h.md) - TPC-H benchmark
+- [Star Schema Benchmark](../../../benchmarks/ssb.md) - SSB benchmark
 - [Getting Started in 5 Minutes](../../../usage/getting-started.md) - Getting started guide
 - [Troubleshooting Guide](../../../usage/troubleshooting.md) - General troubleshooting
 

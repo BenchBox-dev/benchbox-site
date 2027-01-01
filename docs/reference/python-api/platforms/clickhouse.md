@@ -127,7 +127,7 @@ Local mode:
 | --- | --- | --- | --- |
 | `database_path` | `str` or `None` | `None` | Directory for persistent chDB storage; `.chdb` is appended if the name does not end with it. `None` keeps the data in memory. |
 | `data_path` | `str` or `None` | `None` | Recorded and reported by `get_platform_info`; it does not select where data is stored. |
-| `force_recreate` | `bool` | `False` | Delete an existing database directory when a connection is created. |
+| `force_recreate` | `bool` | `False` | Delete an existing database directory when a connection is created, unless it holds other tables or files. |
 
 The adapter also accepts the keys every BenchBox adapter takes: see [Constructor Parameters](#constructor-parameters). Keys it does not recognise are accepted and ignored. Server-mode keys passed in local mode are accepted and not used; in local mode `host`, `port`, `database`, `username`, `password`, `secure` and `compression` read back as `None`.
 
@@ -196,7 +196,7 @@ Every platform adapter accepts these keyword arguments. All are optional.
 | `force_recreate` | `bool` | `False` | Recreate an existing database instead of reusing it. |
 | `show_query_plans` | `bool` | `False` | Print each query's plan after it runs. |
 | `capture_plans` | `bool` | `False` | Add `query_plan` and `plan_fingerprint` to each successful query result. |
-| `analyze_plans` | `bool` | `False` | Has no effect on ClickHouse: plans are always captured as static, estimated plans. Only DuckDB, MotherDuck, PostgreSQL and GizmoSQL support post-measurement `EXPLAIN ANALYZE`. |
+| `analyze_plans` | `bool` | `False` | Has no effect on ClickHouse: plans are always captured as static, estimated plans. Only DuckDB, MotherDuck, PostgreSQL, GizmoSQL and Hardcharger support post-measurement `EXPLAIN ANALYZE`. |
 | `tuning_enabled` | `bool` | `False` | Apply the tuning configuration given in `tuning_config`. |
 | `tuning_config` | `UnifiedTuningConfiguration` or `None` | `None` | The tuning configuration (`unified_tuning_configuration` is read as a fallback). |
 | `enable_validation` | `bool` | `False` | The benchmark runner passes `validate_row_count=True` to `execute_query`. |

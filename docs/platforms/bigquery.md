@@ -266,9 +266,14 @@ Prevent runaway queries with a per-query limit. Pass
 `maximum_bytes_billed=1000000000` to `BigQueryAdapter` for a 1 GB limit, as
 shown in With Cost Controls above.
 
+Don't rely on `LIMIT` to control cost. On a table that isn't clustered, it doesn't
+reduce the bytes you pay for. See
+[Does LIMIT cost a full scan on BigQuery?](../advanced/limit-topk-sampling.md#does-limit-cost-a-full-scan-on-bigquery)
+for the exceptions.
+
 ### Dry Run Estimates
 
-Preview query costs:
+Preview the workload and generate the SQL without running the benchmark. For a byte estimate, submit that SQL as a [BigQuery dry run](https://cloud.google.com/bigquery/docs/running-queries#dry-run-query).
 
 ```bash
 benchbox run --platform bigquery --benchmark tpch --dry-run ./estimate

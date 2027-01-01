@@ -10,6 +10,9 @@ tags: [intermediate, guide, gizmosql, sql-platform]
 >
 > **Support status:** `experimental`. SQL mode only.
 
+GizmoSQL is in maintenance mode upstream. BenchBox keeps fixing bugs in its adapter for existing servers. For a
+new server, use [Hardcharger](hardcharger.md).
+
 GizmoSQL is a server that exposes DuckDB over Arrow Flight SQL. BenchBox connects to a running
 GizmoSQL **Core** server with the official ADBC driver, creates the benchmark tables with DuckDB-dialect
 DDL, loads data from the client as bounded Arrow batches, and runs the DuckDB-dialect queries.
@@ -23,11 +26,11 @@ server automatically.
 | Area | Supported |
 | --- | --- |
 | Edition | GizmoSQL Core (Enterprise servers connect, but only the Core feature set is validated) |
-| Release channel | `stable` releases, 1.37 or newer. The live test lane pins 1.39.0. |
+| Release channel | `stable` releases, 1.37 or newer. The live test lane pins 1.42.5. |
 | Backend | DuckDB only. A SQLite-backend server is rejected at connection time. |
 | Authentication | Username and password, or a bearer token |
 | Loading | Client-side ADBC ingest of `.tbl`, `.dat`, CSV (plain, gzip, Zstandard) and Parquet files |
-| Benchmarks | TPC-H and TPC-DS through the DuckDB dialect |
+| Benchmarks | TPC-H and TPC-DS through the DuckDB dialect, and [TPC-DI](../benchmarks/tpc-di.md#supported-engines-and-tested-scales) |
 
 Not supported: the SQLite backend, Enterprise SSO/OIDC and licensed controls, automatic production server
 lifecycle, a shared-filesystem server-side loader, and certification of the `lts` release channel or Docker
@@ -65,7 +68,7 @@ GIZMOSQL_PASSWORD=change-me gizmosql_server --hostname 127.0.0.1 --port 31337 --
 
 Other useful flags are `--tls`, `--readonly` and `--backend duckdb` (the only supported backend). Without
 `--database-filename` the server is an in-memory database that loses its data on restart. The Python
-`gizmosql` package (`uv pip install gizmosql==1.39.0`) downloads the same binary and can launch it for you.
+`gizmosql` package (`uv pip install gizmosql==1.42.5`) downloads the same binary and can launch it for you.
 
 The vendor also publishes Docker images and an `lts` channel. They are mentioned here only as unvalidated
 options.
@@ -126,10 +129,11 @@ A GizmoSQL server is shared state. BenchBox keeps its footprint small:
   reusable (on a read-only server it is an error), so the load runs and fails on it. If any table is missing or empty, BenchBox creates what is missing (`CREATE TABLE IF NOT EXISTS`)
   and loads the empty tables. A populated table is reused only when its row count equals the row count of the
   source files; otherwise the load fails with an error naming the table and both counts. BenchBox never deletes
-  a partial or stale table: use `--force-recreate` or a fresh schema. Running the load twice cannot duplicate rows.
+  a partial or stale table: use `--platform-option force_recreate=true` or a fresh schema. Running the load twice cannot duplicate rows.
 - Each table loads in a single transaction on its own session. A failed load rolls back, names the table, and
   leaves the table as it was.
-- `--force-recreate` drops and recreates only the benchmark tables in the selected schema.
+- `--platform-option force_recreate=true` drops and recreates only the benchmark tables in the selected schema.
+  `--force datagen` does the same after regenerating the local data files.
 - BenchBox never changes server-wide DuckDB settings. `session_settings` accepts only session-scoped settings
   and rejects global ones such as `threads` or `memory_limit` before sending anything. Session settings are
   replayed on every session BenchBox opens, including throughput streams, and the effective values are recorded

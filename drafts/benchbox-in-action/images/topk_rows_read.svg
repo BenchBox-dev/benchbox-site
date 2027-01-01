@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1250" height="560" viewBox="0 0 1250 560">
+<defs><style>
+@font-face{font-family:"Martian Mono";src:local("Martian Mono") format("woff2");font-weight:400 700;font-stretch:75% 112.5%}
+@font-face{font-family:"Instrument Sans";src:local("Instrument Sans") format("woff2");font-weight:400 700}
+.h{font-family:"Martian Mono",monospace;font-stretch:87.5%;fill:#5c1a2e}
+.t{font-family:"Instrument Sans",sans-serif;fill:#4b2c3a}
+.m{font-family:"Instrument Sans",sans-serif;fill:#7d4656}
+.lane{fill:#f2e1d4;stroke:#d7bca8;stroke-width:1.2}
+.grid{stroke:#dfc6b4;stroke-width:1}
+.truth{stroke:#9c4a1a;stroke-width:2.5;stroke-dasharray:7 5}
+.truth-label{font-family:"Instrument Sans",sans-serif;font-weight:600;fill:#9c4a1a}
+.limit{fill:#5c1a2e}.block{fill:#c0713a}.row{fill:#6d94c4}
+.dot{stroke:#f9f0e7;stroke-width:1.2}
+</style></defs>
+<rect width="1250" height="560" fill="#f9f0e7"/>
+<text x="48" y="58" class="h" font-size="25">Same operator, 24 times the reading</text>
+<text x="48" y="88" class="m" font-size="16">Rows DuckDB read from a table of 6,001,215 rows. Both top 100 queries used the TOP_N operator.</text>
+<text x="72" y="154" class="h" font-size="16">Full scan</text><text x="72" y="177" class="m" font-size="14">Every row</text>
+<rect x="390" y="134" width="640.0" height="50" rx="4" fill="#c9a58f"/>
+<text x="1044.0" y="165" class="h" font-size="16">6,001,215 (100%)</text>
+<text x="72" y="250" class="h" font-size="16">Random top 100</text><text x="72" y="273" class="m" font-size="14">ORDER BY RANDOM()</text>
+<rect x="390" y="230" width="640.0" height="50" rx="4" fill="#6b1d33"/>
+<text x="1044.0" y="261" class="h" font-size="16">6,001,215 (100%)</text>
+<text x="72" y="346" class="h" font-size="16">Ordered top 100</text><text x="72" y="369" class="m" font-size="14">Same operator, sorted by order number</text>
+<rect x="390" y="326" width="26.2" height="50" rx="4" fill="#6b1d33"/>
+<text x="430.2" y="357" class="h" font-size="16">245,760 (4.1%)</text>
+<text x="72" y="442" class="h" font-size="16">LIMIT 100</text><text x="72" y="465" class="m" font-size="14">No sort</text>
+<rect x="390" y="422" width="13.3" height="50" rx="4" fill="#c9a58f"/>
+<text x="417.3" y="453" class="h" font-size="16">124,928 (2.1%)</text>
+<text x="48" y="536" class="m" font-size="13">TPC-H lineitem at scale factor 1, DuckDB 2.0.1, 8 threads. Rows read come from saved query plans.</text><text x="1202" y="536" class="m" font-size="12" text-anchor="end">benchbox.dev</text></svg>

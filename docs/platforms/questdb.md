@@ -10,6 +10,19 @@ QuestDB is a high-performance open-source time-series database optimized for fas
 
 QuestDB is designed for time-series and event-driven workloads, with features like designated timestamps, automatic partitioning by time, and the SYMBOL type for low-cardinality string columns. It delivers competitive ingestion throughput against InfluxDB, TimescaleDB, and ClickHouse on time-series workloads.
 
+> [!IMPORTANT]
+> **Give BenchBox a database of its own.** From BenchBox 0.6.1, BenchBox checks for its database marker before it drops
+> or creates a table. Replacing a load made by an earlier version needs `--force datagen` once. A database that also
+> holds other tables is never marked, so every reload there needs `--force datagen`. See
+> [Existing Databases](../reference/cli/run.md#existing-databases).
+
+<!-- -->
+
+> [!IMPORTANT]
+> **Start a new baseline with 0.6.1.** QuestDB now stores money as `DECIMAL` instead of `DOUBLE`, so results are not
+> comparable with 0.6.0 runs. BenchBox does not reuse a load whose money columns are `DOUBLE`. Reload the tables with
+> `--force datagen`.
+
 ## Features
 
 - **PostgreSQL wire protocol** - Standard PG wire protocol via psycopg 3 (port 8812)

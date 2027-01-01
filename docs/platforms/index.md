@@ -39,7 +39,7 @@ BenchBox supports benchmarking DataFrame libraries using their native APIs inste
 benchbox run --platform polars-df --benchmark tpch --scale 0.1
 benchbox run --platform pandas-df --benchmark tpch --scale 0.1
 benchbox run --platform dask-df --benchmark tpch --scale 0.1
-benchbox run --platform cudf-df --benchmark tpch --scale 0.1
+benchbox run --platform cudf-df --benchmark ssb --scale 0.1
 benchbox run --platform pyspark-df --benchmark tpch --scale 0.1
 benchbox run --platform lakesail-df --benchmark tpch --scale 0.1
 benchbox run --platform datafusion-df --benchmark tpch --scale 0.1
@@ -74,6 +74,7 @@ These platforms are included in the base BenchBox installation with no additiona
 - [PostgreSQL](postgresql.md) - Open-source relational database with TimescaleDB support
 - [CedarDB](cedardb.md) - High-performance HTAP engine over PostgreSQL wire protocol (formerly Umbra)
 - [GizmoSQL](gizmosql.md) - DuckDB over Arrow Flight SQL through the official ADBC driver (experimental)
+- [Hardcharger](hardcharger.md) - GizmoData's distributed DuckDB-SQL server over the Chargewire protocol (beta)
 
 ### PostgreSQL Extensions
 
@@ -165,8 +166,10 @@ These platforms are included in the base BenchBox installation with no additiona
 ```bash
 benchbox run --platform duckdb --benchmark tpch --scale 0.01
 
-benchbox run --platform sqlite --benchmark tpch --scale 0.01
+benchbox run --platform sqlite --benchmark ssb --scale 0.01
 ```
+
+The SQLite command runs SSB because SQLite refuses benchmarks with DECIMAL columns, such as TPC-H.
 
 DuckDB is the default and is included in the base install. SQLite is also included in the base install.
 
@@ -234,6 +237,7 @@ benchbox run --platform bigquery --benchmark tpch --scale 1.0
 - [Databend Platform](databend.md)
 - [CedarDB Platform](cedardb.md)
 - [GizmoSQL Platform](gizmosql.md)
+- [Hardcharger Platform](hardcharger.md)
 - [ClickHouse Local Mode](clickhouse-local-mode.md)
 - [ClickHouse Server Platform](clickhouse-server.md)
 - [ClickHouse Cloud Platform](clickhouse-cloud.md)

@@ -14,6 +14,7 @@ BenchBox exposes advanced tooling for teams that need to tune production workloa
 | --- | --- |
 | [Power run & concurrent queries](power-run-concurrent-queries.md) | Measure statistical confidence, run throughput tests, and capture multi-stream metrics. |
 | [Optimizer test suites](optimizer-tests.md) | Exercise rule-based and cost-based optimisers with focused SQL workloads. |
+| [LIMIT, top-K and sampling](limit-topk-sampling.md) | How engines read less data for these queries, how platforms differ and what you pay for. |
 | [Performance monitoring guide](performance.md) | Track Baselines, attach monitoring snapshots to results, and detect regressions in CI. |
 | [Open table formats](format-conversion.md) | Convert benchmark data to Parquet, Vortex, Delta Lake, Iceberg, Hudi, or DuckLake for optimized storage and query efficiency. |
 | [Custom benchmark authoring](custom-benchmarks.md) | Build a new benchmark module, wire data generators, and expose it through the CLI. |

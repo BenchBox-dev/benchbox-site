@@ -204,14 +204,19 @@ tolerance or answer file was changed to produce a label.
 
 | Class | Statements | Predicate |
 | --- | --- | --- |
-| `display_precision` | 7, 8, 9, 12, 13, 20, 22, 26, 27, 28, 31, 36, 49, 58, 59, 61, 63, 70, 83, 86, 90, 98 | Each differing numeric cell rounds, half up or half to even, to its printed text. |
-| `half_boundary_rounding` | 66, 77, 78 | A cell sits within 1e-12 relative of the rounding half point (an exact decimal half held as a binary value just below it); for Q78 the ratio equals the exact quotient of its own row rounded half up. |
+| `display_precision` | 7, 8, 9, 12, 13, 20, 22, 26, 27, 28, 31, 36, 47, 49, 57, 58, 59, 61, 63, 67, 70, 83, 86, 89, 90, 98 | Each differing numeric cell rounds, half up or half to even, to its printed text. |
+| `half_boundary_rounding` | 66, 77, 78, 86 | A cell sits within 1e-12 relative of the rounding half point (an exact decimal half held as a binary value just below it); for Q78 the ratio equals the exact quotient of its own row rounded half up. |
 | `tied_order` | 77 | Rows tied on (channel, id) between a NULL id and the ROLLUP subtotal have no defined order; the tied rows are aligned to the official order before the cell rules apply. |
 | `float_detail` | 39a, 39b | The coefficient-of-variation columns differ from the printed value by less than 1e-8 relative; the validator tolerance is 1e-10. |
 | `char_padding` | 84 | The official value is the last name padded to CHAR(30) before the comma. |
 | `returns_difference` | 85, 93 | The result equals the recorded digest of the SF 1 rows that the TPC-DS v4.0.0 dsdgen generates with its 75-row reason table (below). |
 | `null_order_variant` | 66, 77, 93 | The NULLS_FIRST file orders NULL first; the reference sorts NULL last. Informational: it never classifies a statement. |
 | `malformed_official_answer` | 17 | Permanent exception (below). |
+
+Some records limit the rounding to the cells the official file shortens. For 47, 57 and 89 only the average monthly
+sales column is rounded; the sales totals print in full. For 67 and 86 the file prints totals in a ten-character column,
+so only a total too wide to print in full is rounded, and for 86 the half-boundary rule has the same limit and applies
+only to `total_sum`. The other `display_precision` statements round any numeric column.
 
 ### Q85 and Q93: reason table size
 

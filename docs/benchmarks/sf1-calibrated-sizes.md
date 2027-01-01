@@ -1,6 +1,6 @@
 # Calibrated SF=1 Uncompressed Source-Data Sizes
 
-Measured with `scripts/measure_sf1_sizes.py`: each benchmark's
+Unless noted below, measured with `scripts/measure_sf1_sizes.py`: each benchmark's
 generator ran at `scale_factor=1.0` with compression disabled, and the
 generator's own outputs were summed (returned table paths plus auxiliary
 corpora such as the primitives bulk-load files). Upstream staging caches
@@ -44,8 +44,8 @@ where available; otherwise the generator baseline.
 | joinorder | 959,479,691 | 0.894 | ~1.0 GB | on-disk Parquet footprint (canonical IMDB; no uncompressed source) |
 | joinorder_synthetic | 444,365,227 | 0.414 | ~0.4 GB | generated |
 | read_primitives | 1,092,043,700 | 1.017 | ~1.1 GB | generated (TPC-H data) |
-| write_primitives | 1,572,187,172 | 1.464 | ~1.6 GB | generated |
-| transaction_primitives | 1,572,187,172 | 1.464 | ~1.6 GB | generated |
+| write_primitives | 1,457,725,304 | 1.358 | ~1.5 GB | generated |
+| transaction_primitives | 1,457,725,304 | 1.358 | ~1.5 GB | generated |
 | vector_search | 1,342,083,621 | 1.250 | ~1.3 GB | generated |
 | clickbench | 552,136,075 | 0.514 | ~0.6 GB | generated |
 | nyctaxi | 863,567,123 | 0.804 | ~0.9 GB | decompressed SF=1 cache |
@@ -67,14 +67,15 @@ where available; otherwise the generator baseline.
   [Linux measurements by width](vector-search.md#scale-factors) used the
   native delimited writer and totalled 1,341,069,479 bytes at width 128.
   That run does not replace the 1,342,083,621-byte calibration above.
-  BenchBox 0.6.0 limits generation to 65,536 dimensions. Regenerate older caches.
+  BenchBox limits generation to 65,536 dimensions. Regenerate older caches.
 - TPC-H, TPC-DS, SSB, and DataVault follow external spec or derived
   semantics and were never harmonization targets.
 - `read_primitives` and `ai_primitives` reuse TPC-H source data, so they
   match TPC-H exactly.
-- `write_primitives` and `transaction_primitives` exceed the TPC-H base
-  because the total includes each generator's bulk-load auxiliary corpus
-  alongside the TPC-H tables.
+- `write_primitives` and `transaction_primitives` were measured with the
+  generator volume check's uncompressed `benchbox run` command. Each includes
+  the TPC-H tables and bulk-load files. The parallel load reads four files
+  of 1,000 rows each, not four shares of the entire orders table.
 - Row counts below come from the summed `_datagen_manifest.json`
   `row_count` entries where generators write them; generators without
   manifest row metadata report no row count.

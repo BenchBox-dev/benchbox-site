@@ -148,9 +148,9 @@ After a run using Power set F and throughput sets F+1..F+S, pass
 `tpch_refresh_first_set=F+S+1` on the next run, or reload the base data and
 restart at set 1. For a power-only run, the next set is F+1.
 
-Refresh support is declared per adapter. It is enabled for DuckDB, SQLite,
-PostgreSQL, DuckLake (inherited from DuckDB), Snowflake, and SingleStore. The PostgreSQL derivatives (CedarDB,
-Citus, ParadeDB, pg_duckdb, pg_mooncake and TimescaleDB), Redshift, and other
+Refresh support is declared per adapter. It is enabled for DuckDB,
+PostgreSQL, CedarDB, DuckLake (inherited from DuckDB), ClickHouse Local, Snowflake, and SingleStore. The other
+PostgreSQL derivatives (Citus, ParadeDB, pg_duckdb, pg_mooncake and TimescaleDB), Redshift, and other
 adapters do not declare it. Snowflake runs routed through the Greybeam gateway
 do not support it either. Power or throughput with refresh
 enabled fails clearly on DataFrame engines and undeclared adapters. The
@@ -279,7 +279,7 @@ for i, stream_info in enumerate(tpch.get_all_streams_info()):
 > follow the same pattern: one connection, one cursor per thread.
 >
 > **GIL / result-materialization note:** for embedded engines (DuckDB,
-> SQLite, DataFusion, ...) that release the GIL during native query
+> DataFusion, ...) that release the GIL during native query
 > execution but not while converting result rows into Python objects,
 > fetching a query's full result set (`cursor.fetchall()`) re-acquires the
 > GIL for the duration of that conversion. Every concurrent stream that

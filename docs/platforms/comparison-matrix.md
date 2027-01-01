@@ -12,7 +12,7 @@ BenchBox supports platforms across registry categories and editorial documentati
 
 <!-- benchbox-registry-counts:start -->
 
-Platform registry: **53** metadata entries; **49** SQL-capable; **18** DataFrame-capable; **14** dual-mode; support status counts: stable=5, beta=28, experimental=19, deprecated=1.
+Platform registry: **54** metadata entries; **50** SQL-capable; **18** DataFrame-capable; **14** dual-mode; support status counts: stable=5, beta=29, experimental=19, deprecated=1.
 
 <!-- benchbox-registry-counts:end -->
 
@@ -20,10 +20,10 @@ Platform registry: **53** metadata entries; **49** SQL-capable; **18** DataFrame
 | --- | ---: | --- |
 | analytical | 8 | Local and engine-native analytical platforms |
 | cloud | 23 | Managed warehouses, cloud Spark, and SaaS surfaces |
-| dataframe | 5 | DataFrame-only metadata entries |
+| dataframe | 4 | DataFrame-only metadata entries |
 | distributed | 6 | Federated, cluster, and distributed SQL engines |
 | embedded | 1 | Built-in embedded runtime |
-| olap | 7 | PostgreSQL extension, embedded OLAP, DuckLake lakehouse, and GizmoSQL server variants |
+| olap | 8 | PostgreSQL extension, embedded OLAP, DuckLake, GizmoSQL, and Hardcharger |
 | relational | 1 | General relational database support |
 | timeseries | 3 | Time-series engines with SQL/query support |
 
@@ -166,7 +166,7 @@ In order, these commands install:
 - ClickHouse Local (chDB), which needs no configuration.
 - ClickHouse Server, which is self-hosted and requires a running instance.
 
-SQLite is built into Python and needs no installation.
+SQLite is built into Python and needs no installation. It refuses every benchmark that has DECIMAL columns, such as TPC-H and TPC-DS. See [SQLite supported benchmarks](sqlite.md#supported-benchmarks).
 
 ---
 
@@ -352,7 +352,7 @@ benchbox run --platform lakesail --benchmark tpch --scale 1.0
 
 uv add benchbox --extra velox
 benchbox run --platform velox --benchmark tpch --scale 0.1 \
-    --platform-option gluten_jar_path=/opt/gluten-velox-bundle-spark4.0_2.13-linux_amd64-1.6.0.jar
+    --platform-option gluten_jar_path=/opt/gluten-velox-bundle-spark4.0_2.13-linux_amd64-1.8.0.jar
 ```
 
 Run the `pysail` server in a separate terminal. LakeSail uses the standard PySpark client through Spark Connect. Velox pulls in `pyspark[connect]>=3.5.0` and requires the Gluten bundle jar.
@@ -562,7 +562,7 @@ The commands install, in order:
 - Snowpark Connect, which is PySpark-compatible on Snowflake.
 - LakeSail DataFrame, which uses Spark Connect through the standard PySpark client.
 - The Pandas family: Pandas and Dask.
-- cuDF, which needs an NVIDIA GPU and Linux. It uses `pip` because of its CUDA dependencies.
+- cuDF, which needs an NVIDIA GPU and Linux. It uses `pip` because of its CUDA dependencies. cuDF refuses every benchmark that has DECIMAL columns, such as TPC-H and TPC-DS; SSB is the maintained example.
 
 ---
 

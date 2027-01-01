@@ -11,8 +11,9 @@ Python API reference for the Vector Search benchmark.
 ## Overview
 
 Vector Search generates `vectors` (the synthetic corpus) and `vector_queries`
-(100 query vectors). Q1–Q5 use probe 1 and Q6 uses probe 2. Only an indexed
-DuckDB run of Q5 reports recall. See [measuring approximate search](../../../benchmarks/vector-search.md#measuring-approximate-search-on-duckdb).
+(100 query vectors). The timed queries use probe 1 for Q1–Q5 and probe 2 for Q6.
+Only an indexed run of Q5 on DuckDB or PostgreSQL reports recall, scored over all
+100 probes. See [measuring approximate search](../../../benchmarks/vector-search.md#measuring-approximate-search-on-duckdb).
 For runnable scenarios (exact vs ANN, filters, width and scale sweeps, result analysis), see the [scenario cookbook](../../../benchmarks/vector-search.md#scenario-cookbook).
 
 | Query | What it returns |
@@ -21,7 +22,7 @@ For runnable scenarios (exact vs ANN, filters, width and scale sweeps, result an
 | `Q2` | Top 10 by L2 distance, ascending |
 | `Q3` | Top 10 by cosine similarity within one category |
 | `Q4` | Top 100 by cosine similarity |
-| `Q5` | Approximate top 10 by cosine similarity using DuckDB VSS |
+| `Q5` | Approximate top 10 by cosine similarity using DuckDB VSS or PostgreSQL pgvector |
 | `Q6` | Top 20 by cosine similarity within three categories |
 
 ## `benchbox.VectorSearch`
@@ -38,7 +39,7 @@ Creates a Vector Search benchmark that generates synthetic embedding data and se
 | --- | --- | --- | --- |
 | `scale_factor` | `float` | `1.0` | Modeled data volume. Must be positive; values of 1 or more must be whole numbers. At SF 0.01, 128 dimensions give 10,000 vectors but 1,536 give 812. See [counts by width](../../../benchmarks/vector-search.md#scale-factors). |
 | `output_dir` | `str`, `Path` or `None` | `None` | Directory for generated data files. When `None`, the directory is `benchmark_runs/datagen/vector_search_<sf token>` under the current directory (for example `vector_search_sf001` for 0.01), or under `$BENCHBOX_OUTPUT_DIR/datagen` when that variable is set. |
-| `dimensions` | `int` | `128` | Keyword-only embedding width, 1 to 1,048,576. BenchBox 0.6.0 limits generation to 65,536 dimensions. For a larger valid width, the default backend raises an error at generation. With `datagen_backend="native"`, the constructor raises it instead. |
+| `dimensions` | `int` | `128` | Keyword-only embedding width, 1 to 65,536. The constructor refuses any other width. |
 | `datagen_backend` | `str` or `None` | `None` | Leave unset or pass `"native"`. `"legacy"` is refused: BenchBox 0.5.1 was the last release with the legacy generator. |
 | `**kwargs` | keyword arguments | none | `verbose` (`bool` or `int`) and `quiet` (`bool`) set the log level. |
 
@@ -151,8 +152,8 @@ for vector columns.
 <span id="benchbox.vector_search.VectorSearch.get_query"></span>
 
 `get_query(query_id, *, params=None, dialect=None, platform_version=None) -> str`
-returns one SQL template. Q5 requires the benchmark's temporary DuckDB index
-and probe; it is not a standalone SQL example.
+returns one SQL template. Q5 requires the benchmark's temporary index and
+probe on DuckDB or PostgreSQL; it is not a standalone SQL example.
 
 | Name | Type | Default | Meaning |
 | --- | --- | --- | --- |
@@ -170,8 +171,8 @@ subclass, with a reason.
 <span id="benchbox.vector_search.VectorSearch.get_queries"></span>
 
 `get_queries(dialect=None, platform_version=None) -> dict[str, str]` returns a
-mapping keyed by query ID, omitting unsupported queries. DuckDB has six templates.
-Other dialects omit Q5. `get_queries(dialect="starrocks", platform_version="3.3.15")`
+mapping keyed by query ID, omitting unsupported queries. DuckDB and PostgreSQL
+have six templates. Other dialects omit Q5. `get_queries(dialect="starrocks", platform_version="3.3.15")`
 also omits Q2. Without a version the StarRocks preview includes Q2.
 
 These are SQL renderings, not a list of platforms that can load the data and

@@ -4,114 +4,118 @@ date: [TODO: set on publication]
 author: Joe Harris
 series: benchbox-in-action
 post_number: 8
-requires_release: 0.6.0
+requires_release: 0.6.1
 type: technical-challenge
 tags: [benchbox, benchmarking, vector-search, hnsw, duckdb, methodology]
-meta_description: "Learn what a vector search benchmark tells you, how to check DuckDB's approximate index recall@10 alongside latency, and how to test widths and filters."
+meta_description: "We measured DuckDB's approximate vector index from 10,000 to 1,000,000 vectors. It stayed faster than exact search while mean recall@10 fell from 0.60 to 0.05."
 ---
 
 # Benchmarking vector search: recall, latency, and scale
 
-> How much faster does an approximate vector search need to be before you accept two missing neighbors out of ten?
+> At one million vectors, DuckDB's default HNSW index answered about 23 times faster than an exact scan. It also missed 19 of every 20 true neighbors.
 
-**TL;DR**: Synthetic vector benchmarks measure the database retrieval step: distance math, scans, metadata filters, and approximate index lookup. With BenchBox 0.6.0 on DuckDB, you can verify that an approximate search used a Hierarchical Navigable Small World (HNSW) index, evaluate its `recall@10` alongside exact search latency, test metadata filtering and embedding width changes, and catch regressions across engine upgrades.
+**TL;DR**: Across four sizes of synthetic vectors on DuckDB with default index settings, approximate search stayed faster than exact search while mean `recall@10` fell from `0.60` to `0.05`. Check recall first, then latency, then build break-even.
 
 ---
 
-![Two-panel diagram contrasting Exact kNN scanning every row for guaranteed 100% recall with HNSW coarse-to-fine graph hops via verified HNSW_INDEX_SCAN, plus a recall@10 overlap example showing 8 of 10 matches (0.80).](../images/v060_vector_hnsw_hero.png)
+![Two-panel diagram contrasting an exact search that compares the query with every row and an HNSW index that walks from coarse to dense graph layers, plus a recall@10 example in which 8 of 10 neighbors match (0.80).](../images/vector_hnsw_hero.png)
 
-Teams adding semantic search or retrieval-augmented generation (RAG) to an analytical database usually face the same four engineering questions:
+Teams adding semantic search or retrieval-augmented generation (RAG) to DuckDB need to know whether exact search is fast enough, how much accuracy an approximate index gives up, and whether an engine upgrade regresses retrieval. A synthetic benchmark demonstrates the measurement method without a production corpus or an API key, though confirming whether your own corpus clears a recall floor still requires testing on real embeddings.
 
-1. **Do I even need an approximate index yet, or is an exact scan fast enough at my table size?**
-2. **If I build an index, how much accuracy do I lose to get that speedup?**
-3. **What happens to latency when queries filter by tenant or category, or when embeddings jump from 128 to 1,536 dimensions?**
-4. **Did an engine upgrade silently slow retrieval down or degrade recall?**
+## Compare exact Q1 against indexed Q5
 
-A synthetic vector search benchmark answers those database questions cleanly and reproducibly, without requiring a production corpus or external API keys. Be just as clear about what it does **not** measure: it tests retrieval mechanics, not embedding quality, document relevance, authorization logic, or concurrent serving throughput.
+We contrast two cosine-distance top-10 queries from BenchBox's [Vector Search benchmark](../benchmarks/vector-search.md) (which also defines filtered and Euclidean queries `Q2` through `Q4` and `Q6`):
 
-## Three terms that decide how to read results
+- **`Q1` (exact k-nearest-neighbor, kNN)** compares a probe (a single query vector) against every row and returns the true top 10.
+- **`Q5` (HNSW, Hierarchical Navigable Small World)** walks a layered graph index via DuckDB's VSS (Vector Similarity Search) extension to save per-query work at the cost of build time, memory, and potential missed neighbors.
 
-- **Exact k-nearest-neighbor (kNN) search** compares a query vector against every candidate row to return the guaranteed top *k* matches. It has perfect recall and scales linearly with row count and vector width.
-- **HNSW (Hierarchical Navigable Small World)** is a graph-based approximate nearest-neighbor (ANN) index. Instead of scanning every row, HNSW builds layered proximity graphs and walks from coarse upper layers down to dense local neighborhoods. That cuts search latency on large tables at the cost of build time, extra memory, and occasional missed neighbors.
-- **Recall@10** is the fraction of the true exact top 10 returned by an approximate search, in any order. Eight matching IDs out of ten is `0.80`. Latency without recall is meaningless because a fast search that misses the right neighbors is useless.
+We score accuracy with **`recall@10`**: the fraction of the true top 10 returned by `Q5` in any order (eight matching IDs out of ten is `0.80`).
 
-## What BenchBox's `vector_search` workload tests
+## Measure recall alongside latency as tables grow
 
-BenchBox ships a six-query `vector_search` benchmark built on reproducible synthetic embeddings. Each query isolates a different retrieval question:
+We measured 128-dimensional vectors on DuckDB 2.0.1 with default HNSW index settings (median of three runs, 20 timed measurements per query, BenchBox commit `01f512e2ca`, 8 threads, Apple M4 with 16 GB RAM):
 
-| Query | Workload | What it lets you evaluate |
-| --- | --- | --- |
-| `Q1` | Exact cosine top 10 | Exact baseline for `Q5` (indexed) and `Q3` (filtered) |
-| `Q2` | Exact Euclidean (L2) top 10 | Distance-operator cost against `Q1` on unit vectors |
-| `Q3` | Exact cosine top 10 within `category_01` | Whether selective metadata filtering reduces scan work |
-| `Q4` | Exact cosine top 100 | Cost of returning 100 neighbors instead of 10 |
-| `Q5` | DuckDB HNSW approximate cosine top 10 | Verified HNSW index latency and `recall@10` against `Q1` |
-| `Q6` | Exact cosine top 20 across three categories (probe 2) | Multi-category lookup (different probe and *k*, so compare separately from `Q1`) |
+| Vectors | Q1 exact (ms) | Q5 indexed (ms) | Mean recall@10 |
+| ---: | ---: | ---: | ---: |
+| 10,000 | 1.12 | 0.73 | 0.60 |
+| 50,000 | 4.42 | 1.01 | 0.31 |
+| 100,000 | 8.54 | 1.16 | 0.21 |
+| 1,000,000 | 37.34 | 1.61 | 0.05 |
 
-## Run it and confirm the index fired
+![Paired bar charts for 10,000, 50,000, 100,000 and 1,000,000 vectors. Mean recall@10, where a longer bar is better, falls from 0.60 to 0.31, 0.21 and 0.05. In the latency chart, where a shorter bar is better, exact Q1 rises from 1.12 to 37.34 ms while indexed Q5 rises from 0.73 to 1.61 ms.](../images/vector_recall_by_size.png)
 
-In BenchBox 0.6.0, install DuckDB's `vss` extension once for your DuckDB version (needed only for `Q5`; the five exact queries run without it), then run the workload into an isolated directory:
+Looking only at latency makes the index appear stronger as the table grows. Recall shows the opposite: default HNSW missed four in ten true neighbors at 10,000 rows and nineteen in twenty at 1,000,000 rows, where some probes found zero true neighbors.
+
+Default settings are only one point on the latency-recall curve. To tune `ef_search`, `m`, and `ef_construction` through `benchbox run --tuning`, see [Tune the Vector Search Index](../benchmarks/vector-search-tuning.md).
+
+## Run the benchmark and verify HNSW_INDEX_SCAN
+
+Requires BenchBox 0.6.1 or later (earlier 0.6.0 scored only one probe, omitted index build time, and lacked the recall gate below). Install DuckDB's VSS extension once per DuckDB version and user in the Python environment running BenchBox, then run the 10,000-vector size:
 
 ```bash
 python -c 'import duckdb; duckdb.connect().execute("INSTALL vss")'
 
 BENCHBOX_OUTPUT_DIR=/tmp/vs-run BENCHBOX_RESULTS_DIR=/tmp/vs-run/results \
   benchbox run --platform duckdb --benchmark vector_search --mode sql \
-  --phases generate,load,power --scale 0.01 --benchmark-option dimensions=64 \
-  --compression zstd:3 --iterations 3 --seed 42 --non-interactive
+  --phases generate,load,power --scale 0.01 --benchmark-option dimensions=128 \
+  --iterations 20 --seed 42 --non-interactive
 ```
 
-With v0.6.0's width-aware sizing, this command generates 19,865 vectors at SF 0.01 and width 64 (the illustrative 0.4.2 trace in section 1 below used the pre-0.4.4 fixed count of 10,000 vectors, so expect different raw timings on v0.6.0).
+At 128 dimensions, scale factors `0.05`, `0.1`, and `1` produce the remaining three sizes (use a fresh output directory for each). Open the result JSON and inspect `benchmark.vector_search`:
 
-Open the saved JSON bundle and inspect `benchmark.vector_search`:
+- **`operator`** must equal `HNSW_INDEX_SCAN`. BenchBox inspects the query plan and skips `Q5` if the index was unused (leaving recall unknown rather than zero), and fails `Q5` if any of the 100 probes cannot be scored through the index.
+- **`recall_at_10`** reports the mean over 100 generated probes; **`min_recall_at_10`** exposes worst-case probes hidden by a strong mean.
+- **`table_copy_ms`** and **`index_build_ms`** capture setup cost separately from **`latency_ms`** (repeated timing of one query probe; BenchBox scores `recall_at_10` across all 100 probes separately after timing finishes).
 
-- **`operator`:** BenchBox records `Q5` only when DuckDB's plan confirms `HNSW_INDEX_SCAN` ([#5054](https://github.com/BenchBox-dev/BenchBox/pull/5054)). If `vss` is missing or the planner falls back to a full scan, BenchBox skips `Q5` (and `benchmark.vector_search` can be absent entirely) instead of reporting exact-scan timings as indexed times. Missing approximate-search evidence means recall is unknown, not zero.
-- **`recall_at_10`:** Average overlap between `Q5` and the exact `Q1` top 10 across successful measurements.
-- **`latency_ms` and `queries_per_second`:** Measured `Q5` latency (p50, p95, p99) and serial query rate for one repeated probe, excluding temporary table copy, HNSW build, and exact-reference setup.
+## Apply recall, width, and upgrade checks
 
-To inspect the actual shared neighbor IDs rather than summary stats, run `examples/use_cases/vector_search.py --dimensions 64` from a BenchBox checkout for a separate, untimed check.
+### Set a recall floor before calculating break-even
 
-## Four ways to get real value from the numbers
+Pick your minimum acceptable recall before reading latency numbers. If your floor is 0.95, every default row above fails regardless of speed.
 
-### 1. Set a recall floor before comparing latency
+Once recall clears your floor, divide setup cost (`table_copy_ms + index_build_ms`) by the median time `Q5` saves over `Q1` and round up:
 
-Compare `Q1` (exact) and `Q5` (indexed) within the same run so both use the same probe and top 10. As a historical illustration from a documented development trace on DuckDB 2.0.1 with `benchbox-datagen` 0.4.2 (10,000 vectors, 64 dimensions, three measurements per query; host hardware and threads not logged): `Q5` achieved `0.80` recall@10 (1,495 serial queries/s) with a median latency of 0.672 ms against 0.700 ms for exact `Q1` (a ratio of about 1.04). Note that this 0.4.2 trace predates v0.6.0's width-aware sizing: the v0.6.0 command above generates 19,865 vectors at SF 0.01 and width 64, so treat the 0.4.2 numbers as an illustration of how to read recall beside latency rather than the exact timings you will see on v0.6.0.
+| Vectors | Setup (s) | Break-even lookups |
+| ---: | ---: | ---: |
+| 10,000 | 0.34 | 866 |
+| 50,000 | 2.50 | 734 |
+| 100,000 | 6.74 | 909 |
+| 1,000,000 | 122.07 | 3,451 |
 
-Two lessons jump out of that single run. First, if your application requires `0.95` recall@10, a `0.80` configuration fails regardless of how fast it runs. Second, on small tables an exact scan is often just as fast as HNSW while avoiding index memory and build overhead. Always measure index build cost separately (the bundle does not isolate it) and calculate the break-even point: a 200 ms build that saves 0.5 ms per lookup pays back after 400 lookups, whereas a `Q5` that is no faster than `Q1` never pays back.
+*(Each break-even figure is the median of per-run break-even counts across three runs, so dividing the rounded median columns above differs slightly; at 10,000 vectors, per-run break-even ranged from 745 to 1,270 lookups.)* Repaying a two-minute build in 3,451 lookups looks cheap until you remember those lookups miss 95% of true neighbors. Calculate break-even only after recall meets your floor.
 
-### 2. Test whether metadata filters help or hurt
+### Check row counts before comparing embedding widths
 
-Compare `Q1` (all rows) against `Q3` (`category_01`, same probe and top 10) to measure whether narrowing candidates offsets filter evaluation cost on your engine. Remember that `Q3` and `Q6` measure exact filtered scans, not filtered HNSW indexes.
+A 1,536-dimensional embedding stores 24 times as many values as a 64-dimensional one. BenchBox scales by target data size, so wider embeddings produce fewer rows at the same scale factor (SF): at SF 1, row count drops 24.4x from `1,986,566` vectors at 64 dimensions to `81,270` vectors at 1,536 dimensions.
 
-### 3. Watch row counts when sweeping embedding widths
+![Horizontal bar chart and reference table showing vector row counts at SF 1: from 1,986,566 vectors at 64 dimensions down to 81,270 vectors at 1,536 dimensions (24.4x fewer rows from modeled data volume, not equal file sizes). A longer bar means more rows to search, not a better result.](../images/vector_width_rows.png)
 
-A 1,536-dimensional embedding holds 24 times as many floats as a 64-dimensional one. In BenchBox 0.6.0, scale targets modeled data volume rather than a fixed row count ([#5021](https://github.com/BenchBox-dev/BenchBox/pull/5021)), so wider embeddings produce fewer rows at the same scale factor:
+Check `tables.vectors.rows` before comparing widths. A faster `Q1` at 1,536 dimensions can just be scanning fewer rows, and recall shifts with row count too.
 
-| Dimensions | Vectors at SF 0.01 | Vectors at SF 0.1 | Vectors at SF 1 |
-| ---: | ---: | ---: | ---: |
-| 64 | 19,865 | 198,656 | 1,986,566 |
-| 128 (default) | 10,000 | 100,000 | 1,000,000 |
-| 384 | 3,297 | 32,977 | 329,774 |
-| 768 | 1,637 | 16,377 | 163,770 |
-| 1,536 | 812 | 8,127 | 81,270 |
+### Gate engine upgrades on recall and latency separately
 
-Check `tables.vectors.rows` before comparing runs across widths: a faster `Q1` at 1,536 dimensions at fixed scale can come from scanning far fewer rows.
-
-![Horizontal bar chart and reference table showing width-aware vector row counts at fixed SF 1: from 1,986,566 vectors at 64 dimensions down to 81,270 vectors at 1,536 dimensions (24.4x fewer rows at matched byte volume).](../images/v060_vector_width_rows.png)
-
-### 4. Gate DuckDB and VSS upgrades on both speed and recall
-
-Before upgrading DuckDB or its `vss` extension, save a baseline bundle and replay the same command after upgrading with identical hardware, threads, scale, dimensions, and seed:
+Run the identical command before and after an upgrade on the same hardware, threads, scale, width, seed, and matching VSS build, then run both checks from a BenchBox checkout at your release tag:
 
 ```bash
-benchbox compare baseline.json candidate.json --fail-on-regression 10%
+uv run -- python examples/use_cases/vector_results.py candidate.json \
+  --baseline baseline.json --max-recall-loss 0.05
+uv run -- benchbox compare baseline.json candidate.json --fail-on-regression 10%
 ```
 
-`benchbox compare` flags timing regressions (exit code `3`) and incomparable runs (exit code `4`), but it does not gate recall. Check `benchmark.vector_search.recall_at_10` on both bundles against your recall tolerance before signing off on the upgrade: a drop from `0.80` to `0.70` is a quality regression even if median latency drops.
+The first command checks recall; the second checks latency. For both, exit `0` means pass, `1` error, `3` regression, and `4` refused comparison. Discard the timing check if it prints a mismatch warning or if the recall check exits `4`.
+
+In our check of DuckDB 1.5.5 against 2.0.1 at 10,000 vectors (three alternating pairs), all three pairs tripped the latency gate (`Q5` median `0.68 ms` vs `0.82 ms`) while recall passed (`0.59` vs `0.60`, within run noise).
+
+A follow-up test of the five exact queries at 1,000,000 vectors (three pairs, `Q5` omitted, commit `88620e0ecc`, 10 threads, separate database files per version) showed DuckDB 2.0.1 running 16% to 28% faster on all five. Compare engine versions within one matched configuration rather than across scales, and verify small-scale regressions at your target row count.
+
+## Account for synthetic data and single-query limits
+
+This test measures single-query retrieval on synthetic, uniformly distributed 128-dimensional vectors with default DuckDB HNSW settings. Real embeddings cluster differently, so measure recall at the table size you plan to run rather than projecting from synthetic data or small scales. The runs also omit tuned index settings, other vector engines, index memory footprint, concurrent serving throughput, and document relevance.
+
+Start with exact search at your real table size. Build an index when exact scans miss your latency budget, and run a separate validation test on your own embeddings and real queries before trusting recall in production.
 
 ## Sources
 
-- [Vector Search benchmark guide](../benchmarks/vector-search.md)
+- [Vector Search benchmark guide](../benchmarks/vector-search.md): full measurements and limits
+- [Tune the Vector Search Index](../benchmarks/vector-search-tuning.md): `platform_optimizations.hnsw_settings` tuning files for DuckDB and PostgreSQL
 - [DuckDB VSS extension documentation](https://duckdb.org/docs/stable/core_extensions/vss.html)
-- [BenchBox PR #5054: measure only verified HNSW searches](https://github.com/BenchBox-dev/BenchBox/pull/5054)
-- [BenchBox PR #5021: width-aware Vector Search sizing](https://github.com/BenchBox-dev/BenchBox/pull/5021)

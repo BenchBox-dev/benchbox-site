@@ -263,7 +263,6 @@ The following platforms do not have built-in AI functions and will skip AI queri
 
 - DuckDB
 - ClickHouse
-- SQLite
 - PostgreSQL
 - DataFusion
 - Trino/Presto
@@ -272,6 +271,8 @@ The following platforms do not have built-in AI functions and will skip AI queri
 - Microsoft Fabric
 
 When running on these platforms, queries are skipped with informative messages.
+
+SQLite and cuDF do not skip queries. They refuse the whole benchmark because it has DECIMAL columns: SQLite has no exact decimal type, and BenchBox has not verified exact decimal arithmetic on cuDF.
 
 ## Best Practices
 

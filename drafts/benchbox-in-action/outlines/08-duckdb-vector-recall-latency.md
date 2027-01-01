@@ -2,20 +2,16 @@
 
 [Draft](../drafts/08-duckdb-vector-recall-latency.md)
 
-**Audience:** Data engineers and analytics practitioners evaluating vector search inside an analytical database (specifically DuckDB + VSS).
-**Format:** BenchBox in Action, post 8 (`technical-challenge`, ~1,000-1,200 words).
-**Requires release:** 0.6.0.
-**Thesis:** A synthetic vector search benchmark does not judge embedding quality; its real value is verifying whether an approximate index (HNSW) actually fired, measuring recall@10 alongside latency, testing filters and embedding widths honestly, and catching engine-upgrade regressions.
+**Audience:** Data engineers and analytics practitioners evaluating vector search inside DuckDB + VSS.
+**Format:** BenchBox in Action, post 8 (`technical-challenge`, ~1,200-1,400 words).
+**Release gate:** `requires_release: 0.6.1`. Met: 0.6.1 contains core PRs #5225 (100-probe recall and setup time) and #5317 (`platform_optimizations.hnsw_settings`). On 2026-12-31 the draft's commands, at all four sizes, and the tuning guide's DuckDB example ran on the released wheel with DuckDB 2.0.1. Single-run recall@10 was 0.62, 0.32, 0.21 and 0.04, against published medians of 0.60, 0.31, 0.21 and 0.05. The DuckDB 1.5.5 to 2.0.1 checks again passed on recall and failed on latency. The published figures stay: the recheck was one run per size on a busy machine.
+**Thesis:** An approximate index can stay fast while its answers deteriorate. From 10,000 to 1,000,000 synthetic vectors on DuckDB with default HNSW settings, `Q5` stayed faster than `Q1` while mean `recall@10` fell from 0.60 to 0.05, so check recall first, then latency, then build break-even.
+**Evidence:** Measured tables in [Vector Search](../../../docs/benchmarks/vector-search.md); keep synthetic data, default settings, and single-host limits explicit. Direct tuning readers to [Tune the Vector Search Index](../../../docs/benchmarks/vector-search-tuning.md).
 
-## Sections
+## Follow the drafted structure
 
-1. **What a vector search benchmark is (and is not) useful for:** Four concrete engineering questions it answers (exact vs indexed break-even, recall vs latency trade-off, metadata filtering and embedding width effects, upgrade regression checks) and clear bounds (not embedding relevance or concurrent serving throughput).
-2. **Three terms defined up front:** Exact kNN search, HNSW (Hierarchical Navigable Small World, defined before repeated use), and `recall@10`.
-3. **What BenchBox's `vector_search` workload tests:** Six-query table (Q1-Q6) mapping each query to the engineering question it isolates.
-4. **Run it and confirm the index fired:** BenchBox 0.6.0 CLI command (`benchbox[duckdb]` + `INSTALL vss`), what `benchmark.vector_search` records (`HNSW_INDEX_SCAN`, `recall_at_10`, latency/QPS, and why `benchmark.vector_search` may be absent entirely when Q5 is skipped rather than reporting zero recall). Clearly label the worked trace adjacent to the command as a documented historical 0.4.2 run (10,000 vectors vs 19,865 in 0.6.0 at SF 0.01 and width 64).
-5. **Four practical experiments:**
-   - Recall floor before latency + index build break-even rule (grounded in the documented 0.4.2 trace, not presented as fresh 0.6.0 output).
-   - Metadata filtering (`Q1` vs `Q3`).
-   - Width-aware sizing table (`tables.vectors.rows` across 64 to 1,536 dimensions at SF 0.01/0.1/1).
-   - Engine upgrade regression check (`benchbox compare` + separate `recall_at_10` check).
-6. **Sources:** Site Vector Search benchmark guide, DuckDB VSS docs, PRs `#5054` and `#5021`.
+1. **Define exact `Q1`, indexed `Q5`, and `recall@10`.**
+2. **Show latency and recall across four sizes** with `vector_recall_by_size.png` and one link to the tuning guide.
+3. **Give the reproducible 0.6.1+ CLI command** and explain `operator: HNSW_INDEX_SCAN`, `recall_at_10`, `min_recall_at_10`, and setup timing.
+4. **Apply three operational checks:** recall floor before break-even, `tables.vectors.rows` across embedding widths (`vector_width_rows.png`), and separate recall/latency upgrade gates (DuckDB 1.5.5 vs 2.0.1 at 10K and 1M).
+5. **State synthetic-data and single-query limits** and link primary docs.

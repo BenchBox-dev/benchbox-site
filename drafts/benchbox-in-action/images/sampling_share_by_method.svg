@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1250" height="608" viewBox="0 0 1250 608">
+<defs><style>
+@font-face{font-family:"Martian Mono";src:local("Martian Mono") format("woff2");font-weight:400 700;font-stretch:75% 112.5%}
+@font-face{font-family:"Instrument Sans";src:local("Instrument Sans") format("woff2");font-weight:400 700}
+.h{font-family:"Martian Mono",monospace;font-stretch:87.5%;fill:#5c1a2e}
+.t{font-family:"Instrument Sans",sans-serif;fill:#4b2c3a}
+.m{font-family:"Instrument Sans",sans-serif;fill:#7d4656}
+.lane{fill:#f2e1d4;stroke:#d7bca8;stroke-width:1.2}
+.grid{stroke:#dfc6b4;stroke-width:1}
+.truth{stroke:#9c4a1a;stroke-width:2.5;stroke-dasharray:7 5}
+.truth-label{font-family:"Instrument Sans",sans-serif;font-weight:600;fill:#9c4a1a}
+.limit{fill:#5c1a2e}.block{fill:#c0713a}.row{fill:#6d94c4}
+.dot{stroke:#f9f0e7;stroke-width:1.2}
+</style></defs>
+<rect width="1250" height="608" fill="#f9f0e7"/>
+<text x="48" y="58" class="h" font-size="25">LIMIT 100 missed half the table</text>
+<text x="48" y="88" class="m" font-size="16">Each dot is one sample from the same table, sorted by date. Dots near the dashed line look like the whole table.</text>
+<rect class="lane" x="48" y="149" width="1154" height="114" rx="10"/>
+<rect class="lane" x="48" y="271" width="1154" height="114" rx="10"/>
+<rect class="lane" x="48" y="393" width="1154" height="114" rx="10"/>
+<line class="grid" x1="330.0" y1="149" x2="330.0" y2="507"/><text x="330.0" y="527" class="m" font-size="14" text-anchor="middle">0%</text>
+<line class="grid" x1="535.0" y1="149" x2="535.0" y2="507"/><text x="535.0" y="527" class="m" font-size="14" text-anchor="middle">25%</text>
+<line class="grid" x1="740.0" y1="149" x2="740.0" y2="507"/><text x="740.0" y="527" class="m" font-size="14" text-anchor="middle">50%</text>
+<line class="grid" x1="945.0" y1="149" x2="945.0" y2="507"/><text x="945.0" y="527" class="m" font-size="14" text-anchor="middle">75%</text>
+<line class="grid" x1="1150.0" y1="149" x2="1150.0" y2="507"/><text x="1150.0" y="527" class="m" font-size="14" text-anchor="middle">100%</text>
+<line class="truth" x1="744.2" y1="138" x2="744.2" y2="507"/><text x="744.2" y="130" class="truth-label" font-size="15" text-anchor="middle">Whole table: 50.5%</text>
+<text x="72" y="203" class="h" font-size="16">LIMIT 100</text><text x="72" y="226" class="m" font-size="14">First 100 rows</text>
+<circle class="limit dot" cx="330.0" cy="206.0" r="10"/>
+<text x="72" y="325" class="h" font-size="16">Block sampling</text><text x="72" y="348" class="m" font-size="14">About 10% of blocks</text>
+<circle class="block dot" cx="330.0" cy="328.0" r="5"/>
+<circle class="block dot" cx="330.0" cy="340.0" r="5"/>
+<circle class="block dot" cx="330.0" cy="316.0" r="5"/>
+<circle class="block dot" cx="330.0" cy="352.0" r="5"/>
+<circle class="block dot" cx="330.0" cy="304.0" r="5"/>
+<circle class="block dot" cx="518.6" cy="328.0" r="5"/>
+<circle class="block dot" cx="603.3" cy="328.0" r="5"/>
+<circle class="block dot" cx="603.3" cy="340.0" r="5"/>
+<circle class="block dot" cx="729.1" cy="328.0" r="5"/>
+<circle class="block dot" cx="733.4" cy="340.0" r="5"/>
+<circle class="block dot" cx="740.0" cy="324.0" r="5"/>
+<circle class="block dot" cx="740.0" cy="312.0" r="5"/>
+<circle class="block dot" cx="740.0" cy="350.0" r="5"/>
+<circle class="block dot" cx="740.0" cy="300.0" r="5"/>
+<circle class="block dot" cx="876.7" cy="328.0" r="5"/>
+<circle class="block dot" cx="907.6" cy="328.0" r="5"/>
+<circle class="block dot" cx="1150.0" cy="328.0" r="5"/>
+<circle class="block dot" cx="1150.0" cy="340.0" r="5"/>
+<circle class="block dot" cx="1150.0" cy="316.0" r="5"/>
+<text x="72" y="447" class="h" font-size="16">Row sampling</text><text x="72" y="470" class="m" font-size="14">About 1% of rows</text>
+<circle class="row dot" cx="699.9" cy="450.0" r="5"/>
+<circle class="row dot" cx="709.6" cy="458.0" r="5"/>
+<circle class="row dot" cx="710.7" cy="446.0" r="5"/>
+<circle class="row dot" cx="717.3" cy="436.0" r="5"/>
+<circle class="row dot" cx="724.7" cy="450.0" r="5"/>
+<circle class="row dot" cx="730.5" cy="460.0" r="5"/>
+<circle class="row dot" cx="736.4" cy="450.0" r="5"/>
+<circle class="row dot" cx="738.6" cy="438.0" r="5"/>
+<circle class="row dot" cx="745.8" cy="458.0" r="5"/>
+<circle class="row dot" cx="747.9" cy="446.0" r="5"/>
+<circle class="row dot" cx="749.8" cy="434.0" r="5"/>
+<circle class="row dot" cx="750.1" cy="470.0" r="5"/>
+<circle class="row dot" cx="754.2" cy="422.0" r="5"/>
+<circle class="row dot" cx="755.6" cy="482.0" r="5"/>
+<circle class="row dot" cx="757.0" cy="454.0" r="5"/>
+<circle class="row dot" cx="759.9" cy="442.0" r="5"/>
+<circle class="row dot" cx="760.5" cy="412.0" r="5"/>
+<circle class="row dot" cx="760.8" cy="494.0" r="5"/>
+<circle class="row dot" cx="762.7" cy="464.0" r="5"/>
+<circle class="row dot" cx="775.4" cy="450.0" r="5"/>
+<text x="352.0" y="211" class="t" font-size="15">0%: this category is missing entirely</text>
+<text x="740.0" y="551" class="t" font-size="15" text-anchor="middle">Share of sampled rows in the largest category (return flag N)</text>
+<text x="48" y="584" class="m" font-size="13">TPC-H lineitem, 60,175 rows, DuckDB 2.0.1. LIMIT ran once; the others ran 20 times. One block sample was empty and is not shown.</text>
+<text x="1202" y="584" class="m" font-size="12" text-anchor="end">benchbox.dev</text></svg>

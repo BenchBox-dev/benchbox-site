@@ -14,18 +14,21 @@
 .bar{fill:#5c1a2e}
 .bar-def{fill:#4876a8}
 .grid{stroke:#dfc6b4;stroke-width:1}
+.pill{fill:#a7c6ed}
 </style>
 </defs>
 <rect width="1250" height="608" fill="#f9f0e7"/>
 
 <text x="48" y="56" class="h" font-size="24">How embedding width changes row count at a fixed scale</text>
-<text x="48" y="82" class="m" font-size="15">BenchBox v0.6.0 sizes the vectors table by modeled data volume (~1.34 GB at SF 1): 1,536-dim holds 24x fewer rows than 64-dim</text>
+<text x="48" y="82" class="m" font-size="15">BenchBox v0.6.0 sizes the vectors table by modeled data volume (~1.34 GB at SF 1): 1,536-dim holds 24.4x fewer rows than 64-dim</text>
 
 <!-- Left: Horizontal bar chart at SF 1 -->
 <g transform="translate(48,116)">
 <rect class="box" x="0" y="0" width="760" height="436" rx="12"/>
 <text x="24" y="34" class="h" font-size="15">Vector rows at SF 1 by embedding width</text>
-<text x="24" y="54" class="m" font-size="13">Blue highlights the 128-dimension default (1,000,000 vectors)</text>
+<rect class="pill" x="456" y="10" width="280" height="28" rx="14"/>
+<text x="596" y="29" class="mono" font-size="12.5" text-anchor="middle">Table size, not a score</text>
+<text x="24" y="54" class="m" font-size="13">A longer bar means more rows to search, not a better or worse result. Blue marks the 128-dimension default.</text>
 
 <!-- Plot x=140..640 (500px = 2,000,000 rows => 250px/1M) -->
 <g transform="translate(0,92)">
@@ -90,8 +93,8 @@
 <rect class="core" x="20" y="316" width="330" height="100" rx="8"/>
 <text x="36" y="344" class="h-inv" font-size="13">Reading width sweeps</text>
 <text x="36" y="368" font-family="Instrument Sans" font-size="12.5" fill="#f2e1d4">A faster Q1 at 1,536 dim at the same SF</text>
-<text x="36" y="386" font-family="Instrument Sans" font-size="12.5" fill="#f2e1d4">can reflect scanning 24x fewer rows at</text>
-<text x="36" y="404" font-family="Instrument Sans" font-size="12.5" fill="#a7c6ed">matched dataset byte size.</text>
+<text x="36" y="386" font-family="Instrument Sans" font-size="12.5" fill="#f2e1d4">can reflect scanning 24.4x fewer rows. Sizes</text>
+<text x="36" y="404" font-family="Instrument Sans" font-size="12.5" fill="#a7c6ed">are modeled, not equal, byte volumes.</text>
 </g>
 
 <text x="48" y="592" class="m" font-size="11.5">Width-aware sizing ships in benchbox-datagen 0.4.4+ and BenchBox v0.6.0.</text>

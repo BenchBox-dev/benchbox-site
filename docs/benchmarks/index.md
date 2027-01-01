@@ -76,7 +76,7 @@ Planned platform and benchmark additions, including DataFrame support expansion 
 - **Purpose**: Data integration and ETL performance testing
 - **Workload**: An ETL workload with no query set: a historical load, two incremental updates and the official audit, reporting `TPC_DI_RPS`
 - **Schema**: Dimensional data warehouse with fact and dimension tables
-- **Platforms**: DuckDB, DataFusion and ClickHouse Local
+- **Platforms**: SQL mode and DataFrame mode; see the [supported engines and tested scales](tpc-di.md#supported-engines-and-tested-scales)
 - **Scale**: Standard scale factors 3, 5 (default), 10 and 100; 0.01, 0.1 and 1 are unofficial test scales
 - **Use Cases**: ETL performance, data pipeline testing, integration workflows
 
@@ -220,7 +220,7 @@ Planned platform and benchmark additions, including DataFrame support expansion 
 
 - **CLI name**: `read_primitives`
 - **Purpose**: Individual database operation testing
-- **Queries**: 213 primitive operation queries across 31 categories
+- **Queries**: 223 primitive operation queries across 32 categories
 - **Schema**: TPC-H schema for familiar data patterns
 - **Scale**: Lightweight focused testing
 - **Use Cases**: Unit testing, regression detection, optimizer sniff tests, development validation
@@ -234,7 +234,7 @@ Planned platform and benchmark additions, including DataFrame support expansion 
 - **Queries**: 112 write operations across 6 categories (INSERT, UPDATE, DELETE, BULK_LOAD, MERGE, DDL)
 - **Schema**: TPC-H schema with 16 category-based staging tables
 - **Scale**: Configurable via scale factors
-- **Platform Support**: Broad (ClickHouse, BigQuery, Snowflake, Databricks, Redshift, DuckDB, SQLite)
+- **Platform Support**: Broad (ClickHouse, BigQuery, Snowflake, Databricks, Redshift, DuckDB)
 - **Use Cases**: Write performance testing, MERGE/UPSERT optimization, CDC workloads, ETL validation
 
 #### [Transaction Primitives](transaction-primitives.md)
@@ -246,7 +246,7 @@ Planned platform and benchmark additions, including DataFrame support expansion 
 - **Queries**: 23 transaction operations (COMMIT, ROLLBACK, SAVEPOINT, isolation levels)
 - **Schema**: TPC-H schema with transaction staging tables
 - **Scale**: Configurable via scale factors
-- **Platform Support**: Designed for ACID databases (PostgreSQL, MySQL, SQL Server - adapters planned; currently limited support via DuckDB/SQLite)
+- **Platform Support**: Designed for ACID databases (PostgreSQL, MySQL, SQL Server - adapters planned; currently limited support via DuckDB)
 - **Use Cases**: Transaction isolation testing, ACID compliance validation, concurrency testing
 
 #### [Metadata Primitives](metadata-primitives.md)
@@ -283,7 +283,7 @@ Planned platform and benchmark additions, including DataFrame support expansion 
 
 - **CLI name**: `vector_search`
 - **Purpose**: Exact and filtered similarity search as a SQL retrieval baseline
-- **Queries**: Five exact queries over two probe vectors and an optional DuckDB HNSW search with recall@10
+- **Queries**: Five exact queries over two probe vectors and an optional HNSW search with recall@10 on DuckDB or PostgreSQL
 - **Schema**: Synthetic embeddings, 128-dim default (configurable)
 - **Reference platform**: DuckDB; see the benchmark page for dialect and execution limits
 
@@ -497,7 +497,7 @@ for query_id in regression_queries:
 | TPC-DS     | Q1, Q6, Q11        | Q14, Q67, Q78          | 99            |
 | SSB        | Q1.1-Q1.3          | Q4.1-Q4.3              | 13            |
 | Join Order | 2-3 table joins    | 6+ table joins         | 113           |
-| Primitives | Single-table scans | Complex aggregations | 213           |
+| Primitives | Single-table scans | Complex aggregations | 223           |
 | ClickBench | Simple scans       | Multi-column analytics | 43            |
 
 **Note:** Execution times vary significantly based on platform, hardware, and configuration. Run benchmarks to establish baselines for your environment.

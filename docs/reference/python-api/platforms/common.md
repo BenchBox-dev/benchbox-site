@@ -705,9 +705,9 @@ Handles an existing database non-interactively for core and programmatic use.
 
 The method validates database compatibility and makes these decisions automatically:
 
-- If `force_recreate=True`, it always recreates the database.
+- If `force_recreate=True`, it recreates the database. It raises instead, and changes nothing, when the database holds objects that do not belong to the benchmark and `drop_unrelated_tables` is not set, or when it cannot list what the database holds.
 - If the database is valid, it reuses it.
-- If the database has issues, it recreates it. For a server-side database, when validation found tables that do not belong to this benchmark (the "Extra tables found" warning) and the adapter cannot reset its own tables in place, it raises instead of dropping the database, naming the tables. `force_recreate=True` still drops the whole database, and file-based databases are still deleted and rebuilt.
+- If the database has issues, it recreates it only when the database is empty or holds a BenchBox marker, and otherwise raises. See [Existing Databases](../../cli/run.md#existing-databases) for the full rules and the platforms that differ.
 - If `skip_database_management=True`, it skips create/drop management while allowing adapters to opt into table-readiness checks.
 
 ##### `benchbox.platforms.base.connection_lifecycle.ConnectionLifecycleMixin.reset_database_in_place`
@@ -720,7 +720,7 @@ def reset_database_in_place(**connection_config) -> bool: ...
 
 Empties a server-side database for reload without dropping it.
 
-Returns `True` when the database was reset in place, so the caller skips `drop_database`. The default does nothing and returns `False`. Override it where dropping objects is costly, for example where dropped tables keep counting against a catalog quota, or where a database is shared with other benchmarks. `SnowflakeAdapter` drops the tables its benchmark declares in `get_schema()` and the tuning metadata table, keeps the database, and raises when it cannot tell which tables those are.
+Returns `True` when the database was reset in place, so the caller skips `drop_database`. The default does nothing and returns `False`. Override it where dropping objects is costly, for example where dropped tables keep counting against a catalog quota, or where a database is shared with other benchmarks. `SnowflakeAdapter` drops the tables its benchmark declares in `get_schema()`, clears their tuning records, keeps the database and other tables, and raises when it cannot tell which tables those are.
 
 ##### `benchbox.platforms.base.connection_lifecycle.ConnectionLifecycleMixin.drop_database`
 
@@ -1242,7 +1242,7 @@ Captures a structured query plan using the platform-specific parser.
 
 The method calls `get_query_plan()` to obtain the EXPLAIN output and parses it into a `QueryPlanDAG`. It returns timing information so that the overhead of capture is observable.
 
-By default (`analyze_plans=False`), capture uses a static, estimated `EXPLAIN` and does not re-execute the query; the overhead is on the order of milliseconds. Set `analyze_plans=True` in the adapter config (or pass `--analyze-plans` on the CLI) to opt into post-measurement `EXPLAIN ANALYZE` on the engines that support it (DuckDB, MotherDuck, PostgreSQL and GizmoSQL). That re-executes every captured SELECT once to include actual per-operator timing and cardinality, which costs roughly 1x the query's runtime per captured plan, outside the measured window, and perturbs cache state. `--no-analyze-plans` forces the estimated default. DML, CTAS and `SELECT ... INTO` statements are never re-executed: they are downgraded to a plain `EXPLAIN`. The first time this method actually captures a plan with `analyze_plans` enabled in a run, it prints a one-time notice (guarded by `_analyze_plans_notice_printed`).
+By default (`analyze_plans=False`), capture uses a static, estimated `EXPLAIN` and does not re-execute the query; the overhead is on the order of milliseconds. Set `analyze_plans=True` in the adapter config (or pass `--analyze-plans` on the CLI) to opt into post-measurement `EXPLAIN ANALYZE` on the engines that support it (DuckDB, MotherDuck, PostgreSQL, GizmoSQL and Hardcharger). That re-executes every captured SELECT once to include actual per-operator timing and cardinality, which costs roughly 1x the query's runtime per captured plan, outside the measured window, and perturbs cache state. `--no-analyze-plans` forces the estimated default. DML, CTAS and `SELECT ... INTO` statements are never re-executed: they are downgraded to a plain `EXPLAIN`. The first time this method actually captures a plan with `analyze_plans` enabled in a run, it prints a one-time notice (guarded by `_analyze_plans_notice_printed`).
 
 **Plan fingerprint.** `plan_fingerprint` is the SHA-256 of the plan's normalized logical structure: operator types, tables, join type and join conditions, filters, aggregates, grouping, sort, projections, limits and child structure. It excludes row and cardinality estimates, timings and physical metadata, so structural comparisons are unaffected by `analyze_plans`. Matching fingerprints mean the same logical structure, not an identical physical plan. See the plan fingerprint stability contract in `benchbox/core/results/query_plan_models.py` for what fingerprint equality does and does not guarantee.
 

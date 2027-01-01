@@ -88,7 +88,7 @@ benchbox run [OPTIONS]
 
 - `--compression TEXT`: Compression configuration (e.g., `zstd`, `zstd:9`, `gzip:6`, `none`)
   - Format: `TYPE` or `TYPE:LEVEL`
-  - Types: `zstd` (default), `gzip`, `none`
+  - Types: `zstd`, `gzip`, `none`. Generated delimited files are uncompressed by default. Parquet, Delta Lake and Iceberg files use `zstd` by default.
   - Levels: 1-9 for gzip, 1-22 for zstd
 
 **Validation (Advanced):**
@@ -112,8 +112,12 @@ benchbox run [OPTIONS]
 - Universal keys available on all platforms:
   - `driver_version` - pin the Python driver package version (e.g. `1.2.0`)
   - `driver_auto_install` - auto-install the requested driver via uv if missing (`true`/`false`)
-  - `force_recreate` - drop and recreate the benchmark database before loading, reusing the existing data files (`true`/`false`); DataFrame runs ignore it
+  - `force_recreate` - drop and recreate the benchmark database before loading, reusing the existing data files (`true`/`false`); it stops if the database holds other tables (see [Forced Reruns](#forced-reruns)); DataFrame runs ignore it
+  - `drop_unrelated_tables` - let a forced run delete tables that do not belong to the benchmark (`true`/`false`)
 - Athena Spark only: `runtime_version` - record the Spark engine version you expect (e.g. `PySpark engine version 3`); the workgroup sets the version and BenchBox records this value as requested
+
+> [!WARNING]
+> In BenchBox 0.6.1, secrets typed into guided questions are visible on screen. Answer No to "Configure platform options?" and use environment variables where the platform supports them.
 
 **Benchmark-Specific Configuration:**
 
@@ -147,9 +151,8 @@ benchbox run [OPTIONS]
   | `tpcds_obt` | `dimension_mode` | `full` | OBT dimension mode: `full`, `minimal` |
   | `tpcds_obt` | `channels` | - | Sales channels: `store`, `web`, `catalog` (comma-separated) |
   | `tpcds_obt` | `output_format` | `parquet` | Output format: `dat`, `parquet` |
-  | `tpcds_obt` | `tpcds_source_dir` | - | Directory containing TPC-DS source data |
   | `tpcds_obt` | `force_regenerate` | - | Force data regeneration (`true`/`false`) |
-  | `vector_search` | `dimensions` | `1536` | Embedding vector dimensions |
+  | `vector_search` | `dimensions` | `128` | Embedding vector dimensions (1 to 65,536) |
 
   Most options also accept a hyphenated alias (e.g. `taxi-types` for `taxi_types`).
 
@@ -299,6 +302,9 @@ The examples, in order:
   - `native`: Standard materialized tables in the target database
   - `external`: External table or view references (e.g., Parquet-backed)
   - **Note:** Incompatible with `--tuning tuned` when set to `external`
+  - Generated database, schema and file names for `external` end in `_external`. External databases created by
+    BenchBox 0.6.0 or earlier under the old generated names are not reused. Native names and names you set yourself
+    do not change. See [External tables](../../guides/external-tables.md).
 
 **Table Format:**
 
@@ -312,6 +318,24 @@ The examples, in order:
 - `--presort [parquet-sorted|delta-sorted|iceberg-sorted]`: Pre-sort data into open table formats
   - Only valid for TPC-H and TPC-DS benchmarks
   - TPC-H sorts on `lineitem.l_shipdate`; TPC-DS sorts on `store_sales.ss_sold_date_sk`
+
+**File Layout:**
+
+This option needs BenchBox 0.6.1 or later.
+
+- `--file-layout TEXT`: Files of generated data. Separate settings with commas.
+  - `partition=TABLE.COLUMN`: One directory per value of the column. Repeatable.
+  - `parts=N`: Split eligible native tables into delimited or Parquet files on one machine. No sort is required. With ordering or partitioning, split only the tables you organize. This does not start separate workers.
+    For TPC-DS OBT and TPC-DI, check the [source file requirements](../../usage/organized-data-generation.md#tpc-ds-obt-source-files) before requesting a split.
+  - `max-partitions=N`: Partition limit (default 1024). Needs `partition=`.
+  - `sort=TABLE.COLUMN`, `cluster=TABLE.COLUMN` (two or more columns): TPC-DI source files only.
+
+```bash
+benchbox run --platform duckdb --benchmark tpch --scale 0.01 --phases generate \
+  --file-layout partition=orders.o_orderstatus,parts=4
+```
+
+See [Organized data generation](../../usage/organized-data-generation.md) for supported benchmarks, platforms and formats.
 
 ## Cloud Sorted Ingestion Options
 
@@ -410,39 +434,107 @@ When the installed driver differs from the requested version and no isolated run
 | `upload` | Untouched | Untouched; data is re-uploaded to remote storage even if a valid copy exists |
 | `all` or `datagen,upload` | As `datagen` | As `datagen`, plus the re-upload |
 
-Deleting the target database means a local database file or directory is deleted. On a remote platform the database is dropped, except Snowflake (drops this benchmark's tables and its tuning metadata and keeps the database) and Databricks (truncates every table in the schema). A platform that cannot drop a database refuses the run instead.
+Deleting the target database means a local database file or directory is deleted. On a remote platform the database is
+dropped, except Snowflake (drops this benchmark's tables, clears its tuning records and keeps the database),
+Databricks (empties this benchmark's tables, clears its tuning records and keeps the schema), and GizmoSQL,
+Hardcharger and QuestDB (drop this benchmark's tables and keep everything else).
+
+From BenchBox 0.6.1, a forced run checks the target before it drops anything, on database servers and in local files. If
+the check finds something that does not belong to this benchmark, the run stops, names it and changes nothing. It also
+stops, changing nothing, if BenchBox cannot check whether the database exists or cannot list what it holds. To delete
+everything anyway, add `--platform-option drop_unrelated_tables=true`. Snowflake and Databricks reset only this
+benchmark's tables, so they keep other tables with or without that option. BenchBox's own marker and record tables do
+not count as unrelated.
+
+A local database file that cannot be inspected, because it is corrupt or another process has locked it, is deleted by
+`--force datagen` alone only when it is inside the BenchBox output directory. Anywhere else the run stops and leaves it
+unchanged: delete the file yourself, or add the option.
+
+What the check looks for:
+
+| Target | Checked | Not checked |
+|---|---|---|
+| SQLite file | Tables, views and triggers. Names starting `sqlite_` belong to SQLite. | |
+| DuckDB file | Tables and views in every schema, macros and sequences | Custom types |
+| DuckLake | Tables and views in every schema, and files in the data folder that the catalog does not list. A cloud data folder is never cleared. | Macros |
+| ClickHouse Local directory | Tables and views in every database, and files that BenchBox or chDB did not create at the top of the directory | Functions; files inside the chDB folders |
+| DataFusion and Polars working directory | Everything in the directory. Only this benchmark's Parquet tables are accepted. | |
+| PostgreSQL and its extensions | Tables and views in every schema, and standalone sequences, functions and procedures. Objects that an extension owns are ignored. | Types |
+| CedarDB, Azure Synapse | Tables and views in every schema | Functions, sequences, types |
+| Redshift | Tables and views in every schema, and other external schemas | Functions, types |
+| BigQuery dataset | Tables and views | Routines, models |
+| Trino, Presto, StarRocks and other servers | Tables and views in the target database or schema | Functions and other objects |
+
+Objects that are not checked are deleted along with a database, schema or dataset that is dropped.
+
+These platforms never drop anything, so a forced run stops there: Firebolt Cloud and Firebolt Core, TigerData
+(`timescaledb:cloud`), Velox, InfluxDB, MotherDuck, Snowpark Connect, Athena for Apache Spark, Amazon EMR Serverless,
+AWS Glue, Google Dataproc, Google Dataproc Serverless, Fabric Lakehouse, Fabric Spark, Fabric Warehouse, Onehouse
+Quanton and Synapse Spark.
 
 ## Existing Databases
 
-> [!CAUTION]
-> BenchBox 0.6.0 can delete your own data on a database server, even without `--force`. Always point it at an empty
-> database that holds nothing else.
+A run without `--force` reuses an existing database when it is a complete copy of the data the run needs, also when an
+earlier BenchBox version made it. From BenchBox 0.6.1, BenchBox loads into an empty database, and replaces one that
+holds tables and cannot be reused only if it holds a BenchBox marker:
 
-Without `--force`, BenchBox reuses a database that already holds a complete copy of the data the run needs. If the data
-is incomplete, or was loaded with different settings, BenchBox drops the database and loads it again.
+- On a database server, the marker is a table named `benchbox_database_marker`. BenchBox creates it when it starts
+  loading a database that holds no other tables. The table `benchbox_tuning_metadata` is not a marker.
+- Local DuckDB, SQLite and ClickHouse databases follow the same rule with their own marker.
 
-BenchBox stops first if the schema it uses holds tables that are not part of the benchmark. That check misses:
+A marker does not allow a change of file layout. If the file count, sorting, partitioning, table format or compression
+differs from the recorded load, the run stops and changes nothing. Add `--platform-option force_recreate=true` to reload
+and keep the generated files, or `--force datagen` to regenerate them too.
 
-- tables in other schemas of the same database
-- views
-- your own tables with the same name as a benchmark table, such as `orders` or `customer`
+Without the marker the run stops, names the database and changes nothing. It also stops if BenchBox cannot list the
+tables, or finds unmarked tables with benchmark table names just before loading, including tables that the connected
+role cannot read. So an incomplete or incompatible database, left by an interrupted load or made by an earlier version,
+may need `--force datagen` once. These also need it once:
 
-In tests on PostgreSQL, a TPC-H run dropped the whole database in each of these three cases.
+- TPC-DS, Write Primitives and Metadata Primitives databases in local files from earlier versions, even complete ones.
+- A tuned benchmark that an earlier version loaded into a Snowflake or Databricks schema beside other tables.
 
-Some platforms keep the database but still change the tables in it:
+On Snowflake and Databricks, a replacement resets only this benchmark's tables. If the schema holds other tables but
+none with this benchmark's names, the run loads beside them and does not mark the schema, so replacing that load needs
+`--force datagen`. BenchBox records tuning and refreshes for each table, so benchmarks that share a schema do not
+affect each other's records unless they use the same tables.
 
-| Platform | What a run can do without `--force` |
-|---|---|
-| Databricks | Empties every table in the schema, including tables that are not part of the benchmark |
-| Snowflake | Drops tables that have benchmark table names |
-| Fabric Warehouse, QuestDB, Snowpark Connect | Replaces tables that have benchmark table names whenever it loads data |
+Some platforms differ:
 
-To keep your data safe:
+- ClickHouse server: an untuned run never replaces a database that holds tables without `--force datagen`.
+- Athena has no marker, so replacing an incomplete database needs `--force datagen`. BenchBox also cannot store there
+  how a database was tuned: a tuned run needs `--force datagen` every time, and an untuned run reuses a complete
+  database with a warning.
+- Where BenchBox cannot write the marker, such as Azure Synapse with a schema other than `dbo`, it warns, and replacing
+  an incomplete database needs `--force datagen`.
+- Velox and Firebolt cannot drop a database, so BenchBox tells you how to remove it yourself.
+- GizmoSQL, Hardcharger and DuckLake delete loaded data only with `--force`. GizmoSQL and Hardcharger stop when a
+  loaded table is incomplete. DuckLake does not check: it reuses an existing catalog as it is, so after an interrupted
+  load, rebuild the catalog with `--force`.
+- Fabric Warehouse and Snowpark Connect: without the marker, a schema that holds tables with the benchmark's names stops
+  the run before any change, even if the data is complete. Both refuse `--force datagen`, so after loading with an
+  earlier version, use an empty schema. A marked schema is reloaded on each run. A schema that also holds other tables is
+  not marked, so a second run there stops too.
+- QuestDB checks the marker before it drops or creates a table. A complete load from an earlier version is still reused,
+  unless the benchmark has `DECIMAL` columns: earlier versions loaded them as `DOUBLE`, so that load needs replacing.
+  Replacing a load from an earlier version needs `--force datagen` once, which replaces only this benchmark's tables.
+  While the database also holds other tables it is not marked, so each reload needs `--force datagen`.
 
-1. Create a new database for BenchBox. On Databricks, Snowflake, Fabric Warehouse and Snowpark Connect, a new schema is
-   enough. QuestDB has only one database, so use a separate server.
-2. Name it in the run, for example with `--platform-option database=benchbox_tpch`.
-3. Connect as a user that has no access to your other data.
+Do not keep your own tables in a database or schema that holds the marker. BenchBox treats it as its own, so a table you
+add under a benchmark table name can be replaced or dropped without `--force`.
+
+These rules apply to BenchBox runs. Calling an adapter's `load_data` directly from Python can still add rows to an
+existing table that has a benchmark's table name.
+
+### How These Rules Were Tested
+
+| Rule | Tested on real servers or files | Other platforms |
+|---|---|---|
+| Marker | PostgreSQL; also, during development of the rule, CedarDB, Doris, StarRocks, Databend, Trino, ClickHouse server, and Spark and PySpark SQL with a local Spark | Simulated connections or code review only |
+| Forced run | PostgreSQL 16 and 17, Trino, Presto and StarRocks servers; local SQLite, DuckDB, DuckLake and ClickHouse Local files | Simulated connections only |
+
+QuestDB table ownership is tested against a live server in CI. Fabric Warehouse, Snowpark Connect, Snowflake, Databricks,
+BigQuery, Redshift and Firebolt Cloud have not been tested on the live services.
 
 ## Run Time Limit
 
@@ -524,7 +616,7 @@ These flags control monitoring, progress display, memory handling, and caching b
 - `--analyze-plans` / `--no-analyze-plans`: The single capture-detail knob (used with
   `--capture-plans`). The default is the static (estimated) plan with no re-execution.
   `--analyze-plans` opts into post-measurement `EXPLAIN ANALYZE` plans with actual per-operator
-  timing and cardinality where the engine supports it (DuckDB, MotherDuck, PostgreSQL, GizmoSQL),
+  timing and cardinality where the engine supports it (DuckDB, MotherDuck, PostgreSQL, GizmoSQL, Hardcharger),
   re-running each SELECT once in the isolated post-measurement phase (~1× extra query cost, outside
   the measured window). `--no-analyze-plans` forces the estimated plan. Write statements (DML, CTAS,
   `SELECT ... INTO`) are never re-executed regardless: they stay on a plain `EXPLAIN`.
@@ -535,14 +627,14 @@ These flags control monitoring, progress display, memory handling, and caching b
 - `--plan-config TEXT`: Fine-grained control over query plan capture
   - Format: comma-separated key:value pairs
   - Keys:
-    - `queries:ID1,ID2,...` - capture plans for specific query IDs only. On SQL platforms this needs v0.6.1 or later; v0.6.0 ignores it and captures every query. Use `--queries` instead to limit both the benchmark and capture
+    - `queries:ID1,ID2,...` - capture plans for specific query IDs only. This works in DataFrame mode and on DataFusion SQL. In v0.6.1, DuckDB, SQLite and most other SQL platforms ignore it and capture every query. Use `--queries` there to limit both the benchmark and capture
     - `strict:true|false` - fail if plan capture encounters errors; without it, failures are recorded as plan capture errors
   - Requires `--capture-plans` to also be set
   - Example: `--capture-plans --plan-config "queries:Q1,Q6,strict:true"`
   - **Note:** Plan capture records each distinct query exactly once in an isolated
     post-measurement phase, so the old per-iteration sampling keys (`sample:` / `first:`) have
     been removed. The default capture does not re-execute queries; `--analyze-plans` re-runs each
-    captured SELECT once on DuckDB, MotherDuck, PostgreSQL and GizmoSQL.
+    captured SELECT once on DuckDB, MotherDuck, PostgreSQL, GizmoSQL and Hardcharger.
 
 > **Cross-run fingerprint comparison and benchmark seeds.** The default
 > `plan_fingerprint` embeds filter/join/projection literals, so comparing fingerprints

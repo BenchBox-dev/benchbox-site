@@ -32,12 +32,14 @@ The first command uses the default mode, which materializes native tables. The s
 
 `--table-mode external` is useful when you want direct file-based comparisons across engines.
 
-## Quick Comparison: DuckDB vs SQLite
+## Quick Comparison: DuckDB vs DataFusion
+
+DataFusion needs its extra: `uv add benchbox --extra datafusion`.
 
 ```bash
-benchbox run --platform duckdb --benchmark tpch --scale 0.1 --output ./benchmark_runs
+benchbox run --platform duckdb --benchmark tpch --scale 0.01 --output ./benchmark_runs
 
-benchbox run --platform sqlite --benchmark tpch --scale 0.1 --output ./benchmark_runs
+benchbox run --platform datafusion --benchmark tpch --scale 0.01 --output ./benchmark_runs
 
 benchbox results --limit 2
 ```
@@ -47,18 +49,26 @@ root (`benchmark_runs/` next to your checkout, or `BENCHBOX_OUTPUT_DIR`). Copy
 the two result paths from `benchbox results` and compare them:
 
 ```bash
-benchbox compare ./benchmark_runs/results/<duckdb-result>.json ./benchmark_runs/results/<sqlite-result>.json
+benchbox compare ./benchmark_runs/results/<duckdb-result>.json ./benchmark_runs/results/<datafusion-result>.json
 ```
 
-The SQLite run reuses the same generated data as the DuckDB run.
+The DataFusion run reuses the same generated data as the DuckDB run.
 
 **Example output** (actual results vary based on hardware, configuration, and workload):
 
 ```text
-BenchBox Platform Comparison
-
+BENCHMARK COMPARISON REPORT
 ...
-Speedup Ratio: 3.7x
+Total queries compared: 22
+  Improved:  0
+  Regressed: 22
+  Unchanged: 0
+Assessment: SIGNIFICANT_REGRESSION
+
+PERFORMANCE METRICS
+🔴 Total Execution Time           0.099s →      0.195s (+97.29%)
+🔴 Average Query Time             0.001s →      0.003s (+97.29%)
+...
 ```
 
 ## Adding Cloud Platforms
@@ -86,8 +96,7 @@ The first command is the local baseline. The cloud runs require credentials. The
 | Platform | Setup Required |
 |----------|----------------|
 | DuckDB | None (embedded) |
-| SQLite | None (embedded) |
-| DataFusion | None (embedded) |
+| DataFusion | `datafusion` extra (embedded) |
 | Snowflake | Account + credentials |
 | BigQuery | Project + credentials |
 | Databricks | Workspace + warehouse |
@@ -158,7 +167,7 @@ import json
 import os
 import subprocess
 
-PLATFORMS = ["duckdb", "sqlite", "datafusion"]
+PLATFORMS = ["duckdb", "datafusion"]
 SCALE = 0.1
 
 for platform in PLATFORMS:

@@ -71,7 +71,7 @@ All parameters are keyword arguments (the signature is `(**config)`).
 | `batch_size` | `int` | `8192` | DataFusion record-batch size. |
 | `parquet_pushdown` | `bool` | `True` | Turns Parquet pruning on or off. |
 | `repartition_joins` | `bool` | `True` | Turns join repartitioning on or off. |
-| `force_recreate` | `bool` | `False` | Delete the working directory when a connection is created. |
+| `force_recreate` | `bool` | `False` | Delete the working directory when a connection is created, unless it holds other files. |
 
 The adapter also accepts the keys every BenchBox adapter takes: see [Constructor Parameters](#constructor-parameters). Keys it does not recognise are accepted and ignored.
 
@@ -133,7 +133,7 @@ Every platform adapter accepts these keyword arguments. All are optional.
 | `force_recreate` | `bool` | `False` | Recreate an existing database instead of reusing it. |
 | `show_query_plans` | `bool` | `False` | Print each query's plan after it runs. |
 | `capture_plans` | `bool` | `False` | Add `query_plan` and `plan_fingerprint` to each successful query result. |
-| `analyze_plans` | `bool` | `False` | Has no effect on DataFusion: plans are always captured as static, estimated plans. Only DuckDB, MotherDuck, PostgreSQL and GizmoSQL support post-measurement `EXPLAIN ANALYZE`. |
+| `analyze_plans` | `bool` | `False` | Has no effect on DataFusion: plans are always captured as static, estimated plans. Only DuckDB, MotherDuck, PostgreSQL, GizmoSQL and Hardcharger support post-measurement `EXPLAIN ANALYZE`. |
 | `tuning_enabled` | `bool` | `False` | Apply the tuning configuration given in `tuning_config`. |
 | `tuning_config` | `UnifiedTuningConfiguration` or `None` | `None` | The tuning configuration (`unified_tuning_configuration` is read as a fallback). |
 | `enable_validation` | `bool` | `False` | The benchmark runner passes `validate_row_count=True` to `execute_query`. |
@@ -167,7 +167,7 @@ The values are stored as attributes of the same name (`DataFusionAdapter().force
 #### Connection and schema
 
 <span id="benchbox.platforms.datafusion.DataFusionAdapter.create_connection"></span>
-**`create_connection(**connection_config) -> Any`**: Returns a `DataFusionConnectionCompat`, a thin wrapper around a DataFusion `SessionContext`. Existing-database handling runs first, under a lock file next to `working_dir`: with `force_recreate=True` the whole working directory is deleted; otherwise a directory that holds `.parquet` files is validated and reused (`database_was_reused` becomes `True`). The session is built with `target_partitions`, `batch_size`, Parquet pruning (`parquet_pushdown`), join repartitioning (`repartition_joins`), and a fair-spill memory pool of `memory_limit` with disk spilling. If the pool cannot be configured, for example because `memory_limit` cannot be parsed, no error is raised and the pool is left unset. A `batch_size` that is not an integer raises `TypeError` here, not in the constructor. Raises `RuntimeError` if the working-directory lock cannot be acquired within 10 seconds.
+**`create_connection(**connection_config) -> Any`**: Returns a `DataFusionConnectionCompat`, a thin wrapper around a DataFusion `SessionContext`. Existing-database handling runs first, under a lock file next to `working_dir`: with `force_recreate=True` the whole working directory is deleted, unless it holds something other than this benchmark's Parquet tables and `drop_unrelated_tables` is not set, in which case it raises; otherwise a directory that holds `.parquet` files is validated and reused (`database_was_reused` becomes `True`). The session is built with `target_partitions`, `batch_size`, Parquet pruning (`parquet_pushdown`), join repartitioning (`repartition_joins`), and a fair-spill memory pool of `memory_limit` with disk spilling. If the pool cannot be configured, for example because `memory_limit` cannot be parsed, no error is raised and the pool is left unset. A `batch_size` that is not an integer raises `TypeError` here, not in the constructor. Raises `RuntimeError` if the working-directory lock cannot be acquired within 10 seconds.
 
 <span id="benchbox.platforms.datafusion.DataFusionAdapter.configure_for_benchmark"></span>
 **`configure_for_benchmark(connection: Any, benchmark_type: str) -> None`**: Does nothing and returns `None`. DataFusion is configured when the connection is created.
