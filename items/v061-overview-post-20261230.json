@@ -5,13 +5,15 @@
     "The draft is merged into next with requires_release 0.6.1, a queue row, and lint:blog at 0 findings.",
     "The note records whether 0.6.1 is at least twice as fast as 0.6.0 at SF 10. Only then is a separate speed post proposed to the owner."
   ],
-  "blocked_reason": "Waits for BenchBox 0.6.1 on PyPI and for benchbox-site PR #570, which session DATA finishes after BenchBox #5635 merges. Then the owner frees disk space and agrees an idle window on the Mac for the SF 10 runs.",
-  "context": "2026-12-30: PR #592 drafts building-benchbox post 30, Generate your test data once. It tells how the generator was fixed and compares benchbox-datagen versions 0.4.10 and 0.4.11. This post keeps the user options and the 0.6.0 against 0.6.1 comparison. BenchBox 0.6.0 accepts benchbox-datagen >=0.4.5,<0.5, so record the installed version with every 0.6.0 timing. If the SF 10 result would justify a separate speed post, check first whether post 30 already covers it.",
+  "blocked_reason": "Two owner decisions remain: whether timings from a busy Mac are acceptable, and whether to write a separate speed post. BenchBox 0.6.1, site #570 and the post itself are all published.",
+  "context": "2026-12-30: PR #592 drafts building-benchbox post 30, Generate your test data once. It tells how the generator was fixed and compares benchbox-datagen versions 0.4.10 and 0.4.11. This post keeps the user options and the 0.6.0 against 0.6.1 comparison. BenchBox 0.6.0 accepts benchbox-datagen >=0.4.5,<0.5, so record the installed version with every 0.6.0 timing. If the SF 10 result would justify a separate speed post, check first whether post 30 already covers it.\n\n2027-01-01: #605 (draft) was closed in favour of #623, which merged to main as 56e1b7a8 and publishes blog/2027-01-01-v0-6-1-release-overview.md. SF 10 medians from its research note, 0.6.0 against 0.6.1: TPC-H Parquet 42.46 s to 15.21 s (2.8x), TPC-H Delta 229.60 s to 43.95 s (5.2x), ClickBench Parquet 47.08 s to 28.82 s (1.6x). Disk use fell 78% to 80%. Criterion 0 asks for an idle machine; load averages were 6.9 to 40.8, and the post says so. Before closing: check the live page after the deploy, and that main is merged into next.",
   "description": "Problem: the release overview must lead with the time and disk space saved, but the only figures come from an unreleased build on a busy laptop.\nOutcome: a reviewed draft on next, built on released 0.6.0 and 0.6.1 measurements.\nConstraints: use one idle machine. BenchBox refuses to start below 5 percent free disk, about 46 GB on the owner's Mac, and 0.6.0 needs about 13 GB more for TPC-H at SF 10. Do not lower that limit without the owner's agreement. Do not publish or set a date: that is the owner's decision.",
   "links": [
     "https://github.com/BenchBox-dev/benchbox-site/pull/574",
     "https://github.com/BenchBox-dev/benchbox-site/pull/570",
-    "https://github.com/BenchBox-dev/benchbox-site/pull/592"
+    "https://github.com/BenchBox-dev/benchbox-site/pull/592",
+    "https://github.com/BenchBox-dev/benchbox-site/pull/605",
+    "https://github.com/BenchBox-dev/benchbox-site/pull/623"
   ],
   "sessions": [
     {
@@ -45,6 +47,14 @@
       "op": "update",
       "op_id": "faed3f33b5361a914b6f1e0ad60a8633",
       "session_id": "37794ab826df4a75a85bdb0d83952c9c"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:a4e4a1c8eddd8c71b6501b1c",
+      "at": "2027-01-01T18:15:02Z",
+      "client": "omp-coding-agent",
+      "op": "update",
+      "op_id": "2d986e1448d248a6a39296e31e73d363",
+      "session_id": "89e7962736f94541a0aac6963750eba4"
     }
   ]
 }
