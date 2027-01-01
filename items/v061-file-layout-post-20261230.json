@@ -5,7 +5,6 @@
     "Plain, sorted and split are repeated on DataFusion.",
     "The draft states only effects larger than the noise and is merged into next with requires_release 0.6.1, a queue row, and lint:blog at 0 findings."
   ],
-  "blocked_reason": "Waits for BenchBox 0.6.1 on PyPI, for benchbox-site PR #570 (session DATA, after BenchBox #5635), and for an idle window on the Mac with enough free disk space. Publish only after the overview and Two top 100 queries.",
   "description": "Problem: the post claims that a file layout moves time between queries, and only an SF 1 pilot supports that so far.\nOutcome: a reviewed draft on next that shows which TPC-H queries gain and which lose on each layout, and what each layout costs to create.\nConstraints: measure at SF 10 on the released 0.6.1 package and an idle machine, with the same disk limit as the overview post. Follow the outline's rules for changing the post if the evidence changes. Publication is the owner's decision.",
   "links": [
     "https://github.com/BenchBox-dev/benchbox-site/pull/574",
@@ -35,6 +34,15 @@
       "op": "update",
       "op_id": "2661ee3320b96743276727f325cfddf6",
       "session_id": "37794ab826df4a75a85bdb0d83952c9c"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:a4e4a1c8eddd8c71b6501b1c",
+      "at": "2027-01-01T16:29:38Z",
+      "client": "omp-coding-agent",
+      "generation": "693c5f8aaaea4e90bf3e7b7492dfca17",
+      "op": "take",
+      "op_id": "88c7f765fa074d24ba4ed5018d6c0121",
+      "session_id": "89e7962736f94541a0aac6963750eba4"
     }
   ]
 }
