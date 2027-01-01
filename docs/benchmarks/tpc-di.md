@@ -53,6 +53,7 @@ host.
 | Apache Doris, SQL | `doris` | 4.0.3 | 5 | `doris` |
 | Trino, SQL | `trino` | 484 | 5 | `trino` |
 | PySpark, SQL | `pyspark --mode sql` | 4.2.0 | 5 | `pyspark` |
+| Velox (Gluten on Spark), SQL | `velox:remote` | 1.8.0 | 3 | `velox` |
 | Databend, SQL | `databend` | 1.2.925-patch-16 | 5 | `databend` |
 | Polars, DataFrame | `polars-df` | 2.1.0 | 10 | `polars`, `duckdb`, `table-formats` |
 | DataFusion, DataFrame | `datafusion-df` | 55.0.0 | 5 | `datafusion`, `duckdb`, `table-formats` |
@@ -112,6 +113,19 @@ The `docker/` files below are in the
   io.delta:delta-spark_4.2_2.13:4.5.0 pyspark-shell"`. It is tested with Delta
   Lake 4.5.0. Other table formats are refused. PySpark DataFrame mode also needs
   Java 17 or 21. See [Spark task retries](#spark-task-retries).
+- **Velox (Gluten on Spark)**: needs a Spark Connect server that is already running.
+  Run with `--platform velox:remote --platform-option table_format=delta`. This
+  needs a BenchBox version after v0.6.1. To start the server, use a checkout of
+  that version, not of v0.6.1: in `docker/velox/`, use
+  `docker-compose.tpcdi.yml` over `docker-compose.yml`. The tested version is
+  Gluten's, on Spark 4.0.2 with Delta Lake 4.4.1. Velox runs part of each query
+  and Spark runs the rest. Each result records the share of operators that Velox
+  ran, and how many table scans each of them ran, for the ETL and for the audit,
+  in `platform.execution_engine.observed_native_share`. BenchBox reads this from
+  the server's Spark UI during the run, on port 4040 or the port in
+  `SPARK_UI_PORT`. If it cannot read the UI, the result says so and records no
+  share. A result can be published only if Velox ran at least 90% of the table
+  scans, both in the ETL and in the whole run.
 - **LakeSail**: DataFrame mode needs a Sail server that is already running. BenchBox
   refuses a server older than 0.8.0, or one whose version it cannot read. The result
   records the server's version.
