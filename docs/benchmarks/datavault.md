@@ -248,8 +248,8 @@ DataVault(
 ### TPC-H Source File Discovery
 
 The Data Vault transformer (`datavault/etl/transformer.py`) reads the upstream
-TPC-H `.tbl` files and supports three on-disk layouts for each source table,
-probed in order:
+TPC-H files. For each source table it looks for these `.tbl` layouts in order,
+then for `<table>.parquet`, then for a Delta Lake or Iceberg table folder:
 
 1. **Compressed, sharded** - `customer.tbl.1.zst`, `customer.tbl.2.zst`, …
    (also `.gz`). Preferred when present.

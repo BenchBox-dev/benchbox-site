@@ -53,15 +53,12 @@ during the migration window. They will be removed in a future release.
 | `--platform clickhouse:local` | `--platform clickhouse-local` |
 | `--platform clickhouse:server` | `--platform clickhouse-server` |
 | `--platform clickhouse:cloud` | `--platform clickhouse-cloud` |
-| `--platform clickhouse --platform-option deployment_mode=local` | `--platform clickhouse-local` |
-| `--platform clickhouse --platform-option deployment_mode=server` | `--platform clickhouse-server` |
 
-### Bare `clickhouse` (removed)
+### Bare `clickhouse`
 
-Bare `--platform clickhouse` has been **removed** after its deprecation window
-(shipped v0.2.1, removed after v0.3.1). It now raises an error naming the
-replacements instead of silently defaulting to `clickhouse-local`. Choose the
-first-class name explicitly: `clickhouse-local` (embedded chDB),
+On the command line, bare `--platform clickhouse` still runs ClickHouse Local.
+In Python, `get_adapter("clickhouse")` refuses the bare name with an error
+naming the replacements. Choose the first-class name explicitly: `clickhouse-local` (embedded chDB),
 `clickhouse-server` (self-hosted), or `clickhouse-cloud` (managed). The
 explicit `clickhouse:local` / `clickhouse:server` / `clickhouse:cloud`
 selectors still work (they emit a deprecation warning and route to the
@@ -101,14 +98,14 @@ readable.
 - `clickhouse-local` and `clickhouse-server` are first-class platform names
   everywhere a platform is selected, including the CLI and configuration files.
 - `clickhouse-cloud` was already a first-class platform and is unchanged.
-- Bare `clickhouse` has been removed and now raises an error naming the
-  first-class replacements. Colon-suffix syntax (`clickhouse:local`, etc.)
+- In Python, `get_adapter("clickhouse")` refuses bare `clickhouse` with an error
+  naming the first-class replacements; the command line still runs ClickHouse Local for it. Colon-suffix syntax (`clickhouse:local`, etc.)
   remains a compatibility alias with explicit `DeprecationWarning` emission.
 - SQL dialect, workloads, and tuning behave the same on all three platforms.
 
 ## Alias Removal Timeline
 
-The bare `clickhouse` alias has now been **removed** (after the v0.2.1 → v0.3.1
-deprecation window); passing it raises an error naming the first-class
-replacements. The colon-suffix selectors (`clickhouse:local` / `:server` /
+The bare `clickhouse` alias is **removed** from `get_adapter()`, which
+raises an error naming the first-class replacements. On the command line it still
+runs ClickHouse Local. The colon-suffix selectors (`clickhouse:local` / `:server` /
 `:cloud`) remain as deprecating aliases.

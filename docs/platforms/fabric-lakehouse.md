@@ -25,7 +25,7 @@ uv add benchbox --extra fabric
 ## Typical Workflow
 
 ```bash
-benchbox run --platform fabric-spark --benchmark tpch --scale 1 --phases generate,load --non-interactive
+benchbox run --platform fabric-spark --benchmark tpch --scale 1 --table-format delta --phases generate,load --non-interactive
 
 benchbox run --platform fabric-lakehouse --benchmark tpch --scale 1 --phases power,throughput --non-interactive
 ```

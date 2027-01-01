@@ -55,14 +55,17 @@ These are `FabricSparkAdapter` keyword arguments.
 | `tenant_id` | - | Azure tenant ID (for service principal) |
 | `livy_endpoint` | auto-derived | Custom Livy API endpoint URL |
 | `onelake_path` | auto-derived | OneLake path for data staging |
-| `spark_pool_name` | - | Named Spark pool |
+| `compute_resource` | - | Named Spark pool |
 | `timeout_minutes` | 60 | Statement timeout in minutes |
 
 ## Python API
 
-`tenant_id` is optional. `create_schema()` is also optional, because the lakehouse manages schemas automatically. `load_data()` loads data to OneLake and creates Delta tables, `execute_query()` runs the query through Livy, and `close()` cleans up the session.
+`tenant_id` is optional. `create_schema()` is also optional, because the lakehouse manages schemas automatically. `stage_and_register_tables()` loads data to OneLake and creates tables (Parquet tables from Parquet files, Delta tables from Delta sources), `execute_query()` runs the query through Livy, and `close()` cleans up the session.
 
 ```python
+from pathlib import Path
+
+from benchbox import TPCH
 from benchbox.platforms.azure import FabricSparkAdapter
 
 adapter = FabricSparkAdapter(
@@ -71,16 +74,16 @@ adapter = FabricSparkAdapter(
     tenant_id="zzzzzzzz-zzzz-zzzz-zzzz-zzzzzzzzzzzz",
 )
 
-adapter.create_connection()
+benchmark = TPCH(scale_factor=1.0)
+data_dir = Path("/path/to/tpch/parquet")  # data generated with --table-format parquet
 
-adapter.create_schema("tpch_benchmark")
-
-adapter.load_data(
-    tables=["lineitem", "orders", "customer"],
-    source_dir="/path/to/tpch/data",
+connection = adapter.create_connection()
+adapter.create_schema(benchmark, connection)
+adapter.stage_and_register_tables(
+    benchmark, connection, data_dir, ["lineitem", "orders", "customer"], "parquet", "parquet"
 )
 
-result = adapter.execute_query("SELECT COUNT(*) FROM lineitem")
+result = adapter.execute_query(connection, "SELECT COUNT(*) FROM lineitem", "count_lineitem")
 
 adapter.close()
 ```

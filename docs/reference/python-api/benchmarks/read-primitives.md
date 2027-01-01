@@ -294,7 +294,7 @@ This prints `15 9`.
 
 <span id="benchbox.read_primitives.ReadPrimitives.load_data_to_database"></span>
 
-`load_data_to_database(connection, tables=None) -> None` creates the TPC-H tables on the connection and loads the files from `generate_data()` into them, row by row. It is very slow: at scale factor 0.01 (60,175 `lineitem` rows) loading all tables took about 85 seconds. Prefer `adapter.create_schema(benchmark, conn)` and `adapter.load_data(benchmark, conn, benchmark.output_dir)`.
+`load_data_to_database(connection, tables=None) -> None` creates the TPC-H tables on the connection and loads the files from `generate_data()` into them. On DuckDB it loads each file in bulk. On other connections it inserts row by row, which is slow. Prefer `adapter.create_schema(benchmark, conn)` and `adapter.load_data(benchmark, conn, benchmark.output_dir)`.
 
 | Name | Type | Default | Meaning |
 | --- | --- | --- | --- |
