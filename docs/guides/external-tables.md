@@ -22,14 +22,14 @@ an external run has no native load to time.
 
 ### Upgrading from 0.6.1 or Earlier
 
-A table that already matches the run is kept. A table that differs can now stop the run. Drop it yourself, or use
-`--force` where the platform allows it.
+A table that already matches the run is kept, except an unmarked Snowflake external table or a CSV table on managed
+Spark or Glue. A table that differs can now stop the run. Drop it yourself, or use `--force` where the platform allows
+it.
 
-- **Snowflake:** BenchBox now writes a mark in the comment of each external table that it creates, and replaces only
-  tables with that mark. Drop an older external table once if it differs, for example after a scale change. Drop every
-  older Iceberg external table, even if nothing changed.
-- **Snowflake:** drop an older table once if the column names in its files changed between upper and lower case.
-  BenchBox keeps such a table, and its columns can then read as `NULL`.
+- **Snowflake:** BenchBox now writes a mark in the comment of each external table that it creates, and reuses or
+  replaces only tables with that mark. Drop every external table that 0.6.1 or earlier made, once, even if nothing
+  changed. A run stops and names the tables that you still need to drop. `--force` also replaces the benchmark-named
+  ones.
 - **AWS Glue:** tables marked `benchbox_managed=true` need no action, unless they record another benchmark.
 
 If you upgrade from 0.6.0 or earlier:
@@ -62,20 +62,21 @@ service. Check row counts and a few answers before you rely on those figures.
 
 | Platform | Source files | What you must set | Who puts the files in place | Status |
 |----------|--------------|-------------------|-----------------------------|--------|
-| DuckDB, DataFusion, Polars | Local files | Nothing | BenchBox generates them | Runs locally |
+| DuckDB, Polars | Local files | Nothing | BenchBox generates them | Runs locally |
+| DataFusion | Local Parquet files | `--table-format parquet`; with the default delimited files, queries fail with `No field named ...` | BenchBox generates them | Runs locally |
 | MotherDuck | Files that DuckDB can read | MotherDuck credentials | BenchBox generates them | Not verified live |
 | Hardcharger | Parquet, Delta, Iceberg, DuckLake or delimited text | Connection options; the server must be able to read the files. See [Hardcharger](../platforms/hardcharger.md#table-formats-and-table-modes) | BenchBox generates them | Tested on a local server |
 | Redshift | Parquet, Delta or Iceberg | See [Redshift](#redshift) | You, or BenchBox with `external_table_action=create` | Not verified live |
 | Athena | Parquet | `s3_bucket` or `staging_root` | BenchBox uploads them | Not verified live |
 | BigQuery | Parquet; Delta and Iceberg also need `biglake_connection` | `storage_bucket` or `staging_root` | BenchBox uploads them | Not verified live |
 | Azure Synapse | Parquet | `staging_root` | BenchBox uploads them | Not verified live |
-| ClickHouse Cloud | Iceberg, Parquet or delimited text | `s3_staging_url` or `gcs_staging_url` | BenchBox uploads them | Not verified live |
+| ClickHouse Cloud | Iceberg or Parquet; add `--table-format parquet` or `iceberg` | `s3_staging_url` or `gcs_staging_url` | BenchBox uploads them | Not verified live |
 | Snowflake | Parquet, Delta or Iceberg | `staging_root`; Iceberg also needs `iceberg_external_volume` and `iceberg_catalog` | You, in `<staging_root>/<database>/<table>/` | Not verified live |
 | Trino, Presto | Parquet | `staging_root` | You, in `<staging_root>/<table>/` | Not verified live |
 | Glue, EMR Serverless, Athena Spark, Dataproc Serverless | Parquet, Delta or CSV | A staging location | BenchBox uploads them | Not verified live |
 | Databricks | Parquet | `staging_root`, or the Unity Catalog volume options | BenchBox uploads them | Limited; the design is under review |
 
-Set each option in the third column with `--platform-option`, as the Redshift examples below show. A platform without external
+Set each option in the third column with `--platform-option`, as the Redshift examples below show. `--table-format` is an ordinary `benchbox run` option. A platform without external
 support stops with an error.
 
 ## Snowflake Source Files
@@ -173,8 +174,8 @@ A normal run does not replace a table or view that it cannot show it made. It st
 or schema, or drop the object yourself. For example:
 
 ```text
-External mode will not replace the external table(s) orders: they differ from what this run would create, and
-BenchBox cannot show it made them for this benchmark.
+External mode will not replace the external table(s) orders: they cannot be confirmed to match what this run would
+create, and BenchBox cannot show it made them for this benchmark.
 ```
 
 For an external table that already exists, BenchBox does one of three things. It decides for all tables before it creates
@@ -191,7 +192,7 @@ A table name or a storage location is not proof. What counts as proof depends on
 | Platform | Proof |
 |----------|-------|
 | Redshift, Athena, BigQuery, ClickHouse Cloud, Azure Synapse, EMR Serverless, Athena Spark, Dataproc Serverless | The table points at an upload whose `_benchbox.json` file names the same benchmark |
-| Snowflake | The BenchBox mark in the table comment, for the same benchmark |
+| Snowflake | The BenchBox mark in the table comment, for the same benchmark. BenchBox refuses every table without a mark, even one that looks the same |
 | AWS Glue | The `_benchbox.json` file, or the table parameter `benchbox_managed=true`. A recorded benchmark name must match |
 | Trino, Presto, Starburst, Databricks | None. BenchBox keeps identical tables and refuses different ones |
 

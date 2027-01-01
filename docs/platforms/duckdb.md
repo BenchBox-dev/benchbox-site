@@ -206,7 +206,7 @@ DuckDB supports fast data loading from multiple formats:
 benchbox run --platform duckdb --benchmark tpch --scale 1.0
 ```
 
-Data is generated as `.tbl` flat files (zstd-compressed by default) and loaded automatically.
+Data is generated as uncompressed `.tbl` flat files by default and loaded automatically.
 
 ### Pre-generated Data
 

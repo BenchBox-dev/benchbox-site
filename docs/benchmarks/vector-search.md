@@ -221,11 +221,11 @@ BenchBox refuses these runs before it generates data:
 
 ## Scenario cookbook
 
-Use Bash and `uv` with BenchBox 0.6.0. With the CLI installed in a virtual
+Use Bash and `uv` with BenchBox 0.6.1. With the CLI installed in a virtual
 environment, activate it and replace `uv run -- benchbox` with `benchbox`.
-For the [worked examples](https://github.com/BenchBox-dev/BenchBox/blob/v0.6.0/examples/use_cases/vector_search.md)
-and [neighbor check](https://github.com/BenchBox-dev/BenchBox/blob/v0.6.0/examples/use_cases/vector_search.py),
-use the repository root at tag `v0.6.0`. The scripts are not CLI subcommands.
+For the [worked examples](https://github.com/BenchBox-dev/BenchBox/blob/v0.6.1/examples/use_cases/vector_search.md)
+and [neighbor check](https://github.com/BenchBox-dev/BenchBox/blob/v0.6.1/examples/use_cases/vector_search.py),
+use the repository root at tag `v0.6.1`. The scripts are not CLI subcommands.
 
 ```bash
 uv run -- python examples/use_cases/vector_search.py --dimensions 64
