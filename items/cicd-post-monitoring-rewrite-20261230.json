@@ -9,6 +9,7 @@
     "Terms are defined or removed, and sentences follow the opening rule in drafts/STYLE_GUIDE.md.",
     "The owner approves the final text before merge."
   ],
+  "context": "2027-01-01: #577 merged to main as 799be798 on 2026-12-31, origin/next contains it, and the live post answers 200. Before closing, confirm the two criteria the merge does not prove: every printed command run in order, and the owner approval of the final text.",
   "description": "Pull request 577 rewrites the CI/CD post around scheduled monitoring and planned upgrades. Review of its first version (c7bb91d4) on BenchBox 0.6.0 found that the upgrade check failed on two unchanged back-to-back runs in both directions, that full query plans were not archived, that default 30-day periods put both runs in one row, and that trends do not separate hardware. Commit 843d6bd2 responds to that review and has not been reviewed. Its ci run failed because the branch lacks the support on main for the newer core read model.",
   "links": [
     "https://github.com/BenchBox-dev/benchbox-site/pull/577"
@@ -21,6 +22,14 @@
       "op": "create",
       "op_id": "891df3ca4d021dc90c7763067ffb3241",
       "session_id": "528730fe15114203af64b5a85e3ca58a"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:a4e4a1c8eddd8c71b6501b1c",
+      "at": "2027-01-01T18:15:12Z",
+      "client": "omp-coding-agent",
+      "op": "update",
+      "op_id": "28763d9d9f40417cb0e54c69ab45db3e",
+      "session_id": "89e7962736f94541a0aac6963750eba4"
     }
   ]
 }
