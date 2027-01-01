@@ -1,0 +1,22 @@
+{
+  "acceptance": [
+    "grep finds no call to load_benchmark or load_benchmark_data under docs/",
+    "Each replaced example that can run locally was run as printed against the pinned release and loaded a non-empty table",
+    "Examples for cloud services name how they were checked and do not claim a live run that did not happen",
+    "npm run lint:docs and npm run docs:check pass"
+  ],
+  "description": "20 Python examples on 17 pages under docs/ call adapter.load_benchmark(...). No such method exists in BenchBox v0.6.0 or v0.6.1, so each example fails with AttributeError. docs/platforms/microsoft-fabric.md:112 also calls load_benchmark_data, which does not exist either. Found while correcting statements that 0.6.1 made false (site PR #632), which leaves these examples unchanged.\n\nPages: benchmarks/tpch-skew.md (2); platforms/ athena, bigquery, databricks, duckdb (2), ducklake, firebolt (2), lakesail, motherduck, polars, postgresql, redshift, snowflake, spark, starburst, trino, velox.",
+  "links": [
+    "https://github.com/BenchBox-dev/benchbox-site/pull/632"
+  ],
+  "sessions": [
+    {
+      "actor": "omp-site-docs-sweep",
+      "at": "2027-01-01T23:57:14Z",
+      "client": "omp-coding-agent",
+      "op": "create",
+      "op_id": "5052eb47797da73caf0f768aa3214466",
+      "session_id": "54d2c584daa24163a52283836d07f8b8"
+    }
+  ]
+}

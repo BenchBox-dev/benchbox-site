@@ -798,6 +798,13 @@
       "status": "done",
       "title": "Point the canonical link of every /docs/dev/ page at its /docs/ counterpart"
     },
+    "docs-load-benchmark-examples-20270102": {
+      "claim": null,
+      "needs": [],
+      "priority": "medium",
+      "status": "open",
+      "title": "Replace the Python examples that call the missing adapter.load_benchmark method"
+    },
     "docs-pin-from-skips-certification": {
       "claim": null,
       "needs": [],
