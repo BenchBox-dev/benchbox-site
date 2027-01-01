@@ -377,10 +377,15 @@
   },
   "items": {
     "agents-worktree-cleanup-rule-20270101": {
-      "claim": null,
+      "claim": {
+        "expires_at": "2027-01-02T21:56:28Z",
+        "generation": "44d1b9fac70e4b41b1b41a22029dcdfc",
+        "renewals": 0,
+        "worker": "omp-site-agents-rule"
+      },
       "needs": [],
       "priority": "low",
-      "status": "open",
+      "status": "active",
       "title": "Say in AGENTS.md how a session removes its finished worktree"
     },
     "astro-site-54-retire-sphinx-and-legacy-site": {
