@@ -362,6 +362,27 @@ Adaptations to keep:
   `gh pr merge --merge` so main's commits stay in next's history. Auto-merge
   is turned off for this repository.
 
+### Worktree cleanup
+
+A session removes its own linked worktree after its pull request has merged.
+Never remove one that another session made. First check that all of these hold:
+
+- The merged pull request's `headRefOid` is the worktree's `HEAD`. Git cannot
+  show this, because pull requests are squash-merged.
+- `git -C <path> status --porcelain --ignored` lists only output that can be
+  rebuilt, such as `node_modules/`, `dist/`, `.generated/` or `.site-inputs/`.
+  Git deletes ignored files without asking.
+- No process works in the folder (`lsof -a -d cwd | grep <path>`).
+- This command prints nothing. It lists commits that only the worktree's own
+  history may still hold, and Git deletes that history with the folder:
+
+  ```bash
+  git -C <path> rev-list $(git -C <path> log -g --format=%H HEAD) --not --branches --tags --remotes
+  ```
+
+Then run `git worktree remove <path>`, never with `--force`. Keep the worktree
+when a check fails, and report it.
+
 ## Tracker
 
 - Work for this repository is tracked on its own `todo-state` branch.
