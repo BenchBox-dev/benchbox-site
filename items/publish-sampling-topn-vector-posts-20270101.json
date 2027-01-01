@@ -1,0 +1,24 @@
+{
+  "acceptance": [
+    "The owner has recorded a date for each post.",
+    "Each post answers 200 at its final URL with its charts, and ci passed on the merged head.",
+    "The link from the top 100 post to the LIMIT post works.",
+    "main is merged into next and the three rows are updated in drafts/PUBLICATION_SCHEDULE.md."
+  ],
+  "description": "Problem: three finished BenchBox in Action posts wait in draft pull requests with placeholder dates: #616 LIMIT is not sampling (5 January 2027), #617 Two top 100 queries (7 January) and #618 Benchmarking vector search (12 January). BenchBox 0.6.1, which they need, is released.\n\nOutcome: each post is live on the date the owner sets.\n\nConstraints:\n- #617 is based on the #616 branch and links to that post by date, so publish #616 first. If its date changes, change the link too.\n- #618 edits some of the same files. In website/tests/fixtures/ablog-atom-ids.json keep the ten newest posts.\n- CI on these pull requests fails until the post date arrives, according to their descriptions, because one feed test counts future posts and the built feed leaves them out. Run CI again on the day.\n- Merging each post is the owner decision.",
+  "links": [
+    "https://github.com/BenchBox-dev/benchbox-site/pull/616",
+    "https://github.com/BenchBox-dev/benchbox-site/pull/617",
+    "https://github.com/BenchBox-dev/benchbox-site/pull/618"
+  ],
+  "sessions": [
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:a4e4a1c8eddd8c71b6501b1c",
+      "at": "2027-01-01T18:15:39Z",
+      "client": "omp-coding-agent",
+      "op": "create",
+      "op_id": "9cf3f7f3fd4c4a2eba698cb1f270fc09",
+      "session_id": "89e7962736f94541a0aac6963750eba4"
+    }
+  ]
+}

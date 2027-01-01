@@ -966,6 +966,13 @@
       "status": "dropped",
       "title": "Public-site visual regression reported every /results/ page changed for a PR that cannot affect rendering"
     },
+    "publish-sampling-topn-vector-posts-20270101": {
+      "claim": null,
+      "needs": [],
+      "priority": "medium",
+      "status": "open",
+      "title": "Publish the LIMIT, top 100 and vector search posts on the dates the owner chooses"
+    },
     "release-gated-notice-independent-of-pin-20261212": {
       "claim": null,
       "needs": [],
