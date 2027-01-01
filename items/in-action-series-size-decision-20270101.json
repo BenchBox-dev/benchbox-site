@@ -4,6 +4,16 @@
     "No non-release series lists more than about five published posts, unless the owner accepted it.",
     "Series numbers are consecutive, every series link works on the built site, and lint:blog reports 0 findings."
   ],
+  "decisions": [
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:a4e4a1c8eddd8c71b6501b1c",
+      "id": 1,
+      "kind": "question",
+      "recorded_at": "2027-01-01T18:15:50Z",
+      "session": "89e7962736f94541a0aac6963750eba4",
+      "text": "How should BenchBox in Action be split? One option: a series on how much data queries read (LIMIT sampling, top 100, sort or split or partition, vector search) and keep the rest (WHERE filter, CI/CD, min/max query) in BenchBox in Action."
+    }
+  ],
   "description": "Problem: on 2026-12-31 the owner asked for series of about five posts, with releases as the exception, and the long Building BenchBox series was split (#596). That work did not look at the size other series will reach. BenchBox in Action has 2 published posts. Posts 8, 11 and 12 wait in #616 to #618 and bring it to 5. Post 7 is ready for a date and post 13 is being written, which makes 7.\n\nOutcome: the owner chooses the split before the sixth post is published, and labels, series plans and drafts/PUBLISHING.md follow it.\n\nOut of scope: free-trial-benchmarking (11 drafts) and cloud-cost-controls (7 drafts) are unpublished sets that were planned as a whole. Raise them only if the owner asks. Post URLs do not change.",
   "links": [
     "https://github.com/BenchBox-dev/benchbox-site/pull/596",
@@ -17,6 +27,14 @@
       "client": "omp-coding-agent",
       "op": "create",
       "op_id": "3836eb5e1c2e4be3afbb0bdb0b59b7c4",
+      "session_id": "89e7962736f94541a0aac6963750eba4"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:a4e4a1c8eddd8c71b6501b1c",
+      "at": "2027-01-01T18:15:50Z",
+      "client": "omp-coding-agent",
+      "op": "decide",
+      "op_id": "4e698b26f3a54c94878fa1d7d852f219",
       "session_id": "89e7962736f94541a0aac6963750eba4"
     }
   ]
