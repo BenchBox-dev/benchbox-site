@@ -1196,17 +1196,12 @@
       "title": "Correct the SQLite, cuDF and table protection docs for BenchBox 0.6.1"
     },
     "v061-file-layout-post-20261230": {
-      "claim": {
-        "expires_at": "2027-01-03T03:14:48Z",
-        "generation": "254fccc96ab547b88a2c3f049c58982f",
-        "renewals": 1,
-        "worker": "mcp:omp-coding-agent:joe@joe-mac-mini.local:a4e4a1c8eddd8c71b6501b1c"
-      },
+      "claim": null,
       "needs": [
         "v061-post-outlines-20261230"
       ],
       "priority": "medium",
-      "status": "active",
+      "status": "done",
       "title": "Measure and draft the sort, split or partition post"
     },
     "v061-overview-post-20261230": {

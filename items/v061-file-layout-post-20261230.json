@@ -10,6 +10,7 @@
     "All 22 queries return the same answers on every layout.",
     "The draft states only effects larger than the noise and is merged into next with requires_release 0.6.1, a queue row, and lint:blog at 0 findings."
   ],
+  "closing_note": "Drafted and merged into next in #628 (drafts/benchbox-in-action/drafts/13-sort-split-or-partition.md, with the measurements in drafts/benchbox-in-action/research/file-layout-measurements-2027-01-01.md).\nCriteria 0, 1 and 3 are met. Criterion 2 (DataFusion) was not done: the run ran out of memory on the 16 GB Mac, and the owner decided on 2027-01-01 that the post covers DuckDB only.\nThe post is not published. Its hold stays until the owner approves it and sets a date, after the top 100 post (#617).",
   "context": "2027-01-01, in progress on branch docs/blog-sort-split-partition. SF 10 on released 0.6.1 with DuckDB 2.0.1: three rounds on Parquet files are complete, all 22 answers match on the five layouts, and plans are captured. One of three rounds on loaded tables was disturbed by other work and is being repeated. DataFusion at SF 10 used 7.7 GiB and was stopped by the shared memory guard, so DataFusion will run at SF 5 and the post will say so.\n\n2027-01-01: #628 holds the draft, chart and research note. At SF 10 on DuckDB 2.0.1, sorting by ship date made 8 of 22 queries faster and 4 slower, with the total at 0.98 of plain. All three original rounds on loaded tables are kept, so the repeat mentioned above was not needed. DataFusion has no result: it was stopped by the memory guard at SF 10, and an SF 5 run was refused for 45 minutes because of memory pressure. The post says its results cover DuckDB only. The test data is deleted.\n\n2027-01-01: #628 merged into next with every check green. Left: the owner answer on DataFusion, then close.",
   "decisions": [
     {
@@ -118,6 +119,15 @@
       "generation": "254fccc96ab547b88a2c3f049c58982f",
       "op": "take",
       "op_id": "1ad4af2314e3e7d901ba2203abf87b76",
+      "session_id": "89e7962736f94541a0aac6963750eba4"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:a4e4a1c8eddd8c71b6501b1c",
+      "at": "2027-01-02T03:14:50Z",
+      "client": "omp-coding-agent",
+      "generation": "254fccc96ab547b88a2c3f049c58982f",
+      "op": "finish",
+      "op_id": "8bf998be5ee64c4773144c794d199ce2",
       "session_id": "89e7962736f94541a0aac6963750eba4"
     }
   ]
