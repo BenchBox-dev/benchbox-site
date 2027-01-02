@@ -55,7 +55,7 @@ These are `FabricSparkAdapter` keyword arguments.
 | `tenant_id` | - | Azure tenant ID (for service principal) |
 | `livy_endpoint` | auto-derived | Custom Livy API endpoint URL |
 | `onelake_path` | auto-derived | OneLake path for data staging |
-| `compute_resource` | - | Named Spark pool |
+| `compute_resource` | - | Label added to the Livy session name (`benchbox-<value>`). It does not select a Spark pool |
 | `timeout_minutes` | 60 | Statement timeout in minutes |
 
 ## Python API

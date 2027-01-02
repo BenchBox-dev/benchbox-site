@@ -66,26 +66,13 @@ first-class name).
 
 ### Config Files
 
-YAML configuration files that use bare `clickhouse` no longer resolve and must
-be updated to a first-class name:
+BenchBox does not read the platform from a configuration file. A `platform:`
+line in `benchbox.yaml` or `~/.benchbox/config.yaml` has no effect, so choose
+the platform with `--platform`.
 
-The first two lines are the old configuration, which was removed and now errors. The last line is the new one.
-
-```yaml
-platform: clickhouse
-deployment_mode: local
-
-platform: clickhouse-local
-```
-
-Again, the first two lines are the removed configuration, and the last line is the replacement.
-
-```yaml
-platform: clickhouse
-deployment_mode: server
-
-platform: clickhouse-server
-```
+The ClickHouse platform option `deployment_mode` was removed in BenchBox 0.6.0
+and now stops the run. Use `--platform clickhouse-local` or
+`--platform clickhouse-server` instead.
 
 ## Historical Result Artifacts
 
@@ -96,7 +83,7 @@ readable.
 ## What Was Changed
 
 - `clickhouse-local` and `clickhouse-server` are first-class platform names
-  everywhere a platform is selected, including the CLI and configuration files.
+  in the CLI and the Python API.
 - `clickhouse-cloud` was already a first-class platform and is unchanged.
 - In Python, `get_adapter("clickhouse")` refuses bare `clickhouse` with an error
   naming the first-class replacements; the command line still runs ClickHouse Local for it. Colon-suffix syntax (`clickhouse:local`, etc.)
