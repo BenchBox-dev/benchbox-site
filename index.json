@@ -1205,17 +1205,12 @@
       "title": "Measure and draft the sort, split or partition post"
     },
     "v061-overview-post-20261230": {
-      "claim": {
-        "expires_at": "2027-01-03T03:15:27Z",
-        "generation": "484e11d8ef9a4c9e95bfbb4633c7d6ec",
-        "renewals": 0,
-        "worker": "mcp:omp-coding-agent:joe@joe-mac-mini.local:a4e4a1c8eddd8c71b6501b1c"
-      },
+      "claim": null,
       "needs": [
         "v061-post-outlines-20261230"
       ],
       "priority": "high",
-      "status": "active",
+      "status": "done",
       "title": "Measure and draft the BenchBox v0.6.1 overview post"
     },
     "v061-post-outlines-20261230": {
