@@ -158,13 +158,12 @@ Raises:
 
 - `ValueError` when the layout is `json` or `struct`: `This reader requires a physical Parquet VARIANT`.
 - `ValueError` for an unknown engine, an empty `query_ids`, a query the engine cannot run, `iterations` below 1 or a negative `warmup_iterations`.
-- `ValueError` when `engine="datafusion"` and the layout is `mixed`. The binding cannot combine VARIANT columns from files with different physical shredding, and the error names that gap.
 - `RuntimeError` when PySpark 4 or the DataFusion reader is missing or has the wrong version. There is no fallback to JSON or to a different engine.
 
 ```python
 from benchbox import SemiStructured
 
-workload = SemiStructured(scale_factor=0.01, layout="mixed", events={"seed": 42})
+workload = SemiStructured(scale_factor=0.01, layout="json", events={"seed": 42})
 workload.generate_data()
 try:
     workload.read_external("datafusion", threads=2)
@@ -175,7 +174,7 @@ except ValueError as error:
 Output:
 
 ```text
-datafusion cannot run any query on this layout: the binding cannot combine Variant columns from several files: UNION ALL of files with different physical shredding fails (Binary versus BinaryView Variant storage)
+This reader requires a physical Parquet VARIANT
 ```
 
 ### `run_documents(adapter, connection, *, enabled=False, table="semi_structured_events", table_format=None)`

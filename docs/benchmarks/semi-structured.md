@@ -165,7 +165,7 @@ The score exists to compare complete runs on one fixed set of queries. Do not re
 
 ## Recorded gaps
 
-- **DataFusion and the mixed layout.** The DataFusion binding cannot combine VARIANT columns from files with different physical shredding. `read_external("datafusion")` raises a `ValueError` that names the gap on the `mixed` layout. DataFusion validates all 20 queries on the single-file `unshredded`, `envelope` and `deep` layouts.
+- **DataFusion and the mixed layout.** DataFusion validates all 20 queries on the `unshredded`, `envelope`, `deep` and `mixed` layouts. On `mixed`, the files store the column differently, so DataFusion converts some of them while it reads. The query times include that conversion.
 - **Synthetic events only.** The events are synthetic. The benchmark does not read real event streams. The envelope keys mirror the Bluesky events in the original study, and the values are generated.
 - **DuckDB 1.5.** DuckDB 1.5 cannot reliably turn off automatic shredding. It cannot write `unshredded` or `mixed`, and it cannot run the write suite.
 - **Partial runs.** A reader that skips some queries lists them in `unsupported_queries` in the result.
@@ -305,7 +305,7 @@ Read the ratios as in the layout walkthrough: `baseline_over_candidate` above 1 
 
 Each reader counts the events once before it times the queries, times each query through fetching its rows, and runs one warm-up and three measured iterations by default. Pass `warmup_iterations=` and `iterations=` to change them. A missing engine or an unsupported query is an error. There is no fallback to JSON or to a different engine.
 
-Tested with PySpark 4.2.0 and DataFusion 56.0.0 with `datafusion-variant` 56.0.0. Spark validates all 20 queries on the `unshredded`, `envelope`, `deep` and `mixed` layouts. DataFusion validates all 20 on the single-file layouts.
+Tested with PySpark 4.2.0 and DataFusion 56.0.0 with `datafusion-variant` 56.0.0. Spark validates all 20 queries on the `unshredded`, `envelope`, `deep` and `mixed` layouts. DataFusion validates all 20 on the same four layouts.
 
 ## Walkthrough: troubleshooting
 
@@ -321,9 +321,11 @@ Tested with PySpark 4.2.0 and DataFusion 56.0.0 with `datafusion-variant` 56.0.0
 uv pip install ./bindings/datafusion_variant
 ```
 
+This command makes a release build. Debug builds of the reader fail. Rebuild a reader that you installed for BenchBox 0.6.1 or earlier, because it cannot read the `mixed` layout.
+
 Stock DataFusion is unchanged. The reader needs DataFusion 56.0.0. A missing reader raises `Install the optional binding from bindings/datafusion_variant`, and a reader built for another DataFusion version asks you to rebuild it.
 
-**The mixed-layout `ValueError`.** `read_external("datafusion")` on the `mixed` layout raises a `ValueError` that names the gap. It is a recorded limitation, not a setup fault. Use `unshredded`, `envelope` or `deep` for DataFusion, or use Spark or DuckDB for `mixed`.
+**The mixed layout fails in DataFusion.** A reader built from BenchBox 0.6.1 or earlier cannot read it. Build the reader again from your current checkout.
 
 ## Write suite
 
