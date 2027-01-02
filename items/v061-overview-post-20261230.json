@@ -23,6 +23,16 @@
       "recorded_at": "2027-01-01T18:15:54Z",
       "session": "89e7962736f94541a0aac6963750eba4",
       "text": "At SF 10, 0.6.1 was 2.8 times as fast for TPC-H Parquet and 5.2 times for TPC-H Delta, but 1.6 times for ClickBench. Should there be a separate speed post? The unpublished sorted and split Parquet, Delta and Iceberg post already covers generator speed."
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:a4e4a1c8eddd8c71b6501b1c",
+      "answers": 1,
+      "id": 3,
+      "kind": "decision",
+      "recorded_at": "2027-01-02T03:14:43Z",
+      "session": "89e7962736f94541a0aac6963750eba4",
+      "source": "Owner answers in the decision form in the site blog session, 2027-01-01",
+      "text": "Keep the published timings from the busy Mac. Do not repeat them on an idle machine."
     }
   ],
   "description": "Problem: the release overview must lead with the time and disk space saved, but the only figures come from an unreleased build on a busy laptop.\nOutcome: a reviewed draft on next, built on released 0.6.0 and 0.6.1 measurements.\nConstraints: use one idle machine. BenchBox refuses to start below 5 percent free disk, about 46 GB on the owner's Mac, and 0.6.0 needs about 13 GB more for TPC-H at SF 10. Do not lower that limit without the owner's agreement. Do not publish or set a date: that is the owner's decision.",
@@ -88,6 +98,14 @@
       "client": "omp-coding-agent",
       "op": "decide",
       "op_id": "77d2ceeb72a441d08dd5fea850d787a0",
+      "session_id": "89e7962736f94541a0aac6963750eba4"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:a4e4a1c8eddd8c71b6501b1c",
+      "at": "2027-01-02T03:14:43Z",
+      "client": "omp-coding-agent",
+      "op": "decide",
+      "op_id": "9001f9f1f0a04ce74ebf187d6231574c",
       "session_id": "89e7962736f94541a0aac6963750eba4"
     }
   ]
