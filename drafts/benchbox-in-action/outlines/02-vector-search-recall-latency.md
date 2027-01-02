@@ -23,7 +23,7 @@ Matching recall makes the latency trade-off easier to interpret. It does not rem
 ## Differentiate from the DuckDB vector search post
 
 - **Target reader:** Engineers choosing between embedded vector search (DuckDB VSS) and client-server Postgres vector search (pgvector), or reproducing cross-engine ANN benchmarks.
-- **Avoid duplicating the DuckDB post:** Link [that post](../../reading-less-data/drafts/03-duckdb-vector-recall-latency.md) for basic definitions of exact kNN, HNSW, `recall@10`, `Q5` skip semantics, and index break-even math. Keep glossary glosses here to one sentence each.
+- **Avoid duplicating the DuckDB post:** Link [that post](../../../blog/2027-01-12-benchmarking-vector-search.md) for basic definitions of exact kNN, HNSW, `recall@10`, `Q5` skip semantics, and index break-even math. Keep glossary glosses here to one sentence each.
 - **Keep the arc CLI-driven:** Focus on reproducible CLI commands, tuning files, and result JSON fields rather than an MCP tour.
 
 ## Plan the post sections (~1,400 words)
@@ -105,6 +105,6 @@ Limitations: synthetic vectors, single machine, local socket vs in-process execu
 
 - [Vector Search benchmark documentation](../../../docs/benchmarks/vector-search.md)
 - [Vector Search tuning documentation](../../../docs/benchmarks/vector-search-tuning.md)
-- [DuckDB vector recall and latency](../../reading-less-data/drafts/03-duckdb-vector-recall-latency.md)
+- [DuckDB vector recall and latency](../../../blog/2027-01-12-benchmarking-vector-search.md)
 - DuckDB VSS extension documentation (`HNSW_INDEX_SCAN`)
 - pgvector documentation (`hnsw`, `ef_search`)

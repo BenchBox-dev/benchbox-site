@@ -1,6 +1,6 @@
 ---
 blogpost: true
-date: [TODO: set on publication]
+date: January 12, 2027
 author: Joe Harris
 series: reading-less-data
 post_number: 3
@@ -18,7 +18,7 @@ meta_description: "We measured DuckDB's approximate vector index from 10,000 to 
 
 ---
 
-![Two-panel diagram contrasting an exact search that compares the query with every row and an HNSW index that walks from coarse to dense graph layers, plus a recall@10 example in which 8 of 10 neighbors match (0.80).](../images/vector_hnsw_hero.png)
+![Two-panel diagram contrasting an exact search that compares the query with every row and an HNSW index that walks from coarse to dense graph layers, plus a recall@10 example in which 8 of 10 neighbors match (0.80).](./images/vector_hnsw_hero.png)
 
 Teams adding semantic search or retrieval-augmented generation (RAG) to DuckDB need to know whether exact search is fast enough, how much accuracy an approximate index gives up, and whether an engine upgrade regresses retrieval. A synthetic benchmark demonstrates the measurement method without a production corpus or an API key, though confirming whether your own corpus clears a recall floor still requires testing on real embeddings.
 
@@ -42,7 +42,7 @@ We measured 128-dimensional vectors on DuckDB 2.0.1 with default HNSW index sett
 | 100,000 | 8.54 | 1.16 | 0.21 |
 | 1,000,000 | 37.34 | 1.61 | 0.05 |
 
-![Paired bar charts for 10,000, 50,000, 100,000 and 1,000,000 vectors. Mean recall@10, where a longer bar is better, falls from 0.60 to 0.31, 0.21 and 0.05. In the latency chart, where a shorter bar is better, exact Q1 rises from 1.12 to 37.34 ms while indexed Q5 rises from 0.73 to 1.61 ms.](../images/vector_recall_by_size.png)
+![Paired bar charts for 10,000, 50,000, 100,000 and 1,000,000 vectors. Mean recall@10, where a longer bar is better, falls from 0.60 to 0.31, 0.21 and 0.05. In the latency chart, where a shorter bar is better, exact Q1 rises from 1.12 to 37.34 ms while indexed Q5 rises from 0.73 to 1.61 ms.](./images/vector_recall_by_size.png)
 
 Looking only at latency makes the index appear stronger as the table grows. Recall shows the opposite: default HNSW missed four in ten true neighbors at 10,000 rows and nineteen in twenty at 1,000,000 rows, where some probes found zero true neighbors.
 
@@ -88,7 +88,7 @@ Once recall clears your floor, divide setup cost (`table_copy_ms + index_build_m
 
 A 1,536-dimensional embedding stores 24 times as many values as a 64-dimensional one. BenchBox scales by target data size, so wider embeddings produce fewer rows at the same scale factor (SF): at SF 1, row count drops 24.4x from `1,986,566` vectors at 64 dimensions to `81,270` vectors at 1,536 dimensions.
 
-![Horizontal bar chart and reference table showing vector row counts at SF 1: from 1,986,566 vectors at 64 dimensions down to 81,270 vectors at 1,536 dimensions (24.4x fewer rows from modeled data volume, not equal file sizes). A longer bar means more rows to search, not a better result.](../images/vector_width_rows.png)
+![Horizontal bar chart and reference table showing vector row counts at SF 1: from 1,986,566 vectors at 64 dimensions down to 81,270 vectors at 1,536 dimensions (24.4x fewer rows from modeled data volume, not equal file sizes). A longer bar means more rows to search, not a better result.](./images/vector_width_rows.png)
 
 Check `tables.vectors.rows` before comparing widths. A faster `Q1` at 1,536 dimensions can just be scanning fewer rows, and recall shifts with row count too.
 

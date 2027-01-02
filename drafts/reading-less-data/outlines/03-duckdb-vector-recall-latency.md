@@ -1,6 +1,6 @@
 # Outline: Benchmarking vector search: recall, latency, and scale
 
-[Draft](../drafts/03-duckdb-vector-recall-latency.md)
+[Article](../../../blog/2027-01-12-benchmarking-vector-search.md)
 
 **Audience:** Data engineers and analytics practitioners evaluating vector search inside DuckDB + VSS.
 **Format:** Reading Less Data, post 3 (`technical-challenge`, ~1,200-1,400 words).
