@@ -111,6 +111,7 @@ function normalizeResultSearch(searchText: string): string {
 }
 
 export interface ResultRow extends CostDeploymentFields, HardwareFields, TableModeFields, MoneyArithmeticFields {
+  timing_method?: number | null;
   result_id: string;
   benchmark: string;
   scale_factor: number;
@@ -685,6 +686,7 @@ export function clearDuckdbQueryCachesForTests() {
   hardwareColumnsAvailable = null;
   workloadRevisionColumnAvailable = null;
   moneyColumnsAvailable = null;
+  timingMethodColumnAvailable = null;
   powerSequenceAvailable = null;
   tableModeAvailable = null;
 }
@@ -732,6 +734,7 @@ let combinedColumnsAvailable: boolean | null = null;
 let workloadRevisionColumnAvailable: boolean | null = null;
 let hardwareColumnsAvailable: boolean | null = null;
 let moneyColumnsAvailable: boolean | null = null;
+let timingMethodColumnAvailable: boolean | null = null;
 
 function combinedColumnList(prefix: string): string {
   return COMBINED_COLUMN_NAMES.map((column) => `${prefix}${column}`).join(", ");
@@ -756,18 +759,19 @@ async function runQuery<T>(query: { sql: string; params?: readonly unknown[] }):
   return query.params && query.params.length > 0 ? queryRows<T>(query.sql, [...query.params]) : queryRows<T>(query.sql);
 }
 
-type OptionalColumns = { combined: boolean; workloadRevision: boolean; hardware: boolean; money: boolean };
+type OptionalColumns = { combined: boolean; workloadRevision: boolean; hardware: boolean; money: boolean; timingMethod: boolean };
 
 async function queryWithOptionalColumns<T>(
   options: Partial<OptionalColumns>,
   build: (columns: OptionalColumns) => { sql: string; params?: readonly unknown[] } | null,
 ): Promise<T[]> {
-  for (let attempt = 0; attempt < 5; attempt += 1) {
+  for (let attempt = 0; attempt < 6; attempt += 1) {
     const combined = options.combined === true && combinedColumnsAvailable !== false;
     const workloadRevision = options.workloadRevision === true && workloadRevisionColumnAvailable !== false;
     const hardware = options.hardware === true && hardwareColumnsAvailable !== false;
     const money = options.money === true && moneyColumnsAvailable !== false;
-    const built = build({ combined, workloadRevision, hardware, money });
+    const timingMethod = options.timingMethod === true && timingMethodColumnAvailable !== false;
+    const built = build({ combined, workloadRevision, hardware, money, timingMethod });
     if (built === null) return [];
     try {
       const rows = await runQuery<T>(built);
@@ -775,9 +779,14 @@ async function queryWithOptionalColumns<T>(
       if (workloadRevision) workloadRevisionColumnAvailable = true;
       if (hardware) hardwareColumnsAvailable = true;
       if (money) moneyColumnsAvailable = true;
+      if (timingMethod) timingMethodColumnAvailable = true;
       return rows;
     } catch (error) {
       if (isMissingTableModeError(error)) throw error;
+      if (timingMethod && /Binder Error.*timing_method/i.test(String(error))) {
+        timingMethodColumnAvailable = false;
+        continue;
+      }
       if (money && /Binder Error.*(?:money_arithmetic|money_float_exceptions)/is.test(String(error))) {
         moneyColumnsAvailable = false;
         continue;
@@ -797,7 +806,7 @@ async function queryWithOptionalColumns<T>(
       throw error;
     }
   }
-  const fallback = build({ combined: false, workloadRevision: false, hardware: false, money: false });
+  const fallback = build({ combined: false, workloadRevision: false, hardware: false, money: false, timingMethod: false });
   return fallback === null ? [] : runQuery<T>(fallback);
 }
 
@@ -831,10 +840,10 @@ export async function listResults(
   const source = needsHardware
     ? "(SELECT r.*, d.arch, d.cpu_family, d.memory_gb FROM bench.results r LEFT JOIN bench.result_detail_metrics d USING (result_id))"
     : "bench.results";
-  const build = ({ combined, workloadRevision, hardware, money }: OptionalColumns, tables: TableModeScope) => ({
+  const build = ({ combined, workloadRevision, hardware, money, timingMethod }: OptionalColumns, tables: TableModeScope) => ({
     sql:
       `SELECT ${columns}${money ? MONEY_COLUMNS : ""}${hardware ? `, ${HARDWARE_COLUMN_NAMES.join(", ")}` : ""}${combined ? `, ${combinedColumnList("")}` : ""}` +
-      `${workloadRevision ? ", workload_revision" : ""}${tables.available ? ", table_mode, external_format" : ""}` +
+      `${workloadRevision ? ", workload_revision" : ""}${timingMethod ? ", timing_method" : ""}${tables.available ? ", table_mode, external_format" : ""}` +
       ` FROM ${source} ${where.sql}${where.sql === "" ? tables.where() : tables.and()} ORDER BY run_date DESC`,
     params: where.params,
   });
@@ -843,7 +852,7 @@ export async function listResults(
     async () => {
       const rows = await withTableMode(tableMode, (tables) =>
         queryWithOptionalColumns<ResultRow>(
-          { combined: true, workloadRevision: true, hardware: true, money: true },
+          { combined: true, workloadRevision: true, hardware: true, money: true, timingMethod: true },
           (optional) => build(optional, tables),
         ),
       );

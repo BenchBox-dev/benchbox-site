@@ -1527,6 +1527,79 @@ describe("BenchmarkIndex", () => {
   });
 });
 
+describe("BenchmarkIndex row measurement facts", () => {
+  const recorded = {
+    ...RESULT_ROWS[0]!,
+    arch: "arm64",
+    cpu_family: "apple_silicon",
+    memory_gb: 64,
+    deployment_class: "local",
+    cloud_provider: null,
+    storage_format: "parquet",
+    benchbox_version: "0.9.0",
+    benchbox_version_basis: "recorded",
+    timing_method: 2,
+  };
+
+  const renderRow = async (overrides: Record<string, unknown>, { timingColumn = true } = {}) => {
+    const query = defaultImpl([{ ...recorded, ...overrides }], RANKING_ROWS, []);
+    vi.mocked(queryRows).mockImplementation(async (sql, params) => {
+      if (!timingColumn && sql.includes("timing_method")) {
+        throw new Error('Binder Error: Referenced column "timing_method" not found in FROM clause!');
+      }
+      return query(sql, params);
+    });
+    render(<BenchmarkIndex benchmark="tpch" />);
+    return screen.findByTestId("list-r1");
+  };
+
+  it("shows all five facts on a read model 28 row", async () => {
+    const row = await renderRow({});
+
+    for (const fact of ["2026-04-01", "arm64", "File format Parquet", "BenchBox 0.9.0", "Timing method 2"]) {
+      expect(row.textContent?.toLowerCase()).toContain(fact.toLowerCase());
+    }
+    expect(within(row).getByRole("list", { name: "Measurement facts" })).toBeVisible();
+    expect(row).not.toHaveTextContent("inferred");
+  });
+
+  it("shows the other four facts on a snapshot without the timing method column", async () => {
+    const row = await renderRow({ timing_method: undefined }, { timingColumn: false });
+
+    for (const fact of ["2026-04-01", "File format Parquet", "BenchBox 0.9.0"]) {
+      expect(row).toHaveTextContent(fact);
+    }
+    expect(row).not.toHaveTextContent("Timing method");
+  });
+
+  it("marks an inferred BenchBox version and prefers the external file format", async () => {
+    const row = await renderRow({ benchbox_version_basis: "inferred_from_run_date", external_format: "delta" });
+
+    expect(row).toHaveTextContent("BenchBox 0.9.0 (inferred)");
+    expect(row).toHaveTextContent("File format Delta Lake");
+    expect(row).not.toHaveTextContent("Parquet");
+  });
+
+  it("names the hardware class when the row has no machine columns to show", async () => {
+    const row = await renderRow({ deployment_class: "cloud", cloud_provider: "aws", hardware_class: "managed" });
+
+    expect(within(row).getByRole("list", { name: "Measurement facts" })).toHaveTextContent("Managed service");
+  });
+
+  it("shows no list or separators when nothing more is recorded", async () => {
+    const row = await renderRow({
+      storage_format: null,
+      benchbox_version: null,
+      benchbox_version_basis: null,
+      timing_method: null,
+    });
+
+    expect(within(row).queryByRole("list", { name: "Measurement facts" })).toBeNull();
+    expect(row).not.toHaveTextContent("BenchBox");
+    expect(row).not.toHaveTextContent("File format");
+  });
+});
+
 describe("BenchmarkIndex definitions across money storage", () => {
   const platforms = [
     ["r1", "DuckDB", "duckdb", "exact"],
