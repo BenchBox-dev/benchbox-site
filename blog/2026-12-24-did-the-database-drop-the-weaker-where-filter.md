@@ -3,7 +3,7 @@ blogpost: true
 date: December 24, 2026
 author: Joe Harris
 series: benchbox-in-action
-post_number: 9
+post_number: 8
 requires_release: 0.6.0
 type: technical-challenge
 tags: benchmarking, benchbox, duckdb, read-primitives, query-optimization, sql, methodology

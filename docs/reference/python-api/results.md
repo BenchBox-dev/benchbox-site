@@ -1240,7 +1240,7 @@ Byte-priced tables declare `tebibyte` (`1024**4` bytes) or `terabyte` (`10**12` 
 
 - Snowflake uses `edition="standard"`, `cloud="aws"` and `region="us-east-1"`. Runtime estimation uses a truthy per-query `warehouse_size` before configuration `warehouse_size`.
 - BigQuery uses truthy `bytes_billed` before `bytes_processed` and `location="us"`. List-rate estimation starts at byte zero; it does not model the monthly free tier.
-- Redshift needs `execution_time_seconds` and uses `node_type="dc2.large"`, `node_count=1` and `region="us-east-1"`. It estimates runtime-based query cost, excluding cluster idle time; total cluster spend needs full runtime.
+- Redshift needs `execution_time_seconds`, `node_type` and `node_count`, and returns `None` without them. `region` defaults to `"us-east-1"`. It estimates runtime-based query cost, excluding cluster idle time; total cluster spend needs full runtime.
 - Databricks uses metered `dbu_consumed` when non-`None`; otherwise `execution_time_seconds` and `cluster_size_dbu_per_hour` are both needed. Defaults are `cloud="aws"`, `tier="premium"` and `workload_type="all_purpose"`. This is DBU cost only and excludes underlying cloud compute charges.
 - Athena needs `data_scanned_bytes` and uses `region="us-east-1"`; legacy adapter `cost_usd` is ignored.
 - Synapse lowercases `mode` and treats missing/falsy mode as `"serverless"`. That mode needs `bytes_processed`; all other mode values take the dedicated branch using `execution_time_seconds` and `dwu_level="dw100c"`. Both branches use `region="eastus"`. Dedicated pricing is per selected pool-hour, not multiplied by DWUs.

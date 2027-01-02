@@ -72,6 +72,9 @@ These are `AWSGlueAdapter` keyword arguments.
 ## Python API
 
 ```python
+from pathlib import Path
+
+from benchbox import TPCH
 from benchbox.platforms.aws import AWSGlueAdapter
 
 adapter = AWSGlueAdapter(
@@ -83,14 +86,16 @@ adapter = AWSGlueAdapter(
     number_of_workers=4,
 )
 
-adapter.create_schema("tpch_sf1")
+benchmark = TPCH(scale_factor=1.0)
+data_dir = Path("/path/to/tpch/parquet")  # data generated with --table-format parquet
 
-adapter.load_data(
-    tables=["lineitem", "orders", "customer"],
-    source_dir="/path/to/tpch/data",
+connection = adapter.create_connection()
+adapter.create_schema(benchmark, connection)
+adapter.stage_and_register_tables(
+    benchmark, connection, data_dir, ["lineitem", "orders", "customer"], "parquet", "parquet"
 )
 
-result = adapter.execute_query("SELECT COUNT(*) FROM lineitem")
+result = adapter.execute_query(connection, "SELECT COUNT(*) FROM lineitem", "count_lineitem")
 
 adapter.close()
 ```

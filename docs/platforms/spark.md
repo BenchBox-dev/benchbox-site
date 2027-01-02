@@ -48,7 +48,7 @@ benchbox run --platform spark --benchmark tpch --scale 1.0 \
   --platform-option adaptive_enabled=true
 ```
 
-The CLI accepts `driver_memory` and `adaptive_enabled` for Spark and runs with the default `local[*]` master. To set
+The CLI accepts `driver_memory` and `adaptive_enabled` for Spark and runs with the default `local[*,4]` master (all cores, up to four attempts per task). To set
 the master URL, executor resources, or other Spark settings, use the Python API.
 
 ### Adapter Options
@@ -57,7 +57,7 @@ These are `SparkAdapter` keyword arguments for the Python API.
 
 | Option | Default | Description |
 |--------|---------|-------------|
-| `master` | local[*] | Spark master URL |
+| `master` | local[*,4] | Spark master URL |
 | `app_name` | BenchBox | Spark application name |
 | `driver_memory` | 4g | Driver memory allocation |
 | `executor_memory` | 4g | Executor memory allocation |

@@ -68,21 +68,21 @@ The first six options are also `--platform-option` names. `max_execution_time`, 
 
 ## Data Loading
 
-BenchBox loads data into StarRocks using batch INSERT statements via the MySQL protocol. The adapter handles both TPC pipe-delimited (`.tbl`) and standard CSV formats automatically.
+BenchBox loads data into StarRocks through the Stream Load HTTP API, which needs the `requests` package. The adapter handles both TPC pipe-delimited (`.tbl`) and standard CSV formats automatically.
 
 ### Loading Process
 
 1. **Schema creation** - Tables are created with StarRocks-optimized DDL (Duplicate Key model, hash distribution)
 2. **Type conversion** - DuckDB/standard SQL types are mapped to StarRocks equivalents (e.g., `HUGEINT` to `LARGEINT`, `TEXT` to `VARCHAR(65533)`)
-3. **Batch inserts** - Data is loaded in batches of 1,000 rows using parameterized `INSERT INTO ... VALUES` statements
-4. **Constraint handling** - Foreign keys are removed (StarRocks does not enforce them); primary keys are converted to Duplicate Key model
+3. **Stream Load** - Data is sent to the BE HTTP port
+4. **Constraint handling** - Foreign keys are removed (StarRocks does not enforce them); a table whose primary key is its leading columns uses the Primary Key model, and other tables use the Duplicate Key model
 
 ### Stream Load (HTTP API)
 
-StarRocks provides a high-throughput Stream Load API on the BE HTTP port (default 8040). While the current adapter uses batch INSERT for broad compatibility, the Stream Load endpoint is available for custom ingestion workflows:
+BenchBox uses the StarRocks Stream Load API on the BE HTTP port (default 8040):
 
 - **Endpoint**: `http://<be_host>:8040/api/<database>/<table>/_stream_load`
-- **Protocol**: HTTP PUT with CSV or JSON payload
+- **Protocol**: HTTP PUT with a CSV payload
 - **Throughput**: Significantly higher than row-by-row INSERT for large datasets
 
 ### Type Mappings
@@ -161,10 +161,9 @@ StarRocksAdapter
     +-- MySQL Protocol (PyMySQL) --> FE (port 9030)
     |       - Schema DDL
     |       - Query execution
-    |       - Batch INSERT loading
     |
     +-- HTTP API (Stream Load) --> BE (port 8040)
-            - High-throughput data ingestion
+            - Data loading
 ```
 
 ### Platform Information
@@ -276,10 +275,8 @@ Error: Schema creation failed
 
 **Solutions:**
 
-1. Increase `batch_size` for larger datasets (default: 1,000 rows per batch)
-2. Consider using Stream Load directly for datasets larger than SF 10
-3. Ensure BE nodes have adequate memory and disk I/O capacity
-4. Check network latency between BenchBox host and StarRocks cluster
+1. Ensure BE nodes have adequate memory and disk I/O capacity
+2. Check network latency between BenchBox host and StarRocks cluster
 
 ### Query Timeout
 

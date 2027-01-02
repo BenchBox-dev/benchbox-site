@@ -45,21 +45,21 @@ The commands cover, in order: basic usage, a custom region, recording the Spark 
 runs, a custom DPU configuration, and a dry run that previews queries.
 
 ```bash
-benchbox run --platform athena-spark --benchmark tpch --scale 1.0 \
+benchbox run --platform athena-spark --benchmark tpch --scale 1.0 --table-format parquet \
   --platform-option compute_resource=my-spark-workgroup \
   --platform-option s3_staging_dir=s3://my-bucket/benchbox
 
-benchbox run --platform athena-spark --benchmark tpch --scale 1.0 \
+benchbox run --platform athena-spark --benchmark tpch --scale 1.0 --table-format parquet \
   --platform-option compute_resource=my-spark-workgroup \
   --platform-option s3_staging_dir=s3://my-bucket/benchbox \
   --platform-option region=eu-west-1
 
-benchbox run --platform athena-spark --benchmark tpch --scale 1.0 \
+benchbox run --platform athena-spark --benchmark tpch --scale 1.0 --table-format parquet \
   --platform-option compute_resource=my-spark-workgroup \
   --platform-option s3_staging_dir=s3://my-bucket/benchbox \
   --platform-option "runtime_version=PySpark engine version 3"
 
-benchbox run --platform athena-spark --benchmark tpch --scale 1.0 \
+benchbox run --platform athena-spark --benchmark tpch --scale 1.0 --table-format parquet \
   --platform-option compute_resource=my-spark-workgroup \
   --platform-option s3_staging_dir=s3://my-bucket/benchbox \
   --platform-option coordinator_dpu_size=2 \
@@ -74,7 +74,7 @@ benchbox run --platform athena-spark --benchmark tpch --dry-run ./preview \
 
 | Option | Default | Description |
 |--------|---------|-------------|
-| `compute_resource` | *required* | Spark-enabled Athena workgroup name (`workgroup` is a deprecated alias) |
+| `compute_resource` | *required* | Spark-enabled Athena workgroup name |
 | `s3_staging_dir` | *required* | S3 path for data staging |
 | `region` | us-east-1 | AWS region |
 | `database` | benchbox | Glue Data Catalog database |
@@ -90,7 +90,7 @@ benchbox run --platform athena-spark --benchmark tpch --dry-run ./preview \
 ### Testing a Specific pyathena Version
 
 ```bash
-benchbox run --platform athena-spark --benchmark tpch \
+benchbox run --platform athena-spark --benchmark tpch --table-format parquet \
   --platform-option driver_version=3.0.0 \
   --platform-option driver_auto_install=true \
   --platform-option compute_resource=my-spark-workgroup \
@@ -106,9 +106,12 @@ revert a manually-installed version and how to work around it.
 
 The example builds the adapter from the same settings the CLI uses, starts a session, creates the schema, loads
 data to S3 and creates tables, executes a query via the session, and finally terminates the session.
-`from_config` accepts `compute_resource`; the constructor takes the workgroup as `workgroup=`.
+`from_config` and the constructor both accept `compute_resource`.
 
 ```python
+from pathlib import Path
+
+from benchbox import TPCH
 from benchbox.platforms.aws import AthenaSparkAdapter
 
 adapter = AthenaSparkAdapter.from_config(
@@ -119,16 +122,16 @@ adapter = AthenaSparkAdapter.from_config(
     }
 )
 
-adapter.create_connection()
+benchmark = TPCH(scale_factor=1.0)
+data_dir = Path("/path/to/tpch/parquet")  # data generated with --table-format parquet
 
-adapter.create_schema("tpch_benchmark")
-
-adapter.load_data(
-    tables=["lineitem", "orders", "customer"],
-    source_dir="/path/to/tpch/data",
+connection = adapter.create_connection()
+adapter.create_schema(benchmark, connection)
+adapter.stage_and_register_tables(
+    benchmark, connection, data_dir, ["lineitem", "orders", "customer"], "parquet", "parquet"
 )
 
-result = adapter.execute_query("SELECT COUNT(*) FROM lineitem")
+result = adapter.execute_query(connection, "SELECT COUNT(*) FROM lineitem", "count_lineitem")
 
 adapter.close()
 ```

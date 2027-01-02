@@ -154,7 +154,7 @@ This means MotherDuck automatically uses DuckDB's query translator and Starburst
 ClickHouse has three first-class platform names, plus a legacy `clickhouse` selector for backwards compatibility.
 
 > [!NOTE]
-> The bare `clickhouse` selector has been removed (it now raises an error). The colon syntax (`clickhouse:local`, `clickhouse:server`) is deprecated but still works. Use the first-class names below. See [Migration Guide](clickhouse-migration.md).
+> On the command line, bare `clickhouse` still runs ClickHouse Local; use `clickhouse-local` instead. In Python, `get_adapter("clickhouse")` refuses the bare name. The colon syntax (`clickhouse:local`, `clickhouse:server`) is deprecated but still works. Use the first-class names below. See [Migration Guide](clickhouse-migration.md).
 
 ### clickhouse-local (chDB)
 

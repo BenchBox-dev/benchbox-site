@@ -88,7 +88,7 @@ The first command runs TPC-H in ClickHouse local mode. The second runs it with a
 - `--platform clickhouse-cloud` - Use ClickHouse Cloud (see [ClickHouse Cloud](clickhouse-cloud.md))
 
 > [!WARNING]
-> **Deprecated since v0.2.0.** The bare `clickhouse` selector has been removed and now raises an error naming the first-class replacements. The legacy colon syntax (`clickhouse:local`, `clickhouse:server`) still works but emits deprecation warnings. Use the first-class names above. See [Migration Guide](clickhouse-migration.md).
+> **Deprecated since v0.2.0.** On the command line, bare `clickhouse` still runs ClickHouse Local; use `clickhouse-local` instead. In Python, `get_adapter("clickhouse")` refuses the bare name. The legacy colon syntax (`clickhouse:local`, `clickhouse:server`) still works but emits deprecation warnings. Use the first-class names above. See [Migration Guide](clickhouse-migration.md).
 
 #### Local Mode Specific Arguments
 

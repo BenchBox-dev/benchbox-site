@@ -1,0 +1,133 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1250" height="608" viewBox="0 0 1250 608">
+<defs>
+<style>
+@font-face{font-family:"Martian Mono";src:local("Martian Mono") format("woff2");font-weight:400 700;font-stretch:75% 112.5%}
+@font-face{font-family:"Instrument Sans";src:local("Instrument Sans") format("woff2");font-weight:400 700}
+.h{font-family:"Martian Mono",monospace;font-stretch:87.5%;fill:#5c1a2e}
+.h-inv{font-family:"Martian Mono",monospace;font-stretch:87.5%;fill:#f9f0e7}
+.t{font-family:"Instrument Sans",sans-serif;fill:#4b2c3a}
+.m{font-family:"Instrument Sans",sans-serif;fill:#7d4656}
+.mono{font-family:"Martian Mono",monospace;font-stretch:87.5%;fill:#4b2c3a}
+.box{fill:#f2e1d4;stroke:#d7bca8;stroke-width:1.5}
+.grid{stroke:#dfc6b4;stroke-width:1}
+.bar-old{fill:#a7c6ed;stroke:#6d94c4;stroke-width:1}
+.bar-new{fill:#5c1a2e}
+.pill{fill:#5c1a2e}
+</style>
+</defs>
+<rect width="1250" height="608" fill="#f9f0e7"/>
+
+<text x="48" y="48" class="h" font-size="22.5">Generated dataset size: BenchBox v0.6.0 vs v0.6.1</text>
+<text x="48" y="73" class="m" font-size="14.5">Total output directory size in MiB (Zstandard compression); v0.6.1 writes target tables directly with zero delimited text files</text>
+
+<!-- Legend -->
+<g transform="translate(48,93)">
+<rect class="bar-old" x="0" y="2" width="18" height="14" rx="3"/>
+<text x="26" y="14" class="t" font-size="13.5" font-weight="600">BenchBox v0.6.0 (benchbox-datagen 0.4.11; keeps delimited text + tables)</text>
+<rect class="bar-new" x="524" y="2" width="18" height="14" rx="3"/>
+<text x="550" y="14" class="t" font-size="13.5" font-weight="600">BenchBox v0.6.1 (benchbox-datagen 0.5.1; target tables only)</text>
+</g>
+
+<!-- Top Panel: SF 1 (x=240..915 = 675px => 0.45 px/MiB, max 1,500 MiB) -->
+<g transform="translate(48,124)">
+<rect class="box" x="0" y="0" width="1154" height="206" rx="12"/>
+<text x="24" y="28" class="h" font-size="14.5">Scale Factor 1</text>
+<text x="196" y="28" class="m" font-size="13">v0.6.0 kept 62 TPC-H / 1 ClickBench text files; v0.6.1 wrote 0</text>
+
+<line class="grid" x1="240" y1="40" x2="240" y2="180"/>
+<line class="grid" x1="465" y1="40" x2="465" y2="180"/>
+<line class="grid" x1="690" y1="40" x2="690" y2="180"/>
+<line class="grid" x1="915" y1="40" x2="915" y2="180"/>
+
+<!-- SF 1 Row 1: TPC-H Parquet (1,304.1 -> 262.6 MiB) -->
+<g transform="translate(0,44)">
+<text x="24" y="22" class="mono" font-size="13">TPC-H Parquet</text>
+<rect class="bar-old" x="240" y="0" width="587" height="15" rx="3.5"/>
+<text x="837" y="12" class="mono" font-size="12">1,304.1 MiB</text>
+<rect class="bar-new" x="240" y="18" width="118" height="15" rx="3.5"/>
+<text x="368" y="30" class="h" font-size="12">262.6 MiB</text>
+<rect class="pill" x="1014" y="4" width="116" height="24" rx="12"/>
+<text x="1072" y="20" class="h-inv" font-size="11.5" text-anchor="middle">5.0x smaller</text>
+</g>
+
+<!-- SF 1 Row 2: TPC-H Delta (1,272.2 -> 262.7 MiB) -->
+<g transform="translate(0,90)">
+<text x="24" y="22" class="mono" font-size="13">TPC-H Delta</text>
+<rect class="bar-old" x="240" y="0" width="572" height="15" rx="3.5"/>
+<text x="822" y="12" class="mono" font-size="12">1,272.2 MiB</text>
+<rect class="bar-new" x="240" y="18" width="118" height="15" rx="3.5"/>
+<text x="368" y="30" class="h" font-size="12">262.7 MiB</text>
+<rect class="pill" x="1014" y="4" width="116" height="24" rx="12"/>
+<text x="1072" y="20" class="h-inv" font-size="11.5" text-anchor="middle">4.8x smaller</text>
+</g>
+
+<!-- SF 1 Row 3: ClickBench Parquet (675.0 -> 149.4 MiB) -->
+<g transform="translate(0,136)">
+<text x="24" y="22" class="mono" font-size="13">ClickBench Parquet</text>
+<rect class="bar-old" x="240" y="0" width="304" height="15" rx="3.5"/>
+<text x="554" y="12" class="mono" font-size="12">675.0 MiB</text>
+<rect class="bar-new" x="240" y="18" width="67" height="15" rx="3.5"/>
+<text x="317" y="30" class="h" font-size="12">149.4 MiB</text>
+<rect class="pill" x="1014" y="4" width="116" height="24" rx="12"/>
+<text x="1072" y="20" class="h-inv" font-size="11.5" text-anchor="middle">4.5x smaller</text>
+</g>
+
+<text x="240" y="196" class="m" font-size="11.5" text-anchor="middle">0 MiB</text>
+<text x="465" y="196" class="m" font-size="11.5" text-anchor="middle">500 MiB</text>
+<text x="690" y="196" class="m" font-size="11.5" text-anchor="middle">1,000 MiB</text>
+<text x="915" y="196" class="m" font-size="11.5" text-anchor="middle">1,500 MiB</text>
+</g>
+
+<!-- Bottom Panel: SF 10 (x=240..915 = 675px => 0.045 px/MiB, max 15,000 MiB) -->
+<g transform="translate(48,346)">
+<rect class="box" x="0" y="0" width="1154" height="206" rx="12"/>
+<text x="24" y="28" class="h" font-size="14.5">Scale Factor 10</text>
+<text x="210" y="28" class="m" font-size="13">10.4 GiB saved on TPC-H Parquet, 10.0 GiB on TPC-H Delta, 5.1 GiB on ClickBench</text>
+
+<line class="grid" x1="240" y1="40" x2="240" y2="180"/>
+<line class="grid" x1="465" y1="40" x2="465" y2="180"/>
+<line class="grid" x1="690" y1="40" x2="690" y2="180"/>
+<line class="grid" x1="915" y1="40" x2="915" y2="180"/>
+
+<!-- SF 10 Row 1: TPC-H Parquet (13,452.0 -> 2,822.7 MiB) -->
+<g transform="translate(0,44)">
+<text x="24" y="22" class="mono" font-size="13">TPC-H Parquet</text>
+<rect class="bar-old" x="240" y="0" width="605" height="15" rx="3.5"/>
+<text x="855" y="12" class="mono" font-size="12">13,452.0 MiB</text>
+<rect class="bar-new" x="240" y="18" width="127" height="15" rx="3.5"/>
+<text x="377" y="30" class="h" font-size="12">2,822.7 MiB</text>
+<rect class="pill" x="1014" y="4" width="116" height="24" rx="12"/>
+<text x="1072" y="20" class="h-inv" font-size="11.5" text-anchor="middle">4.8x smaller</text>
+</g>
+
+<!-- SF 10 Row 2: TPC-H Delta (13,023.3 -> 2,822.9 MiB) -->
+<g transform="translate(0,90)">
+<text x="24" y="22" class="mono" font-size="13">TPC-H Delta</text>
+<rect class="bar-old" x="240" y="0" width="586" height="15" rx="3.5"/>
+<text x="836" y="12" class="mono" font-size="12">13,023.3 MiB</text>
+<rect class="bar-new" x="240" y="18" width="127" height="15" rx="3.5"/>
+<text x="377" y="30" class="h" font-size="12">2,822.9 MiB</text>
+<rect class="pill" x="1014" y="4" width="116" height="24" rx="12"/>
+<text x="1072" y="20" class="h-inv" font-size="11.5" text-anchor="middle">4.6x smaller</text>
+</g>
+
+<!-- SF 10 Row 3: ClickBench Parquet (6,748.8 -> 1,492.8 MiB) -->
+<g transform="translate(0,136)">
+<text x="24" y="22" class="mono" font-size="13">ClickBench Parquet</text>
+<rect class="bar-old" x="240" y="0" width="304" height="15" rx="3.5"/>
+<text x="554" y="12" class="mono" font-size="12">6,748.8 MiB</text>
+<rect class="bar-new" x="240" y="18" width="67" height="15" rx="3.5"/>
+<text x="317" y="30" class="h" font-size="12">1,492.8 MiB</text>
+<rect class="pill" x="1014" y="4" width="116" height="24" rx="12"/>
+<text x="1072" y="20" class="h-inv" font-size="11.5" text-anchor="middle">4.5x smaller</text>
+</g>
+
+<text x="240" y="196" class="m" font-size="11.5" text-anchor="middle">0 MiB</text>
+<text x="465" y="196" class="m" font-size="11.5" text-anchor="middle">5,000 MiB</text>
+<text x="690" y="196" class="m" font-size="11.5" text-anchor="middle">10,000 MiB</text>
+<text x="915" y="196" class="m" font-size="11.5" text-anchor="middle">15,000 MiB</text>
+</g>
+
+<text x="48" y="586" class="m" font-size="11.5">Measured on released PyPI wheels (benchbox 0.6.0 vs 0.6.1, --phases generate --table-format parquet:zstd / delta:zstd). Disk space is deterministic.</text>
+<text x="1202" y="586" class="m" font-size="11" text-anchor="end">benchbox.dev</text>
+</svg>

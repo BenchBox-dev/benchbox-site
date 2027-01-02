@@ -240,9 +240,11 @@ When `--min-aggregate-regression-delta` is larger than the percentage threshold 
 
 `compare` applies `--min-aggregate-regression-delta` to both the total time and the average query time. Because the average is the total divided by the number of measured query executions, the total crosses the same millisecond floor long before the average does.
 
-### Only the last measured execution of each query is judged
+### Which executions of each query are judged
 
-Per query, `compare` reads the last recorded execution. A spike in an earlier iteration, or in warm-up, does not trigger the per-query check and appears only through the total when it is large enough to cross the aggregate floor.
+From BenchBox 0.6.1, `compare` uses the median of each query's successful power runs. A single spike among three or more runs does not trigger the per-query check and appears only through the total when it is large enough to cross the aggregate floor. A spike in warm-up affects neither.
+
+BenchBox 0.6.0, which the example workflow pins, reads the last recorded execution of each query instead.
 
 ### Unmapped runner classes stay neutral on shared runners
 
