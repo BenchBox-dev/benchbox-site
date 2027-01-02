@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { fixtureIds, waitForDataElement, waitForDataLoaded, waitForShell } from "../support/fixtures";
+import { snapshotWithExactMoneyOnly } from "../support/oneDefinitionSnapshot";
 
 test.describe("tray accessibility: announcements, focus, escape", () => {
   test.describe.configure({ mode: "serial" });
@@ -30,13 +31,13 @@ test.describe("tray accessibility: announcements, focus, escape", () => {
     await duckdbCheckbox.check();
     await expect(duckdbCheckbox).toBeFocused();
 
-    const datafusionCheckbox = page
-      .locator(`[data-testid="list-${fixtureIds.ids.datafusion}"]:visible`)
+    const cedardbCheckbox = page
+      .locator(`[data-testid="list-${fixtureIds.ids.cedardb}"]:visible`)
       .first()
       .getByRole("checkbox");
-    await datafusionCheckbox.focus();
-    await datafusionCheckbox.check();
-    await expect(datafusionCheckbox).toBeFocused();
+    await cedardbCheckbox.focus();
+    await cedardbCheckbox.check();
+    await expect(cedardbCheckbox).toBeFocused();
     await expect(page.getByTestId("compare-tray")).toBeVisible();
     const announcer = page.getByTestId("compare-tray-announcer");
     await expect(announcer).toHaveAttribute("aria-live", "polite");
@@ -80,6 +81,8 @@ test.describe("tray accessibility: announcements, focus, escape", () => {
   });
 
   test("disabled reason preserved via aria-describedby on capped checkbox", async ({ page }) => {
+    const snapshot = await snapshotWithExactMoneyOnly("tpch");
+    await page.route("**/results/data/results.duckdb", (route) => route.fulfill({ body: snapshot }));
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.goto("/results/tpch/");
     await waitForShell(page);
@@ -129,7 +132,7 @@ async function openBenchmarkTray(page: import("@playwright/test").Page): Promise
     .locator(`[data-testid="list-${fixtureIds.ids.duckdb}"]:visible`)
     .first();
   const row2 = page
-    .locator(`[data-testid="list-${fixtureIds.ids.datafusion}"]:visible`)
+    .locator(`[data-testid="list-${fixtureIds.ids.cedardb}"]:visible`)
     .first();
   await waitForDataElement(page, row1);
   await row1.scrollIntoViewIfNeeded();

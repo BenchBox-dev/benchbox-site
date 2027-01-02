@@ -65,7 +65,7 @@ test.describe("safe area layout", () => {
       await waitForShell(page);
       await installSimulatedInsets(page);
       await waitForDataLoaded(page, /TPC-H Results/);
-      for (const id of [fixtureIds.ids.duckdb, fixtureIds.ids.datafusion]) {
+      for (const id of [fixtureIds.ids.duckdb, fixtureIds.ids.cedardb]) {
         const row = page
           .locator(`[data-testid="list-${id}"]:visible`)
           .first();

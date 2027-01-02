@@ -41,7 +41,7 @@ async function openBenchmarkTray(page: Page): Promise<void> {
   await waitForShell(page);
   await waitForDataLoaded(page, /TPC-H Results/);
   await checkBenchmarkFixtureRow(page, fixtureIds.ids.duckdb);
-  await checkBenchmarkFixtureRow(page, fixtureIds.ids.datafusion);
+  await checkBenchmarkFixtureRow(page, fixtureIds.ids.cedardb);
   await expect(page.getByTestId("compare-tray")).toBeVisible();
 }
 

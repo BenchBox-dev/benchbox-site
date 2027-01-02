@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, waitFor } from "@testing-library/preact";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/preact";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/db", () => ({
@@ -212,17 +212,25 @@ beforeEach(() => {
   mockedQueryRows.mockImplementation(async (sql: string, params?: unknown[]) => mockSnapshot(sql, params));
 });
 
+const definitionSelect = async () =>
+  (await screen.findByRole("combobox", { name: "Definition" })) as HTMLSelectElement;
+const selectedLabel = (select: HTMLSelectElement) => select.selectedOptions[0]?.textContent;
+const choose = (select: HTMLSelectElement, name: string) => {
+  const option = within(select).getByRole("option", { name }) as HTMLOptionElement;
+  fireEvent.change(select, { target: { value: option.value } });
+};
+
 describe("BenchmarkIndex workload revision cohorts", () => {
-  it("separates legacy and revised cohorts via the Workload selector and URL query parameter", async () => {
+  it("separates legacy and revised cohorts via the Definition selector and URL query parameter", async () => {
     render(<BenchmarkIndex benchmark="clickbench" />);
 
-    const workloadSelect = await screen.findByTestId("benchmark-workload-filter");
-    expect((workloadSelect as HTMLSelectElement).value).toBe("");
+    const select = await definitionSelect();
+    expect(selectedLabel(select)).toBe("Default");
     await waitFor(() => {
       expect(screen.getByTestId("cohort-counts").textContent).toContain("1 published runs");
     });
 
-    fireEvent.change(workloadSelect, { target: { value: "q43-limit-10-offset-1000" } });
+    choose(select, "q43-limit-10-offset-1000");
 
     await waitFor(() => {
       expect(window.location.search).toContain("workload=q43-limit-10-offset-1000");
@@ -248,8 +256,7 @@ describe("BenchmarkIndex workload revision cohorts", () => {
     }));
     render(<BenchmarkIndex benchmark="clickbench" />);
 
-    const workloadSelect = await screen.findByTestId("benchmark-workload-filter");
-    expect((workloadSelect as HTMLSelectElement).value).toBe("");
+    expect(selectedLabel(await definitionSelect())).toBe("Default");
   });
 
   it("opens on the newer group once it has two platforms", async () => {
@@ -264,21 +271,21 @@ describe("BenchmarkIndex workload revision cohorts", () => {
     ];
     render(<BenchmarkIndex benchmark="clickbench" />);
 
-    const workloadSelect = await screen.findByTestId("benchmark-workload-filter");
-    expect((workloadSelect as HTMLSelectElement).value).toBe("q43-limit-10-offset-1000");
+    const select = await definitionSelect();
+    expect(selectedLabel(select)).toBe("q43-limit-10-offset-1000");
 
-    fireEvent.change(workloadSelect, { target: { value: "" } });
+    choose(select, "Default");
 
     await waitFor(() => expect(window.location.search).toContain("workload=default"));
-    expect((workloadSelect as HTMLSelectElement).value).toBe("");
+    expect(selectedLabel(select)).toBe("Default");
+    expect(window.location.search).not.toContain("money=");
   });
 
   it("reads an explicit ?workload= query parameter on initial load", async () => {
     window.history.replaceState({}, "", "/results/clickbench/?sf=1&phase=power&workload=q43-limit-10-offset-1000");
     render(<BenchmarkIndex benchmark="clickbench" />);
 
-    const workloadSelect = await screen.findByTestId("benchmark-workload-filter");
-    expect((workloadSelect as HTMLSelectElement).value).toBe("q43-limit-10-offset-1000");
+    expect(selectedLabel(await definitionSelect())).toBe("q43-limit-10-offset-1000");
     await waitFor(() => {
       const rankingCalls = mockedQueryRows.mock.calls.filter(([sql]) =>
         String(sql).includes("FROM bench.benchmark_rankings br"),
@@ -288,5 +295,143 @@ describe("BenchmarkIndex workload revision cohorts", () => {
         true,
       );
     });
+  });
+});
+
+describe("BenchmarkIndex definitions from workload revision and money storage", () => {
+  const Q43 = "q43-limit-10-offset-1000";
+  const FLOAT = "Floating-point money storage";
+  type Run = [id: string, platform: string, revision: string | null, money?: "none" | "exact" | "float", sf?: number];
+  const FOUR_DEFINITIONS: Run[] = [
+    ["oe-duckdb", "DuckDB", null, "exact"],
+    ["oe-sqlite", "SQLite", null, "exact"],
+    ["oe-clickhouse", "ClickHouse", null, "none"],
+    ["oe-polars", "Polars", null, "exact"],
+    ["of-duckdb", "DuckDB", null, "float"],
+    ["of-sqlite", "SQLite", null, "float"],
+    ["qe-duckdb", "DuckDB", Q43, "exact"],
+    ["qf-duckdb", "DuckDB", Q43, "float"],
+    ["qf-sqlite", "SQLite", Q43, "float"],
+  ];
+
+  const serve = (runs: Run[]) => {
+    const results = runs.map(([result_id, platform, workload_revision, money_arithmetic, scale_factor = 1]) => ({
+      ...BASE_RESULT,
+      result_id,
+      platform,
+      platform_id: platform.toLowerCase(),
+      workload_revision,
+      scale_factor,
+      money_arithmetic,
+    }));
+    mockedQueryRows.mockImplementation(async (sql: string, params?: unknown[]) => {
+      if (sql.includes("FROM bench.benchmark_rankings")) {
+        const revision = params?.includes(Q43) ? Q43 : null;
+        return results
+          .filter((row) => row.workload_revision === revision && params?.includes(row.scale_factor))
+          .map((row) => ({ ...row, phase: "power", short_id: row.result_id, stream_count: null }));
+      }
+      if (sql.includes("FROM bench.benchmark_matrix_cells")) return [];
+      if (sql.includes("FROM bench.results") || sql.includes("FROM (SELECT r.*, d.arch")) return results;
+      return mockSnapshot(sql, params);
+    });
+  };
+
+  const open = async (query: string, runs = FOUR_DEFINITIONS) => {
+    serve(runs);
+    window.history.replaceState({}, "", `/results/clickbench/${query}`);
+    render(<BenchmarkIndex benchmark="clickbench" />);
+    return definitionSelect();
+  };
+
+  const expectRuns = async (ids: string[]) => {
+    await waitFor(() => {
+      const shown = FOUR_DEFINITIONS.map(([id]) => id).filter((id) => screen.queryByTestId(`list-${id}`));
+      expect(shown).toEqual(ids);
+      expect(screen.getByTestId("cohort-counts")).toHaveTextContent(`${ids.length} published runs`);
+    });
+  };
+
+  it("offers one selector naming only what differs from the original", async () => {
+    const select = await open("");
+
+    expect(within(select).getAllByRole("option").map((option) => option.textContent)).toEqual([
+      "Default",
+      FLOAT,
+      Q43,
+      `${Q43} · ${FLOAT}`,
+    ]);
+    expect(screen.queryByRole("combobox", { name: "Workload" })).toBeNull();
+    expect(screen.queryByRole("group", { name: "Money storage shown in charts" })).toBeNull();
+  });
+
+  it("opens a bare link on the newest definition with enough platforms", async () => {
+    const select = await open("");
+
+    expect(selectedLabel(select)).toBe(`${Q43} · ${FLOAT}`);
+    await expectRuns(["qf-duckdb", "qf-sqlite"]);
+    expect(window.location.search).not.toContain("money=");
+    expect(window.location.search).not.toContain("workload=");
+  });
+
+  it("writes both parameters when a definition is chosen", async () => {
+    const select = await open("");
+
+    choose(select, "Default");
+
+    await expectRuns(["oe-duckdb", "oe-sqlite", "oe-clickhouse", "oe-polars"]);
+    expect(window.location.search).toContain("workload=default");
+    expect(window.location.search).toContain("money=exact");
+  });
+
+  it.each([
+    ["money only", "?money=exact", "Default", ["oe-duckdb", "oe-sqlite", "oe-clickhouse", "oe-polars"]],
+    ["money=none", "?money=none", "Default", ["oe-duckdb", "oe-sqlite", "oe-clickhouse", "oe-polars"]],
+    ["workload only", `?workload=${Q43}`, `${Q43} · ${FLOAT}`, ["qf-duckdb", "qf-sqlite"]],
+    ["both", "?money=float&workload=default", FLOAT, ["of-duckdb", "of-sqlite"]],
+  ])("reads a link with %s", async (_name, query, label, runs) => {
+    const select = await open(query);
+
+    expect(selectedLabel(select)).toBe(label);
+    await expectRuns(runs);
+    expect(window.location.search).toBe(query);
+  });
+
+  it("ignores a parameter that matches no definition", async () => {
+    const select = await open("?money=unknown&workload=default");
+
+    expect(selectedLabel(select)).toBe("Default");
+    await expectRuns(["oe-duckdb", "oe-sqlite", "oe-clickhouse", "oe-polars"]);
+    expect(window.location.search).toContain("workload=default");
+    expect(window.location.search).not.toContain("money=unknown");
+  });
+
+  it("offers revisions alone for a snapshot without money columns", async () => {
+    const select = await open(`?money=float&workload=${Q43}`, [
+      ["oe-duckdb", "DuckDB", null],
+      ["qe-duckdb", "DuckDB", Q43],
+    ]);
+
+    expect(within(select).getAllByRole("option").map((option) => option.textContent)).toEqual(["Default", Q43]);
+    expect(selectedLabel(select)).toBe(Q43);
+    await expectRuns(["qe-duckdb"]);
+
+    choose(select, "Default");
+
+    await expectRuns(["oe-duckdb"]);
+    expect(window.location.search).toBe("?workload=default");
+  });
+
+  it("opens a money link at a scale holding that money without narrowing the scale options", async () => {
+    serve([
+      ["oe-duckdb", "DuckDB", null, "exact", 0.1],
+      ["of-duckdb", "DuckDB", null, "float", 1],
+    ]);
+    window.history.replaceState({}, "", "/results/clickbench/?money=float");
+    render(<BenchmarkIndex benchmark="clickbench" />);
+
+    await expectRuns(["of-duckdb"]);
+    const scale = screen.getByRole("combobox", { name: "Scale" });
+    expect(within(scale).getAllByRole("option")).toHaveLength(2);
   });
 });

@@ -1003,11 +1003,11 @@ describe("MetaLeaderboard", () => {
     fireEvent.click(screen.getByRole("button", { name: /published results but nothing ranked/ }));
 
     expect(screen.getByTestId("meta-median-exclusion-sqlite-clickbench-sf0.1-power").textContent).toBe(
-      "Fewer than two engine settings have a median in this ranking, so none is ranked.",
+      "Fewer than two platforms have a median in this ranking, so none is ranked.",
     );
     const cell = screen.getByTestId("meta-median-sqlite-clickbench-sf0.1-power").closest("td")!;
     expect(cell.textContent).toContain("Excluded");
     expect(cell.textContent).not.toMatch(/\d+\s*\/\s*\d+/);
-    expect(cell.getAttribute("aria-label")).toContain("Fewer than two engine settings have a median in this ranking");
+    expect(cell.getAttribute("aria-label")).toContain("Fewer than two platforms have a median in this ranking");
   });
 });

@@ -125,7 +125,7 @@ test.describe("tray geometry: collapsed and expanded clearance", () => {
     await expect(queriesHeader.locator(".sr-only")).toHaveText("sorted ascending");
     await expectPageContained();
     await checkFixtureRow(page, fixtureIds.ids.duckdb);
-    await checkFixtureRow(page, fixtureIds.ids.datafusion);
+    await checkFixtureRow(page, fixtureIds.ids.cedardb);
     await expect(page.getByTestId("compare-tray")).toBeVisible();
     await expectPageContained();
   });
@@ -136,7 +136,7 @@ async function openBenchmarkTray(page: Page): Promise<void> {
   await waitForShell(page);
   await waitForDataLoaded(page, /TPC-H Results/);
   await checkFixtureRow(page, fixtureIds.ids.duckdb);
-  await checkFixtureRow(page, fixtureIds.ids.datafusion);
+  await checkFixtureRow(page, fixtureIds.ids.cedardb);
   await expect(page.getByTestId("compare-tray")).toBeVisible();
 }
 

@@ -35,7 +35,7 @@ export interface CompareEvidenceSummary {
 }
 
 const EXCLUSION_LABELS: Record<string, string> = {
-  below_cohort_minimum: "Fewer than two engine settings have a median in this ranking, so none is ranked.",
+  below_cohort_minimum: "Fewer than two platforms have a median in this ranking, so none is ranked.",
   combined_refresh_not_clean: "A refresh or maintenance step failed, so this combined result is not ranked.",
   combined_throughput_not_clean: "A throughput stream did not complete cleanly, so this combined result is not ranked.",
   display_metric_unavailable: "Display timing is unavailable.",
