@@ -1586,17 +1586,23 @@ describe("BenchmarkIndex row measurement facts", () => {
     expect(within(row).getByRole("list", { name: "Measurement facts" })).toHaveTextContent("Managed service");
   });
 
-  it("shows no list or separators when nothing more is recorded", async () => {
+  it("says which facts a result did not record", async () => {
     const row = await renderRow({
+      deployment_class: "cloud",
+      cloud_provider: "aws",
+      hardware_class: null,
       storage_format: null,
       benchbox_version: null,
       benchbox_version_basis: null,
-      timing_method: null,
     });
 
-    expect(within(row).queryByRole("list", { name: "Measurement facts" })).toBeNull();
-    expect(row).not.toHaveTextContent("BenchBox");
-    expect(row).not.toHaveTextContent("File format");
+    const facts = within(within(row).getByRole("list", { name: "Measurement facts" })).getAllByRole("listitem");
+    expect(facts.map((fact) => fact.textContent)).toEqual([
+      "Machine not recorded",
+      "File format not recorded",
+      "BenchBox version not recorded",
+      "Timing method 2",
+    ]);
   });
 });
 
