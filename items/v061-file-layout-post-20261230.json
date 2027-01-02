@@ -19,6 +19,16 @@
       "recorded_at": "2027-01-01T18:52:38Z",
       "session": "89e7962736f94541a0aac6963750eba4",
       "text": "Should the layout post cover DuckDB only, or wait for a DataFusion run? DataFusion needs a machine with more free memory; the draft in #628 is written for DuckDB only."
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:a4e4a1c8eddd8c71b6501b1c",
+      "answers": 1,
+      "id": 2,
+      "kind": "decision",
+      "recorded_at": "2027-01-02T03:14:41Z",
+      "session": "89e7962736f94541a0aac6963750eba4",
+      "source": "Owner answers in the decision form in the site blog session, 2027-01-01",
+      "text": "Keep the layout post DuckDB-only. Do not wait for a DataFusion run. This removes acceptance criterion 2 (plain, sorted and split repeated on DataFusion)."
     }
   ],
   "description": "Problem: the post claims that a file layout moves time between queries, and only an SF 1 pilot supports that so far.\nOutcome: a reviewed draft on next that shows which TPC-H queries gain and which lose on each layout, and what each layout costs to create.\nConstraints: measure at SF 10 on the released 0.6.1 package and an idle machine, with the same disk limit as the overview post. Follow the outline's rules for changing the post if the evidence changes. Publication is the owner's decision.",
@@ -91,6 +101,14 @@
       "client": "omp-coding-agent",
       "op": "update",
       "op_id": "9acca9aa882646acb546a93951a45a4e",
+      "session_id": "89e7962736f94541a0aac6963750eba4"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:a4e4a1c8eddd8c71b6501b1c",
+      "at": "2027-01-02T03:14:41Z",
+      "client": "omp-coding-agent",
+      "op": "decide",
+      "op_id": "8b8e150877dca78eae310fcba52ef6d6",
       "session_id": "89e7962736f94541a0aac6963750eba4"
     }
   ]
