@@ -4,7 +4,7 @@ import type { RoutableProps } from "preact-router";
 import { route } from "preact-router";
 import type { BenchmarkSummary, PlatformRow, SortDirection, SortState } from "@/types";
 import type { ResultRow } from "@/lib/duckdbQueries";
-import { moneyRankingClass, moneyRankingClasses, moneyStorageLabel, type MoneyRankingClass } from "@/lib/moneyArithmetic";
+import { moneyRankingClass, moneyStorageLabel, type MoneyRankingClass } from "@/lib/moneyArithmetic";
 import { openingDefinition, platformsByDefinition } from "@/lib/openingDefinition";
 import {
   getBenchmarkSummaryFromDuckDB,
@@ -214,6 +214,50 @@ function isResultTimingDisplayable(row: ResultRow): boolean {
 
 const ORIGINAL_DEFINITION_PARAM = "default";
 
+interface Definition {
+  revision: string | null;
+  money: MoneyRankingClass | null;
+}
+
+type DefinitionRow = Pick<ResultRow, "workload_revision" | "money_arithmetic">;
+
+const MONEY_ORDER: Record<MoneyRankingClass, number> = { exact: 0, float: 1, unknown: 2 };
+
+function definitionOf(row: DefinitionRow): Definition {
+  return {
+    revision: (row.workload_revision ?? "").trim() || null,
+    money: moneyRankingClass(row.money_arithmetic),
+  };
+}
+
+function definitionKey({ revision, money }: Definition): string {
+  return JSON.stringify([revision, money]);
+}
+
+function isInDefinition(row: DefinitionRow, definition: Definition): boolean {
+  const own = definitionOf(row);
+  return own.revision === definition.revision && own.money === definition.money;
+}
+
+function compareRevisions(left: string | null, right: string | null): number {
+  if (left === right) return 0;
+  if (left === null) return -1;
+  if (right === null) return 1;
+  return left.localeCompare(right);
+}
+
+function compareMoney(left: MoneyRankingClass | null, right: MoneyRankingClass | null): number {
+  return (left ? MONEY_ORDER[left] : 0) - (right ? MONEY_ORDER[right] : 0);
+}
+
+function definitionLabel({ revision, money }: Definition): string {
+  const parts = [
+    ...(revision === null ? [] : [formatWorkloadRevision(revision)]),
+    ...(money === "float" || money === "unknown" ? [moneyStorageLabel(money)] : []),
+  ];
+  return parts.join(" · ") || formatWorkloadRevision(null);
+}
+
 export function BenchmarkIndex({ benchmark = "" }: BenchmarkIndexProps) {
   const canonicalBenchmark = canonicalBenchmarkSlug(benchmark);
   const title = humanizeBenchmark(canonicalBenchmark);
@@ -245,11 +289,14 @@ export function BenchmarkIndex({ benchmark = "" }: BenchmarkIndexProps) {
 
   const { facets, setFacet, resetFacets } = useFacetState();
   const [workloadParam, setWorkloadParam] = useUrlState("workload", "");
-  const [moneyParam] = useUrlState("money", "");
-  const money = moneyParam === "exact" || moneyParam === "float" || moneyParam === "unknown" || moneyParam === "none"
-    ? moneyParam
-    : null;
-  const [chartMoneyChoice, setChartMoneyChoice] = useState<MoneyRankingClass | null>(null);
+  const [moneyParam, setMoneyParam] = useUrlState("money", "");
+  const requestedMoney: MoneyRankingClass | null =
+    moneyParam === "exact" || moneyParam === "none"
+      ? "exact"
+      : moneyParam === "float" || moneyParam === "unknown"
+        ? moneyParam
+        : null;
+  const [arrivalMoney, setArrivalMoney] = useState(requestedMoney);
   const requestedSf = singleFacetValue(facets.scale_factor);
   const phaseFilter = singleFacetValue(facets.phase, "power") ?? "power";
   const tuningFilter = singleFacetValue(facets.tuning_mode, "all") ?? "all";
@@ -321,7 +368,10 @@ export function BenchmarkIndex({ benchmark = "" }: BenchmarkIndexProps) {
   const setScaleFilter = (value: string | null) => setFacet("scale_factor", value ? [value] : []);
   const setPhaseFilter = (value: string) => setFacet("phase", value === "power" ? [] : [value]);
   const setStreamFilter = (value: number | null) => setFacet("stream_count", value === null ? [] : [String(value)]);
-  const setWorkloadFilter = (value: string | null) => setWorkloadParam(value ?? ORIGINAL_DEFINITION_PARAM);
+  const setDefinitionParams = ({ revision, money }: Definition) => {
+    setWorkloadParam(revision ?? ORIGINAL_DEFINITION_PARAM);
+    if (money) setMoneyParam(money);
+  };
   const setTuningFilter = (value: string) => setFacet("tuning_mode", value === "all" ? [] : [value]);
   const setTrustFilter = (value: Set<string> | null) => setFacet("trust_tier", value ? [...value].sort() : []);
 
@@ -396,9 +446,7 @@ export function BenchmarkIndex({ benchmark = "" }: BenchmarkIndexProps) {
     };
   }, [canonicalBenchmark]);
 
-  const allBenchmarkResults = results?.filter((r) =>
-    canonicalBenchmarkSlug(r.benchmark) === canonicalBenchmark && (money === null || r.money_arithmetic === money),
-  ) ?? [];
+  const allBenchmarkResults = results?.filter((r) => canonicalBenchmarkSlug(r.benchmark) === canonicalBenchmark) ?? [];
   const benchmarkResults =
     specSequenceIds === null
       ? sequence === null
@@ -416,7 +464,13 @@ export function BenchmarkIndex({ benchmark = "" }: BenchmarkIndexProps) {
     ? null
     : scaleFactors.find((scale) => Number(scale) === Number(requestedSf)) ?? null;
 
-  const effectiveSf = scaleFilter ?? scaleFactors[0] ?? "0.01";
+  const isArrivalMoney = (result: ResultRow) => moneyRankingClass(result.money_arithmetic) === arrivalMoney;
+  const arrivalScales = arrivalMoney === null
+    ? []
+    : benchmarkResults.filter(isArrivalMoney).map((result) => Number(result.scale_factor));
+  const defaultSf = arrivalScales.length > 0 ? String(Math.min(...arrivalScales)) : scaleFactors[0];
+
+  const effectiveSf = scaleFilter ?? defaultSf ?? "0.01";
 
   useEffect(() => {
     if (!results || scaleFactors.length === 0 || requestedSf === null || requestedSf === effectiveSf) return;
@@ -433,18 +487,21 @@ export function BenchmarkIndex({ benchmark = "" }: BenchmarkIndexProps) {
   ].sort();
 
   const effectivePhase = phases.includes(phaseFilter) ? phaseFilter : (phases[0] ?? phaseFilter);
-  const streamCountsInPhase = new Map<number, number>();
-  const rankableStreamCounts = new Map<number, number>();
-  for (const result of benchmarkResults) {
-    if (String(result.scale_factor) !== effectiveSf || canonicalPhase(result.test_type) !== effectivePhase) continue;
-    if (result.stream_count === null || result.stream_count === undefined) continue;
-    streamCountsInPhase.set(result.stream_count, (streamCountsInPhase.get(result.stream_count) ?? 0) + 1);
-    if (result.ranking_exclusion_reason === null) {
-      rankableStreamCounts.set(result.stream_count, (rankableStreamCounts.get(result.stream_count) ?? 0) + 1);
-    }
+  const streamRows = benchmarkResults.filter(
+    (result) =>
+      String(result.scale_factor) === effectiveSf &&
+      canonicalPhase(result.test_type) === effectivePhase &&
+      result.stream_count !== null &&
+      result.stream_count !== undefined,
+  );
+  const streamCounts = [...new Set(streamRows.map((result) => result.stream_count!))].sort((a, b) => a - b);
+  const arrivalStreamRows = arrivalMoney === null ? [] : streamRows.filter(isArrivalMoney);
+  const preferredStreamRows = arrivalStreamRows.length > 0 ? arrivalStreamRows : streamRows;
+  const rankableStreamRows = preferredStreamRows.filter((result) => result.ranking_exclusion_reason === null);
+  const defaultStreamCounts = new Map<number, number>();
+  for (const result of rankableStreamRows.length > 0 ? rankableStreamRows : preferredStreamRows) {
+    defaultStreamCounts.set(result.stream_count!, (defaultStreamCounts.get(result.stream_count!) ?? 0) + 1);
   }
-  const streamCounts = [...streamCountsInPhase.keys()].sort((a, b) => a - b);
-  const defaultStreamCounts = rankableStreamCounts.size > 0 ? rankableStreamCounts : streamCountsInPhase;
   const requestedStreams = singleFacetValue(facets.stream_count);
   const requestedStreamCount = requestedStreams === null ? null : Number(requestedStreams);
   const effectiveStreams: number | null =
@@ -461,34 +518,40 @@ export function BenchmarkIndex({ benchmark = "" }: BenchmarkIndexProps) {
       canonicalPhase(result.test_type) === effectivePhase &&
       (effectiveStreams === null || (result.stream_count ?? null) === effectiveStreams),
   );
-  const platformsByRevision = (rows: readonly ResultRow[]) =>
+  const platformsIn = (rows: readonly ResultRow[]) =>
     platformsByDefinition(
       rows,
-      (row) => (row.workload_revision ?? "").trim() || null,
+      (row) => definitionKey(definitionOf(row)),
       (row) => row.platform_id,
     );
-  const workloadPlatforms = platformsByRevision(resultsInCohort);
-  const rankableWorkloadPlatforms = platformsByRevision(
-    resultsInCohort.filter((result) => result.ranking_exclusion_reason === null),
+  const definitions = new Map(
+    resultsInCohort.map((result) => {
+      const definition = definitionOf(result);
+      return [definitionKey(definition), definition] as const;
+    }),
   );
-  const workloadRevisions = [...workloadPlatforms.keys()].sort((left, right) => {
-    if (left === right) return 0;
-    if (left === null) return -1;
-    if (right === null) return 1;
-    return left.localeCompare(right);
-  });
   const workloadRequest = workloadParam.trim();
-  const requestedWorkloadRevision = workloadRequest === ORIGINAL_DEFINITION_PARAM ? null : workloadRequest;
-  const effectiveWorkloadRevision: string | null =
-    workloadRevisions.length === 0
-      ? null
-      : workloadRevisions.includes(requestedWorkloadRevision)
-        ? requestedWorkloadRevision
-        : (openingDefinition(
-            [...workloadRevisions].reverse(),
-            rankableWorkloadPlatforms.size > 0 ? rankableWorkloadPlatforms : workloadPlatforms,
-          ) ?? null);
-  const showWorkloadSelector = workloadRevisions.some((revision) => revision !== null);
+  const requestedRevision = workloadRequest === ORIGINAL_DEFINITION_PARAM ? null : workloadRequest;
+  let candidates = [...definitions.values()];
+  if (requestedMoney !== null) {
+    const matches = candidates.filter((definition) => definition.money === requestedMoney);
+    if (matches.length > 0) candidates = matches;
+  }
+  if (workloadRequest !== "") {
+    const matches = candidates.filter((definition) => definition.revision === requestedRevision);
+    if (matches.length > 0) candidates = matches;
+  }
+  const candidateKeys = candidates
+    .sort((a, b) => compareRevisions(b.revision, a.revision) || compareMoney(a.money, b.money))
+    .map(definitionKey);
+  const rankablePlatforms = platformsIn(resultsInCohort.filter((result) => result.ranking_exclusion_reason === null));
+  const effectiveKey = openingDefinition(
+    candidateKeys,
+    candidateKeys.some((key) => rankablePlatforms.has(key)) ? rankablePlatforms : platformsIn(resultsInCohort),
+  );
+  const effectiveDefinition = effectiveKey === undefined ? undefined : definitions.get(effectiveKey);
+  const effectiveWorkloadRevision = effectiveDefinition?.revision ?? null;
+  const effectiveMoney = effectiveDefinition?.money ?? null;
   const summaryKey = JSON.stringify([benchmark, effectiveSf, effectivePhase, effectiveStreams, sequence, effectiveWorkloadRevision, tableMode]);
   const hasSpecSequenceRows =
     specSequenceIds !== null &&
@@ -511,9 +574,14 @@ export function BenchmarkIndex({ benchmark = "" }: BenchmarkIndexProps) {
   }, [effectiveStreams, requestedStreamCount, requestedStreams, results, setStreamFilter]);
 
   useEffect(() => {
-    if (!results || requestedWorkloadRevision === "" || requestedWorkloadRevision === effectiveWorkloadRevision) return;
-    setWorkloadFilter(effectiveWorkloadRevision);
-  }, [effectiveWorkloadRevision, requestedWorkloadRevision, results, setWorkloadFilter]);
+    if (!results || !effectiveDefinition) return;
+    if (workloadRequest !== "" && requestedRevision !== effectiveWorkloadRevision) {
+      setWorkloadParam(effectiveWorkloadRevision ?? ORIGINAL_DEFINITION_PARAM);
+    }
+    if (moneyParam !== "" && requestedMoney !== effectiveMoney) setMoneyParam(effectiveMoney ?? "");
+  }, [effectiveKey, moneyParam, results, workloadRequest]);
+
+  useEffect(() => setSelectedIds(new Set()), [effectiveMoney]);
 
   useEffect(() => {
     if (!results || phases.length === 0 || tableMode === null) return;
@@ -613,7 +681,9 @@ export function BenchmarkIndex({ benchmark = "" }: BenchmarkIndexProps) {
   const summaryWithResultMetadata: BenchmarkSummary | null = summary
     ? {
         ...summary,
-        platforms: summary.platforms.filter((platform) => money === null || platform.money_arithmetic === money).map((platform) => {
+        platforms: summary.platforms.filter(
+          (platform) => effectiveMoney === null || moneyRankingClass(platform.money_arithmetic) === effectiveMoney,
+        ).map((platform) => {
           const metadata = resultMetadataById.get(platform.result_id);
           return {
             ...platform,
@@ -696,27 +766,10 @@ export function BenchmarkIndex({ benchmark = "" }: BenchmarkIndexProps) {
       }
     : null;
   const excludedRows = filteredSummary?.platforms.filter((row) => !isTimingDisplayable(row)) ?? [];
-  const chartMoneyClasses = moneyRankingClasses(filteredSummary?.platforms ?? []);
-  const chartMoney = chartMoneyChoice && chartMoneyClasses.includes(chartMoneyChoice)
-    ? chartMoneyChoice
-    : openingDefinition(
-        chartMoneyClasses,
-        platformsByDefinition(
-          (filteredSummary?.platforms ?? []).filter((row) => row.ranking_exclusion_reason === null),
-          (row) => moneyRankingClass(row.money_arithmetic),
-          (row) => row.platform_id,
-        ),
-      );
-  const chartSummary: BenchmarkSummary | null = filteredSummary && chartMoneyClasses.length > 1
-    ? {
-        ...filteredSummary,
-        platforms: filteredSummary.platforms.filter((row) => moneyRankingClass(row.money_arithmetic) === chartMoney),
-      }
-    : filteredSummary;
-  const rankingCohorts = new Set(chartSummary?.platforms.flatMap((row) => row.cohort_key ? [row.cohort_key] : []));
+  const rankingCohorts = new Set(filteredSummary?.platforms.flatMap((row) => row.cohort_key ? [row.cohort_key] : []));
   const rankGateReason = rankingCohorts.size > 1
     ? "These results belong to separate published ranking cohorts. Ranks are only comparable within a cohort."
-    : chartSummary ? formatCohortExclusion(chartSummary) : null;
+    : filteredSummary ? formatCohortExclusion(filteredSummary) : null;
   const compareEligibilityByResultId = new Map(
     (filteredSummary?.platforms ?? []).map((row) => [row.result_id, row] as const),
   );
@@ -724,7 +777,7 @@ export function BenchmarkIndex({ benchmark = "" }: BenchmarkIndexProps) {
     if (String(result.scale_factor) !== effectiveSf) return false;
     if (canonicalPhase(result.test_type) !== effectivePhase) return false;
     if (effectiveStreams !== null && (result.stream_count ?? null) !== effectiveStreams) return false;
-    if (((result.workload_revision ?? "").trim() || null) !== effectiveWorkloadRevision) return false;
+    if (effectiveDefinition && !isInDefinition(result, effectiveDefinition)) return false;
     if (!isResultTimingDisplayable(result)) return false;
     return matchesFacetRow(result, facets, { keys: BENCHMARK_ROW_FACET_KEYS });
   });
@@ -826,19 +879,18 @@ export function BenchmarkIndex({ benchmark = "" }: BenchmarkIndexProps) {
           },
         ]
       : []),
-    ...(showWorkloadSelector
+    ...(definitions.size > 1
       ? [
           {
-            id: "workload-filter",
-            testId: "benchmark-workload-filter",
-            label: "Workload",
-            value: effectiveWorkloadRevision ?? "",
-            options: workloadRevisions.map((revision) => ({
-              value: revision ?? "",
-              label: formatWorkloadRevision(revision),
-            })),
-            onChange: (value: string) => setWorkloadFilter(value === "" ? null : value),
-            disabledReason: singleValueFilterReason(workloadRevisions.length, false),
+            id: "definition-filter",
+            testId: "benchmark-definition-filter",
+            label: "Definition",
+            value: effectiveKey ?? "",
+            options: [...definitions.values()]
+              .sort((a, b) => compareRevisions(a.revision, b.revision) || compareMoney(a.money, b.money))
+              .map((definition) => ({ value: definitionKey(definition), label: definitionLabel(definition) })),
+            onChange: (value: string) => setDefinitionParams(definitions.get(value)!),
+            disabledReason: null,
           },
         ]
       : []),
@@ -974,6 +1026,8 @@ export function BenchmarkIndex({ benchmark = "" }: BenchmarkIndexProps) {
                 const section = requestedBenchmarkSection();
                 resetFacets();
                 setWorkloadParam("");
+                setMoneyParam("");
+                setArrivalMoney(null);
                 route(`/results/${next}/${section ? `#benchmark-section-${section}` : ""}`);
               }}
             >
@@ -1098,7 +1152,7 @@ export function BenchmarkIndex({ benchmark = "" }: BenchmarkIndexProps) {
           scaleFactor={effectiveSf}
           phase={effectivePhase}
           streamCount={effectiveStreams}
-          workloadRevision={effectiveWorkloadRevision}
+          definition={effectiveDefinition}
           facets={facets}
           compareEligibilityByResultId={compareEligibilityByResultId}
           compareEligibilityState={
@@ -1117,35 +1171,15 @@ export function BenchmarkIndex({ benchmark = "" }: BenchmarkIndexProps) {
 
       <ExcludedRunsDisclosure rows={excludedRows} />
 
-      {chartSummary && chartSummary.platforms.length > 0 && (
+      {filteredSummary && filteredSummary.platforms.length > 0 && (
         <section id="benchmark-section-analysis" class="mt-8 scroll-mt-24" aria-labelledby="benchmark-heading-analysis">
           <h2 id="benchmark-heading-analysis" class="mb-3 text-lg font-semibold text-[var(--bb-data-fg-primary)]">
             Analysis
           </h2>
-          {chartMoneyClasses.length > 1 && (
-            <div
-              role="group"
-              aria-label="Money storage shown in charts"
-              class="mb-3 flex flex-wrap items-center gap-2 text-sm"
-            >
-              <span class="text-[var(--bb-data-fg-muted)]">Charts and ranks show one money storage group at a time:</span>
-              {chartMoneyClasses.map((candidate) => (
-                <button
-                  key={candidate}
-                  type="button"
-                  class={`btn text-xs ${candidate === chartMoney ? "btn-primary" : "btn-secondary"}`}
-                  aria-pressed={candidate === chartMoney}
-                  onClick={() => setChartMoneyChoice(candidate)}
-                >
-                  {moneyStorageLabel(candidate)}
-                </button>
-              ))}
-            </div>
-          )}
           <ChartPanel
             context={{
               kind: "summary",
-              summary: chartSummary,
+              summary: filteredSummary,
               historical: historicalEntries,
             }}
             summaryLayout="long"
@@ -1240,7 +1274,7 @@ function ListTable({
   scaleFactor,
   phase,
   streamCount,
-  workloadRevision,
+  definition,
   facets,
   compareEligibilityByResultId,
   compareEligibilityState,
@@ -1254,7 +1288,7 @@ function ListTable({
   scaleFactor: string;
   phase?: string;
   streamCount?: number | null;
-  workloadRevision?: string | null;
+  definition?: Definition;
   facets: FacetState;
   compareEligibilityByResultId: Map<string, PlatformRow>;
   compareEligibilityState: "loading" | "ready" | "error";
@@ -1275,7 +1309,7 @@ function ListTable({
     if (String(r.scale_factor) !== scaleFactor) return false;
     if (phase && canonicalPhase(r.test_type) !== phase) return false;
     if (streamCount !== undefined && streamCount !== null && (r.stream_count ?? null) !== streamCount) return false;
-    if (workloadRevision !== undefined && ((r.workload_revision ?? "").trim() || null) !== workloadRevision) return false;
+    if (definition && !isInDefinition(r, definition)) return false;
     return true;
   });
 
@@ -1309,7 +1343,8 @@ function ListTable({
     scaleFactor,
     phase,
     streamCount,
-    workloadRevision,
+    definition?.revision,
+    definition?.money,
     facets.platform,
     facets.execution_mode,
     facets.tuning_mode,

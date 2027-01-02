@@ -1527,7 +1527,7 @@ describe("BenchmarkIndex", () => {
   });
 });
 
-describe("BenchmarkIndex charts across money storage", () => {
+describe("BenchmarkIndex definitions across money storage", () => {
   const platforms = [
     ["r1", "DuckDB", "duckdb", "exact"],
     ["r2", "SQLite", "sqlite", "float"],
@@ -1540,16 +1540,24 @@ describe("BenchmarkIndex charts across money storage", () => {
   }));
   const analysis = () => document.getElementById("benchmark-section-analysis")!;
 
-  it("draws one money storage group at a time when the address names none", async () => {
+  it("shows one money storage definition at a time when the address names none", async () => {
     vi.mocked(queryRows).mockImplementation(defaultImpl(rows, rankings, []));
     render(<BenchmarkIndex benchmark="tpch" />);
     await waitFor(() => expect(analysis()).toHaveTextContent("DuckDB"));
     expect(analysis()).not.toHaveTextContent("SQLite");
-    const picker = screen.getByRole("group", { name: "Money storage shown in charts" });
+    expect(screen.getByTestId("list-r1")).toBeTruthy();
+    expect(screen.queryByTestId("list-r2")).toBeNull();
+    const selector = screen.getByRole("combobox", { name: "Definition" }) as HTMLSelectElement;
+    expect(selector.selectedOptions[0]).toHaveTextContent("Default");
 
-    fireEvent.click(within(picker).getByRole("button", { name: /Floating-point money storage/ }));
+    const float = within(selector).getByRole("option", { name: "Floating-point money storage" }) as HTMLOptionElement;
+    fireEvent.change(selector, { target: { value: float.value } });
 
     await waitFor(() => expect(analysis()).toHaveTextContent("SQLite"));
     expect(analysis()).not.toHaveTextContent("DuckDB");
+    expect(screen.getByTestId("list-r2")).toBeTruthy();
+    expect(screen.queryByTestId("list-r1")).toBeNull();
+    expect(window.location.search).toContain("money=float");
+    expect(window.location.search).toContain("workload=default");
   });
 });

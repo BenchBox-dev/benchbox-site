@@ -33,7 +33,7 @@ const assignments: Assignments | null = existsSync(ASSIGNMENTS_FILE)
   : null;
 const matrix = assignments?.fixtureVersionMatrix ?? null;
 const belowMinimum = assignments?.fixtureBelowMinimum ?? null;
-const BELOW_MINIMUM_REASON = "Fewer than two engine settings have a median in this ranking, so none is ranked.";
+const BELOW_MINIMUM_REASON = "Fewer than two platforms have a median in this ranking, so none is ranked.";
 
 function newestRuns(m: VersionMatrix, variantId: string): string[] {
   const newest = m.versions.at(-1);
