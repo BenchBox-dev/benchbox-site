@@ -2,8 +2,8 @@
 blogpost: true
 date: [TODO: set on publication]
 author: Joe Harris
-series: benchbox-in-action
-post_number: 13
+series: reading-less-data
+post_number: 4
 type: technical-challenge
 requires_release: 0.6.1
 hold: "Publication withheld until Joe approves the draft and sets a date. Publish after Two top 100 queries."
@@ -113,7 +113,7 @@ Totals hide all of this. The sorted total was within 2% of plain, while single q
 - **Local files only:** repeated runs read much of the data from memory. Skipping blocks could matter more on remote storage, which we did not test.
 - **Not an official result:** these queries are derived from TPC-H. They do not comply with the TPC-H specification and must not be compared with official TPC-H results.
 
-The [measurement note](https://github.com/BenchBox-dev/benchbox-site/blob/next/drafts/benchbox-in-action/research/file-layout-measurements-2027-01-01.md) has every query, round and command.
+The [measurement note](https://github.com/BenchBox-dev/benchbox-site/blob/next/drafts/reading-less-data/research/file-layout-measurements-2027-01-01.md) has every query, round and command.
 
 ## Sources
 

@@ -206,9 +206,9 @@ This exports the query results to CSV.
 **CSV Columns** (from a real export):
 
 ```csv
-query_id,execution_time_ms,rows_returned,status,error_message,iteration,stream
-14,21.4,1,SUCCESS,,0,0
-2,12.8,4,SUCCESS,,0,0
+query_id,execution_time_ms,rows_returned,status,error_message,iteration,stream,class,label,run_type
+14,21.4,1,SUCCESS,,0,0,subscale,...,warmup
+2,12.8,4,SUCCESS,,0,0,subscale,...,warmup
 ...
 ```
 

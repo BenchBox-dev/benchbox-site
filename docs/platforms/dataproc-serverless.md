@@ -63,6 +63,9 @@ These are `DataprocServerlessAdapter` keyword arguments.
 ## Python API
 
 ```python
+from pathlib import Path
+
+from benchbox import TPCH
 from benchbox.platforms.gcp import DataprocServerlessAdapter
 
 adapter = DataprocServerlessAdapter(
@@ -71,16 +74,16 @@ adapter = DataprocServerlessAdapter(
     gcs_staging_dir="gs://my-bucket/benchbox",
 )
 
-adapter.create_connection()
+benchmark = TPCH(scale_factor=1.0)
+data_dir = Path("/path/to/tpch/parquet")  # data generated with --table-format parquet
 
-adapter.create_schema("tpch_benchmark")
-
-adapter.load_data(
-    tables=["lineitem", "orders", "customer"],
-    source_dir="/path/to/tpch/data",
+connection = adapter.create_connection()
+adapter.create_schema(benchmark, connection)
+adapter.stage_and_register_tables(
+    benchmark, connection, data_dir, ["lineitem", "orders", "customer"], "parquet", "parquet"
 )
 
-result = adapter.execute_query("SELECT COUNT(*) FROM lineitem")
+result = adapter.execute_query(connection, "SELECT COUNT(*) FROM lineitem", "count_lineitem")
 
 adapter.close()
 ```

@@ -251,7 +251,7 @@ cannot choose it, so BenchBox never sends a version when it starts one.
 | `runtime_version` | Spark engine version you expect the workgroup to run (e.g. `PySpark engine version 3`). Results record it as `runtime_version` with `runtime_version_source: requested`. Change the version on the workgroup itself. `engine_version` is a deprecated alias, removed in 0.6.0. |
 
 ```bash
-benchbox run --platform athena-spark --benchmark tpch \
+benchbox run --platform athena-spark --benchmark tpch --table-format parquet \
   --platform-option compute_resource=my-spark-workgroup \
   --platform-option s3_staging_dir=s3://my-bucket/benchbox \
   --platform-option "runtime_version=PySpark engine version 3"
@@ -340,7 +340,7 @@ Result output and export settings.
 
 | Setting | Type | Default | Description |
 |---------|------|---------|-------------|
-| `formats` | list | `[json, console]` | Output format list |
+| `formats` | list | `[json]` | Output format list |
 | `directory` | string | runtime-resolved | Results directory; resolved from the runtime output root rather than a legacy config key |
 | `timestamp_format` | string | `%Y%m%d_%H%M%S` | Timestamp format for result filenames |
 | `submit_to_service` | boolean | `false` | Legacy placeholder; use `benchbox submit --service` for hosted upload |

@@ -75,7 +75,7 @@ benchbox convert --input ./data/tpch_sf1 --format parquet
 
 **Characteristics:**
 
-- Single file per table (or partitioned directory)
+- One file per table, or one per generated part such as `lineitem.1.parquet` (or a partitioned directory)
 - Excellent query engine support (DuckDB, Spark, Polars, etc.)
 - Row group statistics for predicate pushdown
 - No external dependencies required (uses PyArrow)
@@ -93,7 +93,7 @@ benchbox convert --input ./data/tpch_sf1 --format vortex
 - Single file per table
 - Optimized for analytical scan workloads
 - Excellent compression ratio
-- DuckDB support via extension, DataFusion experimental support
+- DuckDB support via extension
 - **Requires**: `vortex-data` package (`uv add vortex-data`)
 
 ### Delta Lake
@@ -184,7 +184,9 @@ benchbox convert --input ./data/tpch_sf10 --format delta \
     --partition l_shipdate
 ```
 
-The first command partitions the lineitem table by ship date. The second uses multiple partition columns (hierarchical), and the third partitions a Delta Lake table by date.
+The first command partitions by ship date. The second uses multiple partition columns (hierarchical), and the third partitions Delta Lake output by date.
+
+`--partition` applies to every table in the input, and the conversion stops at a table without the column. TPC-H input has tables without these columns, such as `customer`, so all three commands fail on it. With `--format parquet`, `--partition` is also refused for data that `benchbox-datagen` wrote, which includes default TPC-H data.
 
 ### Performance Optimization
 
@@ -239,7 +241,7 @@ Summary:
 ### With DuckDB
 
 ```sql
-SELECT * FROM read_parquet('./data/customer.parquet');
+SELECT * FROM read_parquet('./data/customer.*parquet');
 
 SELECT * FROM read_parquet('./data/lineitem/**/*.parquet', hive_partitioning=true);
 
@@ -258,14 +260,16 @@ The statements read a Parquet file, a partitioned Parquet dataset, a Delta Lake 
 ### With Python
 
 ```python
+import glob
+
 import duckdb
 import pyarrow.parquet as pq
 
-table = pq.read_table('./data/customer.parquet')
+table = pq.read_table(glob.glob('./data/customer.*parquet'))
 df = table.to_pandas()
 
 conn = duckdb.connect()
-df = conn.execute("SELECT * FROM read_parquet('./data/customer.parquet')").fetchdf()
+df = conn.execute("SELECT * FROM read_parquet('./data/customer.*parquet')").fetchdf()
 
 from deltalake import DeltaTable
 dt = DeltaTable('./data/customer')

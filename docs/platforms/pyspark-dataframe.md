@@ -83,7 +83,7 @@ Highlights below.
 
 | Option | Default | Description |
 |--------|---------|-------------|
-| `master` | `local[*]` | Spark master URL |
+| `master` | `local[*,4]` | Spark master URL |
 | `app_name` | `BenchBox-TPC-H` | Application name |
 | `driver_memory` | `4g` | Memory for driver process |
 | `executor_memory` | None | Memory for executors (cluster mode) |

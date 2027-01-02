@@ -18,7 +18,7 @@ The dataset is ideal for testing analytical database performance on real-world d
 
 ## Key Features
 
-- **Real-world data** - Uses actual NYC TLC trip records (or realistic synthetic fallback)
+- **Real-world data** - Uses actual NYC TLC trip records (with an opt-in synthetic fallback)
 - **Multi-dimensional analysis** - Temporal, geographic, and financial dimensions
 - **25 OLAP queries** - Comprehensive query coverage across 9 categories
 - **Zone-based geography** - 265 NYC taxi zones for geographic analytics
@@ -33,7 +33,7 @@ The benchmark uses data from the [NYC TLC Trip Record Data](https://www.nyc.gov/
 - **Format**: Parquet files from TLC data portal
 - **Coverage**: Yellow and green taxi trips
 - **Time range**: 2019-2025 (configurable)
-- **Fallback**: Synthetic data generation when download unavailable
+- **Fallback**: Synthetic data for 2019 (all 12 months) when a download fails and `allow_synthetic_fallback=true` is set
 
 ## Schema Description
 
@@ -432,7 +432,7 @@ nyctaxi = NYCTaxi(scale_factor=0.1)
 data_files = nyctaxi.generate_data()
 ```
 
-**Solution**: The synthetic data fallback is automatic. If the download fails, the benchmark generates synthetic data.
+**Solution**: If a download fails, the run stops. For `year=2019` with all months, set `allow_synthetic_fallback=True` (on the command line, `--benchmark-option allow_synthetic_fallback=true`) to generate synthetic data instead.
 
 ### Memory Issues with Large Scale Factors
 

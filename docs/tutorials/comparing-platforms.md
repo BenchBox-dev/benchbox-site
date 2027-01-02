@@ -16,7 +16,7 @@ BenchBox makes it easy to compare platforms because:
 
 ### Shared Generated Data
 
-BenchBox generates benchmark data once per benchmark and scale factor (compressed `.tbl` files), then every platform loads from the same dataset. This gives you an apples-to-apples comparison: differences in results reflect engine performance, not data differences. A second run at the same scale factor reuses the generated data instead of regenerating it.
+BenchBox generates benchmark data once per benchmark and scale factor (`.tbl` files), then every platform loads from the same dataset. This gives you an apples-to-apples comparison: differences in results reflect engine performance, not data differences. A second run at the same scale factor reuses the generated data instead of regenerating it.
 
 ### Choosing Table Mode
 
@@ -89,7 +89,7 @@ benchbox run --platform bigquery --benchmark tpch --scale 1 --table-mode externa
   --platform-option staging_root=gs://bucket/benchbox/ --output ./benchmark_runs
 ```
 
-The first command is the local baseline. The cloud runs require credentials. The `--table-mode external` examples use file-backed registration. Locate the result files with `benchbox results --limit` and pass them to `benchbox compare`.
+The first command is the local baseline. The cloud runs require credentials. The `--table-mode external` examples use file-backed registration. Locate the result files with `benchbox results --limit` and pass them to `benchbox compare`. To compare a native run with an external one, or external runs that read different file formats, add `--allow-heterogeneous-comparison`.
 
 ## Platform Requirements
 

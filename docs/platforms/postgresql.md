@@ -193,7 +193,7 @@ benchbox run --platform postgresql --benchmark tpch \
   --capture-plans
 ```
 
-This captures EXPLAIN ANALYZE output including:
+This captures the estimated plan. Add `--analyze-plans` to run each query again and also record:
 
 - Execution time per node
 - Actual vs estimated rows

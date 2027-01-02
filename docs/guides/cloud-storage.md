@@ -402,15 +402,18 @@ Cloud storage support maintains BenchBox's simplicity while enabling cloud-scale
 ## Manifest-Based Upload Validation
 
 BenchBox writes a `_datagen_manifest.json` alongside generated data. When loading to
-remote storage (e.g., Databricks UC Volumes), BenchBox performs a pre‑upload validation:
+Databricks UC Volumes, BenchBox performs a pre‑upload validation:
 
 - If a remote manifest exists and matches the local manifest (benchmark, scale factor,
-  compression, table/file counts), and all referenced remote files are present, BenchBox
-  reuses the existing data and skips uploading.
+  compression, and the name, size and SHA-256 digest of every file), and every remote
+  file is present with the recorded size, BenchBox reuses the existing data and skips uploading.
 - If validation fails (missing/changed data), BenchBox uploads the manifest and data files.
 
 Use `--force upload` to bypass validation and force a re‑upload, even when the remote data is
 valid. This is helpful for debugging or refreshing remote data.
+
+Other platforms that upload data also reuse an unchanged upload. See
+[List and Delete Uploads](external-tables.md#list-and-delete-uploads).
 
 Troubleshooting tips:
 

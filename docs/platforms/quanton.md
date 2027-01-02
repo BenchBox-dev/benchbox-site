@@ -42,9 +42,10 @@ export ONEHOUSE_API_KEY=your-onehouse-api-key
 
 ```bash
 benchbox run --platform quanton --benchmark tpch --scale 1.0 \
+  --table-format delta \
   --platform-option api_key=your-api-key \
   --platform-option s3_staging_dir=s3://your-bucket/benchbox-data \
-  --platform-option table_format=iceberg
+  --platform-option table_format=delta
 ```
 
 ## Platform Options
@@ -55,16 +56,16 @@ benchbox run --platform quanton --benchmark tpch --scale 1.0 \
 | `s3_staging_dir` | (required) | S3 path for data staging (e.g., s3://bucket/path) |
 | `region` | us-east-1 | AWS region for cluster deployment |
 | `database` | benchbox | Database name for benchmarks |
-| `table_format` | iceberg | Table format: iceberg, hudi, or delta |
+| `table_format` | delta | Table format: iceberg, hudi, or delta |
 | `compute_size` | small | Cluster size: small, medium, large, xlarge |
 
 The Hudi settings `record_key`, `precombine_field`, and `hudi_table_type`, and the job `timeout_minutes`, are
 `QuantonAdapter` keyword arguments in the Python API. The CLI does not accept them. In the Python API, the cluster
-size argument is `cluster_size`.
+size argument is `compute_size`.
 
 ## Table Format Selection
 
-Quanton supports three open table formats, each with distinct strengths:
+Quanton supports three open table formats. BenchBox 0.6.1 can load generated data only into Delta Lake tables on it:
 
 | Format | Best For | Key Features |
 |--------|----------|--------------|
@@ -72,13 +73,10 @@ Quanton supports three open table formats, each with distinct strengths:
 | **Hudi** | Streaming workloads, record-level updates | Record-level ACID, incremental processing, efficient upserts |
 | **Delta** | Databricks interop, time travel queries | ACID transactions, unified batch/streaming |
 
-### Iceberg (Default)
+### Iceberg
 
-```bash
-benchbox run --platform quanton --benchmark tpch --scale 1.0 \
-  --platform-option s3_staging_dir=s3://bucket/data \
-  --platform-option table_format=iceberg
-```
+BenchBox cannot load generated data into Iceberg tables on Quanton. Use `--table-format delta`; Delta Lake is the
+adapter's default table format.
 
 ### Hudi
 
@@ -93,13 +91,13 @@ adapter = QuantonAdapter(
 )
 ```
 
-Hudi requires `record_key` for write operations, and the CLI cannot set it, so run Hudi benchmarks through the Python
-API.
+Hudi requires `record_key` for write operations, and the CLI cannot set it. BenchBox 0.6.1 cannot load generated data
+into Hudi tables on Quanton.
 
 ### Delta Lake
 
 ```bash
-benchbox run --platform quanton --benchmark tpch --scale 1.0 \
+benchbox run --platform quanton --benchmark tpch --scale 1.0 --table-format delta \
   --platform-option s3_staging_dir=s3://bucket/data \
   --platform-option table_format=delta
 ```
@@ -109,40 +107,25 @@ benchbox run --platform quanton --benchmark tpch --scale 1.0 \
 ### Basic Benchmark
 
 ```bash
-benchbox run --platform quanton --benchmark tpch --scale 1.0 \
-  --platform-option s3_staging_dir=s3://my-bucket/benchbox
+benchbox run --platform quanton --benchmark tpch --scale 1.0 --table-format delta \
+  --platform-option s3_staging_dir=s3://my-bucket/benchbox \
+  --platform-option table_format=delta
 ```
 
 ### Production Benchmark
 
 ```bash
-benchbox run --platform quanton --benchmark tpch --scale 10.0 \
+benchbox run --platform quanton --benchmark tpch --scale 10.0 --table-format delta \
   --platform-option s3_staging_dir=s3://my-bucket/benchbox \
   --platform-option compute_size=medium \
-  --platform-option table_format=iceberg
+  --platform-option table_format=delta
 ```
-
-### Cross-Format Comparison
-
-```bash
-iceberg_result=$(benchbox run --platform quanton --benchmark tpch --scale 1.0 \
-  --platform-option s3_staging_dir=s3://my-bucket/benchbox \
-  --platform-option table_format=iceberg \
-  --output ./quanton-iceberg-run --quiet)
-delta_result=$(benchbox run --platform quanton --benchmark tpch --scale 1.0 \
-  --platform-option s3_staging_dir=s3://my-bucket/benchbox \
-  --platform-option table_format=delta \
-  --output ./quanton-delta-run --quiet)
-
-benchbox compare "$iceberg_result" "$delta_result"
-```
-
-The comparison uses the Iceberg run as the baseline. Hudi runs need a `record_key`, which only the Python API can
-set.
 
 ### Python API
 
 ```python
+from pathlib import Path
+
 from benchbox import TPCH
 from benchbox.platforms.onehouse import QuantonAdapter
 
@@ -150,14 +133,22 @@ adapter = QuantonAdapter(
     api_key="your-onehouse-api-key",
     s3_staging_dir="s3://my-bucket/benchbox-data",
     region="us-east-1",
-    table_format="iceberg",
-    cluster_size="small",
+    table_format="delta",
+    compute_size="small",
 )
 
 benchmark = TPCH(scale_factor=1.0)
-benchmark.generate_data()
-adapter.load_benchmark(benchmark)
-results = adapter.run_benchmark(benchmark)
+data_dir = Path("/path/to/tpch/delta")  # data generated with --table-format delta
+
+connection = adapter.create_connection()
+adapter.create_schema(benchmark, connection)
+adapter.stage_and_register_tables(
+    benchmark, connection, data_dir, ["lineitem", "orders", "customer"], "delta", "delta"
+)
+
+result = adapter.execute_query(connection, "SELECT COUNT(*) FROM lineitem", "count_lineitem")
+
+adapter.close()
 ```
 
 ## Cluster Sizing
@@ -221,11 +212,13 @@ Clusters automatically terminate after idle timeout (default: 15 minutes).
 Data staged to S3 is reused across runs:
 
 ```bash
-benchbox run --platform quanton --benchmark tpch --scale 1.0 \
-  --platform-option s3_staging_dir=s3://bucket/data
+benchbox run --platform quanton --benchmark tpch --scale 1.0 --table-format delta \
+  --platform-option s3_staging_dir=s3://bucket/data \
+  --platform-option table_format=delta
 
-benchbox run --platform quanton --benchmark tpch --scale 1.0 \
-  --platform-option s3_staging_dir=s3://bucket/data
+benchbox run --platform quanton --benchmark tpch --scale 1.0 --table-format delta \
+  --platform-option s3_staging_dir=s3://bucket/data \
+  --platform-option table_format=delta
 ```
 
 The first run uploads the data. Subsequent runs skip the upload.

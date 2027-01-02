@@ -2,8 +2,8 @@
 blogpost: true
 date: [TODO: set on publication]
 author: Joe Harris
-series: benchbox-in-action
-post_number: 11
+series: reading-less-data
+post_number: 1
 requires_release: 0.6.1
 type: technical-challenge
 tags: [benchmarking, benchbox, sampling, read-primitives, sql, duckdb, bigquery, methodology]

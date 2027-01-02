@@ -149,19 +149,14 @@ SELECT * FROM read_vortex('customer.vortex')
 
 The first command installs the Vortex extension, which is a one-time step. The query then reads a Vortex file.
 
-### DataFusion Support
-
-DataFusion has experimental Vortex support in progress.
-
 ### Limitations
 
 | Platform | Support Level | Notes |
 |----------|--------------|-------|
 | DuckDB | Extension | `INSTALL vortex; LOAD vortex;` |
-| DataFusion | Experimental | Native support in progress |
 | Others | Not supported | Use Parquet |
 
-Vortex support is currently limited to DuckDB and DataFusion. If you need cross-platform benchmarks, stick with Parquet.
+BenchBox supports Vortex only on DuckDB. If you need cross-platform benchmarks, stick with Parquet.
 
 ## When to Consider Vortex
 

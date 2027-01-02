@@ -4,7 +4,7 @@
 **Hero visual:** `v060_cicd_platform_drift.{svg,png}` (single-panel chart built from published DuckDB TPC-DS SF 10 runs on Apple M4 on 2026-08-29, showing Q22 mean runtime across six releases).
 **Technical companion guide:** [docs/guides/ci-platform-monitoring.md](../../../docs/guides/ci-platform-monitoring.md)
 **Audience:** Data engineers and platform teams deciding why and how to monitor data platforms across time and versions in CI/CD.
-**Format:** BenchBox in Action, post 10 (`tutorial`, ~780 prose words, single-panel data-chart hero + 3 short command snippets).
+**Format:** BenchBox in Action, post 9 (`tutorial`, ~780 prose words, single-panel data-chart hero + 3 short command snippets).
 **Requires release:** 0.6.0.
 **Thesis:** Data platforms change even when your SQL does not, through planned releases (such as DuckDB 1.2.2's 10.5x jump on TPC-DS Q22, which drove about three-quarters of the 44.3 s to 79.0 s suite slowdown across 309 measured query runs while all 309 passed) and background cloud updates (Snowflake moving across three versions in 10 days; 48 published BigQuery runs recording no server version). BenchBox v0.6.0 makes CI/CD monitoring practical by pairing row-count checks, query plans, and performance trends in one workflow with unattended-run guardrails, while full shell setup lives in the companion guide.
 

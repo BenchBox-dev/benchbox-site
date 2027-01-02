@@ -1,6 +1,6 @@
 # File layout measurements: BenchBox 0.6.1, TPC-H SF 10 (2027-01-01)
 
-Evidence for [Sort, split or partition](../drafts/13-sort-split-or-partition.md). It replaces the [pilot](file-layout-pilot-2026-12-29.md), which used an unreleased build at SF 1.
+Evidence for [Sort, split or partition](../drafts/04-sort-split-or-partition.md). It replaces the [pilot](file-layout-pilot-2026-12-29.md), which used an unreleased build at SF 1.
 
 ## Check the environment
 

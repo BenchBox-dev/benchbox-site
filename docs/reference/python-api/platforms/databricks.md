@@ -187,7 +187,7 @@ Every platform adapter accepts these keyword arguments. All are optional.
 | `force_recreate` | `bool` | `False` | Recreate an existing database instead of reusing it. |
 | `show_query_plans` | `bool` | `False` | Print each query's plan after it runs. |
 | `capture_plans` | `bool` | `False` | Add `query_plan` and `plan_fingerprint` to each successful query result. |
-| `analyze_plans` | `bool` | `False` | Has no effect on Databricks: plans are always captured as static, estimated plans. Only DuckDB, MotherDuck, PostgreSQL, GizmoSQL and Hardcharger support post-measurement `EXPLAIN ANALYZE`. |
+| `analyze_plans` | `bool` | `False` | Has no effect on Databricks: plans are always captured as static, estimated plans. Post-measurement `EXPLAIN ANALYZE` runs on DuckDB, DuckLake, MotherDuck, PostgreSQL and the platforms built on it (CedarDB, Citus, ParadeDB, pg_duckdb, pg_mooncake, TimescaleDB), GizmoSQL and Hardcharger. |
 | `tuning_enabled` | `bool` | `False` | Apply the tuning configuration given in `tuning_config`. |
 | `tuning_config` | `UnifiedTuningConfiguration` or `None` | `None` | The tuning configuration (`unified_tuning_configuration` is read as a fallback). |
 | `enable_validation` | `bool` | `False` | The benchmark runner passes `validate_row_count=True` to `execute_query`. |
@@ -239,10 +239,10 @@ The values are stored as attributes of the same name (`DatabricksAdapter(server_
 **`drop_database(**connection_config) -> None`**: Runs `DROP SCHEMA IF EXISTS <catalog>.<schema> CASCADE` and returns `None`; the catalog is not dropped. Raises `RuntimeError` (`Failed to drop Databricks schema ...`) on failure.
 
 <span id="benchbox.platforms.databricks.DatabricksAdapter.configure_for_benchmark"></span>
-**`configure_for_benchmark(connection: Any, benchmark_type: str) -> None`**: Sets session options and returns `None`. With `disable_result_cache` true (the default) it runs `SET use_cached_result = false`; a failure is logged and not raised. The `benchmark_type` is not used. Custom Spark settings in an attribute `spark_configs`, if you set one, are applied with `SET`.
+**`configure_for_benchmark(connection: Any, benchmark_type: str) -> None`**: Sets session options and returns `None`. With `disable_result_cache` true (the default) it runs `SET use_cached_result = false`; if that fails or cannot be confirmed, it raises `ConfigurationError`. The `benchmark_type` is not used. Custom Spark settings in an attribute `spark_configs`, if you set one, are applied with `SET`.
 
 <span id="benchbox.platforms.databricks.DatabricksAdapter.create_schema"></span>
-**`create_schema(benchmark, connection: Any) -> float`**: Creates the schema (and the catalog first when `create_catalog` is true), selects them, and runs the benchmark's `CREATE TABLE` statements, returning the elapsed time in seconds (`float`). Each statement becomes `CREATE OR REPLACE TABLE ... USING DELTA` (`USING HUDI` with record-key properties when `table_format` is `hudi`). With `delta_auto_optimize` true the table gets the properties `delta.autoOptimize.optimizeWrite` and `delta.autoOptimize.autoCompact` set to `true`; with it false the statement ends in an empty `TBLPROPERTIES ()`. Raises `RuntimeError` when the benchmark produces no schema SQL.
+**`create_schema(benchmark, connection: Any) -> float`**: Creates the schema (and the catalog first when `create_catalog` is true), selects them, and runs the benchmark's `CREATE TABLE` statements, returning the elapsed time in seconds (`float`). Each statement becomes `CREATE TABLE ... USING DELTA` (`USING HUDI` with record-key properties when `table_format` is `hudi`), or `CREATE OR REPLACE TABLE` with `force_recreate` or when the schema holds the BenchBox marker. With `delta_auto_optimize` true the table gets the properties `delta.autoOptimize.optimizeWrite` and `delta.autoOptimize.autoCompact` set to `true`; with it false the statement ends in an empty `TBLPROPERTIES ()`. Raises `RuntimeError` when the benchmark produces no schema SQL.
 
 #### Loading data into tables
 
@@ -250,7 +250,7 @@ The values are stored as attributes of the same name (`DatabricksAdapter(server_
 **`load_data(benchmark, connection: Any, data_dir: Path) -> tuple[dict[str, int], float, dict[str, Any] | None]`**: Loads the benchmark's data files into the Delta tables with `COPY INTO` and returns `(table_row_counts, seconds, per_table_timings)`; `table_row_counts` maps upper-case table names to row counts and each `per_table_timings` entry holds `copy_into_ms`, `optimize_ms`, `total_ms` and `rows`. The files must be at a staging location: `staging_root` (`dbfs:/`, `s3://`, `gs://` or `abfss://`), or the Unity Catalog volume `dbfs:/Volumes/<uc_catalog>/<uc_schema>/<uc_volume>`. When the data is local and the staging location is a complete UC volume path, the adapter creates the volume if needed and uploads the files itself (re-uploading only with `force_upload`). With no staging location it raises `ValueError`; with no data files it raises `ValueError` (`No data files found. Ensure benchmark.generate_data() was called first.`); with `table_format='hudi'` it raises `ValueError`, since `COPY INTO` targets Delta only. A table that fails to load does not raise: it is logged and counted as `0` rows. Create the tables first with `create_schema`.
 
 <span id="benchbox.platforms.databricks.DatabricksAdapter.create_external_tables"></span>
-**`create_external_tables(benchmark: Any, connection: Any, data_dir: Path) -> tuple[dict[str, int], float, dict[str, Any] | None]`**: Registers Parquet data in the staging location as external tables and returns `(table_row_counts, seconds, None)`: for each table it runs `DROP TABLE IF EXISTS` and `CREATE TABLE <TABLE> USING PARQUET LOCATION '<location>'` and counts the rows. The tables must already exist (`create_schema`), or it raises `RuntimeError`. Non-Parquet sources raise `ValueError`. It uses the same staging rules and upload as `load_data`.
+**`create_external_tables(benchmark: Any, connection: Any, data_dir: Path) -> tuple[dict[str, int], float, dict[str, Any] | None]`**: Registers Parquet data in the staging location as external tables and returns `(table_row_counts, seconds, None)`: for each table it runs `CREATE TABLE <TABLE> USING PARQUET LOCATION '<location>'`, or `REFRESH TABLE` if a matching external table already exists, and counts the rows. The tables need not exist. It raises `RuntimeError`, before changing any table, if a name belongs to a view, to a table that is not external, or to an external table whose location, format or columns differ from what it would create. Non-Parquet sources raise `ValueError`. It uses the same staging rules and upload as `load_data`.
 
 <span id="benchbox.platforms.databricks.DatabricksAdapter.supports_external_tables"></span>
 **`supports_external_tables`** (class attribute): `True`. The adapter implements `create_external_tables`.
@@ -476,7 +476,7 @@ adapter = DatabricksAdapter(
 
 ### Automatic Delta Conversion
 
-All benchmark tables are created as Delta Lake tables (or Hudi tables when `table_format="hudi"`). Each Delta table is created with `CREATE OR REPLACE TABLE ... USING DELTA`. While `delta_auto_optimize` is true, `delta.autoOptimize.optimizeWrite` and `delta.autoOptimize.autoCompact` are set to true:
+All benchmark tables are created as Delta Lake tables (or Hudi tables when `table_format="hudi"`). Each Delta table is created with `CREATE TABLE ... USING DELTA`, or `CREATE OR REPLACE TABLE` when BenchBox may replace it. While `delta_auto_optimize` is true, `delta.autoOptimize.optimizeWrite` and `delta.autoOptimize.autoCompact` are set to true:
 
 ```python
 adapter = DatabricksAdapter(...)
