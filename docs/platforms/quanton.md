@@ -56,7 +56,7 @@ benchbox run --platform quanton --benchmark tpch --scale 1.0 \
 | `s3_staging_dir` | (required) | S3 path for data staging (e.g., s3://bucket/path) |
 | `region` | us-east-1 | AWS region for cluster deployment |
 | `database` | benchbox | Database name for benchmarks |
-| `table_format` | iceberg | Table format: iceberg, hudi, or delta |
+| `table_format` | delta | Table format: iceberg, hudi, or delta |
 | `compute_size` | small | Cluster size: small, medium, large, xlarge |
 
 The Hudi settings `record_key`, `precombine_field`, and `hudi_table_type`, and the job `timeout_minutes`, are
@@ -73,10 +73,10 @@ Quanton supports three open table formats. BenchBox 0.6.1 can load generated dat
 | **Hudi** | Streaming workloads, record-level updates | Record-level ACID, incremental processing, efficient upserts |
 | **Delta** | Databricks interop, time travel queries | ACID transactions, unified batch/streaming |
 
-### Iceberg (Default)
+### Iceberg
 
-Iceberg is the adapter's default table format. BenchBox 0.6.1 cannot load generated data into Iceberg tables on
-Quanton, so set `--table-format delta --platform-option table_format=delta`.
+BenchBox cannot load generated data into Iceberg tables on Quanton. Use `--table-format delta`; Delta Lake is the
+adapter's default table format.
 
 ### Hudi
 

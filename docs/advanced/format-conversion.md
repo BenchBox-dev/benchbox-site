@@ -49,7 +49,7 @@ TPC benchmarks generate data in TBL format (pipe-delimited text files). Converti
 | Snowflake | External | - | External | Native | - | - |
 | BigQuery | External | - | - | External | - | - |
 | Polars | Native | - | Native | - | - | - |
-| DataFusion | Native | Experimental | Native | Native | - | - |
+| DataFusion | Native | - | Native | Native | - | - |
 
 ## Quick Start
 
@@ -571,7 +571,7 @@ generated data only into Delta Lake tables on it:
 | One-time analysis | Parquet |
 | Shared datasets | Parquet |
 | Maximum compression | Vortex |
-| DuckDB/DataFusion analytics | Vortex |
+| DuckDB analytics | Vortex |
 | Production data lake | Delta Lake |
 | Multi-engine access | Iceberg |
 | Schema changes expected | Iceberg |

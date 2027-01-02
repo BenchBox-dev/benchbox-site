@@ -133,7 +133,7 @@ Without these files the 36 `bulk_load` operations are skipped (see `OperationRes
 | `connection` | database connection | required | Connection that already holds the TPC-H tables. |
 | `force` | `bool` | `False` | When true, drop existing staging tables first. |
 
-Returns a dict with `success`, `tables_created` (18 staging table names) and `table_row_counts`. Calling it again on a set-up database also succeeds. It additionally creates two bookkeeping tables, `benchbox_staging_manifest_v3` and `write_primitives_setup_lock`.
+Returns a dict with `success`, `tables_created` (19 staging table names) and `table_row_counts`. Calling it again on a set-up database also succeeds. It additionally creates two bookkeeping tables, `benchbox_staging_manifest_v3` and `write_primitives_setup_lock`.
 
 Raises `RuntimeError` when a TPC-H table is missing (`Required TPC-H table 'orders' not found. Please load TPC-H data first ...`).
 
@@ -143,7 +143,7 @@ print(f"Tables created: {len(setup_result['tables_created'])}")
 print(f"Rows: {setup_result['table_row_counts']['delete_ops_lineitem']}")
 ```
 
-The example prints `Tables created: 18` and `Rows: 60175`.
+The example prints `Tables created: 19` and `Rows: 60175`.
 
 #### `is_setup(connection)`
 
@@ -351,7 +351,7 @@ The example prints `28`.
 
 <span id="benchbox.write_primitives.WritePrimitives.get_benchmark_info"></span>
 
-`get_benchmark_info() -> dict` returns `name` (`"Write Primitives Benchmark"`), `version`, `description`, `scale_factor`, `total_operations` (112), `categories`, `tables` (the 18 staging table names) and `data_source` (`"tpch"`).
+`get_benchmark_info() -> dict` returns `name` (`"Write Primitives Benchmark"`), `version`, `description`, `scale_factor`, `total_operations` (112), `categories`, `tables` (the 19 staging table names) and `data_source` (`"tpch"`).
 
 ```python
 info = bench.get_benchmark_info()
@@ -476,13 +476,14 @@ There are no transaction operations in 0.4.1 (`get_operation_categories()` does 
 
 ## Staging Tables
 
-`setup()` creates these staging tables (18) from the TPC-H tables:
+`setup()` creates these staging tables (19) from the TPC-H tables:
 
 **Data Tables**:
 
 - **insert_ops_lineitem**, **insert_ops_orders**: Targets for INSERT operations
 - **insert_ops_orders_summary**, **insert_ops_lineitem_enriched**: Targets for aggregated and joined INSERT...SELECT
 - **update_ops_orders**: Target for UPDATE operations
+- **update_ops_orders_pre_write**: Holds the original rows while an UPDATE operation runs, so that they can be restored
 - **delete_ops_orders**, **delete_ops_lineitem**, **delete_ops_supplier**: Targets for DELETE operations
 - **merge_ops_target**, **merge_ops_source**, **merge_ops_lineitem_target**, **merge_ops_summary_target**: Targets and sources for MERGE operations
 - **scd2_ops_dim_customer**, **scd2_ops_stage_customer**: Slowly changing dimension MERGE tests
@@ -535,7 +536,7 @@ Output on 0.4.1 (times vary):
 
 ```text
 Setup: True
-Tables: 18
+Tables: 19
 Success: True
 Time: 1.32ms
 Validation: True

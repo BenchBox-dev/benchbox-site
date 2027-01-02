@@ -93,7 +93,7 @@ benchbox convert --input ./data/tpch_sf1 --format vortex
 - Single file per table
 - Optimized for analytical scan workloads
 - Excellent compression ratio
-- DuckDB support via extension, DataFusion experimental support
+- DuckDB support via extension
 - **Requires**: `vortex-data` package (`uv add vortex-data`)
 
 ### Delta Lake

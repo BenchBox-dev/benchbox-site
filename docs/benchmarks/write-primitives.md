@@ -21,7 +21,7 @@ The Write Primitives benchmark provides comprehensive testing of fundamental dat
 - **112 comprehensive write operations** across 6 categories
 - **Broad platform compatibility** including ClickHouse, BigQuery, Snowflake, PostgreSQL, DuckDB
 - **Non-transactional cleanup** using explicit DELETE/DROP statements
-- **Category-based isolation** with 18 dedicated staging tables
+- **Category-based isolation** with 19 dedicated staging tables
 - **Dynamic data partitioning** that works with any dataset size
 - **TPC-H schema integration** for realistic data patterns
 - **Automatic validation** of write correctness
@@ -168,7 +168,7 @@ The Write Primitives benchmark is designed for **broad platform compatibility** 
 
 **Key Features**:
 
-- **Category-based isolation**: 18 dedicated staging tables (one per operation category)
+- **Category-based isolation**: 19 dedicated staging tables
 - **Non-transactional cleanup**: Explicit DELETE/DROP statements work across all platforms
 - **Dynamic data partitioning**: Works with any dataset size (3 rows to 10M rows)
 - **Optional dependencies**: Graceful handling of missing tables (e.g., supplier)
