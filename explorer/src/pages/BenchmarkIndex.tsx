@@ -57,7 +57,8 @@ import { NotFound } from "@/pages/NotFound";
 import { useDocumentTitle } from "@/lib/useDocumentTitle";
 import { TablesLabel, tablesFilterFields } from "@/components/TablesLabel";
 import { platformPageHref } from "@/lib/resultLinks";
-import { EXTERNAL_TABLES, platformWithTables, type TableMode } from "@/lib/tableMode";
+import { EXTERNAL_TABLES, NATIVE_TABLES, fileFormatLabel, platformWithTables, tableModeOf, type TableMode } from "@/lib/tableMode";
+import { formatHardwareClass } from "@/lib/hardwareClass";
 import { benchmarkHasRankedExternalResults } from "@/lib/tableModeQueries";
 import { useTableMode } from "@/lib/useTableMode";
 import {
@@ -1623,6 +1624,31 @@ function ListCompareDisabledReason({ id, copy }: { id?: string; copy: ReturnType
   );
 }
 
+function MeasurementFacts({ entry }: { entry: ResultRow }) {
+  const machineShown = !isManagedCloudRun(entry) && Boolean(entry.arch || entry.cpu_family || entry.memory_gb != null);
+  const formatShownByTables = tableModeOf(entry) !== NATIVE_TABLES && fileFormatLabel(entry.external_format) !== null;
+  const format = fileFormatLabel(entry.external_format) ?? fileFormatLabel(entry.storage_format);
+  const inferred = entry.benchbox_version_basis === "inferred_from_run_date" ? " (inferred)" : "";
+  const facts = [
+    !machineShown && entry.hardware_class ? formatHardwareClass(entry.hardware_class) : null,
+    !formatShownByTables && format ? `File format ${format}` : null,
+    entry.benchbox_version ? `BenchBox ${entry.benchbox_version}${inferred}` : null,
+    entry.timing_method != null ? `Timing method ${entry.timing_method}` : null,
+  ].filter((fact): fact is string => fact !== null);
+  if (facts.length === 0) return null;
+  return (
+    <ul
+      class="mt-1 flex w-0 min-w-full flex-wrap gap-x-3 whitespace-normal text-xs text-[var(--bb-data-fg-muted)]"
+      aria-label="Measurement facts"
+      data-testid={`benchmark-list-facts-${entry.result_id}`}
+    >
+      {facts.map((fact) => (
+        <li key={fact}>{fact}</li>
+      ))}
+    </ul>
+  );
+}
+
 function BenchmarkRow({
   entry,
   runIdentityLabel,
@@ -1700,6 +1726,7 @@ function BenchmarkRow({
           title={platformVersionTitle(entry)}
         />
         <TablesLabel row={entry} class="mt-1 block text-xs text-[var(--bb-data-fg-muted)]" />
+        <MeasurementFacts entry={entry} />
         <CorpusLabelList
           state={corpusLabels}
           resultId={entry.result_id}

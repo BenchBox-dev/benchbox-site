@@ -31,21 +31,21 @@ export function tableModeOf(row: TableModeFields): string {
   return normalized(row.table_mode) || NATIVE_TABLES;
 }
 
-function externalFormatLabel(row: TableModeFields): string | null {
-  const format = normalized(row.external_format);
+export function fileFormatLabel(value: string | null | undefined): string | null {
+  const format = normalized(value);
   return format === "" ? null : (EXTERNAL_FORMAT_LABELS[format] ?? capitalize(format));
 }
 
 export function tablesValue(row: TableModeFields): string {
   const mode = tableModeOf(row);
-  const format = externalFormatLabel(row);
+  const format = fileFormatLabel(row.external_format);
   return mode === NATIVE_TABLES || format === null ? capitalize(mode) : `${capitalize(mode)} (${format})`;
 }
 
 export function platformWithTables(row: TableModeFields & { platform: string }): string {
   const mode = tableModeOf(row);
   if (mode === NATIVE_TABLES) return row.platform;
-  return `${row.platform} (${[mode, externalFormatLabel(row)].filter(Boolean).join(" ")})`;
+  return `${row.platform} (${[mode, fileFormatLabel(row.external_format)].filter(Boolean).join(" ")})`;
 }
 
 export function tableModeFields(row: TableModeFields): TableModeFields {
