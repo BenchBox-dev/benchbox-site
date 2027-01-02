@@ -5,7 +5,6 @@
     "The draft is merged into next with requires_release 0.6.1, a queue row, and lint:blog at 0 findings.",
     "The note records whether 0.6.1 is at least twice as fast as 0.6.0 at SF 10. Only then is a separate speed post proposed to the owner."
   ],
-  "blocked_reason": "Two owner decisions remain: whether timings from a busy Mac are acceptable, and whether to write a separate speed post. BenchBox 0.6.1, site #570 and the post itself are all published.",
   "context": "2026-12-30: PR #592 drafts building-benchbox post 30, Generate your test data once. It tells how the generator was fixed and compares benchbox-datagen versions 0.4.10 and 0.4.11. This post keeps the user options and the 0.6.0 against 0.6.1 comparison. BenchBox 0.6.0 accepts benchbox-datagen >=0.4.5,<0.5, so record the installed version with every 0.6.0 timing. If the SF 10 result would justify a separate speed post, check first whether post 30 already covers it.\n\n2027-01-01: #605 (draft) was closed in favour of #623, which merged to main as 56e1b7a8 and publishes blog/2027-01-01-v0-6-1-release-overview.md. SF 10 medians from its research note, 0.6.0 against 0.6.1: TPC-H Parquet 42.46 s to 15.21 s (2.8x), TPC-H Delta 229.60 s to 43.95 s (5.2x), ClickBench Parquet 47.08 s to 28.82 s (1.6x). Disk use fell 78% to 80%. Criterion 0 asks for an idle machine; load averages were 6.9 to 40.8, and the post says so. Before closing: check the live page after the deploy, and that main is merged into next.",
   "decisions": [
     {
@@ -124,6 +123,15 @@
       "client": "omp-coding-agent",
       "op": "decide",
       "op_id": "f3b377e34d0eb915632348b8ccc9b4b5",
+      "session_id": "89e7962736f94541a0aac6963750eba4"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:a4e4a1c8eddd8c71b6501b1c",
+      "at": "2027-01-02T03:15:27Z",
+      "client": "omp-coding-agent",
+      "generation": "484e11d8ef9a4c9e95bfbb4633c7d6ec",
+      "op": "take",
+      "op_id": "85cf1e445f4be35478368f4997ab02f0",
       "session_id": "89e7962736f94541a0aac6963750eba4"
     }
   ]
