@@ -5,6 +5,7 @@
     "The link from the top 100 post to the LIMIT post works.",
     "main is merged into next and the three rows are updated in drafts/PUBLICATION_SCHEDULE.md."
   ],
+  "context": "2027-01-02: the three posts are now in the series Reading Less Data, as posts 1 (#616), 2 (#617) and 3 (#618). main was merged into each branch, and the descriptions are updated. Publish #616 before #617. After one post merges, #618 needs main merged in again, because it edits the same feed fixture and planning files. The dates are still placeholders.",
   "decisions": [
     {
       "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:a4e4a1c8eddd8c71b6501b1c",
@@ -36,6 +37,14 @@
       "client": "omp-coding-agent",
       "op": "decide",
       "op_id": "2b24ea16960242fbbfbd4148253abbe8",
+      "session_id": "89e7962736f94541a0aac6963750eba4"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:a4e4a1c8eddd8c71b6501b1c",
+      "at": "2027-01-02T05:11:46Z",
+      "client": "omp-coding-agent",
+      "op": "update",
+      "op_id": "01cf675d4d8c47a44e9c18226e477f9a",
       "session_id": "89e7962736f94541a0aac6963750eba4"
     }
   ]
