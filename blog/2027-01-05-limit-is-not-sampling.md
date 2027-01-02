@@ -1,6 +1,6 @@
 ---
 blogpost: true
-date: [TODO: set on publication]
+date: January 5, 2027
 author: Joe Harris
 series: reading-less-data
 post_number: 1
@@ -18,7 +18,7 @@ meta_description: "LIMIT 100 returns fewer rows, yet may not read less data, cut
 
 ---
 
-![Dot chart of samples from one table sorted by date. In the whole table, 50.5% of rows are in the largest category. LIMIT 100 returned 0%. Nineteen block samples ranged from 0% to 100%. Twenty row samples stayed between 45% and 54%.](../images/sampling_share_by_method.png)
+![Dot chart of samples from one table sorted by date. In the whole table, 50.5% of rows are in the largest category. LIMIT 100 returned 0%. Nineteen block samples ranged from 0% to 100%. Twenty row samples stayed between 45% and 54%.](./images/sampling_share_by_method.png)
 
 Adding `LIMIT 100` to an exploratory query returns a small result quickly, inviting four assumptions:
 
@@ -89,7 +89,7 @@ Before relying on any sample, draw it several times against one full scan. If dr
 
 ## Run the unsorted comparison in BenchBox
 
-With BenchBox 0.6.1 or later, run `read_primitives` on DuckDB to reproduce the unsorted price-error and block-variance comparison, then pass the emitted result JSON under `./benchmark_runs/sampling-sf001/results/` to the report script from a BenchBox 0.6.1+ checkout:
+With BenchBox 0.6.1 or later, run `read_primitives` on DuckDB to reproduce the unsorted price-error and block-variance comparison. The run prints the path of its result JSON. Pass that path to the report script, in place of `result.json`, from a BenchBox 0.6.1+ checkout:
 
 ```bash
 benchbox run --platform duckdb --benchmark read_primitives \
@@ -97,7 +97,7 @@ benchbox run --platform duckdb --benchmark read_primitives \
   --output ./benchmark_runs/sampling-sf001 \
   --queries sampling_full_scan,sampling_limit,sampling_random_topn,sampling_bernoulli,sampling_system
 
-uv run python examples/use_cases/sampling.py ./benchmark_runs/sampling-sf001/results/*.json
+uv run python examples/use_cases/sampling.py result.json
 ```
 
 Your numbers will vary because sampling is random. If you run this on a large cloud table, [open an issue](https://github.com/BenchBox-dev/BenchBox/issues) and share what you saw.
