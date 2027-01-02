@@ -4,6 +4,7 @@
     "No non-release series lists more than about five published posts, unless the owner accepted it.",
     "Series numbers are consecutive, every series link works on the built site, and lint:blog reports 0 findings."
   ],
+  "closing_note": "The owner decided on 2027-01-01 to move four unpublished posts into a new series, Reading Less Data. Merged into main in #635 and into next in #638.\n\nCriterion 0: the decision is recorded on this item.\nCriterion 1: BenchBox in Action has two published posts and one draft. Reading Less Data has four posts, none published yet. No other series except BenchBox Releases has more than three published posts.\nCriterion 2: numbers run from 1 to 9 and from 1 to 4. Both published BenchBox in Action pages link to each other and answer 200 on benchbox.dev. lint:blog reports 0 findings on main and next.\n\nThe publishing pull requests #616, #617 and #618 have the new series, numbers and paths. They are tracked in publish-sampling-topn-vector-posts-20270101.",
   "decisions": [
     {
       "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:a4e4a1c8eddd8c71b6501b1c",
@@ -62,6 +63,15 @@
       "generation": "5bb71f0fd5194b6d9cc0935d09bf4c89",
       "op": "take",
       "op_id": "5583b4b7ba8141b723195bc2a2db25fd",
+      "session_id": "89e7962736f94541a0aac6963750eba4"
+    },
+    {
+      "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:a4e4a1c8eddd8c71b6501b1c",
+      "at": "2027-01-02T05:11:44Z",
+      "client": "omp-coding-agent",
+      "generation": "5bb71f0fd5194b6d9cc0935d09bf4c89",
+      "op": "finish",
+      "op_id": "0235033c1c4ddda56bd52aea6b2d242e",
       "session_id": "89e7962736f94541a0aac6963750eba4"
     }
   ]
