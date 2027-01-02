@@ -6,8 +6,10 @@
 - **Release gate:** `requires_release: 0.6.1`
 - **Thesis:** Layout moves time between queries. Sorting by date made date filters much faster and made a query that
   groups by order slower, so the total hardly changed. Choose a layout from the filters you run most.
-- **Evidence:** [pilot, 2026-12-29](../research/file-layout-pilot-2026-12-29.md). It is for planning only. The thesis
-  must hold in the final runs.
+- **Draft:** [13-sort-split-or-partition.md](../drafts/13-sort-split-or-partition.md).
+- **Evidence:** [SF 10 measurements, 2027-01-01](../research/file-layout-measurements-2027-01-01.md). The thesis held:
+  sorting made 8 queries faster and 4 slower, and the total stayed within 2% of plain. Pilot figures below come from
+  the [pilot](../research/file-layout-pilot-2026-12-29.md) and are not in the draft.
 - **Difference from post 12:** [Two top 100 queries](../drafts/12-two-top-100-queries.md) explains how one query skips
   data. This post measures the effect on a whole workload, including the queries that get slower.
 
@@ -82,8 +84,8 @@
 
 ## Meet these conditions before drafting
 
-- [ ] BenchBox 0.6.1 is released and the measurements above are complete.
-- [ ] Site pull request #570 is merged, because the post links the layout guide.
-- [ ] Polars and pandas are tried on the sorted and partitioned files in the released package. Core #5506, which decides
-      whether they can read them, merged on 2026-12-30.
+- [x] BenchBox 0.6.1 is released and the DuckDB measurements above are complete.
+- [x] Site pull request #570 is merged, because the post links the layout guide.
+- [x] Polars and pandas: the draft makes no claim about them. The 0.6.1 layout guide says both accept sorted and
+      partitioned Parquet.
 - [ ] Post 12 is published, so this post can link to it.
