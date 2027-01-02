@@ -8,7 +8,7 @@ Python API reference for the FlightData benchmark.
 
 FlightData models US domestic flight on-time performance (the Bureau of Transportation Statistics "On-Time Performance" data). It has a `flights` fact table, two small reference tables (`airlines` and `airports`) and 20 analytical queries in five categories.
 
-Network access matters for this benchmark. `generate_data()` tries to download each month of real data from the Bureau of Transportation Statistics and generates synthetic rows for any month it cannot download. The example outputs below come from synthetic data. Row counts and query results from downloaded data differ.
+Network access matters for this benchmark. From scale factor 0.1, `generate_data()` downloads real data from the Bureau of Transportation Statistics. If a download fails, it raises an error; set `allow_synthetic_fallback=True` to generate synthetic data instead (up to scale factor 10). Below scale factor 0.1 the data is always synthetic. The example outputs below come from synthetic data. Row counts and query results from downloaded data differ.
 
 ## `benchbox.FlightData`
 

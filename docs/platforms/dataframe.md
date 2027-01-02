@@ -14,7 +14,7 @@ BenchBox supports native DataFrame benchmarking alongside traditional SQL databa
 |-----------|------------------|-------------|
 | **TPC-H** | Full | 22 queries |
 | **TPC-DS** | Full | 99 queries |
-| **Read Primitives** | Full | 149 queries (both families) |
+| **Read Primitives** | Full | 214 queries (both families) |
 | **Write Primitives** | Full | INSERT, UPDATE, DELETE, MERGE, BULK_LOAD |
 
 These counts describe registered query implementations. SQL/DataFrame parity must be checked for the same data, parameters, scale, and engine. See [TPC-DS DataFrame parity](../development/tpcds-dataframe-parity.md) for binding and coverage requirements.
@@ -220,7 +220,7 @@ benchbox run --platform pyspark-df --benchmark tpch --scale 1 \
 
 | Option | Default | Description |
 |--------|---------|-------------|
-| `master` | `local[*]` | Spark master URL |
+| `master` | `local[*,4]` | Spark master URL |
 | `driver_memory` | `4g` | Memory for driver process |
 | `shuffle_partitions` | CPU count | Partitions for shuffle operations |
 | `enable_aqe` | `true` | Enable Adaptive Query Execution |
@@ -245,12 +245,12 @@ DataFrame platforms have memory constraints. Recommended scale factors:
 
 All 22 TPC-H queries have DataFrame implementations for both expression and pandas families.
 
-### Read Primitives (149 queries)
+### Read Primitives (214 queries)
 
 The Read Primitives benchmark provides comprehensive DataFrame support:
 
-- **Expression Family**: 149 query implementations (Polars, PySpark, DataFusion)
-- **Pandas Family**: 149 query implementations (Pandas, Dask, cuDF)
+- **Expression Family**: 214 query implementations (Polars, PySpark, DataFusion)
+- **Pandas Family**: 214 query implementations (Pandas, Dask, cuDF)
 - **Categories**: aggregation, filter, groupby, orderby, window, qualify, broadcast, string, and more
 
 ```bash

@@ -145,7 +145,7 @@ A `DataValidationResult`. The class is not part of the public contract; the exam
 
 - **Files:** the expected file (`<table>.tbl` for TPC-H, `<table>.dat` for TPC-DS), its `.gz` and `.zst` variants, and chunk files named `<table>_<n>_<m>.dat`, with an optional `.gz` or `.zst` suffix. No file adds `Missing data files for table <table>` to `issues` and the table to `missing_tables`.
 - **Size:** a file of 0 bytes adds `File <name> is empty` and fails the table.
-- **Rows:** lines are counted across the table's files, decompressing `.gz` and `.zst`. The count must be within 5% of the expected rows (`int(expected * 0.05)`, at least 1) or the table is added to `row_count_mismatches`. A count of 0 is not compared.
+- **Rows:** lines are counted across the table's files, decompressing `.gz` and `.zst`. The count must be within 5% of the expected rows (`int(expected * 0.05)`, at least 1) or the table is added to `row_count_mismatches`. A count of 0 fails the table unless it is allowed to be empty.
 
 **Checks for other benchmarks:** the directory is valid when it holds at least one `.tbl`, `.dat`, `.csv` or `.parquet` file. An empty file is listed in `issues` as `Empty data file: <name>` but does not make the directory invalid. With no such file, `issues` has `No data files found in directory`.
 

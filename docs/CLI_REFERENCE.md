@@ -31,7 +31,7 @@ Common flags:
 - `--phases <csv>`
 - `--non-interactive`
 - `--dry-run <output-dir>`
-- `--compression <none|gzip|zstd|bzip2|xz>`
+- `--compression <none|gzip|zstd>`
 - `--seed <int>`
 - `--iterations <int>` (advanced; default 3)
 - `--acknowledge-billable-platform`

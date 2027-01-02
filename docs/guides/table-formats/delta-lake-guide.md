@@ -157,7 +157,7 @@ As of January 2026, DuckDB's delta-rs extension:
 
 ### Limitations
 
-DuckDB Delta support is read-only. BenchBox generates Delta tables using the deltalake Python library, then queries with DuckDB. This workflow is useful for testing Delta read performance across platforms.
+DuckDB Delta support is read-only. BenchBox writes most Delta tables directly with `benchbox-datagen` and converts the rest with the `deltalake` Python library, then queries them with DuckDB. This workflow is useful for testing Delta read performance across platforms.
 
 ```bash
 duckdb -c "INSTALL delta; LOAD delta;"
