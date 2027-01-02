@@ -1630,12 +1630,11 @@ function MeasurementFacts({ entry }: { entry: ResultRow }) {
   const format = fileFormatLabel(entry.external_format) ?? fileFormatLabel(entry.storage_format);
   const inferred = entry.benchbox_version_basis === "inferred_from_run_date" ? " (inferred)" : "";
   const facts = [
-    !machineShown && entry.hardware_class ? formatHardwareClass(entry.hardware_class) : null,
-    !formatShownByTables && format ? `File format ${format}` : null,
-    entry.benchbox_version ? `BenchBox ${entry.benchbox_version}${inferred}` : null,
+    machineShown ? null : entry.hardware_class ? formatHardwareClass(entry.hardware_class) : "Machine not recorded",
+    formatShownByTables ? null : `File format ${format ?? "not recorded"}`,
+    entry.benchbox_version ? `BenchBox ${entry.benchbox_version}${inferred}` : "BenchBox version not recorded",
     entry.timing_method != null ? `Timing method ${entry.timing_method}` : null,
   ].filter((fact): fact is string => fact !== null);
-  if (facts.length === 0) return null;
   return (
     <ul
       class="mt-1 flex w-0 min-w-full flex-wrap gap-x-3 whitespace-normal text-xs text-[var(--bb-data-fg-muted)]"
