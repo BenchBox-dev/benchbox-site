@@ -15,8 +15,9 @@ an external run has no native load to time.
 
 ## Before You Run
 
-- Use a separate database or schema for each benchmark. A normal run stops when it finds a table or view that it cannot
-  show it made. See [What BenchBox Protects](#what-benchbox-protects).
+- Use a separate database or schema for each benchmark and each scale factor. Otherwise a run at scale factor 1 can
+  replace your tables from scale factor 1000. A normal run stops when it finds a table or view that it cannot show it
+  made. See [What BenchBox Protects](#what-benchbox-protects).
 - Check that your source files are complete. See [Source Files](#source-files).
 - Do not point `--force` at anything you want to keep. See [Forced Replacement](#forced-replacement).
 
@@ -30,7 +31,9 @@ it.
   replaces only tables with that mark. Drop every external table that 0.6.1 or earlier made, once, even if nothing
   changed. A run stops and names the tables that you still need to drop. `--force` also replaces the benchmark-named
   ones.
-- **AWS Glue:** tables marked `benchbox_managed=true` need no action, unless they record another benchmark.
+- **AWS Glue:** older versions marked tables `benchbox_managed=true` without the benchmark's name. If such a table
+  differs, BenchBox replaces it only when the `_benchbox.json` file in its folder names the same benchmark. Otherwise
+  drop the table once.
 
 If you upgrade from 0.6.0 or earlier:
 
@@ -178,6 +181,8 @@ External mode will not replace the external table(s) orders: they cannot be conf
 create, and BenchBox cannot show it made them for this benchmark.
 ```
 
+The message also gives the cause, such as a missing `_benchbox.json` file or an expired login.
+
 For an external table that already exists, BenchBox does one of three things. It decides for all tables before it creates
 or replaces any.
 
@@ -191,13 +196,22 @@ On ClickHouse Cloud and BigQuery, "columns" means the benchmark's column names. 
 there, and it keeps a table or view that has extra columns. On BigQuery, it does not compare partitioning options either.
 Databricks does not compare partitions when a source is a cloud folder.
 
+Column order counts as a difference where the platform reads that file format by position, for example Parquet files on
+Presto, Redshift and Azure Synapse. Platforms that match columns by name accept another order.
+
+On Snowflake, BenchBox compares the settings recorded in its mark, not the table's current settings. If you change or
+recreate a table and keep its comment, BenchBox does not notice. Drop the table before the next run.
+
+On a Databricks `hive_metastore` schema, BenchBox cannot tell external tables from others. A second external run there
+stops on the tables of the first. Drop them before you run again.
+
 A table name or a storage location is not proof. What counts as proof depends on the platform:
 
 | Platform | Proof |
 |----------|-------|
 | Redshift, Athena, BigQuery, ClickHouse Cloud, Azure Synapse, EMR Serverless, Athena Spark, Dataproc Serverless | The table points at an upload whose `_benchbox.json` file names the same benchmark |
 | Snowflake | The BenchBox mark in the table comment, for the same benchmark. BenchBox refuses every table without a mark, even one that looks the same |
-| AWS Glue | The `_benchbox.json` file, or the table parameter `benchbox_managed=true`. A recorded benchmark name must match |
+| AWS Glue | The `_benchbox.json` file, or the table parameters `benchbox_managed=true` and `benchbox_benchmark`. The benchmark must match |
 | Trino, Presto, Starburst, Databricks | None. BenchBox keeps identical tables and refuses different ones |
 
 Managed Spark services follow the same rule in native loads. They also stop if they cannot list the existing tables.
@@ -228,7 +242,9 @@ Exceptions:
 
 - **Redshift:** external mode rejects `--force`. It never deletes a database there.
 - **Managed Spark services and MotherDuck:** they reject `--force`. Drop the tables yourself.
-- **Databricks:** `--force` empties tables and does not remove them. Drop a different external table yourself.
+- **Databricks:** `--force` checks the type of each table first and never empties an external table. A native run empties
+  the benchmark's managed tables, and stops if one of them is external. An external run stops if one of them is managed.
+  Drop the tables that it names yourself.
 - **Hardcharger:** `--force` does not delete the database.
 
 > [!WARNING]
