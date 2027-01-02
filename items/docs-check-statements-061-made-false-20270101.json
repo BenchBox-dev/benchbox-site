@@ -5,7 +5,7 @@
     "The site checks pass on the correcting pull request, or the record states that no correction was needed.",
     "Decision gate: if the sweep finds another false statement, the owner decides whether the release steps in AGENTS.md should require this check. If it finds none, record that and change no process."
   ],
-  "context": "2027-01-01: the wider observation is the local draft 2027-01-01-131918-docs-review-misses-pages-made-stale-by-code. On that date docs/ on main and next differed only in external-tables.md and tpc-di.md, so no other correction was waiting on next.\n\n1 January, scope corrected: the published v0.6.1 changelog is condensed and names neither of the two changes that made the external tables guide false. Use the changelog fragments added or changed between v0.6.0 and v0.6.1 in BenchBox instead; both changes are there. Where the criteria say changelog entry, read fragment entry.",
+  "context": "2027-01-01: the wider observation is the local draft 2027-01-01-131918-docs-review-misses-pages-made-stale-by-code. On that date docs/ on main and next differed only in external-tables.md and tpc-di.md, so no other correction was waiting on next.\n\n1 January, scope corrected: the published v0.6.1 changelog is condensed and names neither of the two changes that made the external tables guide false. Use the changelog fragments added or changed between v0.6.0 and v0.6.1 in BenchBox instead; both changes are there. Where the criteria say changelog entry, read fragment entry.\n\n2 January: all 349 behaviour entries of the 0.6.1 changelog were compared with docs/. PR #632 into main corrects 59 pages. Two independent reads confirmed that the old statements were false at v0.6.1. After merging: check the corrected text on benchbox.dev, then merge main into next. The load_benchmark examples are older and are tracked in docs-load-benchmark-examples-20270102.",
   "decisions": [
     {
       "actor": "mcp:omp-coding-agent:joe@joe-mac-mini.local:a4e4a1c8eddd8c71b6501b1c",
@@ -54,6 +54,14 @@
       "client": "omp-coding-agent",
       "op": "update",
       "op_id": "17d8202f48cedc254b9ddded6f259d27",
+      "session_id": "54d2c584daa24163a52283836d07f8b8"
+    },
+    {
+      "actor": "omp-site-docs-sweep",
+      "at": "2027-01-02T00:00:16Z",
+      "client": "omp-coding-agent",
+      "op": "update",
+      "op_id": "c55e68fb19ffb1f18ba9ed679eec1618",
       "session_id": "54d2c584daa24163a52283836d07f8b8"
     }
   ]
