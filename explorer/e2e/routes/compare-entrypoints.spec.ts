@@ -13,6 +13,10 @@ const DATAFUSION = {
   id: fixtureIds.ids.datafusion,
   shortId: fixtureIds.shortIds.datafusion,
 };
+const CEDARDB = {
+  id: fixtureIds.ids.cedardb,
+  shortId: fixtureIds.shortIds.cedardb,
+};
 type FixtureRun = typeof DUCKDB;
 
 test.describe("compare entrypoint happy paths", () => {
@@ -25,13 +29,13 @@ test.describe("compare entrypoint happy paths", () => {
     await waitForDataElement(page, page.getByTestId(`list-${DUCKDB.id}`));
 
     await checkRow(page.getByTestId(`list-${DUCKDB.id}`));
-    await checkRow(page.getByTestId(`list-${DATAFUSION.id}`));
+    await checkRow(page.getByTestId(`list-${CEDARDB.id}`));
 
     const compareLink = page.getByTestId("compare-tray-compare-link");
     await expect(compareLink).toBeVisible();
     await compareLink.click();
 
-    await expectCompletedComparison(page, [DUCKDB, DATAFUSION]);
+    await expectCompletedComparison(page, [DUCKDB, CEDARDB]);
   });
 
   test("compare entrypoint: platform detail selection completes a comparison", async ({ page }) => {

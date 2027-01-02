@@ -23,10 +23,19 @@ test.describe("BenchmarkIndex", () => {
 
     const table = page.getByRole("table", { name: /tpch SF 0\.01 power results/i });
     await waitForDataElement(page, table.locator("tbody tr").first());
-    for (const platform of ["DuckDB", "DataFusion", "Polars"]) {
-      await expect(table.getByText(platform, { exact: false }).first()).toBeVisible({
-        timeout: 20_000,
-      });
+    const platformsByDefinition = {
+      Default: ["DuckDB"],
+      "Floating-point money storage": ["DataFusion", "Polars"],
+    };
+    const definition = page.getByRole("combobox", { name: "Definition" });
+    await expect(definition.locator("option")).toHaveText(Object.keys(platformsByDefinition));
+    for (const [label, platforms] of Object.entries(platformsByDefinition)) {
+      await definition.selectOption({ label });
+      for (const platform of platforms) {
+        await expect(table.getByText(platform, { exact: false }).first()).toBeVisible({
+          timeout: 20_000,
+        });
+      }
     }
   });
 

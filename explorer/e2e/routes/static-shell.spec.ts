@@ -35,6 +35,11 @@ test.describe("results page before and after scripts run", () => {
       "All trust tiers",
       "Community Submission",
       "Maintainer Run",
+    ]);
+    await page.getByRole("combobox", { name: "Definition" }).selectOption({ label: "Floating-point money storage" });
+    await expect(trustFilter.locator("option")).toHaveText([
+      "All trust tiers",
+      "Maintainer Run",
       "Vendor Supplied",
     ]);
   });
