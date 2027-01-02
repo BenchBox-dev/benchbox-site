@@ -211,7 +211,8 @@ Allowed differences:
   the SQL power test's `-RNGSEED` for each stream (queries with a parameter
   adapter) and which ran on `default_parameters.yaml`. SQL bundles do not
   record it.
-- Exact timing values must not be compared across modes.
+- Exact timing values differ between modes because each measures its own API. SQL
+  and DataFrame results can share a published ranking, where each has its own row.
 - `config.query_parameters` records the TPC-H substitution parameter convention.
   Power runs and supported DataFrame runs use `qgen -d` without a seed, or
   `qgen -r (seed + 1000 * stream_id)` with a seed. Standard SQL uses `qgen -d`.

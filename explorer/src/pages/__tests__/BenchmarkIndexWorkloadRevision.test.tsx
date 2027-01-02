@@ -81,6 +81,8 @@ const MIXED_RESULTS = [
   },
 ];
 
+let extraResults: Record<string, unknown>[] = [];
+
 function mockSnapshot(sql: string, params?: unknown[]): unknown[] {
   if (sql.includes("SELECT DISTINCT CASE WHEN benchmark")) return [{ benchmark: "clickbench" }];
   if (sql.includes("AND power_sequence IS NOT NULL")) return [];
@@ -198,12 +200,13 @@ function mockSnapshot(sql: string, params?: unknown[]): unknown[] {
     ];
   }
   if (sql.includes("FROM bench.result_phase_durations")) return [];
-  if (sql.includes("FROM (SELECT r.*, d.arch") || sql.includes("FROM bench.results")) return MIXED_RESULTS;
+  if (sql.includes("FROM (SELECT r.*, d.arch") || sql.includes("FROM bench.results")) return [...MIXED_RESULTS, ...extraResults];
   return [];
 }
 
 beforeEach(() => {
   mockedQueryRows.mockReset();
+  extraResults = [];
   clearDuckdbQueryCachesForTests();
   window.history.replaceState({}, "", "/results/clickbench/");
   mockedQueryRows.mockImplementation(async (sql: string, params?: unknown[]) => mockSnapshot(sql, params));
@@ -233,6 +236,41 @@ describe("BenchmarkIndex workload revision cohorts", () => {
         ),
       ).toBe(true);
     });
+  });
+
+  it("opens on the group with more platforms when a newer group has more runs of one platform", async () => {
+    extraResults = ["in-memory", "streaming"].map((setting) => ({
+      ...BASE_RESULT,
+      result_id: `cb-q43-duckdb-${setting}`,
+      platform: "DuckDB",
+      platform_id: "duckdb",
+      workload_revision: "q43-limit-10-offset-1000",
+    }));
+    render(<BenchmarkIndex benchmark="clickbench" />);
+
+    const workloadSelect = await screen.findByTestId("benchmark-workload-filter");
+    expect((workloadSelect as HTMLSelectElement).value).toBe("");
+  });
+
+  it("opens on the newer group once it has two platforms", async () => {
+    extraResults = [
+      {
+        ...BASE_RESULT,
+        result_id: "cb-q43-clickhouse",
+        platform: "ClickHouse",
+        platform_id: "clickhouse",
+        workload_revision: "q43-limit-10-offset-1000",
+      },
+    ];
+    render(<BenchmarkIndex benchmark="clickbench" />);
+
+    const workloadSelect = await screen.findByTestId("benchmark-workload-filter");
+    expect((workloadSelect as HTMLSelectElement).value).toBe("q43-limit-10-offset-1000");
+
+    fireEvent.change(workloadSelect, { target: { value: "" } });
+
+    await waitFor(() => expect(window.location.search).toContain("workload=default"));
+    expect((workloadSelect as HTMLSelectElement).value).toBe("");
   });
 
   it("reads an explicit ?workload= query parameter on initial load", async () => {

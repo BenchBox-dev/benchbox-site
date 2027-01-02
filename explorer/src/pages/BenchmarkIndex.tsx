@@ -5,6 +5,7 @@ import { route } from "preact-router";
 import type { BenchmarkSummary, PlatformRow, SortDirection, SortState } from "@/types";
 import type { ResultRow } from "@/lib/duckdbQueries";
 import { moneyRankingClass, moneyRankingClasses, moneyStorageLabel, type MoneyRankingClass } from "@/lib/moneyArithmetic";
+import { openingDefinition, platformsByDefinition } from "@/lib/openingDefinition";
 import {
   getBenchmarkSummaryFromDuckDB,
   listBenchmarksWithPublicResults,
@@ -211,6 +212,8 @@ function isResultTimingDisplayable(row: ResultRow): boolean {
   return row.display_exclusion_reason === null;
 }
 
+const ORIGINAL_DEFINITION_PARAM = "default";
+
 export function BenchmarkIndex({ benchmark = "" }: BenchmarkIndexProps) {
   const canonicalBenchmark = canonicalBenchmarkSlug(benchmark);
   const title = humanizeBenchmark(canonicalBenchmark);
@@ -318,7 +321,7 @@ export function BenchmarkIndex({ benchmark = "" }: BenchmarkIndexProps) {
   const setScaleFilter = (value: string | null) => setFacet("scale_factor", value ? [value] : []);
   const setPhaseFilter = (value: string) => setFacet("phase", value === "power" ? [] : [value]);
   const setStreamFilter = (value: number | null) => setFacet("stream_count", value === null ? [] : [String(value)]);
-  const setWorkloadFilter = (value: string | null) => setWorkloadParam(value ?? "");
+  const setWorkloadFilter = (value: string | null) => setWorkloadParam(value ?? ORIGINAL_DEFINITION_PARAM);
   const setTuningFilter = (value: string) => setFacet("tuning_mode", value === "all" ? [] : [value]);
   const setTrustFilter = (value: Set<string> | null) => setFacet("trust_tier", value ? [...value].sort() : []);
 
@@ -452,36 +455,39 @@ export function BenchmarkIndex({ benchmark = "" }: BenchmarkIndexProps) {
         : [...defaultStreamCounts.keys()]
             .sort((a, b) => a - b)
             .reduce((best, count) => ((defaultStreamCounts.get(count) ?? 0) > (defaultStreamCounts.get(best) ?? 0) ? count : best));
-  const workloadRevisionsInCohort = new Map<string | null, number>();
-  const rankableWorkloadRevisions = new Map<string | null, number>();
-  for (const result of benchmarkResults) {
-    if (String(result.scale_factor) !== effectiveSf || canonicalPhase(result.test_type) !== effectivePhase) continue;
-    if (effectiveStreams !== null && (result.stream_count ?? null) !== effectiveStreams) continue;
-    const revision = (result.workload_revision ?? "").trim() || null;
-    workloadRevisionsInCohort.set(revision, (workloadRevisionsInCohort.get(revision) ?? 0) + 1);
-    if (result.ranking_exclusion_reason === null) {
-      rankableWorkloadRevisions.set(revision, (rankableWorkloadRevisions.get(revision) ?? 0) + 1);
-    }
-  }
-  const workloadRevisions = [...workloadRevisionsInCohort.keys()].sort((left, right) => {
+  const resultsInCohort = benchmarkResults.filter(
+    (result) =>
+      String(result.scale_factor) === effectiveSf &&
+      canonicalPhase(result.test_type) === effectivePhase &&
+      (effectiveStreams === null || (result.stream_count ?? null) === effectiveStreams),
+  );
+  const platformsByRevision = (rows: readonly ResultRow[]) =>
+    platformsByDefinition(
+      rows,
+      (row) => (row.workload_revision ?? "").trim() || null,
+      (row) => row.platform_id,
+    );
+  const workloadPlatforms = platformsByRevision(resultsInCohort);
+  const rankableWorkloadPlatforms = platformsByRevision(
+    resultsInCohort.filter((result) => result.ranking_exclusion_reason === null),
+  );
+  const workloadRevisions = [...workloadPlatforms.keys()].sort((left, right) => {
     if (left === right) return 0;
     if (left === null) return -1;
     if (right === null) return 1;
     return left.localeCompare(right);
   });
-  const defaultWorkloadRevisions =
-    rankableWorkloadRevisions.size > 0 ? rankableWorkloadRevisions : workloadRevisionsInCohort;
-  const requestedWorkloadRevision = workloadParam.trim() || null;
+  const workloadRequest = workloadParam.trim();
+  const requestedWorkloadRevision = workloadRequest === ORIGINAL_DEFINITION_PARAM ? null : workloadRequest;
   const effectiveWorkloadRevision: string | null =
     workloadRevisions.length === 0
       ? null
-      : requestedWorkloadRevision !== null && workloadRevisions.includes(requestedWorkloadRevision)
+      : workloadRevisions.includes(requestedWorkloadRevision)
         ? requestedWorkloadRevision
-        : workloadRevisions.reduce((best, revision) =>
-            (defaultWorkloadRevisions.get(revision) ?? 0) > (defaultWorkloadRevisions.get(best) ?? 0)
-              ? revision
-              : best,
-          );
+        : (openingDefinition(
+            [...workloadRevisions].reverse(),
+            rankableWorkloadPlatforms.size > 0 ? rankableWorkloadPlatforms : workloadPlatforms,
+          ) ?? null);
   const showWorkloadSelector = workloadRevisions.some((revision) => revision !== null);
   const summaryKey = JSON.stringify([benchmark, effectiveSf, effectivePhase, effectiveStreams, sequence, effectiveWorkloadRevision, tableMode]);
   const hasSpecSequenceRows =
@@ -505,7 +511,7 @@ export function BenchmarkIndex({ benchmark = "" }: BenchmarkIndexProps) {
   }, [effectiveStreams, requestedStreamCount, requestedStreams, results, setStreamFilter]);
 
   useEffect(() => {
-    if (!results || requestedWorkloadRevision === null || requestedWorkloadRevision === effectiveWorkloadRevision) return;
+    if (!results || requestedWorkloadRevision === "" || requestedWorkloadRevision === effectiveWorkloadRevision) return;
     setWorkloadFilter(effectiveWorkloadRevision);
   }, [effectiveWorkloadRevision, requestedWorkloadRevision, results, setWorkloadFilter]);
 
@@ -693,7 +699,14 @@ export function BenchmarkIndex({ benchmark = "" }: BenchmarkIndexProps) {
   const chartMoneyClasses = moneyRankingClasses(filteredSummary?.platforms ?? []);
   const chartMoney = chartMoneyChoice && chartMoneyClasses.includes(chartMoneyChoice)
     ? chartMoneyChoice
-    : chartMoneyClasses[0];
+    : openingDefinition(
+        chartMoneyClasses,
+        platformsByDefinition(
+          (filteredSummary?.platforms ?? []).filter((row) => row.ranking_exclusion_reason === null),
+          (row) => moneyRankingClass(row.money_arithmetic),
+          (row) => row.platform_id,
+        ),
+      );
   const chartSummary: BenchmarkSummary | null = filteredSummary && chartMoneyClasses.length > 1
     ? {
         ...filteredSummary,
@@ -960,7 +973,7 @@ export function BenchmarkIndex({ benchmark = "" }: BenchmarkIndexProps) {
                 if (next === benchmark) return;
                 const section = requestedBenchmarkSection();
                 resetFacets();
-                setWorkloadFilter(null);
+                setWorkloadParam("");
                 route(`/results/${next}/${section ? `#benchmark-section-${section}` : ""}`);
               }}
             >
