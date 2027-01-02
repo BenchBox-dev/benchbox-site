@@ -1,4 +1,4 @@
-const MINIMUM_RANKED_PLATFORMS = 2;
+export const MINIMUM_RANKED_PLATFORMS = 2;
 
 export type PlatformsByDefinition<Definition> = ReadonlyMap<Definition, ReadonlySet<string>>;
 

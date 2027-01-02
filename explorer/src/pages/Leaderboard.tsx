@@ -627,7 +627,7 @@ export function Leaderboard({ notice = null }: LeaderboardProps) {
                       )
                     }
                     format={formatHardwareClass}
-                    description="Offered for classes with at least three ranked platforms in a cohort. Ranks stay hardware-agnostic."
+                    description="Offered for classes with at least two ranked platforms in a cohort. Ranks stay hardware-agnostic."
                   />
                 ) : (
                   <div aria-hidden="true" class="invisible" data-testid="home-hardware-class-unavailable">

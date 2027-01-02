@@ -15,23 +15,20 @@ const ranked = (platform: string, hardwareClass: string | null, exclusion: strin
 });
 
 describe("hardwareClassOptions", () => {
-  it("keeps only classes with at least three distinct ranked platforms", () => {
+  it("keeps only classes with at least two distinct ranked platforms", () => {
     const options = hardwareClassOptions([
       ranked("a", "T2"),
       ranked("b", "T2"),
-      ranked("c", "T2"),
       ranked("a", "T2"),
       ranked("a", "T1"),
-      ranked("b", "T1"),
     ]);
 
-    expect(options).toEqual([{ value: "T2", platformCount: 3 }]);
+    expect(options).toEqual([{ value: "T2", platformCount: 2 }]);
   });
 
   it("does not count unranked results, unclassified-less rows or repeat runs of one platform", () => {
     const options = hardwareClassOptions([
       ranked("a", "T3"),
-      ranked("b", "T3"),
       ranked("c", "T3", "known_defective_data"),
       ranked("d", null),
       ranked("a", "T3"),
@@ -40,21 +37,21 @@ describe("hardwareClassOptions", () => {
     expect(options).toEqual([]);
   });
 
-  it("separates variants of one platform", () => {
-    const options = hardwareClassOptions([
-      { ...ranked("clickhouse", "T2"), variant_id: "local" },
-      { ...ranked("clickhouse", "T2"), variant_id: "container" },
-      ranked("duckdb", "T2"),
-    ]);
+  it("counts different settings of one platform once", () => {
+    const local = { ...ranked("clickhouse", "T2"), variant_id: "local" };
+    const container = { ...ranked("clickhouse", "T2"), variant_id: "container" };
 
-    expect(options).toEqual([{ value: "T2", platformCount: 3 }]);
+    expect(hardwareClassOptions([local, container])).toEqual([]);
+    expect(hardwareClassOptions([local, container, ranked("duckdb", "T2")])).toEqual([
+      { value: "T2", platformCount: 2 },
+    ]);
   });
 
   it("counts platforms within one cohort, not across benchmarks", () => {
     const inCohort = (platform: string, benchmark: string) => ({ ...ranked(platform, "T2"), benchmark, scale_factor: 1, test_type: "power" });
 
     expect(
-      hardwareClassOptions([inCohort("a", "tpch"), inCohort("b", "tpch"), inCohort("c", "tpcds"), inCohort("d", "tpcds")]),
+      hardwareClassOptions([inCohort("a", "tpch"), inCohort("b", "tpcds")]),
     ).toEqual([]);
     expect(
       hardwareClassOptions([inCohort("a", "tpch"), inCohort("b", "tpch"), inCohort("c", "tpch"), inCohort("d", "tpcds")]),

@@ -1,4 +1,5 @@
 import { canonicalBenchmarkSlug, canonicalPhase } from "@/lib/displayLabels";
+import { MINIMUM_RANKED_PLATFORMS } from "@/lib/openingDefinition";
 
 export const HARDWARE_COLUMN_NAMES = [
   "hardware_class",
@@ -23,8 +24,6 @@ export interface HardwareFields {
   benchbox_version?: string | null;
   benchbox_version_basis?: string | null;
 }
-
-export const MIN_RANKED_PLATFORMS_PER_HARDWARE_CLASS = 3;
 
 export const GENERIC_KNOWN_DEFECT_TEXT = "Known defective data; available for comparison, excluded from rankings.";
 
@@ -75,7 +74,6 @@ export interface HardwareClassRow {
   ranking_exclusion_reason?: string | null;
   platform_id?: string | null;
   platform?: string | null;
-  variant_id?: string | null;
   benchmark?: string | null;
   scale_factor?: number | string | null;
   test_type?: string | null;
@@ -105,14 +103,14 @@ export function hardwareClassOptions(rows: readonly HardwareClassRow[]): Hardwar
     const cohorts = platformsByClassAndCohort.get(hardwareClass) ?? new Map<string, Set<string>>();
     const key = cohortKey(row);
     const platforms = cohorts.get(key) ?? new Set<string>();
-    platforms.add(`${row.platform_id ?? row.platform ?? ""}\u0000${row.variant_id ?? ""}`);
+    platforms.add(row.platform_id ?? row.platform ?? "");
     cohorts.set(key, platforms);
     platformsByClassAndCohort.set(hardwareClass, cohorts);
   }
   const options: HardwareClassOption[] = [];
   for (const [value, cohorts] of platformsByClassAndCohort) {
     const platformCount = Math.max(...[...cohorts.values()].map((platforms) => platforms.size));
-    if (platformCount >= MIN_RANKED_PLATFORMS_PER_HARDWARE_CLASS) options.push({ value, platformCount });
+    if (platformCount >= MINIMUM_RANKED_PLATFORMS) options.push({ value, platformCount });
   }
   return options.sort((left, right) => left.value.localeCompare(right.value));
 }

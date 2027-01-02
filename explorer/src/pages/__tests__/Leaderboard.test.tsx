@@ -330,15 +330,13 @@ describe("Leaderboard", () => {
     expect(within(picker).getAllByText("Known defective data; available for comparison, excluded from rankings.")).toHaveLength(2);
   });
 
-  it("offers the hardware class filter only for classes with at least three ranked platforms", async () => {
+  it("offers the hardware class filter only for classes with at least two ranked platforms", async () => {
     const ranked = (index: number, hardwareClass: string) =>
       makeHavocResult(index, { ranking_exclusion_reason: null, is_ranking_eligible: true, hardware_class: hardwareClass });
     const rows = [
       ranked(1, "T2"),
       ranked(2, "T2"),
-      ranked(3, "T2"),
-      ranked(4, "T1"),
-      ranked(5, "T1"),
+      ranked(3, "T1"),
       makeHavocResult(6, { hardware_class: "T3" }),
       makeHavocResult(7, { hardware_class: "T3" }),
       makeHavocResult(8, { hardware_class: "T3" }),

@@ -436,10 +436,10 @@ scored, with the number of ranked runs and the spread of their run-level scores
 (highest minus lowest, as a share of the median). Each median row also carries
 its rank among the newest released medians of its cohort and lane, the number
 of those medians, and, when it has no rank, the reason: it is not the newest
-released version, it has no median score, or fewer than two medians share its
-cohort and lane. Each run row carries the cohort key, lane, platform setting,
-tuning mode and comparison version that join it to its median row. The Explorer
-shows the published medians and ranks without recomputing them.
+released version, it has no median score, or fewer than two platforms have a
+median in its cohort and lane. Each run row carries the cohort key, lane,
+platform setting, tuning mode and comparison version that join it to its median
+row. The Explorer shows the published medians and ranks without recomputing them.
 
 - **Leaderboard.** Each platform setting has its own row. A cell shows the
   median of the newest released version, its rank, its run count, its spread
