@@ -8,7 +8,7 @@ Python API reference for the NYC Taxi benchmark.
 
 NYC Taxi models trip records from the New York City Taxi and Limousine Commission (TLC). By default it has a `trips` fact table, a `taxi_zones` dimension table and 25 analytical queries on Yellow Taxi data. Green Taxi and high-volume for-hire vehicle (HVFHV, Uber and Lyft) data and 14 more queries can be added.
 
-Network access matters for this benchmark. `generate_data()` tries to download each month of real TLC data and generates synthetic rows for any month it cannot download, logging `Download failed: ..., using synthetic data` for each. The example outputs below come from synthetic data. Row counts and query results from downloaded data differ.
+Network access matters for this benchmark. `generate_data()` tries to download each month of real TLC data. If a download fails, it raises an error; with `year=2019` and all 12 months, set `allow_synthetic_fallback=True` to generate synthetic data instead. The example outputs below come from synthetic data. Row counts and query results from downloaded data differ.
 
 ## `benchbox.NYCTaxi`
 

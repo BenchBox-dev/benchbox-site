@@ -76,6 +76,7 @@ Series that take new posts:
 | `sharing-benchmark-results` | What a result records, and when two results can be compared |
 | `how-benchbox-looks` | Charts and site design |
 | `benchbox-in-action` | Investigations that readers can reproduce with BenchBox |
+| `reading-less-data` | What makes a query read less data: sampling, top-N, indexes and file layout |
 | `cloud-cost-controls`, `free-trial-benchmarking`, `platform-deep-dives`, `table-formats` | See each series plan or outline |
 
 `drafts/building-benchbox/` holds the outlines, images and research for

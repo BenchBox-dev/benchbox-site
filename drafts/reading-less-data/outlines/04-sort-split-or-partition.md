@@ -1,6 +1,6 @@
 # Post outline: Sort, split or partition: what speeds up queries?
 
-- **Series:** `benchbox-in-action`, post 13
+- **Series:** `reading-less-data`, post 4
 - **Audience:** data engineers who decide how to lay out Parquet files.
 - **Type:** `technical-challenge` (1,200 to 1,600 words)
 - **Release gate:** `requires_release: 0.6.1`
@@ -8,7 +8,7 @@
   groups by order slower, so the total hardly changed. Choose a layout from the filters you run most.
 - **Evidence:** [pilot, 2026-12-29](../research/file-layout-pilot-2026-12-29.md). It is for planning only. The thesis
   must hold in the final runs.
-- **Difference from post 12:** [Two top 100 queries](../../../blog/2027-01-07-two-top-100-queries.md) explains how one query skips
+- **Difference from post 2:** [Two top 100 queries](../../../blog/2027-01-07-two-top-100-queries.md) explains how one query skips
   data. This post measures the effect on a whole workload, including the queries that get slower.
 
 ## Open with one query that wins and one that loses
@@ -86,4 +86,4 @@
 - [ ] Site pull request #570 is merged, because the post links the layout guide.
 - [ ] Polars and pandas are tried on the sorted and partitioned files in the released package. Core #5506, which decides
       whether they can read them, merged on 2026-12-30.
-- [ ] Post 12 is published, so this post can link to it.
+- [ ] Post 2 is published, so this post can link to it.

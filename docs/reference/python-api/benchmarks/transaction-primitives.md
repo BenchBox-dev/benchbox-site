@@ -133,13 +133,13 @@ Raises `RuntimeError` when the TPC-H tables are missing.
 
 <span id="benchbox.transaction_primitives.TransactionPrimitives.teardown"></span>
 
-`teardown(connection) -> None` drops the staging tables; `is_setup()` is then false.
+`teardown(connection) -> None` drops the staging tables that `setup()` made; `is_setup()` is then false. If BenchBox has no record of making them, it removes nothing and logs a warning.
 
 ### load_data(connection, \*\*kwargs)
 
 <span id="benchbox.transaction_primitives.TransactionPrimitives.load_data"></span>
 
-`load_data(connection, **kwargs) -> dict` is the entry point that platform adapters call; it runs `setup()` (a `force` keyword is passed through) and returns the same kind of dict. Call `setup()` directly in your own code.
+`load_data(connection, **kwargs) -> dict` is the entry point that platform adapters call; it runs `setup()` without `force` and returns the same kind of dict. Call `setup()` directly in your own code.
 
 ## Operation execution methods
 

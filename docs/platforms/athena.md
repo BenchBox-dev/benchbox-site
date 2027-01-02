@@ -135,8 +135,8 @@ For best performance, use Parquet with Snappy compression:
 
 ```bash
 benchbox run --platform athena --benchmark tpch \
-  --table-format parquet \
-  --compression snappy
+  --table-mode external --table-format parquet:snappy \
+  --platform-option staging_root=s3://my-bucket/benchbox/
 ```
 
 ## Cost Optimization

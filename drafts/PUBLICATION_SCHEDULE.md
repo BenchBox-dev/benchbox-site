@@ -2,7 +2,7 @@
 
 > The BenchBox blog publication queue: one row per unpublished
 > actionable article.
-> **Last updated:** 2026-12-31
+> **Last updated:** 2027-01-01
 
 ## How this queue works
 
@@ -44,7 +44,7 @@
 | Article | Source | Priority | 2027 window | Owner | Next action | Facts verified | Blockers / notes |
 | ------- | ------ | -------- | ----------- | ----- | ----------- | -------------- | ---------------- |
 | Why one min/max query replaced our platform branch | [Draft](benchbox-in-action/drafts/06-platform-specific-optimization-patterns.md) | High | 2027 Q1 - Active | Joe / author | Ready for publication date and final review | 2026-12-27 | Remeasured on an idle machine 2026-11-19 and 2026-11-20, synced with Q21 PR history (#4196 -> reverted #4200 -> #4264 in v0.6.0) and data chart (`multi_warehouse_patterns.png`); see [evidence](benchbox-in-action/research/multi-warehouse-patterns-remeasured-2026-11-11.md). Carries `requires_release: 0.5.1` |
-| Benchmarking vector search: recall, latency, and scale | [Draft](benchbox-in-action/drafts/08-duckdb-vector-recall-latency.md) | Medium | 2027 Q1 - Active | Joe / author | Joe sets a publication date | 2026-12-31 | `benchbox-in-action` post 8. Carries `requires_release: 0.6.1`, which is published and contains core PRs #5225 (100-probe recall and setup time) and #5317 (`platform_optimizations.hnsw_settings`). The post's commands were rerun on the released wheel on 2026-12-31. Synced with `docs/benchmarks/vector-search.md` and `docs/benchmarks/vector-search-tuning.md` (1M upgrade caveats and `vector_width_rows.png`). See the [outline](benchbox-in-action/outlines/08-duckdb-vector-recall-latency.md). |
+| Benchmarking vector search: recall, latency, and scale | [Draft](reading-less-data/drafts/03-duckdb-vector-recall-latency.md) | Medium | 2027 Q1 - Active | Joe / author | Joe sets a publication date | 2026-12-31 | `reading-less-data` post 3. Carries `requires_release: 0.6.1`, which is published and contains core PRs #5225 (100-probe recall and setup time) and #5317 (`platform_optimizations.hnsw_settings`). The post's commands were rerun on the released wheel on 2026-12-31. Synced with `docs/benchmarks/vector-search.md` and `docs/benchmarks/vector-search-tuning.md` (1M upgrade caveats and `vector_width_rows.png`). See the [outline](reading-less-data/outlines/03-duckdb-vector-recall-latency.md). |
 | Three memory checks that measured the wrong thing | [Draft](sharing-benchmark-results/drafts/04-memory-checks-that-measured-the-wrong-thing.md) | Medium | 2027 Q1 - Active | Joe / author | Publish after the held Polars 2.x upgrade study so cross-links resolve | 2026-12-27 | Split from the Polars 2.x upgrade study (PR #340 held on core `pvm-current-22-qualify-and-measure`); updated with December `tree_footprint_bytes` (PR #4668) and November spill scope. Evidence lives in `drafts/platform-deep-dives/research/` |
 | Polars 2.x is up to 2x faster. Should you upgrade? | [Draft](platform-deep-dives/drafts/polars-2-version-matrix.md) | Medium | 2027 Q1 - Rework | Joe / author | Run core Polars 2.2.0 SF 10 matrix (`pvm-current-22-qualify-and-measure`), then finalize held PR #340 | 2026-11-21 | Publication withheld. PR #340 stays held on core `pvm-current-22-qualify-and-measure` so one post covers Polars 1.44 through 2.2.0. Time-sensitive: Polars issues #30608 and #30981 remain open; verify before publishing. Evidence lives in `drafts/platform-deep-dives/research/` |
 | How the Results Explorer qualifies comparisons | [Draft](sharing-benchmark-results/drafts/03-results-explorer-qualifies-comparisons.md) | Medium | 2027 Q1 - Rework | Joe / author | Review reworked draft and live screenshots (`48148fd6,4f21aafa` and `ae5b321a,aab3af23`), then release hold and set publication date | 2026-12-27 | Publication withheld until Joe reviews the reworked draft and authorizes a publication date |
@@ -81,8 +81,7 @@ planning value, not queued for publication.
 
 | Idea | Source | Notes |
 | ---- | ------ | ----- |
-| BenchBox v0.6.1: faster data, in the layout you need | [Outline](benchbox-releases/outlines/11-v0-6-1-release-overview.md) | Publish first with the 0.6.1 release. Draft once the release contents are frozen; needs 0.6.0 and 0.6.1 timed on one idle machine |
-| Sort, split or partition: what speeds up queries? | [Outline](benchbox-in-action/outlines/13-sort-split-or-partition.md) | Publish after the 0.6.1 overview and "Two top 100 queries". Needs SF 10 measurements on the released 0.6.1 package |
+| Sort, split or partition: what speeds up queries? | [Outline](reading-less-data/outlines/04-sort-split-or-partition.md) | Publish after the 0.6.1 overview and "Two top 100 queries". Needs SF 10 measurements on the released 0.6.1 package |
 | Building one dataset on several machines | BenchBox in action idea, no file | Wait for runs on real machines with a shared network drive, ideally at SF 100; so far tested on one machine only |
 | Delta Lake with BenchBox | [Outline](table-formats/outlines/02-delta-lake.md) | Local SF 1 measured on BenchBox 0.6.0 (309.5 MiB snappy / 230.7 MiB zstd); Databricks/Spark cloud benchmarks pending |
 | Apache Iceberg with BenchBox | [Outline](table-formats/outlines/03-iceberg.md) | Local SF 1 measured on BenchBox 0.6.0 via `pyiceberg[sql-sqlite]` (307.2 MiB snappy / 236.2 MiB zstd); cross-engine comparisons need a shared catalog |

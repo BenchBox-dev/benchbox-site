@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { formatPrimaryMetric, primaryMetricLabel } from "@/lib/displayEligibility";
 import { canonicalPhase } from "@/lib/displayLabels";
-import { getBenchmarkRanking, getDetailResult, getPrimaryMetricForBenchmark, getResultDetailMetrics } from "@/lib/duckdbQueries";
+import { getBenchmarkRanking, getDetailResult, getPrimaryMetricForBenchmark, getResultDetailMetrics, listResults } from "@/lib/duckdbQueries";
 import { buildReceipt } from "../src/lib/result-receipts.ts";
 import { loadEmbedResult, loadEmbedResults, presentEmbedResult } from "@/lib/resultEmbed";
 import { closeResultsSnapshot, openResultsSnapshot, queryRows } from "../src/lib/results-db.ts";
@@ -40,10 +40,11 @@ describe("embed metric values match the Explorer for the same snapshot", () => {
     const cohort = cohorts[0]!;
     const rows = await getBenchmarkRanking(cohort.benchmark, cohort.scale_factor, cohort.phase);
     expect(rows.length).toBeGreaterThan(1);
+    const tpcDiScores = new Map((await listResults()).map((result) => [result.result_id, result.tpc_di_rps ?? null]));
     for (const row of rows) {
       const embedded = await loadEmbedResult(row.result_id);
       if (embedded.state !== "published") throw new Error(`${row.result_id} was not published`);
-      expect(embedded.metric.text).toBe(formatPrimaryMetric(row, embedded.metric.id));
+      expect(embedded.metric.text).toBe(formatPrimaryMetric({ ...row, tpc_di_rps: tpcDiScores.get(row.result_id) ?? null }, embedded.metric.id));
     }
   });
 

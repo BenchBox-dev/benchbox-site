@@ -1,7 +1,7 @@
-# Research Notes: LIMIT Is Not Sampling (BenchBox in Action #11)
+# Research Notes: LIMIT Is Not Sampling (Reading Less Data #1)
 
 **Date:** 2026-12-21
-**Series:** `benchbox-in-action` (post #11)
+**Series:** `reading-less-data` (post #1)
 **Target release gate:** `requires_release: 0.6.1` (sampling queries and analysis API merged after v0.6.0)
 
 ## 1. Implementation provenance

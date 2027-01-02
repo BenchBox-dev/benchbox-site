@@ -254,7 +254,7 @@ Truncate and repopulate staging tables to initial state.
 
 **`teardown(connection) -> None`**
 
-Drop all staging tables.
+Drop the staging tables that `setup()` made. If BenchBox has no record of making them, it removes nothing and logs a warning.
 
 #### Execution Methods
 

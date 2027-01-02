@@ -184,7 +184,7 @@ DuckLake extends `DuckDBAdapter`, which means:
 
 - **SQL Dialect**: Uses DuckDB's SQL dialect for query translation
 - **Data Types**: Same data type mappings as DuckDB
-- **Benchmark Compatibility**: Supports all benchmarks that DuckDB supports
+- **Benchmark Compatibility**: Supports the benchmarks that DuckDB supports, except Vector Search, because DuckLake has no fixed-size array type
 - **Connection setup**: `create_connection()` runs `INSTALL ducklake; LOAD ducklake; ATTACH 'ducklake:<metadata_path>' AS lake (DATA_PATH '<data_path>'); USE lake;` before any benchmark DDL/DML, so subsequent unqualified `CREATE TABLE`/`INSERT INTO` statements resolve against the attached `lake` catalog
 
 ```python

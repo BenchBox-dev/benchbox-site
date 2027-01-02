@@ -2,8 +2,8 @@
 blogpost: true
 date: January 7, 2027
 author: Joe Harris
-series: benchbox-in-action
-post_number: 12
+series: reading-less-data
+post_number: 2
 requires_release: 0.6.1
 type: technical-challenge
 tags: [benchmarking, benchbox, top-k, read-primitives, sql, duckdb, bigquery, methodology]

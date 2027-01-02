@@ -14,7 +14,7 @@ Fabric Lakehouse SQL endpoint is read-only:
 - DML is rejected (`INSERT`, `UPDATE`, `DELETE`, `MERGE`)
 - Query execution (`SELECT`) is supported
 
-Use `fabric-spark` for `generate,load` phases, then run query phases on `fabric-lakehouse`.
+Load the data with Fabric Spark, then run the query phases on `fabric-lakehouse`.
 
 ## Installation
 
@@ -24,13 +24,11 @@ uv add benchbox --extra fabric
 
 ## Typical Workflow
 
-```bash
-benchbox run --platform fabric-spark --benchmark tpch --scale 1 --phases generate,load --non-interactive
+First load the data with the [Fabric Spark Python API](fabric-spark.md#python-api). The command line cannot set the workspace and lakehouse IDs that it needs. Then run the query phases through the Lakehouse SQL endpoint:
 
+```bash
 benchbox run --platform fabric-lakehouse --benchmark tpch --scale 1 --phases power,throughput --non-interactive
 ```
-
-Step 1 loads data through Spark. Step 2 runs the query phases through the Lakehouse SQL endpoint.
 
 ## Adapter Configuration
 

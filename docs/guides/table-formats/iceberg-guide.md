@@ -10,9 +10,9 @@ Iceberg provides table format features with true multi-engine support. This guid
 
 Apache Iceberg was created at Netflix to solve a specific problem: running the same analytics across multiple query engines without locking into one vendor. Unlike Hive tables (Hive metastore-dependent), Iceberg tables work identically across Spark, Trino, Flink, Athena, Snowflake, and more.
 
-For benchmarking, Iceberg's engine independence enables fair comparisons. We can load TPC-H data once, store it in Iceberg format, and run the same queries on Spark, Trino, and Athena. The data is identical across engines, isolating engine performance from data format differences.
+For benchmarking, Iceberg's engine independence enables fair comparisons. We can load TPC-H data once, store it in Iceberg format, and run the same queries on Spark and Trino. The data is identical across engines, isolating engine performance from data format differences.
 
-We added Iceberg support to BenchBox for users building multi-engine lakehouses and those running on platforms where Iceberg is the native format (Athena, Starburst, Snowflake).
+We added Iceberg support to BenchBox for users building multi-engine lakehouses and those running on platforms where Iceberg is the native format (Starburst, Snowflake).
 
 ## Multi-Engine Support
 
@@ -202,12 +202,9 @@ benchbox run --platform spark --benchmark tpch --scale 10 \
 
 benchbox run --platform trino --benchmark tpch --scale 10 \
   --table-format iceberg --phases power
-
-benchbox run --platform athena --benchmark tpch --scale 10 \
-  --table-format iceberg --phases power
 ```
 
-Run the commands in order. The first generates and loads data with Spark. The second runs queries with Trino on the same Iceberg tables. The third runs queries with Athena on the same tables through Glue.
+Run the commands in order. The first generates and loads data with Spark. The second runs queries with Trino on the same Iceberg tables.
 
 ### Ensuring Consistent Results
 
