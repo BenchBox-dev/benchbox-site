@@ -901,10 +901,15 @@
       "title": "Pin the next core release through the default docs:pin path and confirm the status matrix corrects itself"
     },
     "in-action-series-size-decision-20270101": {
-      "claim": null,
+      "claim": {
+        "expires_at": "2027-01-03T03:17:04Z",
+        "generation": "5bb71f0fd5194b6d9cc0935d09bf4c89",
+        "renewals": 0,
+        "worker": "mcp:omp-coding-agent:joe@joe-mac-mini.local:a4e4a1c8eddd8c71b6501b1c"
+      },
       "needs": [],
       "priority": "medium",
-      "status": "open",
+      "status": "active",
       "title": "Decide how to split BenchBox in Action before it passes five published posts"
     },
     "js-yaml-advisory-ghsa-2xrw-20261230": {
