@@ -279,7 +279,7 @@ benchbox run --platform duckdb --benchmark tpch \
   --platform-option driver_version=1.2.0 \
   --platform-option driver_auto_install=true
 
-benchbox run --platform athena-spark --benchmark tpch --scale 1.0 \
+benchbox run --platform athena-spark --benchmark tpch --scale 1.0 --table-format parquet \
   --platform-option compute_resource=my-spark-workgroup \
   --platform-option s3_staging_dir=s3://my-bucket/benchbox \
   --platform-option "runtime_version=PySpark engine version 3"
@@ -430,7 +430,7 @@ When the installed driver differs from the requested version and no isolated run
 
 | Value | Local data | Target database |
 |---|---|---|
-| `datagen` | Regenerated, overwriting existing files | Deleted before the run, the same as `--platform-option force_recreate=true` |
+| `datagen` | Regenerated, replacing files that the dataset manifest lists. It stops at any other file with the same name | Deleted before the run, the same as `--platform-option force_recreate=true` |
 | `upload` | Untouched | Untouched; data is re-uploaded to remote storage even if a valid copy exists |
 | `all` or `datagen,upload` | As `datagen` | As `datagen`, plus the re-upload |
 
@@ -616,7 +616,7 @@ These flags control monitoring, progress display, memory handling, and caching b
 - `--analyze-plans` / `--no-analyze-plans`: The single capture-detail knob (used with
   `--capture-plans`). The default is the static (estimated) plan with no re-execution.
   `--analyze-plans` opts into post-measurement `EXPLAIN ANALYZE` plans with actual per-operator
-  timing and cardinality where the engine supports it (DuckDB, MotherDuck, PostgreSQL, GizmoSQL, Hardcharger),
+  timing and cardinality where the engine supports it (DuckDB, MotherDuck, PostgreSQL, CedarDB, GizmoSQL, Hardcharger),
   re-running each SELECT once in the isolated post-measurement phase (~1× extra query cost, outside
   the measured window). `--no-analyze-plans` forces the estimated plan. Write statements (DML, CTAS,
   `SELECT ... INTO`) are never re-executed regardless: they stay on a plain `EXPLAIN`.
@@ -634,7 +634,7 @@ These flags control monitoring, progress display, memory handling, and caching b
   - **Note:** Plan capture records each distinct query exactly once in an isolated
     post-measurement phase, so the old per-iteration sampling keys (`sample:` / `first:`) have
     been removed. The default capture does not re-execute queries; `--analyze-plans` re-runs each
-    captured SELECT once on DuckDB, MotherDuck, PostgreSQL, GizmoSQL and Hardcharger.
+    captured SELECT once on DuckDB, MotherDuck, PostgreSQL, CedarDB, GizmoSQL and Hardcharger.
 
 > **Cross-run fingerprint comparison and benchmark seeds.** The default
 > `plan_fingerprint` embeds filter/join/projection literals, so comparing fingerprints

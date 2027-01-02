@@ -119,7 +119,7 @@ Zero-infrastructure platforms that run in-process. Ideal for development, testin
 | **SQL Support**    | Full              | Full               | Full               | **DataFrame only** | Full                     |
 
 > [!NOTE]
-> **ClickHouse Platforms**: ClickHouse is available as three first-class platforms: `clickhouse-local` (chDB, zero-config), `clickhouse-server` (self-hosted), and `clickhouse-cloud` (managed). The legacy bare `clickhouse` selector has been removed and now raises an error naming these replacements. See [Migration Guide](clickhouse-migration.md).
+> **ClickHouse Platforms**: ClickHouse is available as three first-class platforms: `clickhouse-local` (chDB, zero-config), `clickhouse-server` (self-hosted), and `clickhouse-cloud` (managed). On the command line, the legacy bare `clickhouse` selector still runs ClickHouse Local; in Python, `get_adapter("clickhouse")` refuses it. See [Migration Guide](clickhouse-migration.md).
 
 ### Relative Performance Characteristics
 

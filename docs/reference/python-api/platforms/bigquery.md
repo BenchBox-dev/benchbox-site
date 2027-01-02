@@ -202,7 +202,7 @@ The values are stored as attributes of the same name (`BigQueryAdapter(project_i
 **`configure_for_benchmark(connection: Any, benchmark_type: str) -> None`**: Stores default query-job settings on the connection (as `connection._default_job_config`) and returns `None`. The settings are: priority from `job_priority` (an unknown name falls back to `INTERACTIVE`), `use_query_cache` from `query_cache`, `dry_run`, `maximum_bytes_billed` when set, the default dataset `<project_id>.<dataset_id>`, and, for the benchmark types `olap`, `analytics`, `tpch` and `tpcds`, standard SQL with unflattened results. `execute_query` runs queries with these settings.
 
 <span id="benchbox.platforms.bigquery.BigQueryAdapter.create_schema"></span>
-**`create_schema(benchmark, connection: Any) -> float`**: Creates the dataset if it does not exist (with `location`) and then runs one `CREATE OR REPLACE TABLE` per benchmark table, returning the elapsed time in seconds (`float`). Table names are upper-cased (`LINEITEM`). `partitioning_field` and `clustering_fields`, when set, are added to every table whose statement has no `PARTITION BY` or `CLUSTER BY`, so every table must contain those columns.
+**`create_schema(benchmark, connection: Any) -> float`**: Creates the dataset if it does not exist (with `location`) and then runs one `CREATE TABLE` per benchmark table (`CREATE OR REPLACE TABLE` with `force_recreate` or when the dataset holds the BenchBox marker), returning the elapsed time in seconds (`float`). Table names are upper-cased (`LINEITEM`). `partitioning_field` and `clustering_fields`, when set, are added to every table whose statement has no `PARTITION BY` or `CLUSTER BY`, so every table must contain those columns.
 
 #### Loading data into tables
 
@@ -494,7 +494,7 @@ print(f"Estimated cost: ${plan['estimated_cost']:.4f}")
 
 ### Query Plans and Optimization
 
-The dry run returns the query execution plan without running the query. The on-demand rate varies by location; the US, EU and Asia multi-region rate is $6.25 per TiB. See `benchbox/core/cost/pricing_data.yaml` for all locations.
+The dry run returns the query execution plan without running the query. The on-demand rate varies by location; the US and EU multi-region rate is $6.25 per TiB. See `benchbox/core/cost/pricing_data.yaml` for all locations.
 
 ```python
 job_config = bigquery.QueryJobConfig(dry_run=True)

@@ -6,6 +6,7 @@
 **Posts:**
 
 Location is the single maintained copy. Publication order is managed in `drafts/PUBLICATION_SCHEDULE.md`.
+Posts about how much data a query reads are in `drafts/reading-less-data/`.
 
 | # | Title | Location | Methodology insight |
 | --- | --- | --- | --- |
@@ -16,9 +17,5 @@ Location is the single maintained copy. Publication order is managed in `drafts/
 | 5 | Tuned vs untuned benchmarking | Idea, no file yet | Measuring platform-specific tuning impact |
 | 6 | DataFrame translation challenges | Idea, no file yet | Where DataFrame implementations diverge from SQL semantics |
 | 7 | Why one min/max query replaced our platform branch | [Draft](../drafts/06-platform-specific-optimization-patterns.md) ([outline](06-platform-specific-optimization-patterns.md)) | Dead platform branch caught on retest; `min != max` won 16/16 real TPC-DS and 23/24 synthetic tests and cut Q16/Q94/Q95 by 8-51% |
-| 8 | Benchmarking vector search: recall, latency, and scale | [Article](../../../blog/2027-01-12-benchmarking-vector-search.md) ([outline](08-duckdb-vector-recall-latency.md)) | Default DuckDB HNSW stayed fast while mean recall@10 fell from 0.60 to 0.05 across 10K-1M synthetic vectors (requires 0.6.1) |
-| 9 | Did the database drop the weaker WHERE filter? | [Article](../../../blog/2026-12-24-did-the-database-drop-the-weaker-where-filter.md) ([outline](09-where-filter-simplification.md)) | Matching counts, remaining predicates, and avoided scans are distinct observations in paired WHERE runs |
-| 10 | Validating data platforms in CI/CD with BenchBox | [Article](../../../blog/2026-12-26-validating-data-platforms-in-ci-cd-with-benchbox.md) ([outline](10-ci-cd-data-platform-validation.md)) | Scheduled CI/CD monitoring of data platforms across time and versions with persisted result history, plan history, and upgrade gates |
-| 11 | LIMIT is not sampling: what you save and what you lose | [Draft](../drafts/11-limit-is-not-sampling.md) ([outline](11-limit-is-not-sampling.md)) | Returning fewer rows, reading less data, paying less, and getting typical rows are four different outcomes (requires 0.6.1) |
-| 12 | Two top 100 queries, one operator, 24 times the reading | [Draft](../drafts/12-two-top-100-queries.md) ([outline](12-two-top-100-queries.md)) | The same `TOP_N` operator read 4.1% or 100% of a table depending on physical storage order (requires 0.6.1) |
-| 13 | Sort, split or partition: what speeds up queries? | [Outline](13-sort-split-or-partition.md) | Layout moves time between queries: sorting by date sped up date filters and slowed a query that groups by order (requires 0.6.1) |
+| 8 | Did the database drop the weaker WHERE filter? | [Article](../../../blog/2026-12-24-did-the-database-drop-the-weaker-where-filter.md) ([outline](09-where-filter-simplification.md)) | Matching counts, remaining predicates, and avoided scans are distinct observations in paired WHERE runs |
+| 9 | Validating data platforms in CI/CD with BenchBox | [Article](../../../blog/2026-12-26-validating-data-platforms-in-ci-cd-with-benchbox.md) ([outline](10-ci-cd-data-platform-validation.md)) | Scheduled CI/CD monitoring of data platforms across time and versions with persisted result history, plan history, and upgrade gates |

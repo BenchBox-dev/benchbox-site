@@ -54,7 +54,7 @@ These are `DataprocAdapter` keyword arguments.
 | `project_id` | *required* | GCP project ID |
 | `gcs_staging_dir` | *required* | GCS path for data staging |
 | `region` | us-central1 | GCP region |
-| `cluster_name` | auto-generated | Dataproc cluster name |
+| `compute_resource` | auto-generated | Dataproc cluster name |
 | `database` | benchbox | Hive database name |
 | `master_machine_type` | n2-standard-4 | Master VM type |
 | `worker_machine_type` | n2-standard-4 | Worker VM type |
@@ -78,12 +78,15 @@ These are `DataprocAdapter` keyword arguments.
 ## Python API
 
 ```python
+from pathlib import Path
+
+from benchbox import TPCH
 from benchbox.platforms.gcp import DataprocAdapter
 
 adapter = DataprocAdapter(
     project_id="my-project",
     region="us-central1",
-    cluster_name="my-cluster",
+    compute_resource="my-cluster",
     gcs_staging_dir="gs://my-bucket/benchbox/",
     database="tpch_benchmark",
     num_workers=4,
@@ -96,14 +99,16 @@ adapter = DataprocAdapter(
     use_preemptible_workers=True,
 )
 
-adapter.create_schema("tpch_sf1")
+benchmark = TPCH(scale_factor=1.0)
+data_dir = Path("/path/to/tpch/parquet")  # data generated with --table-format parquet
 
-adapter.load_data(
-    tables=["lineitem", "orders", "customer"],
-    source_dir="/path/to/tpch/data",
+connection = adapter.create_connection()
+adapter.create_schema(benchmark, connection)
+adapter.stage_and_register_tables(
+    benchmark, connection, data_dir, ["lineitem", "orders", "customer"], "parquet", "parquet"
 )
 
-result = adapter.execute_query("SELECT COUNT(*) FROM lineitem")
+result = adapter.execute_query(connection, "SELECT COUNT(*) FROM lineitem", "count_lineitem")
 
 adapter.close()
 ```
@@ -119,7 +124,7 @@ Best for ongoing development and multiple benchmark runs:
 ```python
 adapter = DataprocAdapter(
     project_id="my-project",
-    cluster_name="benchmark-cluster",
+    compute_resource="benchmark-cluster",
     gcs_staging_dir="gs://bucket/benchbox/",
 )
 ```

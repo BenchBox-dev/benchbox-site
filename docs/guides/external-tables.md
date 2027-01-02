@@ -106,8 +106,9 @@ Scanning S3 can cost extra on Redshift. See [Amazon Redshift pricing](https://aw
   database holds other tables or views, unless you add `--platform-option drop_unrelated_tables=true`
   (see [Forced Reruns](../reference/cli/run.md#forced-reruns)). Use it only
   on a database that you can lose.
-- On DuckDB, MotherDuck and Hardcharger, external mode replaces a view that has the same name as a benchmark table,
-  such as `orders`, even if you created that view. Use a separate database or schema for benchmarks.
+- On DuckDB, MotherDuck and Hardcharger, a view with a benchmark table's name, such as `orders`, stops the run unless it
+  reads files the way BenchBox writes such views, or is a plain file read in a database that BenchBox marked. Use a
+  separate database or schema for benchmarks.
 
 ## Compare External and Native Results
 
@@ -156,8 +157,9 @@ folder can then return too few rows until the next load uploads the data again.
 - Before BenchBox uses an upload again, it compares each file's size and the version mark that the storage service
   keeps: the ETag on Amazon S3 and Azure, the generation on Google Cloud Storage. DBFS and Databricks volumes have only
   a modification time, so a change that keeps both the size and that time is missed. Use `--force upload` there.
-- Snowflake reads the column names from the first Parquet file of each table. Give every file of a table the same
-  columns.
+- For Snowflake, every staged Parquet file of a table must hold all the benchmark's columns. Otherwise BenchBox refuses
+  the table and names the files. Column names are case-sensitive, and extra columns are accepted. Delta tables are not
+  checked.
 - All Redshift external tables that BenchBox creates in one run must use the same format.
 
 ## See Also

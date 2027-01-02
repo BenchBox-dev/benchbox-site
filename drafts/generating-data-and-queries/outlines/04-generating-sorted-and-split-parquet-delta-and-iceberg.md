@@ -51,7 +51,7 @@ meta_description: "BenchBox v0.6.1 generates plain, sorted, clustered, partition
 |---|---|
 | 25, Moving generation to Rust | What the generator covers, and how its output is verified |
 | 29, v0.6.1 overview (outline) | What is new, all the options, and time and disk against 0.6.0 |
-| BenchBox in Action 13 (outline) | How each layout changes query times |
+| Reading Less Data 4 (outline) | How each layout changes query times |
 | **30, this post** | How we got here, what we got wrong, and what others can reuse |
 
 ## 2. State the reader's payoff
@@ -148,7 +148,7 @@ No architecture diagram. The before and after fits in one sentence.
 | B25, B26 | benchbox-site `origin/next`: `blog/2026-12-21-moving-generation-to-benchbox-datagen.md`, `blog/2026-12-22-rebuilding-tpc-di-in-benchbox.md` |
 | ORG-GUIDE | benchbox-site `origin/next`: `docs/usage/organized-data-generation.md` |
 | STYLE | benchbox-site `origin/next`: `drafts/STYLE_GUIDE.md` |
-| O29, PILOT | benchbox-site branch `docs/blog-v061-outlines` (draft PR #574): `drafts/benchbox-releases/outlines/11-v0-6-1-release-overview.md`, `drafts/benchbox-in-action/research/file-layout-pilot-2026-12-29.md` |
+| O29, PILOT | benchbox-site branch `docs/blog-v061-outlines` (draft PR #574): `drafts/benchbox-releases/outlines/11-v0-6-1-release-overview.md`, `drafts/reading-less-data/research/file-layout-pilot-2026-12-29.md` |
 | CL | BenchBox `origin/chore/release-0.6.1-candidate:CHANGELOG.md` |
 | C060 | BenchBox `v0.6.0:benchbox/core/runner/conversion.py` |
 | ADR, GUIDE | BenchBox `origin/develop`: `docs/internal/adr/adr-benchbox-datagen.md`, `docs/operations/part-set-datagen.md` |

@@ -48,14 +48,14 @@ benchbox run --platform emr-serverless --benchmark tpch --dry-run ./preview
 
 ### Adapter Options
 
-These are `EMRServerlessAdapter` keyword arguments. Set `application_id` to use an existing application, or set
+These are `EMRServerlessAdapter` keyword arguments. Set `compute_resource` to use an existing application, or set
 `create_application=True` to create one.
 
 | Option | Default | Description |
 |--------|---------|-------------|
 | `s3_staging_dir` | *required* | S3 path for data staging |
 | `execution_role_arn` | *required* | IAM role ARN for job execution |
-| `application_id` | - | Existing EMR Serverless application ID |
+| `compute_resource` | - | Existing EMR Serverless application ID |
 | `create_application` | false | Create new application if ID not provided |
 | `application_name` | - | Name for a new application |
 | `region` | us-east-1 | AWS region |
@@ -66,10 +66,13 @@ These are `EMRServerlessAdapter` keyword arguments. Set `application_id` to use 
 ## Python API
 
 ```python
+from pathlib import Path
+
+from benchbox import TPCH
 from benchbox.platforms.aws import EMRServerlessAdapter
 
 adapter = EMRServerlessAdapter(
-    application_id="00f12345abc67890",
+    compute_resource="00f12345abc67890",
     s3_staging_dir="s3://my-bucket/benchbox/",
     execution_role_arn="arn:aws:iam::123456789012:role/EMRRole",
     region="us-east-1",
@@ -83,19 +86,21 @@ adapter = EMRServerlessAdapter(
     application_name="benchbox-tpch",
 )
 
-adapter.create_schema("tpch_sf1")
+benchmark = TPCH(scale_factor=1.0)
+data_dir = Path("/path/to/tpch/parquet")  # data generated with --table-format parquet
 
-adapter.load_data(
-    tables=["lineitem", "orders", "customer"],
-    source_dir="/path/to/tpch/data",
+connection = adapter.create_connection()
+adapter.create_schema(benchmark, connection)
+adapter.stage_and_register_tables(
+    benchmark, connection, data_dir, ["lineitem", "orders", "customer"], "parquet", "parquet"
 )
 
-result = adapter.execute_query("SELECT COUNT(*) FROM lineitem")
+result = adapter.execute_query(connection, "SELECT COUNT(*) FROM lineitem", "count_lineitem")
 
 adapter.close()
 ```
 
-The first adapter uses an existing application, and the second creates a new one. `create_schema` creates the database in the Glue Data Catalog. `load_data` uploads data to S3 and creates Glue tables. Each query is submitted as a job run. `close` cleans up and optionally stops the application.
+The first adapter uses an existing application, and the second creates a new one. `create_schema` creates the database in the Glue Data Catalog. `stage_and_register_tables` uploads data to S3 and creates Glue tables. Each query is submitted as a job run. `close` cleans up and optionally stops the application.
 
 ## Execution Model
 
@@ -113,7 +118,7 @@ For sub-second startup, configure pre-initialized workers:
 
 ```python
 adapter = EMRServerlessAdapter(
-    application_id="00f12345abc67890",
+    compute_resource="00f12345abc67890",
     s3_staging_dir="s3://bucket/benchbox/",
     execution_role_arn="arn:aws:iam::123456789012:role/EMRRole",
     initial_capacity={

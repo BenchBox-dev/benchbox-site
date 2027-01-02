@@ -49,7 +49,7 @@ TPC benchmarks generate data in TBL format (pipe-delimited text files). Converti
 | Snowflake | External | - | External | Native | - | - |
 | BigQuery | External | - | - | External | - | - |
 | Polars | Native | - | Native | - | - | - |
-| DataFusion | Native | Experimental | - | - | - | - |
+| DataFusion | Native | Experimental | Native | Native | - | - |
 
 ## Quick Start
 
@@ -69,7 +69,7 @@ import duckdb
 conn = duckdb.connect()
 result = conn.execute("""
     SELECT l_returnflag, SUM(l_extendedprice) as revenue
-    FROM read_parquet('./benchmark_runs/tpch_sf1/lineitem.parquet')
+    FROM read_parquet('./benchmark_runs/tpch_sf1/lineitem.*parquet')
     GROUP BY l_returnflag
 """).fetchdf()
 ```
@@ -99,8 +99,6 @@ customer.parquet
 benchbox convert --input ./data --format parquet
 
 benchbox convert --input ./data --format parquet --compression zstd
-
-benchbox convert --input ./data --format parquet --partition l_shipdate
 ```
 
 **Reading Parquet:** the snippets below use DuckDB, PyArrow, Polars and Pandas, in that order.
@@ -294,7 +292,7 @@ pip install pyspark
 ```
 
 **Usage:**
-Hudi operations require PySpark SQL. For direct Hudi support, use the Quanton platform (recommended). Hudi tables need a
+Hudi operations require PySpark SQL. Hudi tables need a
 record key, which the Quanton adapter takes as a Python API argument:
 
 ```python
@@ -461,8 +459,12 @@ Partitioning is beneficial when:
 
 ### Partitioning Examples
 
-The first command partitions by a single date column and creates `lineitem/l_shipdate=1996-01-01/part-*.parquet`.
-The second partitions by multiple columns, hierarchically, and creates
+The first command partitions by a single date column. The second partitions by multiple columns, hierarchically.
+
+`--partition` applies to every table in the input, and the conversion stops at a table without the column. TPC-H input
+has tables without these columns, such as `customer`, so both commands fail on it. With `--format parquet`,
+`--partition` is also refused for data that `benchbox-datagen` wrote, which includes default TPC-H data.
+On input from `--datagen-backend legacy` that holds only `lineitem`, the second command writes
 `lineitem/l_returnflag=N/l_linestatus=O/part-*.parquet`.
 
 ```bash
@@ -556,9 +558,9 @@ df = spark.read.format("hudi").load('/mnt/data/customer')
 
 ### Onehouse Quanton
 
-Quanton supports all three table formats (Delta Lake, Iceberg and Hudi) via Spark SQL. Use the BenchBox CLI for
-Delta Lake and Iceberg, for example `benchbox run --platform quanton --benchmark tpch --platform-option table_format=delta`.
-Hudi needs a record key, which only the Python API can set.
+Quanton supports all three table formats (Delta Lake, Iceberg and Hudi) via Spark SQL. BenchBox 0.6.1 can load
+generated data only into Delta Lake tables on it:
+`benchbox run --platform quanton --benchmark tpch --table-format delta --platform-option table_format=delta`.
 
 ## Best Practices
 

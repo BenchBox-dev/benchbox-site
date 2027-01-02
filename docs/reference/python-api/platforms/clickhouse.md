@@ -102,7 +102,7 @@ Both modes:
 | --- | --- | --- | --- |
 | `max_memory_usage` | `str` | `"8GB"` | ClickHouse `max_memory_usage` for the session: a number with an upper-case `KB`, `MB` or `GB` suffix, or a plain byte count. `"2G"` and `"2gb"` are not understood; see `configure_for_benchmark`. |
 | `max_execution_time` | `int` | `300` | ClickHouse `max_execution_time`, in seconds. |
-| `max_threads` | `int` | `8` in server mode, `4` in local mode | ClickHouse `max_threads`. |
+| `max_threads` | `int` | not set | ClickHouse `max_threads`. BenchBox sets it only when you give a value. |
 | `disable_result_cache` | `bool` | `True` | Turns the query cache off for accurate timing. |
 | `strict_validation` | `bool` | `True` | Raise `ConfigurationError` if the cache-control settings cannot be confirmed. |
 | `optimize_after_load` | `bool` | `False` | Run `OPTIMIZE TABLE ... FINAL` on each table after it loads. Only when `tuning_enabled` is true. The time is reported as `phases.post_load_maintenance`, not as load time. |
@@ -196,7 +196,7 @@ Every platform adapter accepts these keyword arguments. All are optional.
 | `force_recreate` | `bool` | `False` | Recreate an existing database instead of reusing it. |
 | `show_query_plans` | `bool` | `False` | Print each query's plan after it runs. |
 | `capture_plans` | `bool` | `False` | Add `query_plan` and `plan_fingerprint` to each successful query result. |
-| `analyze_plans` | `bool` | `False` | Has no effect on ClickHouse: plans are always captured as static, estimated plans. Only DuckDB, MotherDuck, PostgreSQL, GizmoSQL and Hardcharger support post-measurement `EXPLAIN ANALYZE`. |
+| `analyze_plans` | `bool` | `False` | Has no effect on ClickHouse: plans are always captured as static, estimated plans. Post-measurement `EXPLAIN ANALYZE` runs on DuckDB, DuckLake, MotherDuck, PostgreSQL and the platforms built on it (CedarDB, Citus, ParadeDB, pg_duckdb, pg_mooncake, TimescaleDB), GizmoSQL and Hardcharger. |
 | `tuning_enabled` | `bool` | `False` | Apply the tuning configuration given in `tuning_config`. |
 | `tuning_config` | `UnifiedTuningConfiguration` or `None` | `None` | The tuning configuration (`unified_tuning_configuration` is read as a fallback). |
 | `enable_validation` | `bool` | `False` | The benchmark runner passes `validate_row_count=True` to `execute_query`. |
@@ -240,7 +240,7 @@ These results are for local mode. In server mode the same methods connect to the
 #### Query plans and tuning evidence
 
 <span id="benchbox.platforms.clickhouse.ClickHouseAdapter.get_query_plan"></span>
-**`get_query_plan(connection, query: str) -> str | None`**: Returns the logical plan as text from `EXPLAIN PLAN <query>`, with the result rows joined by newlines, or `None` if the statement fails or returns nothing (for a missing table, or a server too old to support `EXPLAIN`). `EXPLAIN PLAN` is used for every mode. For `SELECT 1` in local mode the value is `'Output: 1\n\nReadFromSystemOne'`.
+**`get_query_plan(connection, query: str) -> str | None`**: Returns the logical plan as text from `EXPLAIN PLAN actions = 1, pretty = 0, compact = 0 <query>`, or from plain `EXPLAIN PLAN` if the server rejects those options, with the result rows joined by newlines, or `None` if the statement fails or returns nothing (for a missing table, or a server too old to support `EXPLAIN`). The same statements are used in every mode.
 
 <span id="benchbox.platforms.clickhouse.ClickHouseAdapter.get_query_plan_parser"></span>
 **`get_query_plan_parser()`**: Returns a `ClickHouseQueryPlanParser` (from `benchbox.core.query_plans.parsers.clickhouse`) for the text that `get_query_plan` returns.

@@ -1,7 +1,7 @@
 # Evidence: TPC-H SF 1 `lineitem` DuckDB row-group boundaries and `row_group_pruner`
 
 Provenance record for the row-group numbers cited in
-`drafts/benchbox-in-action/drafts/12-two-top-100-queries.md` and
+`drafts/reading-less-data/drafts/02-two-top-100-queries.md` and
 `docs/advanced/limit-topk-sampling.md`.
 
 ## Row-group boundary verification (`pragma_storage_info`)

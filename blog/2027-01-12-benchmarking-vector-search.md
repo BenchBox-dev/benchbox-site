@@ -2,8 +2,8 @@
 blogpost: true
 date: January 12, 2027
 author: Joe Harris
-series: benchbox-in-action
-post_number: 8
+series: reading-less-data
+post_number: 3
 requires_release: 0.6.1
 type: technical-challenge
 tags: [benchbox, benchmarking, vector-search, hnsw, duckdb, methodology]
