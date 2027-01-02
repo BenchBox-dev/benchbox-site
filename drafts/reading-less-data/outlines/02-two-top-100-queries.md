@@ -1,6 +1,6 @@
 # Post outline: Two top 100 queries, one operator, 24 times the reading
 
-- **Series:** `reading-less-data`, post 2 ([Draft](../drafts/02-two-top-100-queries.md))
+- **Series:** `reading-less-data`, post 2 ([Article](../../../blog/2027-01-07-two-top-100-queries.md))
 - **Audience:** Analysts and data engineers who write `ORDER BY ... LIMIT` queries.
 - **Type:** `technical-challenge` (~1,000 words of prose; ten-platform reference lives in `docs/advanced/limit-topk-sampling.md`).
 - **Release gate:** `requires_release: 0.6.1` (needs core PRs #5152 and #5241, Post 1 published, and a publication date).
@@ -20,4 +20,5 @@
 - `docs/advanced/limit-topk-sampling.md`
 - `drafts/reading-less-data/research/topk-row-group-boundaries-2026-12-27.md` (note: 49-group `dbgen` boundaries on DuckDB 1.5.5 are separate from the 53-group BenchBox 2.0.1 load)
 - DuckDB 2.0.1 SF 1 runs on 2026-12-23 by thread count with and without `row_group_pruner` (1, 2, 2, 2 row groups by default; 1, 4, 8, 9-10 with it off)
+- DuckDB 2.0.1 SF 1 repeat runs on 2026-12-31 with `benchbox` 0.6.1 from PyPI: four loads (52 or 53 row groups), with the ordered query run 40 times per load both as written and in BenchBox's one-row summary. At 8 threads it read two row groups in 280 of 320 runs and one in 40; at 1 thread it read one in all 320.
 - `BenchBox-dev/BenchBox#5241` (`c3155348250804e9978abda0e81d34cd2f28f136`)

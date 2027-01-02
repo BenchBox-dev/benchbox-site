@@ -87,7 +87,7 @@ benchbox run --platform duckdb --benchmark tpch --scale 1 --table-format parquet
 ## Answer two questions about your queries
 
 - Sampling and top-N queries: link [LIMIT is not sampling](../../../blog/2027-01-05-limit-is-not-sampling.md)
-  and [Two top 100 queries](../../reading-less-data/drafts/02-two-top-100-queries.md).
+  and [Two top 100 queries](../../../blog/2027-01-07-two-top-100-queries.md).
 - Vector search: recall is now averaged over 100 searches, and index settings can be tuned on DuckDB and PostgreSQL.
   Link [Benchmarking vector search](../../reading-less-data/drafts/03-duckdb-vector-recall-latency.md).
 
