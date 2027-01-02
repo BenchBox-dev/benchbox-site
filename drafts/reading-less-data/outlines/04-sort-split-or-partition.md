@@ -1,16 +1,16 @@
 # Post outline: Sort, split or partition: what speeds up queries?
 
-- **Series:** `benchbox-in-action`, post 13
+- **Series:** `reading-less-data`, post 4
 - **Audience:** data engineers who decide how to lay out Parquet files.
 - **Type:** `technical-challenge` (1,200 to 1,600 words)
 - **Release gate:** `requires_release: 0.6.1`
 - **Thesis:** Layout moves time between queries. Sorting by date made date filters much faster and made a query that
   groups by order slower, so the total hardly changed. Choose a layout from the filters you run most.
-- **Draft:** [13-sort-split-or-partition.md](../drafts/13-sort-split-or-partition.md).
+- **Draft:** [04-sort-split-or-partition.md](../drafts/04-sort-split-or-partition.md).
 - **Evidence:** [SF 10 measurements, 2027-01-01](../research/file-layout-measurements-2027-01-01.md). The thesis held:
   sorting made 8 queries faster and 4 slower, and the total stayed within 2% of plain. Pilot figures below come from
   the [pilot](../research/file-layout-pilot-2026-12-29.md) and are not in the draft.
-- **Difference from post 12:** [Two top 100 queries](../drafts/12-two-top-100-queries.md) explains how one query skips
+- **Difference from post 2:** [Two top 100 queries](../drafts/02-two-top-100-queries.md) explains how one query skips
   data. This post measures the effect on a whole workload, including the queries that get slower.
 
 ## Open with one query that wins and one that loses
@@ -88,4 +88,4 @@
 - [x] Site pull request #570 is merged, because the post links the layout guide.
 - [x] Polars and pandas: the draft makes no claim about them. The 0.6.1 layout guide says both accept sorted and
       partitioned Parquet.
-- [ ] Post 12 is published, so this post can link to it.
+- [ ] Post 2 is published, so this post can link to it.

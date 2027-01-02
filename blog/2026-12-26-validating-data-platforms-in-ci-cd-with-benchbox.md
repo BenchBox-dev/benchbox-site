@@ -3,7 +3,7 @@ blogpost: true
 date: December 26, 2026
 author: Joe Harris
 series: benchbox-in-action
-post_number: 10
+post_number: 9
 requires_release: 0.6.0
 type: tutorial
 tags: [benchbox, ci-cd, benchmarking, regression-testing, github-actions, duckdb, methodology]

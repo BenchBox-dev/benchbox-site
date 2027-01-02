@@ -22,7 +22,7 @@ Published article: [2027-01-01-v0-6-1-release-overview.md](../../../blog/2027-01
 
 **Working title:** BenchBox v0.6.1: direct formats, safer runs, exact decimals
 
-**Evidence:** [file generation and layout pilot](../../benchbox-in-action/research/file-layout-pilot-2026-12-29.md).
+**Evidence:** [file generation and layout pilot](../../reading-less-data/research/file-layout-pilot-2026-12-29.md).
 Its numbers come from an unreleased build and are for planning only.
 
 ## Open with the time and disk space saved
@@ -66,7 +66,7 @@ benchbox run --platform duckdb --benchmark tpch --scale 1 --table-format parquet
     a fix.
   - Partition folders load on DuckDB, Polars and pandas only.
   - Z-order and Hilbert clustering need a tuning file and a platform that supports them. DuckDB does not.
-- Point to [Sort, split or partition](../../benchbox-in-action/outlines/13-sort-split-or-partition.md) for the effect on
+- Point to [Sort, split or partition](../../reading-less-data/outlines/04-sort-split-or-partition.md) for the effect on
   query times. Make no query-speed claim here.
 
 ## Share one large dataset between machines
@@ -86,10 +86,10 @@ benchbox run --platform duckdb --benchmark tpch --scale 1 --table-format parquet
 
 ## Answer two questions about your queries
 
-- Sampling and top-N queries: link [LIMIT is not sampling](../../benchbox-in-action/drafts/11-limit-is-not-sampling.md)
-  and [Two top 100 queries](../../benchbox-in-action/drafts/12-two-top-100-queries.md).
+- Sampling and top-N queries: link [LIMIT is not sampling](../../reading-less-data/drafts/01-limit-is-not-sampling.md)
+  and [Two top 100 queries](../../reading-less-data/drafts/02-two-top-100-queries.md).
 - Vector search: recall is now averaged over 100 searches, and index settings can be tuned on DuckDB and PostgreSQL.
-  Link [Benchmarking vector search](../../benchbox-in-action/drafts/08-duckdb-vector-recall-latency.md).
+  Link [Benchmarking vector search](../../reading-less-data/drafts/03-duckdb-vector-recall-latency.md).
 
 ## Upgrade in five minutes
 
@@ -131,7 +131,7 @@ Keep this to one table, ordered by how many readers each row affects. Link the c
 - [x] The upgrade table matches the final `v0.6.1` release notes (`#5506` and `#5635` shipped; `#5583` merged after the `v0.6.1` tag so the `load_data` limit remains in 0.6.1; `#5517` stayed open).
 - [x] Site pull request #570 (and PR #615 release-doc fixes) are merged.
 - [x] The list of workloads that still convert from text is checked on the released package (`tpcds_obt`, `joinorder`, `tpcdi`, plus downloaded-source `nyctaxi` and `flightdata` >= SF 0.1).
-- [ ] Wire published links to companion 0.6.1 posts (`generating-data-and-queries` #4, `benchbox-in-action` #8, #11, #12, #13) as each publishes.
+- [ ] Wire published links to companion 0.6.1 posts (`generating-data-and-queries` #4, `reading-less-data` #1, #2, #3, #4) as each publishes.
 
 **Separate speed post:** write "How much faster is BenchBox data generation now?" only if the released version is at
 least twice as fast as 0.6.0 at SF 10. Otherwise the results stay in this post.
