@@ -246,7 +246,7 @@ The file format version controls which logical types are available. Newer versio
 | 2.4 | Nanosecond timestamps, integer logical types | Most modern tools |
 | 2.6 | Extended DECIMAL precision, UUID type | Current PyArrow default |
 
-BenchBox inherits PyArrow's default (version 2.6), which supports all modern logical types including the high-precision decimals used in TPC-H. All platforms BenchBox supports (DuckDB, Polars, Spark, Snowflake, DataFusion) handle version 2.6 correctly.
+Parquet files that `benchbox-datagen` writes, which include default TPC-H Parquet, are format version 1.0. Files that BenchBox converts with PyArrow use PyArrow's default (version 2.6), which supports all modern logical types including the high-precision decimals used in TPC-H. All platforms BenchBox supports (DuckDB, Polars, Spark, Snowflake, DataFusion) handle version 2.6 correctly.
 
 ### Data Page Version
 
@@ -261,7 +261,7 @@ Data page v2 allows query engines to inspect definition levels (null tracking) a
 
 ### BenchBox Defaults
 
-BenchBox defaults to file format version 2.6 and data page version 1.0, which prioritize broad compatibility for cross-platform benchmark reproducibility. To enable data page v2, set `data_page_version` in a tuning YAML file:
+BenchBox uses the file format version of the writer (see above) and data page version 1.0 by default, which prioritize broad compatibility for cross-platform benchmark reproducibility. To enable data page v2, set `data_page_version` in a tuning YAML file:
 
 ```yaml
 write:

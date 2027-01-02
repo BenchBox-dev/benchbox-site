@@ -53,14 +53,13 @@ stream and override boundaries are documented in the
 
 ## TPC-DI package
 
-- `benchbox/core/tpcdi/etl/pipeline.py`: contains `TPCDIETLPipeline` with clear dependencies on ETL sub-modules.
-- `benchbox/core/tpcdi/etl/results.py`: shared dataclasses for ETL pipeline phases.
-- `benchbox/core/tpcdi/generator/`: modular generator broken into `data.py` (orchestrator), `dimensions.py`, `facts.py`, `manifest.py`, and `monitoring.py` for dedicated responsibilities.
+- `benchbox/core/tpcdi/etl/`: the SQL warehouse load, in `staging.py`, `historical.py`, `incremental.py` and `apply.py`, with SQL files in `historical/`, `incremental/` and `ingest/`.
+- `benchbox/core/tpcdi/sources/`: the input files.
 
 ### Extension notes
 
-- New pipeline behaviors should either extend `pipeline.py` or live in the specialized modules under `benchbox/core/tpcdi/etl/` (e.g., `batch`, `incremental_loader`).
-- Generator extensions inherit from the mixins in `benchbox/core/tpcdi/generator/` to keep orchestration and domain-specific logic separated.
+- New warehouse load behavior belongs in `benchbox/core/tpcdi/etl/`.
+- Changes to input file generation belong in `benchbox/core/tpcdi/sources/`.
 
 ## ClickHouse platform
 

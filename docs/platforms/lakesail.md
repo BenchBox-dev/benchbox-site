@@ -336,7 +336,7 @@ Table 'lineitem' already exists
 
 **Solutions:**
 
-1. The adapter handles this automatically by dropping and recreating tables
+1. The adapter drops and recreates a table only if it can show that BenchBox made it, or with `force_recreate`. For any other table the run stops and names it
 2. Force data regeneration: `benchbox run --force all --platform lakesail ...`
 3. Manually drop the database: connect to the Sail server and run `DROP DATABASE <name> CASCADE`
 

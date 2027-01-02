@@ -288,7 +288,7 @@ The DuckDB example sets a memory limit so it uses available RAM efficiently, and
 
 | Platform       | Pricing Model   | Cost Control        |
 | -------------- | --------------- | ------------------- |
-| **BigQuery**   | $6.25/TiB queried (US/EU/Asia multi-region) | Query limits, slots |
+| **BigQuery**   | $6.25/TiB queried (US/EU multi-region) | Query limits, slots |
 | **Databricks SQL** | DBU consumption | Auto-termination    |
 
 **Cost-Optimized Configuration**:

@@ -692,10 +692,10 @@ CSV export provides tabular query-level data for spreadsheet analysis.
 One row per query execution. Abbreviated example:
 
 ```text
-query_id,execution_time_ms,rows_returned,status,error_message,iteration,stream
-Q1,1520,4,SUCCESS,,1,0
-Q2,892,460,SUCCESS,,1,0
-Q3,1230,10,SUCCESS,,1,0
+query_id,execution_time_ms,rows_returned,status,error_message,iteration,stream,class,label,run_type
+Q1,1520,4,SUCCESS,,1,0,...,...,measurement
+Q2,892,460,SUCCESS,,1,0,...,...,measurement
+Q3,1230,10,SUCCESS,,1,0,...,...,measurement
 ...
 ```
 

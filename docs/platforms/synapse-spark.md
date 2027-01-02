@@ -52,7 +52,7 @@ These are `SynapseSparkAdapter` keyword arguments.
 | Option | Default | Description |
 |--------|---------|-------------|
 | `workspace_name` | *required* | Synapse workspace name |
-| `spark_pool_name` | *required* | Spark pool name |
+| `compute_resource` | *required* | Spark pool name |
 | `storage_account` | *required* | ADLS Gen2 storage account name |
 | `storage_container` | *required* | ADLS Gen2 container name |
 | `storage_path` | benchbox | Path within container for staging |
@@ -66,26 +66,29 @@ The example initializes the adapter with a workspace and storage (`tenant_id` is
 creates the schema, loads data to ADLS and creates tables, executes a query via Livy, and cleans up the session.
 
 ```python
+from pathlib import Path
+
+from benchbox import TPCH
 from benchbox.platforms.azure import SynapseSparkAdapter
 
 adapter = SynapseSparkAdapter(
     workspace_name="my-synapse-workspace",
-    spark_pool_name="sparkpool1",
+    compute_resource="sparkpool1",
     storage_account="mystorageaccount",
     storage_container="benchbox",
     tenant_id="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
 )
 
-adapter.create_connection()
+benchmark = TPCH(scale_factor=1.0)
+data_dir = Path("/path/to/tpch/parquet")  # data generated with --table-format parquet
 
-adapter.create_schema("tpch_benchmark")
-
-adapter.load_data(
-    tables=["lineitem", "orders", "customer"],
-    source_dir="/path/to/tpch/data",
+connection = adapter.create_connection()
+adapter.create_schema(benchmark, connection)
+adapter.stage_and_register_tables(
+    benchmark, connection, data_dir, ["lineitem", "orders", "customer"], "parquet", "parquet"
 )
 
-result = adapter.execute_query("SELECT COUNT(*) FROM lineitem")
+result = adapter.execute_query(connection, "SELECT COUNT(*) FROM lineitem", "count_lineitem")
 
 adapter.close()
 ```

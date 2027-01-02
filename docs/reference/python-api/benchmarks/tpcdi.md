@@ -52,7 +52,7 @@ Creates the TPC-DI benchmark. `TPCDI` is the public facade over `benchbox.core.t
 
 ##### Limits
 
-Sorting, partitioning or clustering TPC-DI data fails by name, and `--datagen-backend legacy` is refused for TPC-DI.
+TPC-DI warehouse tables cannot be sorted, partitioned or clustered; only the input files have [layout options](../../../usage/organized-data-generation.md#tpc-di-input-files). `--datagen-backend legacy` is refused for TPC-DI.
 
 ### Methods
 
