@@ -2,7 +2,7 @@
 
 **Published:** [blog/2026-12-24-did-the-database-drop-the-weaker-where-filter.md](../../../blog/2026-12-24-did-the-database-drop-the-weaker-where-filter.md)
 **Audience:** Data engineers debugging dashboard SQL or checking an engine upgrade.
-**Format:** BenchBox in Action, post 9. A short walkthrough with one command.
+**Format:** BenchBox in Action, post 8. A short walkthrough with one command.
 **Thesis:** Matching counts, simpler filters and avoided scans are three different observations.
 
 ## Outline
